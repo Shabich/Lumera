@@ -69,7 +69,7 @@
 | Cerf-lanterne | clairières, en petits groupes | paisible, craintif, dort la nuit | trajets occasionnels |
 | Pelotin | clairières, en petits groupes | curieux, suit le blé-lune ; élevage, donne le duvet | — |
 | Fée-dragon | clairières, rare | compagnon volant ; aime les baies-lanternes | habitat : îles flottantes |
-| Drake des parois | clairières, rare | compagnon grimpeur et planeur ; aime la galette | habitat : canyons |
+| Drake des parois | clairières, rare | compagnon de roche, grimpeur et planeur ; aime la galette | habitat : canyons |
 
 ## Dons et lieux
 | Élément | Où | À quoi il sert |
@@ -115,6 +115,7 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Pierre de rappel | établi | retour à la maison |
 | Ragoût des profondeurs | four | faim et vie |
 | Rôdeur d'ombre | dans le noir, sous terre | première menace ; la lumière le repousse |
+| Colosse d'ombre | rare, dans les grandes salles sombres | un rôdeur géant ; plus dur, plus de cristaux |
 
 ## Pics de Brume
 | Élément | Détail |
@@ -123,6 +124,17 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Pin penché | tronc coudé, couronne plate d'aiguilles |
 | Cascade | nappe d'eau le long d'une aiguille, bassin au pied |
 | Cabri de brume | contre une baie, déterre du lunargent |
+
+## Bêtes paisibles
+| Créature | Où | Ce qu'elle donne |
+|---|---|---|
+| Méduse de vent | flotte dans les airs | son contact rend léger un moment |
+| Tortue-jardin | prairies | 2 baies sur sa carapace, de temps en temps |
+| Golem de mousse | sous-bois moussus | 3 graines, de temps en temps |
+| Baleine céleste | très haut dans le ciel | elle chante |
+
+## Apparences
+Dix Veilleurs (5 hommes, 5 femmes, au choix dans les Options), cinq Kitsa, trois familles de Nélis.
 
 ## Créature légendaire
 | Créature | Comportement | Récompense |
@@ -149,5 +161,5 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 ## Montures des eaux et des canyons
 | Créature | Comportement | Lien |
 |---|---|---|
-| Dragon des lagons | nage au large, vient voir qui tient du nectar | nectar ; air partagé |
+| Orque des lagons | nage au large, vient voir qui tient du nectar | nectar ; air partagé |
 | Basilic | vit sur le sable d'ambre | ragoût ; pétrifie les rôdeurs (2 cristaux) |

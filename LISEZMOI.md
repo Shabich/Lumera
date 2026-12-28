@@ -164,6 +164,14 @@ grandes cavernes : cristaux, champignons-phares et lacs de **lave** (elle brûle
 - **Pierre de rappel** (établi : 4 cristaux, 1 lunargent) : te ramène chez toi.
 - **Ragoût** (four : 2 champignons-phares, 1 baie) : faim et vie.
 - **Rôdeur d'ombre** : il attaque dans le noir et fuit la lumière. Clic gauche pour le frapper.
+- **Colosse d'ombre** : rare, géant, il frappe fort. Garde de la lumière sur toi.
+
+## Ton Veilleur et les bêtes paisibles
+
+Dans **Options graphiques**, choisis ton apparence parmi 5 hommes et 5 femmes : tes amis te voient ainsi.
+Dans le monde, touche (clic droit) la **méduse de vent** pour devenir léger, la **tortue-jardin** pour
+cueillir des baies, le **golem de mousse** pour recevoir des graines. Et lève les yeux : la **baleine céleste**
+passe parfois très haut.
 
 ## Le village des Kitsas
 
@@ -181,10 +189,10 @@ un Néli pour échanger.
 
 | Monture | Où | Offrir | Pouvoir |
 |---|---|---|---|
-| Dragon des lagons | au large, en eau profonde | nectar de lanterne | nage vite (Espace monte, C descend), partage son air |
+| Orque des lagons | au large, en eau profonde | nectar de lanterne | nage vite (Espace monte, C descend), partage son air |
 | Basilic | dans les Canyons d'Ambre | ragoût des profondeurs | monté, un clic gauche pétrifie un rôdeur proche |
 
-Le dragon des lagons ne sort pas de l'eau : siffle-le depuis un rivage.
+L'orque des lagons ne sort pas de l'eau : siffle-le depuis un rivage.
 
 ## Le temps qu'il fait
 
@@ -198,7 +206,7 @@ même la roche, et le **cabri de brume** : une baie, et il en déterre un éclat
 
 ## Les dragons
 
-La fée-dragon, le drake, le basilic et le dragon des lagons ont une nouvelle apparence, et toutes les créatures sont faites de volumes à textures en pixels, avec des articulations. Dans les Pics de Brume
+La fée-dragon, le drake, le basilic et l'orque des lagons ont une nouvelle apparence, et toutes les créatures sont faites de volumes à textures en pixels, avec des articulations. Dans les Pics de Brume
 vit un **dragon carmin**, rare et immense : quand il se pose, offre-lui un ragoût, il te laisse une écaille.
 Une écaille et deux lunargents à l'établi donnent le **talisman de braise**, qui protège de la lave.
 
@@ -221,7 +229,7 @@ nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et c
 | M | grande carte |
 | G / X / V | siffler son compagnon / descendre / changer de vue |
 | R / T | lancer un don / changer de don |
-| C | descendre (liane, vol, dragon des lagons sous l'eau) |
+| C | descendre (liane, vol, orque des lagons sous l'eau) |
 | Espace deux fois | s'envoler, ou se laisser tomber (sans mal) ; F fait pareil |
 | F3 / F11 | informations / plein écran |
 | Échap | menu |

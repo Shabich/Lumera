@@ -179,3 +179,14 @@
 - Testé : 121 tests ; captures du village nélis (habitants présents) et de l'adieu.
 - Non testé : adieu de l'orque et du drake vus en jeu ; échanges avec un Néli à la main ; versions Windows
   et Linux ; partie entre deux ordinateurs.
+
+## 2026-12-28, suite (0.22.0, avant publication)
+- Plus de détail : flore, grandes îles flottantes rocheuses, ciel avec planète, troncs corrigés,
+  double Espace pour voler ou retomber.
+- Quatre bêtes paisibles (méduse, tortue-jardin, golem de mousse, baleine céleste).
+- Commentaires de la galerie traités : yeux refaits, drake de roche, orque-raie, basilic sans collerette,
+  queue de carpe, 10 Veilleurs, 5 Kitsa, 3 Nélis, colosse d'ombre. Réponses sous chaque note ; « Voir
+  l'ancienne version » pour comparer (créatures légendaires : plus tard).
+- Testé : 123 tests ; aperçus de toutes les variantes ; en jeu, drake monté et menu Options.
+- Non testé : mouvements regardés en continu ; contact réel avec les nouvelles bêtes à la souris ;
+  choix d'apparence à deux ordinateurs ; Windows et Linux.
