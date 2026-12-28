@@ -98,6 +98,63 @@ internal sealed class Beast
         Spike(limb, wrist, wrist + P(Math.Sign(wrist.X) * thick, thick * 1.6f, -thick * 2.4f), thick * 0.5f, claw, P(0, thick * 0.4f, 0));
     }
 
+    /// <summary>Un œil rond et doux : blanc éventuel, iris, deux reflets.</summary>
+    public void SoftEye(Vector3 at, float side, float size, int iris, bool glow = false)
+    {
+        Blob(Limb.Head, at, P(size * 0.55f, size * 1.1f, size), iris, glow);
+        Blob(Limb.Head, at + P(side * size * 0.22f, size * 0.22f, -size * 0.18f), P(size * 0.18f, size * 0.32f, size * 0.3f), 0xFFFFFF, true);
+        Blob(Limb.Head, at + P(side * size * 0.24f, -size * 0.2f, size * 0.14f), P(size * 0.12f, size * 0.16f, size * 0.16f), 0xFFFFFF, true);
+    }
+
+    /// <summary>Des mèches de pelage semées autour d'un point, couchées vers l'arrière.</summary>
+    public void Tufts(Limb limb, Vector3 center, Vector3 radius, int count, float length, int color, int other, int salt)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            // Une spirale régulière couvre tout l'ellipsoïde sans hasard visible.
+            var y = 1 - 2 * (i + 0.5f) / count;
+            var r = MathF.Sqrt(1 - y * y);
+            var a = i * 2.39996f + salt;
+            var dir = P(MathF.Cos(a) * r, y, MathF.Sin(a) * r);
+            var from = center + dir * radius * 0.86f;
+            var to = center + dir * (radius + P(length, length, length) * 0.55f) + P(0, -length * 0.25f, length * 0.7f);
+            // Les mèches sont nombreuses : peu de facettes suffisent.
+            Shapes.Spike(Tris, limb, from, to, length * 0.42f, i % 3 == 0 ? other : color, sides: 4, steps: 1);
+        }
+    }
+
+    /// <summary>Un duvet en petites boules, pour ce qui doit rester tout doux.</summary>
+    public void Puffs(Limb limb, Vector3 center, Vector3 radius, int count, float size, int color, int other)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            var y = 1 - 2 * (i + 0.5f) / count;
+            var r = MathF.Sqrt(1 - y * y);
+            var a = i * 2.39996f;
+            var at = center + P(MathF.Cos(a) * r, y, MathF.Sin(a) * r) * radius;
+            var s = size * (i % 2 == 0 ? 1 : 0.78f);
+            Blob(limb, at, P(s, s, s), i % 3 == 0 ? other : color);
+        }
+    }
+
+    /// <summary>Une patte d'animal à sabot.</summary>
+    public void HoofLeg(Limb limb, Skin skin, int hoof, float width, params Ring[] rings)
+    {
+        Shapes.Tube(Tris, limb, rings, skin, 9);
+        Pivots[limb] = rings[0].At;
+        var foot = rings[^1].At;
+        Tube(limb, Plain(hoof), 9, new(foot.X, foot.Y + width * 0.5f, foot.Z, width * 0.85f), new(foot.X, 0.004f, foot.Z - width * 0.2f, width * 1.2f, width * 1.3f));
+    }
+
+    /// <summary>Une oreille : un cornet pointu et son intérieur.</summary>
+    public void Ear(Vector3 root, Vector3 tip, float width, int outside, int inside)
+    {
+        var middle = Vector3.Lerp(root, tip, 0.45f);
+        Tube(Limb.Head, Plain(outside), 8, new(root, width * 0.7f, width * 0.4f), new(middle, width, width * 0.4f), new(tip, 0.004f, 0.004f));
+        Tube(Limb.Head, Plain(inside), 6, new(root + P(0, 0, -width * 0.36f), width * 0.3f, width * 0.15f),
+            new(middle + P(0, 0, -width * 0.36f), width * 0.55f, width * 0.15f), new(Vector3.Lerp(middle, tip, 0.7f) + P(0, 0, -width * 0.2f), 0.003f, 0.003f));
+    }
+
     public void Scale(float by)
     {
         for (var i = 0; i < Tris.Count; i++) Tris[i] = Tris[i] with { A = Tris[i].A * by, B = Tris[i].B * by, C = Tris[i].C * by };

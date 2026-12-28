@@ -53,6 +53,7 @@ public sealed partial class CreatureView : Node3D
         foreach (var (limb, node) in _limbs)
         {
             var pose = Creatures.Pose(_model.Species, limb, anim, _time);
+            node.Visible = Creatures.Visible(_model.Species, limb, anim);
             node.Rotation = node.Rotation.Lerp(new Vector3(pose.Pitch, pose.Yaw, pose.Roll), blend);
         }
     }

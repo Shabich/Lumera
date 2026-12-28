@@ -102,6 +102,7 @@ app.MapGet("/api/items", () =>
         anims = Enum.GetValues<Anim>().ToDictionary(a => a.ToString(), a => Enumerable.Range(0, 80).Select(i => new
         {
             lift = Creatures.Lift(m.Species, a, i / 20.0),
+            hidden = m.Pivots.Keys.Where(l => !Creatures.Visible(m.Species, l, a)).Select(l => l.ToString()),
             limbs = m.Pivots.Keys.ToDictionary(l => l.ToString(), l =>
             {
                 var pose = Creatures.Pose(m.Species, l, a, i / 20.0);

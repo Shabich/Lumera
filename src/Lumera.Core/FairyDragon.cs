@@ -93,23 +93,61 @@ public static partial class Creatures
         for (var i = 1; i < 5; i++)
             Spike(Limb.Tail, tail[i].At + V(0, tail[i].H * 0.8f, 0), tail[i].At + V(0, tail[i].H + 0.1f, 0.12f), 0.022f, i % 2 == 0 ? Orange : Coral);
 
-        // Pattes longues et fines.
-        foreach (var (limb, side, front) in ((Limb, float, bool)[])
-                 [(Limb.LegFL, -1, true), (Limb.LegFR, 1, true), (Limb.LegBL, -1, false), (Limb.LegBR, 1, false)])
+        // Deux pattes arrière : à l'avant, ce sont les ailes qui portent.
+        foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegBL, -1), (Limb.LegBR, 1)])
         {
             var x = side * 0.22f;
-            Ring[] leg = front
-                ? [new(side * 0.14f, 0.9f, -0.34f, 0.085f), new(x, 0.55f, -0.24f, 0.05f), new(x, 0.2f, -0.38f, 0.033f), new(x, 0.06f, -0.43f, 0.045f)]
-                : [new(side * 0.13f, 0.93f, 0.34f, 0.11f), new(x * 1.1f, 0.6f, 0.17f, 0.062f), new(x, 0.3f, 0.45f, 0.034f), new(x, 0.06f, 0.33f, 0.045f)];
-            Shapes.Tube(tris, limb, leg, (along, height, ring, _) => along > 0.72f ? Dark : height > 0.5f ? Deep : ring % 3 == 0 ? Lagoon : Teal, 8);
+            Ring[] leg = [new(side * 0.13f, 0.93f, 0.34f, 0.125f), new(x * 1.15f, 0.6f, 0.17f, 0.07f), new(x, 0.3f, 0.45f, 0.038f), new(x, 0.06f, 0.33f, 0.05f)];
+            Shapes.Tube(tris, limb, leg, (along, height, ring, _) => along > 0.72f ? Dark : height > 0.5f ? Deep : ring % 3 == 0 ? Lagoon : Teal, 9);
             pivots[limb] = leg[0].At;
             var paw = leg[^1].At;
             for (var toe = -1; toe <= 1; toe++)
             {
-                var tip = paw + V(toe * 0.06f, -0.035f, -0.12f);
-                Shapes.Tube(tris, limb, [new(paw.X, paw.Y - 0.015f, paw.Z, 0.03f, 0.028f), new(tip, 0.018f, 0.016f)], (_, _, _, _) => Dark, 6, 2);
-                Spike(limb, tip, tip + V(toe * 0.015f, -0.022f, -0.06f), 0.014f, Claw);
+                var tip = paw + V(toe * 0.065f, -0.035f, -0.13f);
+                Shapes.Tube(tris, limb, [new(paw.X, paw.Y - 0.015f, paw.Z, 0.032f, 0.03f), new(tip, 0.019f, 0.017f)], (_, _, _, _) => Dark, 6, 2);
+                Spike(limb, tip, tip + V(toe * 0.015f, -0.022f, -0.06f), 0.015f, Claw);
             }
+        }
+
+        // Ailes repliées : le poignet touche terre et les longs doigts remontent le long du dos.
+        foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegFL, -1), (Limb.LegFR, 1)])
+        {
+            Vector3 P(float x, float y, float z) => V(x * side, y, z);
+            var shoulder = P(0.14f, 1.08f, -0.24f);
+            var elbow = P(0.42f, 0.82f, 0.04f);
+            var wrist = P(0.33f, 0.1f, -0.44f);
+            pivots[limb] = shoulder;
+            Shapes.Tube(tris, limb, [new(shoulder, 0.085f, 0.085f), new(elbow, 0.052f, 0.052f), new(wrist, 0.042f, 0.042f)],
+                (along, _, ring, _) => along > 0.75f ? Dark : ring % 3 == 0 ? Deep : Teal, 9);
+            for (var toe = -1; toe <= 1; toe++)
+            {
+                var tip = wrist + P(toe * 0.06f, -0.065f, -0.12f);
+                Shapes.Tube(tris, limb, [new(wrist, 0.03f, 0.03f), new(tip, 0.018f, 0.016f)], (_, _, _, _) => Dark, 6, 2);
+                Spike(limb, tip, tip + P(toe * 0.015f, -0.02f, -0.065f), 0.016f, Claw);
+            }
+            Vector3[][] folded =
+            [
+                [wrist, P(0.44f, 0.86f, -0.16f), P(0.36f, 1.66f, 0.62f)],
+                [wrist, P(0.45f, 0.74f, -0.02f), P(0.38f, 1.42f, 0.86f)],
+                [wrist, P(0.44f, 0.6f, 0.06f), P(0.36f, 1.14f, 0.98f)],
+                [wrist, P(0.4f, 0.46f, 0.06f), P(0.3f, 0.82f, 0.9f)],
+            ];
+            for (var i = 0; i < folded.Length; i++)
+            {
+                Shapes.Tube(tris, limb, [new(folded[i][0], 0.03f, 0.03f), new(folded[i][1], 0.022f, 0.022f), new(folded[i][2], 0.006f, 0.006f)],
+                    (_, _, _, _) => i == 0 ? Deep : Teal, 6);
+                Spike(limb, folded[i][2], folded[i][2] + P(-0.01f, 0.07f, 0.05f), 0.012f, HornTip);
+                if (i + 1 >= folded.Length) continue;
+                // La voile plissée entre deux doigts.
+                Shapes.Web(tris, limb, folded[i], folded[i + 1], (t, u) => t > 0.9f ? Ember : Math.Abs(u - 0.5f) < 0.15f && t < 0.6f ? Gold
+                    : Shapes.Mix(Orange, Coral, (t - 0.25f) * 1.6f), 0.1f);
+                foreach (var t in (float[])[0.3f, 0.65f])
+                    Shapes.Blob(tris, limb, Vector3.Lerp(Vector3.Lerp(folded[i][1], folded[i][2], t), Vector3.Lerp(folded[i + 1][1], folded[i + 1][2], t), 0.5f)
+                        + P(0.012f, 0, 0), V(0.016f, 0.05f, 0.05f), Gold, true);
+            }
+            Shapes.Web(tris, limb, folded[3], [wrist, P(0.24f, 0.62f, 0.06f), P(0.15f, 0.92f, 0.36f)], (_, _) => Teal, 0.06f, 6, 4);
+            Shapes.Web(tris, limb, [shoulder, elbow, wrist], [shoulder, P(0.22f, 0.7f, -0.2f), wrist], (_, _) => Lagoon, 0, 6, 3);
+            Spike(limb, wrist, wrist + P(0.11f, 0.03f, -0.07f), 0.028f, Horn);
         }
 
         // Les ailes : bras, quatre doigts, et des voiles qui passent du soleil au corail.
@@ -162,7 +200,7 @@ public static partial class Creatures
         }
 
         return new(Species.FeeDragon, "Fée-dragon",
-            "Compagnon volant, fin et vif, aux voiles couleur de couchant. Aime les baies-lanternes.", 1.4f, 14f, pivots, [])
+            "Vouivre fine et vive : elle marche sur ses ailes repliées et les déploie pour voler. Aime les baies-lanternes.", 1.4f, 14f, pivots, [])
         { Shapes = tris };
     }
 }

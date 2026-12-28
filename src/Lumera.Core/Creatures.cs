@@ -45,313 +45,6 @@ public static partial class Creatures
 
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
 
-    private static CreatureModel Deer()
-    {
-        const int Coat = 0x6E5A7A, Dark = 0x4A3B55, Belly = 0xC9B8C9, Turquoise = 0x38E8D0, Violet = 0x9B6CFF;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.95f, 0), V(0.5f, 0.46f, 0.92f), Coat),
-            new(Limb.Body, V(0, 0.73f, 0), V(0.4f, 0.06f, 0.7f), Belly),
-            new(Limb.Body, V(0.26f, 1.02f, 0.1f), V(0.02f, 0.08f, 0.08f), Turquoise, true),
-            new(Limb.Body, V(-0.26f, 1.02f, 0.1f), V(0.02f, 0.08f, 0.08f), Turquoise, true),
-            new(Limb.Body, V(0.26f, 0.94f, 0.28f), V(0.02f, 0.06f, 0.06f), Turquoise, true),
-            new(Limb.Body, V(-0.26f, 0.94f, 0.28f), V(0.02f, 0.06f, 0.06f), Turquoise, true),
-            new(Limb.Head, V(0, 1.34f, -0.46f), V(0.2f, 0.46f, 0.2f), Coat),
-            new(Limb.Head, V(0, 1.6f, -0.57f), V(0.3f, 0.27f, 0.38f), Coat),
-            new(Limb.Head, V(0, 1.54f, -0.8f), V(0.18f, 0.15f, 0.1f), Dark),
-            new(Limb.Head, V(0.155f, 1.64f, -0.66f), V(0.02f, 0.06f, 0.07f), Turquoise, true),
-            new(Limb.Head, V(-0.155f, 1.64f, -0.66f), V(0.02f, 0.06f, 0.07f), Turquoise, true),
-        };
-        foreach (var side in (float[])[-1, 1])
-        {
-            parts.Add(new(Limb.Head, V(0.11f * side, 1.9f, -0.5f), V(0.06f, 0.34f, 0.06f), Turquoise, true));
-            parts.Add(new(Limb.Head, V(0.22f * side, 1.93f, -0.5f), V(0.18f, 0.05f, 0.05f), Turquoise, true));
-            parts.Add(new(Limb.Head, V(0.28f * side, 2.03f, -0.5f), V(0.05f, 0.17f, 0.05f), Turquoise, true));
-        }
-        parts.Add(new(Limb.Tail, V(0, 1.08f, 0.54f), V(0.14f, 0.16f, 0.18f), Violet, true));
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.17f, -0.33f), (Limb.LegFR, 0.17f, -0.33f), (Limb.LegBL, -0.17f, 0.33f), (Limb.LegBR, 0.17f, 0.33f)])
-        {
-            parts.Add(new(limb, V(x, 0.42f, z), V(0.13f, 0.62f, 0.13f), Coat));
-            parts.Add(new(limb, V(x, 0.06f, z), V(0.14f, 0.12f, 0.14f), Dark));
-        }
-        return new(Species.CerfLanterne, "Cerf-lanterne",
-            "Paisible et craintif. Approche-le en marchant. Ses bois éclairent les clairières.", 1.1f, 6.5f,
-            new Dictionary<Limb, Vector3>
-            {
-                [Limb.Body] = V(0, 0.95f, 0), [Limb.Head] = V(0, 1.15f, -0.4f), [Limb.Tail] = V(0, 1.1f, 0.45f),
-                [Limb.LegFL] = V(-0.17f, 0.74f, -0.33f), [Limb.LegFR] = V(0.17f, 0.74f, -0.33f),
-                [Limb.LegBL] = V(-0.17f, 0.74f, 0.33f), [Limb.LegBR] = V(0.17f, 0.74f, 0.33f),
-            }, parts);
-    }
-
-    private static CreatureModel Pelotin()
-    {
-        const int Down = 0xEDE3F2, Shade = 0xCBBBDD, Feet = 0x6E5A7A, Eye = 0x20243F, Blue = 0x4AA8FF;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.42f, 0), V(0.62f, 0.46f, 0.66f), Down),
-            new(Limb.Body, V(0, 0.72f, 0.03f), V(0.44f, 0.16f, 0.46f), Shade),
-            new(Limb.Head, V(0, 0.46f, -0.4f), V(0.32f, 0.3f, 0.18f), Shade),
-            new(Limb.Head, V(0.08f, 0.5f, -0.495f), V(0.06f, 0.07f, 0.02f), Eye),
-            new(Limb.Head, V(-0.08f, 0.5f, -0.495f), V(0.06f, 0.07f, 0.02f), Eye),
-            new(Limb.Head, V(0.09f, 0.72f, -0.42f), V(0.03f, 0.22f, 0.03f), Feet),
-            new(Limb.Head, V(-0.09f, 0.72f, -0.42f), V(0.03f, 0.22f, 0.03f), Feet),
-            new(Limb.Head, V(0.09f, 0.86f, -0.42f), V(0.08f, 0.08f, 0.08f), Blue, true),
-            new(Limb.Head, V(-0.09f, 0.86f, -0.42f), V(0.08f, 0.08f, 0.08f), Blue, true),
-            new(Limb.Tail, V(0, 0.48f, 0.4f), V(0.2f, 0.2f, 0.16f), Shade),
-        };
-        var pivots = new Dictionary<Limb, Vector3>
-        {
-            [Limb.Body] = V(0, 0.42f, 0), [Limb.Head] = V(0, 0.44f, -0.3f), [Limb.Tail] = V(0, 0.48f, 0.33f),
-        };
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.2f, -0.2f), (Limb.LegFR, 0.2f, -0.2f), (Limb.LegBL, -0.2f, 0.2f), (Limb.LegBR, 0.2f, 0.2f)])
-        {
-            parts.Add(new(limb, V(x, 0.11f, z), V(0.12f, 0.22f, 0.12f), Feet));
-            pivots[limb] = V(x, 0.22f, z);
-        }
-        return new(Species.Pelotin, "Pelotin",
-            "Boule de duvet curieuse. Vient vers qui tient du blé-lune.", 0.9f, 3.5f, pivots, parts);
-    }
-
-    private static CreatureModel Watcher()
-    {
-        const int Cloak = 0x2B2F55, Legs = 0x1E2140, Arms = 0x383D6B, Skin = 0xE8C9A8, Thread = 0x38E8D0;
-        List<ModelPart> parts =
-        [
-            new(Limb.LegFL, V(-0.13f, 0.35f, 0), V(0.22f, 0.7f, 0.22f), Legs),
-            new(Limb.LegFR, V(0.13f, 0.35f, 0), V(0.22f, 0.7f, 0.22f), Legs),
-            new(Limb.Body, V(0, 1.02f, 0), V(0.55f, 0.65f, 0.3f), Cloak),
-            new(Limb.ArmL, V(-0.36f, 1.02f, 0), V(0.14f, 0.65f, 0.2f), Arms),
-            new(Limb.ArmR, V(0.36f, 1.02f, 0), V(0.14f, 0.65f, 0.2f), Arms),
-            new(Limb.ArmL, V(-0.36f, 0.85f, 0), V(0.15f, 0.08f, 0.22f), Thread, true),
-            new(Limb.ArmR, V(0.36f, 0.85f, 0), V(0.15f, 0.08f, 0.22f), Thread, true),
-            new(Limb.Head, V(0, 1.58f, 0), V(0.45f, 0.45f, 0.45f), Skin),
-            new(Limb.Head, V(-0.1f, 1.6f, -0.23f), V(0.09f, 0.06f, 0.02f), Thread, true),
-            new(Limb.Head, V(0.1f, 1.6f, -0.23f), V(0.09f, 0.06f, 0.02f), Thread, true),
-        ];
-        return new(Species.Veilleur, "Veilleur", "Toi et tes amis, vus par les autres.", 4.3f, 6.8f,
-            new Dictionary<Limb, Vector3>
-            {
-                [Limb.Body] = V(0, 1.02f, 0), [Limb.Head] = V(0, 1.36f, 0),
-                [Limb.ArmL] = V(-0.36f, 1.32f, 0), [Limb.ArmR] = V(0.36f, 1.32f, 0),
-                [Limb.LegFL] = V(-0.13f, 0.7f, 0), [Limb.LegFR] = V(0.13f, 0.7f, 0),
-            }, parts);
-    }
-
-    private static CreatureModel Swinger()
-    {
-        const int Fur = 0x4C5AA8, Dark = 0x2F3670, Face = 0xD9C7E8, Eye = 0x141830, Turquoise = 0x38E8D0, Violet = 0x9B6CFF;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.55f, 0), V(0.34f, 0.34f, 0.46f), Fur),
-            new(Limb.Body, V(0, 0.73f, 0.04f), V(0.06f, 0.04f, 0.32f), Violet, true),
-            new(Limb.Head, V(0, 0.82f, -0.28f), V(0.38f, 0.32f, 0.3f), Fur),
-            new(Limb.Head, V(0, 0.8f, -0.44f), V(0.26f, 0.22f, 0.04f), Face),
-            new(Limb.Head, V(0.07f, 0.84f, -0.47f), V(0.08f, 0.09f, 0.02f), Eye),
-            new(Limb.Head, V(-0.07f, 0.84f, -0.47f), V(0.08f, 0.09f, 0.02f), Eye),
-            new(Limb.Head, V(0.25f, 0.98f, -0.24f), V(0.14f, 0.18f, 0.05f), Dark),
-            new(Limb.Head, V(-0.25f, 0.98f, -0.24f), V(0.14f, 0.18f, 0.05f), Dark),
-            // La longue queue remonte et finit en lanterne.
-            new(Limb.Tail, V(0, 0.62f, 0.38f), V(0.09f, 0.09f, 0.36f), Dark),
-            new(Limb.Tail, V(0, 0.86f, 0.56f), V(0.09f, 0.42f, 0.09f), Dark),
-            new(Limb.Tail, V(0, 1.14f, 0.5f), V(0.16f, 0.16f, 0.16f), Turquoise, true),
-        };
-        var pivots = new Dictionary<Limb, Vector3>
-        {
-            [Limb.Body] = V(0, 0.55f, 0), [Limb.Head] = V(0, 0.7f, -0.2f), [Limb.Tail] = V(0, 0.62f, 0.22f),
-        };
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.16f, -0.16f), (Limb.LegFR, 0.16f, -0.16f), (Limb.LegBL, -0.16f, 0.16f), (Limb.LegBR, 0.16f, 0.16f)])
-        {
-            parts.Add(new(limb, V(x, 0.2f, z), V(0.09f, 0.4f, 0.09f), Dark));
-            pivots[limb] = V(x, 0.4f, z);
-        }
-        return new(Species.Balancin, "Balancin",
-            "Acrobate de la jungle. Offre-lui une baie : il te rapporte du nectar.", 1.2f, 5f, pivots, parts);
-    }
-
-    private static CreatureModel Digger()
-    {
-        const int Shell = 0x9C4F4A, Plate = 0x6E3A40, Skin = 0xE0A878, Claw = 0xF2E4BC, Eye = 0x20243F, Ember = 0xFF8A4A;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.38f, 0), V(0.6f, 0.32f, 0.72f), Shell),
-            new(Limb.Body, V(0, 0.6f, -0.18f), V(0.52f, 0.14f, 0.18f), Plate),
-            new(Limb.Body, V(0, 0.62f, 0.08f), V(0.56f, 0.18f, 0.2f), Plate),
-            new(Limb.Body, V(0, 0.73f, 0.08f), V(0.08f, 0.06f, 0.16f), Ember, true),
-            new(Limb.Head, V(0, 0.36f, -0.47f), V(0.3f, 0.24f, 0.24f), Skin),
-            new(Limb.Head, V(0, 0.31f, -0.65f), V(0.14f, 0.12f, 0.14f), Skin),
-            new(Limb.Head, V(0.155f, 0.41f, -0.5f), V(0.02f, 0.06f, 0.06f), Eye),
-            new(Limb.Head, V(-0.155f, 0.41f, -0.5f), V(0.02f, 0.06f, 0.06f), Eye),
-            new(Limb.Head, V(0.11f, 0.55f, -0.42f), V(0.08f, 0.18f, 0.04f), Skin),
-            new(Limb.Head, V(-0.11f, 0.55f, -0.42f), V(0.08f, 0.18f, 0.04f), Skin),
-            new(Limb.Tail, V(0, 0.34f, 0.5f), V(0.18f, 0.14f, 0.3f), Plate),
-            new(Limb.Tail, V(0, 0.33f, 0.72f), V(0.1f, 0.1f, 0.14f), Ember, true),
-        };
-        var pivots = new Dictionary<Limb, Vector3>
-        {
-            [Limb.Body] = V(0, 0.38f, 0), [Limb.Head] = V(0, 0.36f, -0.36f), [Limb.Tail] = V(0, 0.34f, 0.36f),
-        };
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.24f, -0.22f), (Limb.LegFR, 0.24f, -0.22f), (Limb.LegBL, -0.24f, 0.22f), (Limb.LegBR, 0.24f, 0.22f)])
-        {
-            parts.Add(new(limb, V(x, 0.14f, z), V(0.14f, 0.22f, 0.14f), Skin));
-            parts.Add(new(limb, V(x, 0.03f, z - 0.1f), V(0.14f, 0.06f, 0.08f), Claw));
-            pivots[limb] = V(x, 0.25f, z);
-        }
-        return new(Species.Fouisseur, "Fouisseur d'ambre",
-            "Creuseur des canyons. Offre-lui des graines : il déterre de l'ambre de braise.", 0.7f, 4f, pivots, parts);
-    }
-
-    private static CreatureModel Goat()
-    {
-        const int Coat = 0xDDE8F4, Shade = 0xA9BCD6, Horn = 0x8FFFF0, Hoof = 0x3A4466, Eye = 0x20243F;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.76f, 0), V(0.46f, 0.44f, 0.8f), Coat),
-            new(Limb.Body, V(0, 1.0f, -0.12f), V(0.32f, 0.08f, 0.4f), Shade),
-            new(Limb.Head, V(0, 1.14f, -0.54f), V(0.3f, 0.32f, 0.32f), Coat),
-            new(Limb.Head, V(0, 1.06f, -0.74f), V(0.18f, 0.16f, 0.14f), Shade),
-            new(Limb.Head, V(0, 0.9f, -0.66f), V(0.06f, 0.18f, 0.06f), Shade),
-            new(Limb.Head, V(0.155f, 1.18f, -0.6f), V(0.02f, 0.06f, 0.08f), Eye),
-            new(Limb.Head, V(-0.155f, 1.18f, -0.6f), V(0.02f, 0.06f, 0.08f), Eye),
-            new(Limb.Head, V(0.1f, 1.4f, -0.48f), V(0.07f, 0.24f, 0.08f), Horn, true),
-            new(Limb.Head, V(-0.1f, 1.4f, -0.48f), V(0.07f, 0.24f, 0.08f), Horn, true),
-            new(Limb.Head, V(0.1f, 1.52f, -0.38f), V(0.07f, 0.07f, 0.18f), Horn, true),
-            new(Limb.Head, V(-0.1f, 1.52f, -0.38f), V(0.07f, 0.07f, 0.18f), Horn, true),
-            new(Limb.Tail, V(0, 0.92f, 0.46f), V(0.12f, 0.16f, 0.12f), Shade),
-        };
-        var pivots = new Dictionary<Limb, Vector3>
-        {
-            [Limb.Body] = V(0, 0.76f, 0), [Limb.Head] = V(0, 0.98f, -0.4f), [Limb.Tail] = V(0, 0.88f, 0.4f),
-        };
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.16f, -0.28f), (Limb.LegFR, 0.16f, -0.28f), (Limb.LegBL, -0.16f, 0.28f), (Limb.LegBR, 0.16f, 0.28f)])
-        {
-            parts.Add(new(limb, V(x, 0.3f, z), V(0.11f, 0.5f, 0.12f), Shade));
-            parts.Add(new(limb, V(x, 0.04f, z), V(0.13f, 0.08f, 0.15f), Hoof));
-            pivots[limb] = V(x, 0.55f, z);
-        }
-        return new(Species.Cabri, "Cabri de brume",
-            "Bouquetin des pics. Offre-lui une baie : il gratte la roche et trouve du lunargent.", 0.9f, 5.5f, pivots, parts);
-    }
-
-    private static CreatureModel Koi()
-    {
-        const int Scale = 0x9FD0F0, Back = 0x3A4A9C, Fin = 0xC89BFF, Spot = 0xFFB070, Eye = 0x141830;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.2f, 0), V(0.22f, 0.28f, 0.5f), Scale),
-            new(Limb.Body, V(0, 0.34f, 0.02f), V(0.14f, 0.06f, 0.42f), Back),
-            new(Limb.Body, V(0.115f, 0.24f, 0.08f), V(0.02f, 0.12f, 0.16f), Spot, true),
-            new(Limb.Body, V(-0.115f, 0.2f, -0.06f), V(0.02f, 0.1f, 0.12f), Spot, true),
-            new(Limb.Body, V(0, 0.43f, 0.04f), V(0.03f, 0.14f, 0.22f), Fin, true),
-            new(Limb.Head, V(0, 0.2f, -0.33f), V(0.18f, 0.22f, 0.18f), Scale),
-            new(Limb.Head, V(0.095f, 0.24f, -0.35f), V(0.02f, 0.06f, 0.06f), Eye),
-            new(Limb.Head, V(-0.095f, 0.24f, -0.35f), V(0.02f, 0.06f, 0.06f), Eye),
-            new(Limb.Tail, V(0, 0.2f, 0.32f), V(0.1f, 0.14f, 0.18f), Scale),
-            new(Limb.Tail, V(0, 0.22f, 0.5f), V(0.03f, 0.34f, 0.2f), Fin, true),
-        };
-        return new(Species.Carpe, "Carpe-lune", "Poisson des Lacs Miroirs. S'attrape avec un filet de roseaux.", 0.8f, 3f,
-            new Dictionary<Limb, Vector3>
-            {
-                [Limb.Body] = V(0, 0.2f, 0), [Limb.Head] = V(0, 0.2f, -0.25f), [Limb.Tail] = V(0, 0.2f, 0.25f),
-            }, parts);
-    }
-
-    private static CreatureModel Fisher()
-    {
-        const int Skin = 0x7FB8B0, Cloth = 0x2F4A8C, Sash = 0xE8D6AC, Straw = 0xD9A95A, Dark = 0x243056, Eye = 0x141830,
-            Glow = 0x8FFFF0;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.9f, 0), V(0.42f, 0.56f, 0.26f), Cloth),
-            new(Limb.Body, V(0, 0.66f, 0), V(0.46f, 0.1f, 0.3f), Sash),
-            new(Limb.Body, V(0.08f, 0.94f, -0.14f), V(0.06f, 0.4f, 0.02f), Sash),
-            new(Limb.Head, V(0, 1.38f, 0), V(0.36f, 0.36f, 0.34f), Skin),
-            new(Limb.Head, V(0.09f, 1.4f, -0.175f), V(0.06f, 0.06f, 0.02f), Eye),
-            new(Limb.Head, V(-0.09f, 1.4f, -0.175f), V(0.06f, 0.06f, 0.02f), Eye),
-            new(Limb.Head, V(0, 1.58f, 0), V(0.8f, 0.06f, 0.8f), Straw),
-            new(Limb.Head, V(0, 1.66f, 0), V(0.46f, 0.12f, 0.46f), Straw),
-            new(Limb.Head, V(0, 1.76f, 0), V(0.18f, 0.1f, 0.18f), Straw),
-            new(Limb.Head, V(0.34f, 1.46f, 0), V(0.06f, 0.1f, 0.06f), Glow, true),
-            new(Limb.Head, V(-0.19f, 1.34f, 0), V(0.03f, 0.14f, 0.1f), Glow, true),
-            new(Limb.ArmL, V(-0.28f, 0.92f, 0), V(0.12f, 0.5f, 0.14f), Skin),
-            new(Limb.ArmR, V(0.28f, 0.92f, 0), V(0.12f, 0.5f, 0.14f), Skin),
-            new(Limb.LegFL, V(-0.11f, 0.3f, 0), V(0.15f, 0.62f, 0.17f), Dark),
-            new(Limb.LegFR, V(0.11f, 0.3f, 0), V(0.15f, 0.62f, 0.17f), Dark),
-        };
-        return new(Species.Neli, "Nélis", "Peuple des lacs : pêche, herborise et vit sur pilotis.", 0.8f, 2f,
-            new Dictionary<Limb, Vector3>
-            {
-                [Limb.Body] = V(0, 0.9f, 0), [Limb.Head] = V(0, 1.2f, 0),
-                [Limb.ArmL] = V(-0.28f, 1.14f, 0), [Limb.ArmR] = V(0.28f, 1.14f, 0),
-                [Limb.LegFL] = V(-0.11f, 0.6f, 0), [Limb.LegFR] = V(0.11f, 0.6f, 0),
-            }, parts);
-    }
-
-    private static CreatureModel Prowler()
-    {
-        const int Shade = 0x14101F, Smoke = 0x241C34, Eye = 0xF2F0FF;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.72f, 0), V(0.46f, 0.4f, 0.8f), Shade),
-            new(Limb.Body, V(0, 0.97f, 0.05f), V(0.12f, 0.14f, 0.5f), Smoke),
-            new(Limb.Head, V(0, 0.86f, -0.56f), V(0.4f, 0.3f, 0.36f), Shade),
-            new(Limb.Head, V(0.1f, 0.9f, -0.75f), V(0.09f, 0.04f, 0.02f), Eye, true),
-            new(Limb.Head, V(-0.1f, 0.9f, -0.75f), V(0.09f, 0.04f, 0.02f), Eye, true),
-            new(Limb.Head, V(0.17f, 1.1f, -0.5f), V(0.07f, 0.24f, 0.07f), Smoke),
-            new(Limb.Head, V(-0.17f, 1.1f, -0.5f), V(0.07f, 0.24f, 0.07f), Smoke),
-            new(Limb.Tail, V(0, 0.74f, 0.62f), V(0.2f, 0.16f, 0.48f), Smoke),
-            new(Limb.Tail, V(0, 0.78f, 1.02f), V(0.09f, 0.08f, 0.36f), Smoke),
-        };
-        var pivots = new Dictionary<Limb, Vector3>
-        {
-            [Limb.Body] = V(0, 0.72f, 0), [Limb.Head] = V(0, 0.82f, -0.4f), [Limb.Tail] = V(0, 0.74f, 0.4f),
-        };
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.27f, -0.28f), (Limb.LegFR, 0.27f, -0.28f), (Limb.LegBL, -0.27f, 0.28f), (Limb.LegBR, 0.27f, 0.28f)])
-        {
-            parts.Add(new(limb, V(x, 0.34f, z), V(0.09f, 0.68f, 0.09f), Shade));
-            pivots[limb] = V(x, 0.68f, z);
-        }
-        return new(Species.Rodeur, "Rôdeur d'ombre",
-            "Hante les profondeurs. Craint la lumière ; frappe-le pour le disperser.", 1.2f, 3.6f, pivots, parts);
-    }
-
-    private static CreatureModel Kitsune()
-    {
-        const int Fur = 0xE9E2F2, Robe = 0x5A3F8C, Dark = 0x3A2A5C, Mark = 0x38E8D0, Eye = 0x20243F;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.66f, 0), V(0.4f, 0.46f, 0.28f), Robe),
-            new(Limb.Body, V(0, 0.68f, -0.15f), V(0.1f, 0.36f, 0.02f), Mark, true),
-            new(Limb.Head, V(0, 1.1f, 0), V(0.42f, 0.36f, 0.34f), Fur),
-            new(Limb.Head, V(0, 1.03f, -0.22f), V(0.18f, 0.14f, 0.14f), Fur),
-            new(Limb.Head, V(0, 1.08f, -0.3f), V(0.06f, 0.05f, 0.04f), Eye),
-            new(Limb.Head, V(0.11f, 1.16f, -0.175f), V(0.08f, 0.05f, 0.02f), Mark, true),
-            new(Limb.Head, V(-0.11f, 1.16f, -0.175f), V(0.08f, 0.05f, 0.02f), Mark, true),
-            new(Limb.Head, V(0.15f, 1.38f, 0), V(0.12f, 0.24f, 0.08f), Fur),
-            new(Limb.Head, V(-0.15f, 1.38f, 0), V(0.12f, 0.24f, 0.08f), Fur),
-            new(Limb.ArmL, V(-0.25f, 0.68f, 0), V(0.1f, 0.4f, 0.14f), Dark),
-            new(Limb.ArmR, V(0.25f, 0.68f, 0), V(0.1f, 0.4f, 0.14f), Dark),
-            new(Limb.LegFL, V(-0.11f, 0.22f, 0), V(0.14f, 0.44f, 0.16f), Dark),
-            new(Limb.LegFR, V(0.11f, 0.22f, 0), V(0.14f, 0.44f, 0.16f), Dark),
-            new(Limb.Tail, V(0, 0.6f, 0.28f), V(0.2f, 0.2f, 0.3f), Fur),
-            new(Limb.Tail, V(0, 0.74f, 0.5f), V(0.26f, 0.3f, 0.22f), Fur),
-            new(Limb.Tail, V(0, 0.94f, 0.54f), V(0.16f, 0.14f, 0.14f), Mark, true),
-        };
-        return new(Species.Kitsa, "Kitsa", "Esprit-renard des grands arbres. Tisse, cuisine et raconte.", 0.8f, 2f,
-            new Dictionary<Limb, Vector3>
-            {
-                [Limb.Body] = V(0, 0.66f, 0), [Limb.Head] = V(0, 0.92f, 0), [Limb.Tail] = V(0, 0.55f, 0.14f),
-                [Limb.ArmL] = V(-0.25f, 0.88f, 0), [Limb.ArmR] = V(0.25f, 0.88f, 0),
-                [Limb.LegFL] = V(-0.11f, 0.44f, 0), [Limb.LegFR] = V(0.11f, 0.44f, 0),
-            }, parts);
-    }
-
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
@@ -371,6 +64,16 @@ public static partial class Creatures
             Anim.Fuite => MathF.Abs(MathF.Sin(f * 11)) * 0.18f,
             _ => MathF.Sin(f * 2) * 0.012f,
         };
+    }
+
+    /// <summary>
+    /// La vouivre a deux jeux d'ailes : repliées, elles servent de pattes avant ; déployées, elles volent.
+    /// </summary>
+    public static bool Visible(Species s, Limb limb, Anim anim)
+    {
+        if (s != Species.FeeDragon) return true;
+        var flying = anim is Anim.Vol or Anim.Fuite;
+        return limb switch { Limb.WingL or Limb.WingR => flying, Limb.LegFL or Limb.LegFR => !flying, _ => true };
     }
 
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
@@ -396,9 +99,6 @@ public static partial class Creatures
             if (wing != 0) return new(0, 0, wing * (-0.25f + MathF.Sin(f * beat * 0.5f) * 0.2f));
             return limb == Limb.Head ? new(MathF.Sin(f * beat * 0.5f) * (anim == Anim.Curieux ? 0.2f : 0.05f), 0) : default;
         }
-        // Au repos, la fée-dragon garde ses voiles dressées.
-        if (wing != 0 && s == Species.FeeDragon && anim is Anim.Repos or Anim.Marche or Anim.Curieux)
-            return new(0, wing * -0.45f, wing * (0.85f + MathF.Sin(f * 1.8f) * 0.06f));
         // Les grandes ailes battent lentement.
         if (wing != 0 && s == Species.Dragon && anim is Anim.Vol or Anim.Fuite)
             return new(0, 0, wing * (0.1f + MathF.Sin(f * 3) * 0.55f));
@@ -427,6 +127,7 @@ public static partial class Creatures
                 if (limb == Limb.Head) return new(-0.25f, 0);
                 return limb == Limb.Tail ? new(0.6f, 0) : default;
             case Anim.Sommeil:
+                if (s == Species.FeeDragon && leg && front) return new(0.55f, 0);
                 if (leg) return new(front || s is Species.Veilleur or Species.Kitsa or Species.Neli ? 1.45f : -1.45f, 0);
                 return limb == Limb.Head ? new(-0.75f + MathF.Sin(f * 1.2f) * 0.03f, 0.25f) : default;
             case Anim.Curieux:

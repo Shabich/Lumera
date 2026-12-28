@@ -22,6 +22,15 @@
   small { opacity: .65; }
   textarea { width: 100%; box-sizing: border-box; margin: 8px 0; background: #10132b; color: inherit; border: 1px solid #ffffff33; border-radius: 4px; padding: 6px; }
   button, select { background: #10132b; color: inherit; border: 1px solid #38e8d0; border-radius: 4px; padding: 5px 10px; }
+  .stage { cursor: zoom-in; }
+  dialog { width: 94vw; height: 92vh; max-width: none; max-height: none; box-sizing: border-box; background: #191d3d; color: inherit; border: 2px solid #38e8d0; border-radius: 10px; padding: 16px; }
+  dialog::backdrop { background: #000000c0; }
+  dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  dialog header { align-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .big { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .big .view { height: auto; width: auto; cursor: grab; }
+  .zoomed { transform: scale(5); perspective: 500px; display: flex; justify-content: center; }
+  .zoomed .cube { animation-play-state: running; }
   .reply { margin-top: 8px; border-left: 3px solid #9b6cff; padding-left: 8px; white-space: pre-wrap; }
 </style>
 <h1>Galerie de Lumera</h1>
@@ -35,8 +44,8 @@ const el = (tag, props = {}, ...children) => {
 };
 
 // Un animal : ses triangles, membre par membre, dessinés sur une toile du plus loin au plus proche.
-function creature(item) {
-  const W = 200, H = 130, ratio = window.devicePixelRatio || 1;
+function creature(item, W = 200, H = 130) {
+  const ratio = window.devicePixelRatio || 1;
   const canvas = el("canvas", { width: W * ratio, height: H * ratio, style: `width:${W}px;height:${H}px` });
   const pen = canvas.getContext("2d");
   const all = Object.values(item.meshes).flat();
@@ -62,6 +71,7 @@ function creature(item) {
     const pose = item.anims[choice.value][frame];
     const faces = [];
     for (const [limb, tris] of Object.entries(item.meshes)) {
+      if (pose.hidden.includes(limb)) continue;
       const pivot = item.pivots[limb], [pitch, yaw, roll] = pose.limbs[limb];
       for (const [p, color, glow] of tris) {
         const points = [0, 3, 6].map(i => {
@@ -82,7 +92,7 @@ function creature(item) {
     pen.clearRect(0, 0, W, H);
     for (const [, points, color] of faces) {
       pen.beginPath();
-      for (const [x, y] of points) pen.lineTo(W / 2 + x * scale, H - 8 - y * scale);
+      for (const [x, y] of points) pen.lineTo(W / 2 + x * scale * zoom, H - 8 - y * scale * zoom);
       pen.closePath();
       pen.fillStyle = pen.strokeStyle = color;
       pen.lineWidth = 0.6;
@@ -92,9 +102,19 @@ function creature(item) {
   };
   draw();
   const view = el("div", { style: "text-align:center" }, el("div", { className: "view" }, canvas), choice);
+  view.canvas = canvas;
+  view.choice = choice;
+  // En grand : on fait tourner l'animal à la souris et la molette le rapproche.
+  let zoom = 1, held = null;
+  view.explore = () => {
+    canvas.onpointerdown = e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); };
+    canvas.onpointermove = e => { if (held === null) return; angle += (e.clientX - held) * 0.01; held = e.clientX; draw(); };
+    canvas.onpointerup = () => held = null;
+    canvas.onwheel = e => { e.preventDefault(); zoom = Math.min(4, Math.max(0.5, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
+  };
   choice.onchange = () => { frame = 0; draw(); };
   // Seul l'animal survolé bouge : la page reste fluide.
-  view.play = () => { clearInterval(timer); timer = setInterval(() => { frame = (frame + 1) % 80; angle += 0.022; draw(); }, 50); };
+  view.play = () => { clearInterval(timer); timer = setInterval(() => { frame = (frame + 1) % 80; if (held === null) angle += 0.022; draw(); }, 50); };
   view.stop = () => clearInterval(timer);
   return view;
 }
@@ -125,6 +145,28 @@ function preview(item) {
   return cube;
 }
 
+// L'asset choisi, en grand dans la fenêtre. Échap, « Fermer » ou un clic à côté le referment.
+const dialog = document.body.appendChild(el("dialog"));
+let showing = null;
+dialog.onclose = () => { showing?.stop?.(); showing = null; dialog.replaceChildren(); };
+dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+
+function enlarge(item, anim) {
+  const big = el("div", { className: "big" });
+  const header = el("header", {}, el("div", {}, el("h3", { textContent: item.name }), el("small", { textContent: item.role })),
+    el("button", { textContent: "Fermer", onclick: () => dialog.close() }));
+  dialog.replaceChildren(header, big);
+  dialog.showModal();
+  if (item.shape === "Creature") {
+    showing = creature(item, big.clientWidth - 20, big.clientHeight - 50);
+    showing.choice.value = anim;
+    showing.explore();
+    big.append(showing);
+    header.querySelector("small").textContent += " · Glisse pour tourner, molette pour zoomer.";
+    showing.play();
+  } else big.append(el("div", { className: "zoomed" }, preview(item)));
+}
+
 function card(item, note = { text: "", status: "", reply: "" }) {
   const box = el("div", { className: "card" });
   const paint = status => box.className = "card " + (status === "validé" ? "validé" : status ? "revoir" : "");
@@ -144,7 +186,9 @@ function card(item, note = { text: "", status: "", reply: "" }) {
   paint(note.status);
   const shown = preview(item);
   if (shown.play) (box.onmouseenter = shown.play, box.onmouseleave = shown.stop);
-  box.append(el("div", { className: item.shape === "Creature" ? "stage tall" : "stage" }, shown),
+  const stage = el("div", { className: item.shape === "Creature" ? "stage tall" : "stage", title: "Ouvrir en grand" }, shown);
+  if (item.shape !== "Sound") stage.onclick = e => { if (e.target !== shown.choice) enlarge(item, shown.choice?.value); };
+  box.append(stage,
     el("h3", { textContent: item.name }), el("small", { textContent: `${item.role} · version ${item.version}` }));
   for (const old of item.older)
     box.append(el("div", {}, el("small", { textContent: `avant (${old.version}) ` }), el("img", { src: old.url, width: 48, height: 48 })));

@@ -6,6 +6,18 @@ namespace Lumera.Tests;
 public sealed class DragonTests
 {
     [Fact]
+    public void LaVouivreMarcheSurSesAilesRepliees()
+    {
+        foreach (var anim in new[] { Anim.Repos, Anim.Marche, Anim.Curieux, Anim.Sommeil })
+        {
+            Assert.True(Creatures.Visible(Species.FeeDragon, Limb.LegFL, anim));
+            Assert.False(Creatures.Visible(Species.FeeDragon, Limb.WingL, anim));
+        }
+        Assert.True(Creatures.Visible(Species.FeeDragon, Limb.WingR, Anim.Vol));
+        Assert.False(Creatures.Visible(Species.FeeDragon, Limb.LegFR, Anim.Vol));
+    }
+
+    [Fact]
     public void LeDragonVoleSePosePuisOffreUneEcaille()
     {
         var world = new World(1);

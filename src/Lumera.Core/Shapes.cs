@@ -78,11 +78,11 @@ public static class Shapes
     }
 
     /// <summary>Corne, griffe ou épine : d'une base ronde à une pointe, éventuellement courbée.</summary>
-    public static void Spike(List<Tri> into, Limb limb, Vector3 from, Vector3 to, float radius, int color, Vector3 bend = default, bool glow = false)
+    public static void Spike(List<Tri> into, Limb limb, Vector3 from, Vector3 to, float radius, int color, Vector3 bend = default, bool glow = false, int sides = 6, int steps = 3)
     {
         var middle = Vector3.Lerp(from, to, 0.5f) + bend;
         Tube(into, limb, [new(from, radius, radius), new(middle, radius * 0.6f, radius * 0.6f), new(to, 0.002f, 0.002f)],
-            (_, _, _, _) => color, sides: 6, steps: 3, glow: glow);
+            (_, _, _, _) => color, sides: sides, steps: steps, glow: glow);
     }
 
     /// <summary>Une boule un peu aplatie (œil, joyau, point lumineux).</summary>
