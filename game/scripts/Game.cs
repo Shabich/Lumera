@@ -513,6 +513,8 @@ public sealed partial class Game : Node3D
     private void Touch(Creature creature)
     {
         var held = Held;
+        // La brise d'une méduse rend léger un moment : chacun le vit chez soi.
+        if (creature.Species == Species.Meduse) _weightless = WeightlessSeconds;
         // Le blé part du sac tout de suite ; il revient si l'animal n'en a pas voulu.
         var wheat = held == Items.Ble || (held == Items.Baie && creature.Species == Species.Balancin) ||
                     (held == Items.Graines && creature.Species == Species.Fouisseur);

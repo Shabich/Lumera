@@ -490,7 +490,12 @@ public sealed partial class Main : Node
         }
         // Le Veilleur que les autres voient de toi.
         var looks = Creatures.Variants(Species.Veilleur);
-        box.AddChild(Preview(Species.Veilleur, _settings.Look));
+        // L'aperçu se tient à droite de la liste, qui remplit déjà la hauteur de l'écran.
+        var shown = Preview(Species.Veilleur, _settings.Look, new Vector3(0, 1.5f, 3f));
+        shown.CustomMinimumSize = new Vector2(300, 360);
+        (shown.AnchorLeft, shown.AnchorRight, shown.AnchorTop, shown.AnchorBottom) = (1, 1, 0.5f, 0.5f);
+        (shown.OffsetLeft, shown.OffsetRight, shown.OffsetTop, shown.OffsetBottom) = (-360, -60, -180, 180);
+        _menu.AddChild(shown);
         var name = Creatures.Get(Species.Veilleur, _settings.Look).Role.TrimEnd('.').Split(". ")[^1];
         Choice($"Ton apparence (vue par tes amis) : {name}", [
             ("◀ Précédente", false, () => _settings with { Look = (_settings.Look + looks - 1) % looks }),
@@ -567,7 +572,7 @@ public sealed partial class Main : Node
         });
     }
 
-    private static Control Preview(Species species, int variant = 0)
+    private static Control Preview(Species species, int variant = 0, Vector3? eye = null)
     {
         var container = new SubViewportContainer { CustomMinimumSize = new Vector2(420, 250), Stretch = true };
         var viewport = new SubViewport { OwnWorld3D = true, TransparentBg = true };
@@ -575,7 +580,7 @@ public sealed partial class Main : Node
         var pivot = new Turntable();
         pivot.AddChild(new CreatureView(species, variant: variant));
         viewport.AddChild(pivot);
-        var camera = new Camera3D { Position = new Vector3(0, 2.2f, 4.6f), RotationDegrees = new Vector3(-15, 0, 0), Fov = 45 };
+        var camera = new Camera3D { Position = eye ?? new Vector3(0, 2.2f, 4.6f), RotationDegrees = new Vector3(-15, 0, 0), Fov = 45 };
         viewport.AddChild(camera);
         return container;
     }
