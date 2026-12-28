@@ -17,7 +17,7 @@ public sealed partial class TerrainGenerator
         var x = cx * GiantCell + 4 + (int)(r % 16);
         var z = cz * GiantCell + 4 + (int)((r >> 8) % 16);
         var ground = HeightAt(x, z);
-        return IsJungle(x, z, ground) ? (x, ground, z, 22 + (int)((r >> 16) % 20)) : null;
+        return IsJungle(x, z, ground) && !InVillage(x, z) ? (x, ground, z, 22 + (int)((r >> 16) % 20)) : null;
     }
 
     private void PlaceGiantTrees(Chunk chunk, int ox, int oz)

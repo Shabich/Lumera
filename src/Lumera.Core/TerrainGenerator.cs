@@ -71,6 +71,7 @@ public sealed partial class TerrainGenerator(long seed)
         PlaceTrees(chunk, ox, oz);
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);
+        PlaceVillage(chunk, ox, oz);
         PlaceAltar(chunk);
         chunk.Compact();
         return chunk;

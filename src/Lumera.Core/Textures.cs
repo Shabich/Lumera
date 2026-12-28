@@ -609,6 +609,16 @@ public static class Textures
                         color.Set(x, y, (x * 3 + y) % 7 < 2 ? 0xD65CC0 : 0xF2A446);
                 }
                 break;
+            case Tile.LanternePerdue:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var frame = x % 15 < 3 || y % 15 < 3;
+                    var c = frame ? 0x6E3A40 : 0x8FFFF0;
+                    color.Set(x, y, c);
+                    if (!frame) glow.Set(x, y, c);
+                }
+                break;
             case Tile.Duvet:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)

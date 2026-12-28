@@ -55,6 +55,7 @@ public enum Block : ushort
     Cristal = 49,
     ChampignonPhare = 50,
     Lave = 51,
+    LanternePerdue = 52,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -75,7 +76,7 @@ public enum Tile
     CoffreCote, CoffreDessus, LitDessus, IconeDalle, IconeEscalier, IconeTable, IconeChaise, Duvet, Autel, Lueur,
     Mousse, MousseCote, VouteCote, VouteBout, FeuillageVoute, Liane, LanternePendante, Nectar, Cape,
     GresAmbre, GresRose, GresSombre, SableAmbre, RonceBraise, Baume,
-    Cristal, ChampignonPhare, Lave, Rappel, Ragout,
+    Cristal, ChampignonPhare, Lave, Rappel, Ragout, LanternePerdue,
 }
 
 public sealed record BlockInfo(
@@ -145,6 +146,8 @@ public static class Blocks
         Cube(Block.Cristal, "Cristal de mémoire", "Luit au fond des cavernes ; sert à la pierre de rappel.", Tile.Cristal),
         Plant(Block.ChampignonPhare, "Champignon-phare", "Éclaireur des profondeurs ; se cuisine en ragoût.", Tile.ChampignonPhare),
         new(Block.Lave, "Lave", "Brûlante. Ne pas s'y baigner.", Shape.Cube, false, true, false, Tile.Lave, Tile.Lave, Tile.Lave),
+        new(Block.LanternePerdue, "Lanterne perdue", "Égarée par les Kitsas ; rapporte-la à leur conteuse.",
+            Shape.Boxes, false, false, true, Tile.LanternePerdue, Tile.LanternePerdue, Tile.LanternePerdue),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>
@@ -182,6 +185,7 @@ public static class Blocks
         Block.Lit => BedBoxes,
         Block.Autel => AltarBoxes,
         Block.Lueur => GlowBoxes,
+        Block.LanternePerdue => GlowBoxes,
         _ => Full,
     };
 

@@ -17,6 +17,8 @@ public sealed partial class Hud : CanvasLayer
     private readonly VBoxContainer _recipes = new(), _recipeColumn = new(), _chestColumn = new() { Visible = false };
     private readonly List<Button> _chestCells = [];
     private Stack?[]? _chest;
+    private IReadOnlyList<Recipe>? _offers;
+    private readonly Label _bookTitle = new() { Text = "Livre de recettes" };
 
     private const int MiniSize = 160, BigSize = 320;
     private readonly TextureRect _mini = MapRect(MiniSize, MiniSize), _big = MapRect(BigSize, 600);
@@ -32,6 +34,7 @@ public sealed partial class Hud : CanvasLayer
     private readonly ColorRect _marker = new() { Size = new Vector2(8, 24), Color = new Color("38e8d0") };
 
     public Action<int>? ChestClicked, BagClicked;
+    public Action? Traded;
     private int _selected, _picked = -1;
 
     private readonly ProgressBar _health = Bar(new Color("e8576b")), _food = Bar(new Color("f2c46d")), _air = Bar(new Color("4aa8ff"));
@@ -222,7 +225,7 @@ public sealed partial class Hud : CanvasLayer
 
         var right = _recipeColumn;
         columns.AddChild(right);
-        right.AddChild(new Label { Text = "Livre de recettes" });
+        right.AddChild(_bookTitle);
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(360, 330) };
         right.AddChild(scroll);
         _recipes.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -308,7 +311,7 @@ public sealed partial class Hud : CanvasLayer
             _recipes.RemoveChild(child);
             child.QueueFree();
         }
-        foreach (var recipe in Recipes.List.Where(_bag.Knows))
+        foreach (var recipe in _offers ?? Recipes.List.Where(_bag.Knows))
         {
             var needs = string.Join(", ", recipe.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}"));
             var missing = recipe.Station != Station.Hand && !Near(recipe.Station);
@@ -327,6 +330,7 @@ public sealed partial class Hud : CanvasLayer
             {
                 _bag.Craft(recipe, Near);
                 Refresh();
+                Traded?.Invoke();
             };
             _recipes.AddChild(button);
         }
@@ -340,6 +344,13 @@ public sealed partial class Hud : CanvasLayer
         _chest = slots;
         _chestColumn.Visible = slots is not null;
         _recipeColumn.Visible = slots is null;
+    }
+
+    /// <summary>Les échanges d'un habitant prennent la place du livre de recettes ; null les retire.</summary>
+    public void ShowOffers(string? who, IReadOnlyList<Recipe>? offers)
+    {
+        _offers = offers;
+        _bookTitle.Text = who ?? "Livre de recettes";
     }
 
     public void TogglePanel()

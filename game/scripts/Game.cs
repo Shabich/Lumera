@@ -109,6 +109,7 @@ public sealed partial class Game : Node3D
     {
         _chest = null;
         _hud.ShowChest(null);
+        _hud.ShowOffers(null, null);
         _hud.TogglePanel();
         Input.MouseMode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
@@ -256,6 +257,7 @@ public sealed partial class Game : Node3D
     private IEnumerable<(double X, double Z, Color Color)> Marks()
     {
         if (_home is { } home) yield return (home.X + 0.5, home.Z + 0.5, new Color("f2c46d"));
+        foreach (var village in VillageMarks()) yield return village;
         if (Session is null) yield break;
         foreach (var other in Session.Others.Values) yield return (other.X, other.Z, new Color("38e8d0"));
     }
@@ -473,7 +475,7 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
-            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : c.Species == Species.Rodeur ? 1.2f : 1.8f;
+            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : c.Species == Species.Rodeur ? 1.2f : c.Species == Species.Kitsa ? 1.4f : 1.8f;
             var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
             if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
             if (distance < best) (best, found) = (distance, c);
@@ -769,6 +771,7 @@ public sealed partial class Game : Node3D
         {
             _actionCooldown = 0.6;
             if (animal == _walker.Body) Mount();
+            else if (animal.Species == Species.Kitsa) Talk(animal);
             else if (CompanionData.IsMount(animal.Species)) Offer(animal);
             else Touch(animal);
             return;

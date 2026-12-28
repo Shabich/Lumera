@@ -1,4 +1,4 @@
-# Catalogue (version 0.16.0)
+# Catalogue (version 0.17.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -115,3 +115,12 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Pierre de rappel | établi | retour à la maison |
 | Ragoût des profondeurs | four | faim et vie |
 | Rôdeur d'ombre | dans le noir, sous terre | première menace ; la lumière le repousse |
+
+## Village kitsa (jungle)
+| Élément | À quoi il sert |
+|---|---|
+| Cuisinière | ragoût contre blé-lune ; nectar contre baies |
+| Tisserande | lianes contre duvet ; duvet contre nectar |
+| Bâtisseur | lanterne contre bois de voûte |
+| Conteuse | 2 pierres de rappel contre 3 lanternes perdues |
+| Lanterne perdue | cinq par village, au sol alentour |

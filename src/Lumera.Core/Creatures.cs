@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
@@ -21,7 +21,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -294,6 +294,37 @@ public static class Creatures
             "Hante les profondeurs. Craint la lumière ; frappe-le pour le disperser.", 1.2f, 3.6f, pivots, parts);
     }
 
+    private static CreatureModel Kitsune()
+    {
+        const int Fur = 0xE9E2F2, Robe = 0x5A3F8C, Dark = 0x3A2A5C, Mark = 0x38E8D0, Eye = 0x20243F;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.66f, 0), V(0.4f, 0.46f, 0.28f), Robe),
+            new(Limb.Body, V(0, 0.68f, -0.15f), V(0.1f, 0.36f, 0.02f), Mark, true),
+            new(Limb.Head, V(0, 1.1f, 0), V(0.42f, 0.36f, 0.34f), Fur),
+            new(Limb.Head, V(0, 1.03f, -0.22f), V(0.18f, 0.14f, 0.14f), Fur),
+            new(Limb.Head, V(0, 1.08f, -0.3f), V(0.06f, 0.05f, 0.04f), Eye),
+            new(Limb.Head, V(0.11f, 1.16f, -0.175f), V(0.08f, 0.05f, 0.02f), Mark, true),
+            new(Limb.Head, V(-0.11f, 1.16f, -0.175f), V(0.08f, 0.05f, 0.02f), Mark, true),
+            new(Limb.Head, V(0.15f, 1.38f, 0), V(0.12f, 0.24f, 0.08f), Fur),
+            new(Limb.Head, V(-0.15f, 1.38f, 0), V(0.12f, 0.24f, 0.08f), Fur),
+            new(Limb.ArmL, V(-0.25f, 0.68f, 0), V(0.1f, 0.4f, 0.14f), Dark),
+            new(Limb.ArmR, V(0.25f, 0.68f, 0), V(0.1f, 0.4f, 0.14f), Dark),
+            new(Limb.LegFL, V(-0.11f, 0.22f, 0), V(0.14f, 0.44f, 0.16f), Dark),
+            new(Limb.LegFR, V(0.11f, 0.22f, 0), V(0.14f, 0.44f, 0.16f), Dark),
+            new(Limb.Tail, V(0, 0.6f, 0.28f), V(0.2f, 0.2f, 0.3f), Fur),
+            new(Limb.Tail, V(0, 0.74f, 0.5f), V(0.26f, 0.3f, 0.22f), Fur),
+            new(Limb.Tail, V(0, 0.94f, 0.54f), V(0.16f, 0.14f, 0.14f), Mark, true),
+        };
+        return new(Species.Kitsa, "Kitsa", "Esprit-renard des grands arbres. Tisse, cuisine et raconte.", 0.8f, 2f,
+            new Dictionary<Limb, Vector3>
+            {
+                [Limb.Body] = V(0, 0.66f, 0), [Limb.Head] = V(0, 0.92f, 0), [Limb.Tail] = V(0, 0.55f, 0.14f),
+                [Limb.ArmL] = V(-0.25f, 0.88f, 0), [Limb.ArmR] = V(0.25f, 0.88f, 0),
+                [Limb.LegFL] = V(-0.11f, 0.44f, 0), [Limb.LegFR] = V(0.11f, 0.44f, 0),
+            }, parts);
+    }
+
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
@@ -303,7 +334,7 @@ public static class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -349,7 +380,7 @@ public static class Creatures
                 if (limb == Limb.Head) return new(-0.25f, 0);
                 return limb == Limb.Tail ? new(0.6f, 0) : default;
             case Anim.Sommeil:
-                if (leg) return new(front || s == Species.Veilleur ? 1.45f : -1.45f, 0);
+                if (leg) return new(front || s is Species.Veilleur or Species.Kitsa ? 1.45f : -1.45f, 0);
                 return limb == Limb.Head ? new(-0.75f + MathF.Sin(f * 1.2f) * 0.03f, 0.25f) : default;
             case Anim.Curieux:
                 if (limb == Limb.Head) return new(0.12f + MathF.Sin(f * 3) * 0.14f, MathF.Sin(f * 1.7f) * 0.12f);
@@ -377,6 +408,7 @@ public sealed class Creature
     internal long NextGiftMs;
     internal int Wounds;
     internal bool Lit;
+    internal Nest? Home;
 }
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
@@ -432,6 +464,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         Settle(world, players);
         foreach (var c in _creatures)
             if (c.Species == Species.Rodeur) Prowl(world, c, players, dt);
+            else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
 
         _sinceSpawn += dt;
@@ -439,11 +472,12 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         _sinceSpawn = 0;
         foreach (var p in players)
         {
+            SettleVillage(world, p);
             if (IsDeep(world, p))
             {
                 if (_creatures.Count(c => c.Species == Species.Rodeur && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
             }
-            else if (_creatures.Count(c => c.FarmId is null && Distance2(c, p) < 56 * 56) < PerPlayer)
+            else if (_creatures.Count(c => c.FarmId is null && c.Home is null && Distance2(c, p) < 56 * 56) < PerPlayer)
                 Spawn(world, p);
         }
     }
@@ -472,6 +506,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     public Interaction Interact(int creatureId, int held)
     {
         if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
+        if (c.Species == Species.Kitsa) return new(false, 0, 0, "Il te salue.");
         if (c.Species == Species.Rodeur)
         {
             // Un outil compte double.
@@ -535,6 +570,42 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         }
         Farm.Put(known);
         return new(true, 0, 0, message);
+    }
+
+    /// <summary>Chaque nid d'un village proche a son Kitsa.</summary>
+    private void SettleVillage(World world, Presence near)
+    {
+        var (vx, vz) = ((int)Math.Floor(near.X / 256), (int)Math.Floor(near.Z / 256));
+        if (world.Generator.VillageIn(vx, vz) is not { } village) return;
+        foreach (var nest in village.Nests)
+        {
+            if ((nest.X - near.X) * (nest.X - near.X) + (nest.Z - near.Z) * (nest.Z - near.Z) > 60 * 60 ||
+                _creatures.Any(c => c.Home == nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
+                continue;
+            Add(Species.Kitsa, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
+        }
+    }
+
+    /// <summary>Un Kitsa vaque autour de son nid et se tourne vers les visiteurs.</summary>
+    private void Dwell(World world, Creature c, Nest home, IReadOnlyList<Presence> players, bool night, double dt)
+    {
+        var nearest = players.OrderBy(p => Distance2(c, p)).First();
+        var distance = Math.Sqrt(Distance2(c, nearest));
+        double hx = home.X + 0.5 - c.X, hz = home.Z + 0.5 - c.Z;
+        c.Timer -= dt;
+        if (distance < 4)
+            (c.Anim, c.Yaw, c.Timer) = (Anim.Curieux, (float)Math.Atan2(-(nearest.X - c.X), -(nearest.Z - c.Z)), 1);
+        else if (hx * hx + hz * hz > 2)
+            (c.Anim, c.Yaw, c.Timer) = (Anim.Marche, (float)Math.Atan2(-hx, -hz), 0.5);
+        else if (c.Timer <= 0)
+        {
+            c.Anim = night && random.NextDouble() < 0.7 ? Anim.Sommeil : random.Next(3) == 0 ? Anim.Marche : Anim.Repos;
+            c.Yaw = random.NextSingle() * MathF.Tau;
+            c.Timer = c.Anim == Anim.Marche ? 1 : 3 + random.NextDouble() * 5;
+        }
+        if (c.Anim != Anim.Marche) return;
+        var speed = Creatures.Get(c.Species).Walk * dt;
+        if (!Step(world, c, -Math.Sin(c.Yaw) * speed, -Math.Cos(c.Yaw) * speed)) c.Anim = Anim.Repos;
     }
 
     private static bool IsDeep(World world, Presence p) =>

@@ -127,3 +127,11 @@
   ragoût ; rôdeur d'ombre.
 - Testé : 96 tests ; captures d'une caverne, d'un lac de lave et des animaux.
 - Non testé : combat contre le rôdeur à la main, difficulté ; rôdeurs en partie à deux.
+
+## 2026-12-28, suite (0.17.0)
+- Premier village : les Kitsas (nids assemblés par pièces, passerelles, habitants, échanges, demande d'aide,
+  repère sur la carte).
+- Testé : 98 tests, dont les passerelles praticables à pied ; captures jour, nuit, écran d'échange.
+- Non testé : visite à pied à la main ; échanges chez un invité.
+- Note : le chargement d'un monde est passé d'environ 6,8 à 8 s sur ce Mac depuis les nouveaux biomes ;
+  à optimiser.

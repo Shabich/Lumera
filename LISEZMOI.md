@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.16.0 : les Profondeurs.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.17.0 : le village des Kitsas.**
 
 ## Lancer le jeu
 
@@ -164,6 +164,13 @@ grandes cavernes : cristaux, champignons-phares et lacs de **lave** (elle brûle
 - **Pierre de rappel** (établi : 4 cristaux, 1 lunargent) : te ramène chez toi.
 - **Ragoût** (four : 2 champignons-phares, 1 baie) : faim et vie.
 - **Rôdeur d'ombre** : il attaque dans le noir et fuit la lumière. Clic gauche pour le frapper.
+
+## Le village des Kitsas
+
+Dans la jungle, des esprits-renards vivent dans des nids reliés par des passerelles (repère orange sur la
+carte une fois découvert). Monte par la liane, puis **clic droit** sur un Kitsa pour échanger : cuisinière,
+tisserande, bâtisseur. La **conteuse** demande trois **lanternes perdues** cachées autour du village, contre
+des pierres de rappel.
 
 ## Commandes
 

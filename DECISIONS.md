@@ -52,6 +52,8 @@
 - **Nouveaux biomes** : ils apparaissent dans les chunks jamais modifiés, y compris des mondes existants.
   Les chunks modifiés sont enregistrés en entier et ne bougent pas. L'empreinte de référence du terrain
   a été mise à jour en 0.14.0.
+- **Échanges** : des « recettes » propres à chaque métier, faites dans le sac de chacun. Pas de stock ni de
+  monnaie ; les lanternes perdues sont en nombre limité.
 - **Grottes sombres** : la lumière du ciel s'éteint sous le sol d'origine du terrain, pas sous les toits ni les
   arbres. Simple et rapide ; un puits creusé par le joueur est donc sombre lui aussi.
 - **Lave et cristaux** brillent sans éclairer autour, pour la fluidité.
