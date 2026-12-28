@@ -47,7 +47,7 @@ public static class Installer
         if "%~3"=="" exit /b 1
         if not exist "%~3\Lumera.exe" exit /b 1
         :wait
-        tasklist /fi "PID eq %~1" | find "%~1" >nul && (timeout /t 1 >nul & goto wait)
+        tasklist /fi "PID eq %~1" 2>nul | %SystemRoot%\System32\find.exe "%~1" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)
         for /f "delims=" %%e in ('dir /b /a "%~2"') do (
           if exist "%~3\%%e.ancienne\" rmdir /s /q "%~3\%%e.ancienne"
           if exist "%~3\%%e.ancienne" del /q "%~3\%%e.ancienne"
@@ -111,8 +111,11 @@ public static class Installer
         File.WriteAllText(script, windows ? WindowsScript.ReplaceLineEndings("\r\n")
             : (OperatingSystem.IsMacOS() ? MacScript : LinuxScript).ReplaceLineEndings("\n"));
         List<string> arguments = [waitFor.ToString(), unpacked, target, relaunch ? "relancer" : "non"];
+        // Windows : cmd retire la première et la dernière paire de guillemets, d'où la paire en plus.
+        // Un chemin Windows ne peut pas contenir de guillemet.
         var start = windows
-            ? new ProcessStartInfo("cmd.exe", ["/c", script, .. arguments]) { CreateNoWindow = true }
+            ? new ProcessStartInfo("cmd.exe",
+                "/s /c \"" + string.Join(' ', arguments.Prepend(script).Select(a => $"\"{a}\"")) + "\"") { CreateNoWindow = true }
             : new ProcessStartInfo("/bin/sh", [script, .. arguments]);
         start.UseShellExecute = false;
         start.WorkingDirectory = work;
