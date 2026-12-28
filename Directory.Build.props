@@ -1,0 +1,11 @@
+<Project>
+  <!-- Les programmes publiés ne doivent contenir aucun chemin de l'ordinateur qui les construit. -->
+  <PropertyGroup>
+    <PathMap>$(MSBuildThisFileDirectory)=/lumera/</PathMap>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'ExportDebug' or '$(Configuration)' == 'ExportRelease'">
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+</Project>

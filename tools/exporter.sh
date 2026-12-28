@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")/.."
 GODOT="${GODOT:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
 dotnet test Lumera.sln
-rm -rf build
+# repartir de zéro : d'anciens fichiers pourraient garder des chemins de cet ordinateur
+rm -rf build game/.godot/mono/temp src/*/bin src/*/obj
 mkdir -p build/macos build/windows build/linux build/dist
 (cd game && dotnet build Lumera.csproj)
 "$GODOT" --headless --path game --import
@@ -14,4 +15,11 @@ mkdir -p build/macos build/windows build/linux build/dist
 cp build/macos/Lumera.zip build/dist/Lumera-macOS.zip
 (cd build/windows && zip -qr ../dist/Lumera-Windows.zip .)
 (cd build/linux && zip -qr ../dist/Lumera-Linux.zip .)
+# refuse de continuer si un fichier à publier contient le nom de l'utilisateur
+for z in build/dist/*.zip; do
+  d=$(mktemp -d)
+  unzip -qq "$z" -d "$d"
+  if LC_ALL=C grep -rlaF -e "$HOME" "$d"; then echo "ERREUR : chemin personnel dans $z"; exit 1; fi
+  rm -rf "$d"
+done
 ls -l build/dist
