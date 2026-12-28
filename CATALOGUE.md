@@ -149,5 +149,5 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 ## Montures des eaux et des canyons
 | Créature | Comportement | Lien |
 |---|---|---|
-| Orque des mers | nage au large, vient voir qui tient du nectar | nectar ; air partagé |
+| Dragon des lagons | nage au large, vient voir qui tient du nectar | nectar ; air partagé |
 | Basilic | vit sur le sable d'ambre | ragoût ; pétrifie les rôdeurs (2 cristaux) |

@@ -43,7 +43,55 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-// Un animal : ses triangles, membre par membre, dessinés sur une toile du plus loin au plus proche.
+// Une seule surface 3D, partagée : chaque animal s'y dessine puis on recopie l'image dans sa carte.
+const gl3d = (() => {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl", { antialias: true, alpha: true, preserveDrawingBuffer: true });
+  const program = gl.createProgram();
+  for (const [type, source] of [
+    [gl.VERTEX_SHADER, "attribute vec3 p; attribute vec3 c; varying vec3 v; void main() { v = c; gl_Position = vec4(p, 1.0); }"],
+    [gl.FRAGMENT_SHADER, "precision mediump float; varying vec3 v; void main() { gl_FragColor = vec4(v, 1.0); }"]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  gl.useProgram(program);
+  const attributes = ["p", "c"].map(name => {
+    const at = gl.getAttribLocation(program, name), buffer = gl.createBuffer();
+    gl.enableVertexAttribArray(at);
+    return { at, buffer };
+  });
+  gl.enable(gl.DEPTH_TEST);
+  return (width, height, positions, colors) => {
+    if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+    gl.viewport(0, 0, width, height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    [positions, colors].forEach((data, i) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, attributes[i].buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+      gl.vertexAttribPointer(attributes[i].at, 3, gl.FLOAT, false, 0, 0);
+    });
+    gl.drawArrays(gl.TRIANGLES, 0, positions.length / 3);
+    return canvas;
+  };
+})();
+
+// L'ombre d'une face selon son orientation, la même que dans le jeu.
+function colors(tris) {
+  const out = new Float32Array(tris.length * 9);
+  tris.forEach(([p, color, glow], t) => {
+    const u = [p[3] - p[0], p[4] - p[1], p[5] - p[2]], v = [p[6] - p[0], p[7] - p[1], p[8] - p[2]];
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const [x, y, z] = n.map(Math.abs);
+    const shade = glow ? 1 : y > x && y > z ? (n[1] > 0 ? 1 : 0.58) : z > x ? 0.86 : 0.73;
+    for (let i = 0; i < 9; i++) out[t * 9 + i] = ((color >> [16, 8, 0][i % 3]) & 255) / 255 * shade;
+  });
+  return out;
+}
+
+// Un animal fait de cubes, membre par membre.
 function creature(item, W = 200, H = 130) {
   const ratio = window.devicePixelRatio || 1;
   const canvas = el("canvas", { width: W * ratio, height: H * ratio, style: `width:${W}px;height:${H}px` });
@@ -71,39 +119,28 @@ function creature(item, W = 200, H = 130) {
         }
     scale = Math.min((W / 2 - 6) / wide, (H - 14) / (tall + wide * 0.3));
   };
+  const tints = Object.fromEntries(Object.entries(item.meshes).map(([limb, tris]) => [limb, colors(tris)]));
   const draw = () => {
     fit();
     const pose = item.anims[choice.value][frame];
-    const faces = [];
-    for (const [limb, tris] of Object.entries(item.meshes)) {
-      if (pose.hidden.includes(limb)) continue;
+    const shown = Object.entries(item.meshes).filter(([limb]) => !pose.hidden.includes(limb));
+    const size = shown.reduce((sum, [, tris]) => sum + tris.length * 9, 0);
+    const positions = new Float32Array(size), painted = new Float32Array(size);
+    let at = 0;
+    for (const [limb, tris] of shown) {
+      painted.set(tints[limb], at);
       const pivot = item.pivots[limb], [pitch, yaw, roll] = pose.limbs[limb];
-      for (const [p, color, glow] of tris) {
-        const points = [0, 3, 6].map(i => {
-          const v = turn([p[i] - pivot[0], p[i + 1] - pivot[1], p[i + 2] - pivot[2]], pitch, yaw, roll);
-          const w = turn([v[0] + pivot[0], v[1] + pivot[1] + pose.lift, v[2] + pivot[2]], 0, angle, 0);
-          return turn(w, 0.28, 0, 0);
-        });
-        const [a, b, c] = points;
-        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        const shade = glow ? 1 : 0.62 + 0.38 * Math.abs(n[0] * 0.35 + n[1] * 0.85 - n[2] * 0.4) / (Math.hypot(...n) || 1);
-        const rgb = [16, 8, 0].map(s => Math.min(255, ((color >> s) & 255) * shade) | 0);
-        faces.push([a[2] + b[2] + c[2], points, `rgb(${rgb})`]);
+      for (const [p] of tris) for (let i = 0; i < 9; i += 3) {
+        const v = turn([p[i] - pivot[0], p[i + 1] - pivot[1], p[i + 2] - pivot[2]], pitch, yaw, roll);
+        const w = turn([v[0] + pivot[0], v[1] + pivot[1] + pose.lift, v[2] + pivot[2]], 0, angle, 0);
+        const [x, y, z] = turn(w, 0.28, 0, 0);
+        positions[at++] = x * scale * zoom / (W / 2);
+        positions[at++] = (8 + y * scale * zoom) / (H / 2) - 1;
+        positions[at++] = -z / 20;
       }
     }
-    faces.sort((a, b) => a[0] - b[0]);
-    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
-    pen.clearRect(0, 0, W, H);
-    for (const [, points, color] of faces) {
-      pen.beginPath();
-      for (const [x, y] of points) pen.lineTo(W / 2 + x * scale * zoom, H - 8 - y * scale * zoom);
-      pen.closePath();
-      pen.fillStyle = pen.strokeStyle = color;
-      pen.lineWidth = 0.6;
-      pen.fill();
-      pen.stroke();
-    }
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(gl3d(canvas.width, canvas.height, positions, painted), 0, 0);
   };
   draw();
   const view = el("div", { style: "text-align:center" }, el("div", { className: "view" }, canvas), choice);

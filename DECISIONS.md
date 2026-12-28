@@ -75,3 +75,8 @@
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».
   À toi de choisir si tu veux en ajouter une.
+- **Tout est cubique** : les créatures sont dessinées avec des formes courbes qui servent seulement de
+  gabarit ; le jeu les remplit de petits cubes (`Voxels.cs`). Demandé par toi.
+- **La fée-dragon est une vouivre** : deux pattes arrière, les ailes servent de pattes avant.
+- **L'orque devient le « Dragon des lagons »** : elle ressemblait à un brochet.
+- **Légendaires** : le Dragon carmin est passé en cubes mais sa forme attend ton avis sur les basiques.

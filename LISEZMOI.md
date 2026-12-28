@@ -176,10 +176,10 @@ des pierres de rappel.
 
 | Monture | Où | Offrir | Pouvoir |
 |---|---|---|---|
-| Orque des mers | au large, en eau profonde | nectar de lanterne | nage vite (Espace monte, C descend), partage son air |
+| Dragon des lagons | au large, en eau profonde | nectar de lanterne | nage vite (Espace monte, C descend), partage son air |
 | Basilic | dans les Canyons d'Ambre | ragoût des profondeurs | monté, un clic gauche pétrifie un rôdeur proche |
 
-L'orque ne sort pas de l'eau : siffle-la depuis un rivage.
+Le dragon des lagons ne sort pas de l'eau : siffle-le depuis un rivage.
 
 ## Le temps qu'il fait
 
@@ -193,7 +193,7 @@ même la roche, et le **cabri de brume** : une baie, et il en déterre un éclat
 
 ## Les dragons
 
-La fée-dragon, le drake, le basilic et l'orque des mers ont une nouvelle apparence. Dans les Pics de Brume
+La fée-dragon, le drake, le basilic et le dragon des lagons ont une nouvelle apparence, et toutes les créatures sont faites de petits cubes. Dans les Pics de Brume
 vit un **dragon carmin**, rare et immense : quand il se pose, offre-lui un ragoût, il te laisse une écaille.
 Une écaille et deux lunargents à l'établi donnent le **talisman de braise**, qui protège de la lave.
 
@@ -216,7 +216,7 @@ nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et c
 | M | grande carte |
 | G / X / V | siffler son compagnon / descendre / changer de vue |
 | R / T | lancer un don / changer de don |
-| C | descendre (liane, vol, orque sous l'eau) |
+| C | descendre (liane, vol, dragon des lagons sous l'eau) |
 | F | voler (provisoire, pratique pour essayer) |
 | F3 / F11 | informations / plein écran |
 | Échap | menu |

@@ -6,6 +6,17 @@ namespace Lumera.Tests;
 public sealed class DragonTests
 {
     [Fact]
+    public void ToutEstCubique()
+    {
+        // Chaque face de chaque créature est parallèle à un des trois axes.
+        Assert.All(Creatures.Models, m => Assert.All(m.Triangles, t =>
+        {
+            var n = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(t.B - t.A, t.C - t.A));
+            Assert.Equal(1f, MathF.Abs(n.X) + MathF.Abs(n.Y) + MathF.Abs(n.Z), 0.001f);
+        }));
+    }
+
+    [Fact]
     public void LaVouivreMarcheSurSesAilesRepliees()
     {
         foreach (var anim in new[] { Anim.Repos, Anim.Marche, Anim.Curieux, Anim.Sommeil })
@@ -49,6 +60,6 @@ public sealed class DragonTests
         Assert.All(Creatures.Models, m =>
         {
             Assert.All(m.Triangles, t => Assert.True(m.Pivots.ContainsKey(t.Limb) && float.IsFinite(t.A.X + t.B.Y + t.C.Z), m.Name));
-            Assert.InRange(m.Triangles.Count, 12, 20_000);
+            Assert.InRange(m.Triangles.Count, 12, 90_000);
         });
 }

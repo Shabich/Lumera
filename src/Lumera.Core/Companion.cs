@@ -199,7 +199,7 @@ public sealed class CompanionWalker(Random random)
         if (WaterNear(world, px, py, pz) is not { } spot)
         {
             (Coming, Present) = (false, false);
-            return "Ton orque reste dans l'eau : siffle près d'un rivage.";
+            return "Ton dragon des lagons reste dans l'eau : siffle près d'un rivage.";
         }
         double dx = spot.X - Body.X, dy = spot.Y - Body.Y, dz = spot.Z - Body.Z;
         var length = Math.Sqrt(dx * dx + dy * dy + dz * dz);

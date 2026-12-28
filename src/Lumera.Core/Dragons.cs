@@ -5,235 +5,303 @@ public static partial class Creatures
 {
     private static CreatureModel Drake()
     {
-        const int Back = 0x4F4A26, Hide = 0x80723F, Shade = 0x93854C, Belly = 0xD8C089, Seam = 0xB09A66, Spine = 0x33290F,
-            Claw = 0xEFE4C6, Amber = 0xFFB238, Horn = 0xD9C9A0, Mouth = 0x6E2A22;
+        const int Deep = 0x145A46, Jade = 0x2C9A62, Leaf = 0x6CC55A, Belly = 0xF2EBB0, Seam = 0xC9C478, Dark = 0x0E3A34,
+            Gold = 0xFFD24A, Amber = 0xF5922E, Rust = 0xC4562E, Horn = 0x8A5A3A, HornTip = 0xF2DCA8, Claw = 0xF6E8C4,
+            Iris = 0xFFC42E, Glow = 0xC8FF7A, Mouth = 0x8A2E3A;
         var b = new Beast();
-        var skin = Beast.Scales(Back, Hide, Shade, Belly, Seam, 1);
         var p = Beast.P;
+        var skin = Beast.Scales(Deep, Jade, Leaf, Belly, Seam, 1);
+        int Sails(float t, float u) => t > 0.86f ? Rust : Math.Abs(u - 0.5f) < 0.13f && t < 0.66f ? Leaf : Shapes.Mix(Gold, Amber, t * 1.5f);
 
         b.Pivot(Limb.Body, 0, 0.86f, 0);
         Ring[] body =
         [
-            new(0, 0.96f, -0.66f, 0.21f, 0.25f), new(0, 0.95f, -0.42f, 0.37f, 0.36f), new(0, 0.86f, -0.1f, 0.3f, 0.28f),
-            new(0, 0.84f, 0.22f, 0.27f, 0.26f), new(0, 0.88f, 0.48f, 0.31f, 0.29f), new(0, 0.86f, 0.72f, 0.19f, 0.2f),
+            new(0, 0.98f, -0.6f, 0.16f, 0.21f), new(0, 0.95f, -0.4f, 0.27f, 0.3f), new(0, 0.88f, -0.1f, 0.22f, 0.23f),
+            new(0, 0.86f, 0.22f, 0.19f, 0.2f), new(0, 0.89f, 0.48f, 0.23f, 0.23f), new(0, 0.87f, 0.68f, 0.14f, 0.15f),
         ];
-        b.Tube(Limb.Body, skin, 14, body);
-        b.Crest(Limb.Body, body, 10, 0.24f, 0.045f, Spine);
-        b.Crest(Limb.Body, body, 7, 0.11f, 0.032f, Back, out_: 0.6f);
-        b.Crest(Limb.Body, body, 7, 0.11f, 0.032f, Back, out_: -0.6f);
-
-        b.Pivot(Limb.Head, 0, 0.98f, -0.58f);
-        Ring[] neck =
-            [new(0, 0.98f, -0.56f, 0.22f, 0.25f), new(0, 1.04f, -0.82f, 0.17f, 0.19f), new(0, 1.17f, -1.02f, 0.14f, 0.15f), new(0, 1.24f, -1.2f, 0.15f, 0.15f)];
-        b.Tube(Limb.Head, skin, 12, neck);
-        b.Crest(Limb.Head, neck, 5, 0.15f, 0.03f, Spine);
-        b.Tube(Limb.Head, skin, 12, new(0, 1.25f, -1.14f, 0.13f, 0.13f), new(0, 1.28f, -1.3f, 0.23f, 0.17f), new(0, 1.23f, -1.48f, 0.15f, 0.12f),
-            new(0, 1.21f, -1.66f, 0.12f, 0.085f), new(0, 1.215f, -1.74f, 0.05f, 0.04f));
-        b.Tube(Limb.Head, (_, h, _, _) => h > 0.3f ? Mouth : Belly, 10,
-            new(0, 1.12f, -1.26f, 0.14f, 0.06f), new(0, 1.04f, -1.48f, 0.1f, 0.045f), new(0, 1.035f, -1.68f, 0.06f, 0.03f));
+        b.Tube(Limb.Body, skin, 16, body);
+        b.Dots(Limb.Body, body, 8, 0.05f, Glow);
+        // La crête en feuilles : une voile dorée court sur le dos.
+        var spines = new List<(System.Numerics.Vector3, System.Numerics.Vector3)>();
+        for (var i = 0; i < 8; i++)
+        {
+            var z = -0.42f + i * 0.14f;
+            var tall = 0.4f - Math.Abs(i - 2) * 0.045f;
+            spines.Add((p(0, 1.14f - i * 0.008f, z), p(0, 1.14f + tall, z + tall * 0.75f)));
+        }
+        b.Sail(Limb.Body, spines, 0.022f, Deep, Sails);
+        // Les voiles de plané, tendues sur les flancs entre les pattes.
         foreach (var side in (float[])[-1, 1])
         {
-            for (var i = 0; i < 5; i++)
-            {
-                var z = -1.42f - i * 0.065f;
-                b.Spike(Limb.Head, p(side * (0.11f - i * 0.011f), 1.16f, z), p(side * (0.115f - i * 0.012f), 1.085f - (i == 3 ? 0.04f : 0), z), 0.017f, Claw);
-                b.Spike(Limb.Head, p(side * (0.095f - i * 0.01f), 1.07f, z - 0.03f), p(side * (0.1f - i * 0.01f), 1.125f, z - 0.03f), 0.012f, Claw);
-            }
-            b.Blob(Limb.Head, p(side * 0.07f, 1.285f, -1.7f), p(0.03f, 0.035f, 0.05f), Spine);
-            b.Spike(Limb.Head, p(side * 0.13f, 1.39f, -1.24f), p(side * 0.26f, 1.56f, -0.76f), 0.065f, Horn, p(0, 0.09f, 0));
-            b.Spike(Limb.Head, p(side * 0.18f, 1.3f, -1.2f), p(side * 0.36f, 1.34f, -0.94f), 0.038f, Horn, p(0.03f * side, 0, 0));
-            b.Spike(Limb.Head, p(side * 0.16f, 1.18f, -1.24f), p(side * 0.33f, 1.1f, -1.06f), 0.03f, Spine);
-            b.Spike(Limb.Head, p(side * 0.1f, 1.08f, -1.28f), p(side * 0.17f, 0.95f, -1.12f), 0.024f, Spine);
+            var root = p(side * 0.24f, 0.98f, -0.34f);
+            b.Fan(Limb.Body, root,
+                [p(side * 0.74f, 0.98f, -0.34f), p(side * 0.8f, 0.86f, -0.04f), p(side * 0.66f, 0.76f, 0.24f), p(side * 0.3f, 0.74f, 0.44f)],
+                0.02f, Deep, Sails, Glow, 0.16f);
         }
-        b.Spike(Limb.Head, p(0, 1.29f, -1.64f), p(0, 1.42f, -1.6f), 0.035f, Horn);
-        b.Eyes(0.175f, 1.33f, -1.37f, 0.085f, Amber, Back);
 
-        b.Pivot(Limb.Tail, 0, 0.86f, 0.66f);
+        b.Pivot(Limb.Head, 0, 1.0f, -0.54f);
+        Ring[] neck =
+        [
+            new(0, 0.98f, -0.52f, 0.17f, 0.2f), new(0, 1.14f, -0.72f, 0.12f, 0.135f), new(0, 1.36f, -0.78f, 0.1f, 0.105f),
+            new(0, 1.55f, -0.82f, 0.095f, 0.1f), new(0, 1.66f, -0.94f, 0.11f, 0.11f),
+        ];
+        b.Tube(Limb.Head, skin, 13, neck);
+        b.Crest(Limb.Head, neck, 7, 0.13f, 0.028f, Amber, 1.3f);
+        b.Tube(Limb.Head, skin, 13, new(0, 1.66f, -0.9f, 0.1f, 0.1f), new(0, 1.69f, -1.04f, 0.19f, 0.15f), new(0, 1.66f, -1.19f, 0.135f, 0.11f),
+            new(0, 1.63f, -1.34f, 0.085f, 0.07f), new(0, 1.63f, -1.42f, 0.035f, 0.03f));
+        b.Tube(Limb.Head, (_, h, _, _) => h > 0.35f ? Mouth : Belly, 10,
+            new(0, 1.58f, -1.01f, 0.1f, 0.045f), new(0, 1.53f, -1.2f, 0.065f, 0.032f), new(0, 1.535f, -1.37f, 0.028f, 0.018f));
+        b.Blob(Limb.Head, p(0, 1.81f, -1.07f), p(0.07f, 0.09f, 0.1f), Glow, true);
+        foreach (var side in (float[])[-1, 1])
+        {
+            b.SoftEye(p(side * 0.163f, 1.73f, -1.09f), side, 0.105f, Iris, true);
+            b.Blob(Limb.Head, p(side * 0.194f, 1.73f, -1.1f), p(0.012f, 0.085f, 0.028f), Dark);
+            b.Spike(Limb.Head, p(side * 0.11f, 1.8f, -1.16f), p(side * 0.2f, 1.83f, -0.94f), 0.028f, Deep);
+            b.Blob(Limb.Head, p(side * 0.045f, 1.665f, -1.41f), p(0.02f, 0.025f, 0.03f), Dark);
+            b.Spike(Limb.Head, p(side * 0.055f, 1.6f, -1.31f), p(side * 0.06f, 1.53f, -1.3f), 0.013f, Claw);
+            // Des bois recourbés comme des branches.
+            b.Spike(Limb.Head, p(side * 0.09f, 1.8f, -1.0f), p(side * 0.3f, 2.14f, -0.62f), 0.048f, Horn, p(0, 0.12f, -0.03f));
+            b.Spike(Limb.Head, p(side * 0.17f, 1.98f, -0.88f), p(side * 0.4f, 2.16f, -0.92f), 0.024f, HornTip, p(0, 0.04f, 0));
+            b.Spike(Limb.Head, p(side * 0.23f, 2.07f, -0.77f), p(side * 0.3f, 2.32f, -0.66f), 0.018f, HornTip);
+            var root = p(side * 0.12f, 1.66f, -0.94f);
+            b.Fan(Limb.Head, root, [p(side * 0.45f, 1.9f, -0.76f), p(side * 0.52f, 1.66f, -0.68f), p(side * 0.42f, 1.44f, -0.74f), p(side * 0.2f, 1.34f, -0.82f)],
+                0.016f, Rust, Sails, Glow);
+            b.Tube(Limb.Head, Beast.Plain(Gold), 5, new(side * 0.07f, 1.62f, -1.34f, 0.012f), new(side * 0.22f, 1.5f, -1.34f, 0.008f), new(side * 0.3f, 1.34f, -1.16f, 0.003f));
+        }
+
+        b.Pivot(Limb.Tail, 0, 0.87f, 0.62f);
         Ring[] tail =
         [
-            new(0, 0.88f, 0.62f, 0.23f, 0.23f), new(0, 0.78f, 1.0f, 0.165f, 0.16f), new(0, 0.66f, 1.42f, 0.115f, 0.11f),
-            new(0, 0.62f, 1.84f, 0.08f, 0.075f), new(0, 0.7f, 2.22f, 0.05f, 0.048f), new(0, 0.84f, 2.48f, 0.025f, 0.025f),
+            new(0, 0.88f, 0.6f, 0.15f), new(0, 0.74f, 0.94f, 0.105f), new(0, 0.62f, 1.3f, 0.075f), new(0, 0.64f, 1.66f, 0.056f),
+            new(0, 0.84f, 1.92f, 0.044f), new(0, 1.12f, 1.92f, 0.035f), new(0, 1.26f, 1.72f, 0.027f), new(0, 1.16f, 1.54f, 0.018f),
         ];
-        b.Tube(Limb.Tail, skin, 12, tail);
-        b.Crest(Limb.Tail, tail, 11, 0.17f, 0.032f, Spine);
+        b.Tube(Limb.Tail, skin, 11, tail);
+        b.Dots(Limb.Tail, tail, 9, 0.038f, Glow);
+        b.Crest(Limb.Tail, tail, 9, 0.12f, 0.022f, Amber, 1.2f);
+        // Au bout, un bouquet de feuilles.
+        var end = p(0, 1.16f, 1.54f);
         foreach (var side in (float[])[-1, 1])
-            b.Spike(Limb.Tail, p(0, 0.8f, 2.42f), p(side * 0.17f, 0.94f, 2.68f), 0.04f, Horn);
-        b.Spike(Limb.Tail, p(0, 0.82f, 2.45f), p(0, 1.04f, 2.72f), 0.045f, Amber, glow: true);
+            b.Fan(Limb.Tail, end, [p(side * 0.3f, 1.36f, 1.4f), p(side * 0.36f, 1.1f, 1.3f), p(side * 0.2f, 0.92f, 1.34f)], 0.012f, Rust, Sails, Glow);
 
-        var limbSkin = Beast.Scales(Back, Hide, Shade, Hide, Seam, 2);
+        var limbs = Beast.Scales(Deep, Jade, Leaf, Jade, Deep, 2);
         foreach (var (front, hind, side) in ((Limb, Limb, float)[])[(Limb.LegFL, Limb.LegBL, -1), (Limb.LegFR, Limb.LegBR, 1)])
         {
-            b.Leg(front, limbSkin, Back, Claw, 0.075f, new(side * 0.29f, 0.9f, -0.42f, 0.17f), new(side * 0.47f, 0.6f, -0.34f, 0.11f),
-                new(side * 0.5f, 0.27f, -0.46f, 0.07f), new(side * 0.51f, 0.1f, -0.5f, 0.085f));
-            b.Leg(hind, limbSkin, Back, Claw, 0.075f, new(side * 0.25f, 0.9f, 0.46f, 0.2f), new(side * 0.47f, 0.6f, 0.3f, 0.12f),
-                new(side * 0.48f, 0.3f, 0.6f, 0.07f), new(side * 0.5f, 0.1f, 0.47f, 0.085f));
+            b.Leg(front, limbs, Dark, Claw, 0.055f, new(side * 0.21f, 0.9f, -0.4f, 0.125f), new(side * 0.33f, 0.57f, -0.3f, 0.07f),
+                new(side * 0.35f, 0.24f, -0.44f, 0.044f), new(side * 0.35f, 0.08f, -0.47f, 0.056f));
+            b.Leg(hind, limbs, Dark, Claw, 0.055f, new(side * 0.18f, 0.9f, 0.46f, 0.145f), new(side * 0.33f, 0.6f, 0.3f, 0.08f),
+                new(side * 0.35f, 0.29f, 0.57f, 0.044f), new(side * 0.36f, 0.08f, 0.45f, 0.056f));
         }
         return b.Model(Species.Drake, "Drake des parois",
-            "Compagnon sans ailes : grimpe les falaises et plane des hauteurs. Aime la galette de lune.", 1.3f, 10f);
+            "Compagnon à crête de feuilles : grimpe les falaises et plane sur ses voiles. Aime la galette de lune.", 1.3f, 10f);
     }
 
     private static CreatureModel Basilisk()
     {
-        const int Back = 0x44566C, Hide = 0x6F8598, Shade = 0x8598AA, Belly = 0xC3CCD2, Seam = 0x99A6B0, Spine = 0x26344A,
-            Tip = 0x9FD8FF, Claw = 0xEDE8D6, Tooth = 0xF8F4E8, Eye = 0x5FD6FF, Mouth = 0x5A2436;
+        const int Deep = 0x2A2670, Violet = 0x4E46A8, Lilac = 0x7A6AD0, Belly = 0xF0C8E4, Seam = 0xC89CCC, Dark = 0x1C1848,
+            Magenta = 0xD8489C, Rose = 0xFF8CB8, Gold = 0xFFD86A, Ice = 0x8AF4FF, Pink = 0xFF9CE8, Claw = 0xF4ECFF,
+            Tooth = 0xFFF8F0, Mouth = 0x6A2050;
         var b = new Beast();
-        var skin = Beast.Scales(Back, Hide, Shade, Belly, Seam, 3);
         var p = Beast.P;
+        var skin = Beast.Scales(Deep, Violet, Lilac, Belly, Seam, 3);
+        int Frill(float t, float u) => t > 0.87f ? Magenta : Math.Abs(u - 0.5f) < 0.13f && t < 0.6f ? Gold : Shapes.Mix(Rose, Magenta, (t - 0.2f) * 1.4f);
+        // Un cristal : une pointe à facettes qui luit, cernée de deux éclats.
+        void Crystal(Limb limb, System.Numerics.Vector3 from, System.Numerics.Vector3 to, float r, int color)
+        {
+            var mid = System.Numerics.Vector3.Lerp(from, to, 0.55f);
+            Shapes.Tube(b.Tris, limb, [new(from, r * 0.6f, r * 0.6f), new(mid, r, r), new(to, 0.003f, 0.003f)], Beast.Plain(color), 6, 1, true);
+            var span = to - from;
+            foreach (var side in (float[])[-1, 1])
+                b.Spike(limb, from, from + span * 0.5f + p(side * r * 2.4f, 0, side * r), r * 0.55f, Shapes.Mix(color, Violet, 0.35f), default, true);
+        }
 
         b.Pivot(Limb.Body, 0, 0.9f, 0);
         Ring[] body =
         [
-            new(0, 1.02f, -0.78f, 0.34f, 0.32f), new(0, 1.12f, -0.46f, 0.64f, 0.54f), new(0, 0.98f, -0.02f, 0.53f, 0.43f),
-            new(0, 0.86f, 0.42f, 0.44f, 0.36f), new(0, 0.84f, 0.76f, 0.32f, 0.27f),
+            new(0, 1.02f, -0.76f, 0.32f, 0.31f), new(0, 1.12f, -0.44f, 0.6f, 0.52f), new(0, 0.98f, -0.02f, 0.49f, 0.41f),
+            new(0, 0.86f, 0.42f, 0.41f, 0.34f), new(0, 0.84f, 0.76f, 0.29f, 0.25f),
         ];
-        b.Tube(Limb.Body, skin, 16, body);
-        b.Crest(Limb.Body, body, 9, 0.46f, 0.07f, Spine, 0.6f);
-        foreach (var side in (float[])[-1, 1])
+        b.Tube(Limb.Body, skin, 18, body);
+        b.Dots(Limb.Body, body, 9, 0.09f, Pink, 0.05f);
+        for (var i = 0; i < 6; i++)
         {
-            b.Crest(Limb.Body, body, 8, 0.32f, 0.055f, Spine, 0.8f, side * 0.45f);
-            b.Crest(Limb.Body, body, 6, 0.2f, 0.045f, Back, 1f, side * 0.85f);
+            var z = -0.55f + i * 0.25f;
+            var y = 1.58f - Math.Abs(i - 0.8f) * 0.085f;
+            var tall = 0.52f - Math.Abs(i - 1) * 0.055f;
+            Crystal(Limb.Body, p(0, y - 0.08f, z), p(0, y + tall, z + tall * 0.45f), 0.085f, i % 2 == 0 ? Ice : Pink);
+            foreach (var side in (float[])[-1, 1])
+                Crystal(Limb.Body, p(side * (0.36f - i * 0.025f), y - 0.2f, z + 0.1f), p(side * (0.62f - i * 0.03f), y - 0.2f + tall * 0.6f, z + 0.28f),
+                    0.05f, i % 2 == 0 ? Pink : Ice);
         }
 
         b.Pivot(Limb.Head, 0, 0.98f, -0.72f);
-        b.Tube(Limb.Head, skin, 14, new(0, 1.04f, -0.66f, 0.34f, 0.32f), new(0, 1.02f, -0.92f, 0.3f, 0.26f), new(0, 1.04f, -1.16f, 0.39f, 0.27f),
-            new(0, 0.98f, -1.42f, 0.29f, 0.19f), new(0, 0.95f, -1.62f, 0.24f, 0.15f), new(0, 0.95f, -1.7f, 0.12f, 0.08f));
-        b.Tube(Limb.Head, (_, h, _, _) => h > 0.3f ? Mouth : h < -0.4f ? Belly : Back, 12,
-            new(0, 0.74f, -0.96f, 0.29f, 0.11f), new(0, 0.66f, -1.3f, 0.3f, 0.085f), new(0, 0.68f, -1.6f, 0.2f, 0.06f));
+        b.Tube(Limb.Head, skin, 15, new(0, 1.04f, -0.66f, 0.32f, 0.3f), new(0, 1.04f, -0.94f, 0.27f, 0.24f), new(0, 1.06f, -1.16f, 0.35f, 0.26f),
+            new(0, 0.99f, -1.42f, 0.25f, 0.175f), new(0, 0.96f, -1.6f, 0.19f, 0.13f), new(0, 0.96f, -1.68f, 0.09f, 0.065f));
+        b.Tube(Limb.Head, (_, h, _, _) => h > 0.3f ? Mouth : h < -0.4f ? Belly : Deep, 12,
+            new(0, 0.77f, -0.96f, 0.26f, 0.1f), new(0, 0.7f, -1.28f, 0.26f, 0.075f), new(0, 0.72f, -1.58f, 0.15f, 0.048f));
         foreach (var side in (float[])[-1, 1])
         {
-            for (var i = 0; i < 6; i++)
+            for (var i = 0; i < 5; i++)
             {
-                var z = -1.14f - i * 0.085f;
-                var x = 0.27f - i * 0.018f;
-                b.Spike(Limb.Head, p(side * x, 0.87f, z), p(side * x, 0.75f - (i == 4 ? 0.05f : 0), z), 0.028f, Tooth);
-                b.Spike(Limb.Head, p(side * (x - 0.02f), 0.71f, z - 0.04f), p(side * (x - 0.02f), 0.81f, z - 0.04f), 0.022f, Tooth);
+                var z = -1.16f - i * 0.09f;
+                var x = 0.245f - i * 0.02f;
+                b.Spike(Limb.Head, p(side * x, 0.89f, z), p(side * x, 0.78f - (i == 3 ? 0.06f : 0), z), 0.028f, Tooth);
+                b.Spike(Limb.Head, p(side * (x - 0.02f), 0.74f, z - 0.045f), p(side * (x - 0.02f), 0.83f, z - 0.045f), 0.02f, Tooth);
             }
-            b.Blob(Limb.Head, p(side * 0.13f, 1.08f, -1.64f), p(0.06f, 0.06f, 0.08f), Spine);
-            b.Spike(Limb.Head, p(side * 0.3f, 1.22f, -1.06f), p(side * 0.66f, 1.54f, -0.66f), 0.1f, Claw, p(0.06f * side, 0.1f, 0));
-            b.Spike(Limb.Head, p(side * 0.36f, 1.02f, -1.0f), p(side * 0.68f, 0.98f, -0.74f), 0.07f, Spine);
-            b.Spike(Limb.Head, p(side * 0.34f, 0.84f, -1.02f), p(side * 0.58f, 0.66f, -0.84f), 0.055f, Spine);
-            b.Spike(Limb.Head, p(side * 0.24f, 0.62f, -1.2f), p(side * 0.34f, 0.46f, -1.08f), 0.045f, Spine);
+            b.SoftEye(p(side * 0.33f, 1.14f, -1.24f), side, 0.16f, Ice, true);
+            b.Blob(Limb.Head, p(side * 0.378f, 1.14f, -1.25f), p(0.014f, 0.13f, 0.04f), Dark);
+            b.Spike(Limb.Head, p(side * 0.25f, 1.25f, -1.38f), p(side * 0.4f, 1.3f, -1.04f), 0.055f, Deep);
+            b.Blob(Limb.Head, p(side * 0.1f, 1.09f, -1.62f), p(0.05f, 0.05f, 0.07f), Dark);
+            // Cornes de bélier enroulées, couleur de nacre.
+            Ring[] horn =
+            [
+                new(side * 0.22f, 1.28f, -1.06f, 0.1f), new(side * 0.46f, 1.54f, -0.9f, 0.085f), new(side * 0.7f, 1.48f, -0.72f, 0.065f),
+                new(side * 0.78f, 1.22f, -0.76f, 0.045f), new(side * 0.72f, 1.08f, -0.96f, 0.024f), new(side * 0.66f, 1.14f, -1.1f, 0.005f),
+            ];
+            Shapes.Tube(b.Tris, Limb.Head, horn, (_, _, ring, _) => ring % 2 == 0 ? Claw : 0xC8B4E8, 9, 5);
+            // La grande collerette.
+            var root = p(side * 0.24f, 0.98f, -0.92f);
+            b.Fan(Limb.Head, root,
+                [p(side * 0.66f, 1.68f, -0.62f), p(side * 0.96f, 1.34f, -0.56f), p(side * 1.02f, 0.94f, -0.6f), p(side * 0.82f, 0.56f, -0.68f), p(side * 0.42f, 0.38f, -0.8f)],
+                0.034f, Deep, Frill, Ice);
+            b.Tube(Limb.Head, Beast.Plain(Rose), 6, new(side * 0.16f, 0.94f, -1.66f, 0.025f), new(side * 0.42f, 0.78f, -1.74f, 0.017f), new(side * 0.56f, 0.52f, -1.54f, 0.005f));
         }
-        b.Spike(Limb.Head, p(0, 1.07f, -1.58f), p(0, 1.32f, -1.56f), 0.065f, Claw, p(0, 0, 0.05f));
-        for (var i = 0; i < 4; i++)
-            b.Spike(Limb.Head, p(0, 1.18f + i * 0.04f, -1.36f + i * 0.17f), p(0, 1.42f + i * 0.08f, -1.22f + i * 0.2f), 0.05f, Spine);
-        b.Eyes(0.34f, 1.14f, -1.3f, 0.12f, Eye, Back);
+        Crystal(Limb.Head, p(0, 1.22f, -1.26f), p(0, 1.62f, -1.34f), 0.07f, Pink);
+        b.Blob(Limb.Head, p(0, 1.2f, -1.42f), p(0.12f, 0.09f, 0.14f), Ice, true);
 
         b.Pivot(Limb.Tail, 0, 0.84f, 0.7f);
         Ring[] tail =
         [
-            new(0, 0.86f, 0.66f, 0.34f, 0.29f), new(0, 0.74f, 1.12f, 0.25f, 0.21f), new(0, 0.6f, 1.58f, 0.17f, 0.15f),
-            new(0, 0.52f, 2.0f, 0.12f, 0.11f), new(0, 0.54f, 2.3f, 0.09f, 0.085f),
+            new(0, 0.86f, 0.66f, 0.31f, 0.27f), new(0, 0.72f, 1.12f, 0.22f, 0.19f), new(0, 0.56f, 1.56f, 0.15f, 0.13f),
+            new(0, 0.52f, 1.98f, 0.1f, 0.095f), new(0, 0.64f, 2.3f, 0.075f, 0.07f),
         ];
-        b.Tube(Limb.Tail, skin, 14, tail);
-        b.Crest(Limb.Tail, tail, 9, 0.28f, 0.05f, Spine);
-        b.Crest(Limb.Tail, tail, 6, 0.17f, 0.035f, Back, 1f, 0.7f);
-        b.Crest(Limb.Tail, tail, 6, 0.17f, 0.035f, Back, 1f, -0.7f);
-        b.Blob(Limb.Tail, p(0, 0.55f, 2.4f), p(0.34f, 0.28f, 0.32f), Back);
-        foreach (var (x, y, z) in ((float, float, float)[])[(0.34f, 0.58f, 2.46f), (-0.34f, 0.58f, 2.46f), (0, 0.94f, 2.56f), (0.2f, 0.82f, 2.62f), (-0.2f, 0.82f, 2.62f), (0, 0.6f, 2.82f)])
-            b.Spike(Limb.Tail, p(0, 0.55f, 2.4f), p(x, y, z), 0.06f, Claw);
-        // Les pointes de l'échine luisent comme la pierre qu'il fige.
-        for (var i = 0; i < 4; i++) b.Blob(Limb.Body, p(0, 1.66f - i * 0.11f, -0.42f + i * 0.27f), p(0.06f, 0.09f, 0.1f), Tip, true);
+        b.Tube(Limb.Tail, skin, 15, tail);
+        b.Dots(Limb.Tail, tail, 7, 0.07f, Pink, 0.1f);
+        for (var i = 0; i < 6; i++)
+        {
+            var z = 0.8f + i * 0.25f;
+            var y = 1.08f - i * 0.085f;
+            Crystal(Limb.Tail, p(0, y - 0.06f, z), p(0, y + 0.3f - i * 0.025f, z + 0.16f), 0.052f, i % 2 == 0 ? Pink : Ice);
+        }
+        foreach (var (x, y, z) in ((float, float, float)[])[(0.34f, 0.76f, 2.44f), (-0.34f, 0.76f, 2.44f), (0, 1.14f, 2.52f), (0.2f, 1.0f, 2.62f), (-0.2f, 1.0f, 2.62f), (0, 0.6f, 2.74f)])
+            Crystal(Limb.Tail, p(0, 0.66f, 2.32f), p(x, y, z), 0.085f, x > 0 ? Ice : Pink);
 
-        var limbSkin = Beast.Scales(Back, Hide, Shade, Hide, Seam, 4);
+        var limbs = Beast.Scales(Deep, Violet, Lilac, Violet, Deep, 4);
         foreach (var (front, hind, side) in ((Limb, Limb, float)[])[(Limb.LegFL, Limb.LegBL, -1), (Limb.LegFR, Limb.LegBR, 1)])
         {
-            b.Leg(front, limbSkin, Back, Claw, 0.11f, new(side * 0.48f, 1.02f, -0.48f, 0.27f), new(side * 0.72f, 0.62f, -0.38f, 0.18f),
-                new(side * 0.72f, 0.3f, -0.54f, 0.12f), new(side * 0.72f, 0.14f, -0.6f, 0.14f));
-            b.Leg(hind, limbSkin, Back, Claw, 0.1f, new(side * 0.36f, 0.86f, 0.48f, 0.24f), new(side * 0.6f, 0.56f, 0.32f, 0.15f),
-                new(side * 0.6f, 0.28f, 0.62f, 0.095f), new(side * 0.62f, 0.13f, 0.48f, 0.115f));
+            b.Leg(front, limbs, Dark, Claw, 0.11f, new(side * 0.46f, 1.02f, -0.48f, 0.26f), new(side * 0.7f, 0.62f, -0.38f, 0.17f),
+                new(side * 0.7f, 0.3f, -0.54f, 0.11f), new(side * 0.7f, 0.14f, -0.6f, 0.135f));
+            b.Leg(hind, limbs, Dark, Claw, 0.1f, new(side * 0.34f, 0.86f, 0.48f, 0.23f), new(side * 0.58f, 0.56f, 0.32f, 0.14f),
+                new(side * 0.58f, 0.28f, 0.62f, 0.09f), new(side * 0.6f, 0.13f, 0.48f, 0.11f));
+            Crystal(front, p(side * 0.78f, 0.62f, -0.36f), p(side * 1.04f, 0.9f, -0.14f), 0.055f, Ice);
         }
         return b.Model(Species.Basilic, "Basilic",
-            "Compagnon massif hérissé de piques : pétrifie les rôdeurs. Aime le ragoût des profondeurs.", 1f, 6f);
+            "Compagnon massif couronné de cristaux : pétrifie les rôdeurs. Aime le ragoût des profondeurs.", 1f, 6f);
     }
 
     private static CreatureModel Orca()
     {
-        const int Back = 0x7E5A36, Hide = 0xB98E5C, Shade = 0xCBA26C, Belly = 0xF0E0B8, Seam = 0xD2BC8E, Stripe = 0x54361E,
-            Sail = 0xD0702E, Rim = 0x8E3A20, Bone = 0x4A2C18, Tooth = 0xFAF4E2, Eye = 0x40F0D8, Gill = 0x7A2C26;
+        const int Abyss = 0x143C7A, Lagoon = 0x1E9CB4, Foam = 0x5AD4C8, Belly = 0xE8F8E4, Seam = 0xAEE0D0, Coral = 0xFF7A86,
+            Peach = 0xFFC08A, Violet = 0x9A62D8, Pearl = 0xFFF2D8, Glow = 0x9CFFF0, Dark = 0x0E2450, Gold = 0xFFD860, Mouth = 0x8A2A5A;
         var b = new Beast();
         var p = Beast.P;
-        var scales = Beast.Scales(Back, Hide, Shade, Belly, Seam, 5);
-        Skin striped = (along, h, ring, side) => h > -0.3f && ring % 3 == 0 ? Stripe : scales(along, h, ring, side);
-        int Fin(float t, float u) => t > 0.84f ? Rim : Math.Abs(u - 0.5f) < 0.08f ? Shapes.Mix(Sail, Belly, 0.4f) : Shapes.Mix(Sail, Rim, t * 0.6f);
+        var skin = Beast.Scales(Abyss, Lagoon, Foam, Belly, Seam, 5);
+        int Veil(float t, float u) => t > 0.86f ? Violet : Math.Abs(u - 0.5f) < 0.13f && t < 0.62f ? Peach : Shapes.Mix(Peach, Coral, t * 1.6f);
+        int Deepveil(float t, float u) => t > 0.84f ? Coral : Math.Abs(u - 0.5f) < 0.13f && t < 0.6f ? Foam : Shapes.Mix(Lagoon, Violet, t * 1.3f);
 
         b.Pivot(Limb.Body, 0, 0.7f, 0);
-        b.Tube(Limb.Body, striped, 16, new(0, 0.72f, -0.92f, 0.25f, 0.26f), new(0, 0.73f, -0.6f, 0.33f, 0.35f), new(0, 0.72f, -0.15f, 0.36f, 0.37f),
-            new(0, 0.71f, 0.3f, 0.31f, 0.32f), new(0, 0.7f, 0.66f, 0.24f, 0.25f));
-        // La voilure : de longues épines et la peau tendue entre elles.
-        List<(System.Numerics.Vector3 Foot, System.Numerics.Vector3 Top)> spines = [];
-        for (var i = 0; i < 7; i++)
+        Ring[] body =
+        [
+            new(0, 0.72f, -0.72f, 0.24f, 0.27f), new(0, 0.7f, -0.46f, 0.33f, 0.34f), new(0, 0.68f, -0.06f, 0.31f, 0.31f),
+            new(0, 0.66f, 0.32f, 0.25f, 0.26f), new(0, 0.66f, 0.66f, 0.19f, 0.2f),
+        ];
+        b.Tube(Limb.Body, skin, 18, body);
+        b.Dots(Limb.Body, body, 10, 0.075f, Glow, 0f);
+        // Le grand voile du dos, ouvert derrière la selle.
+        var spines = new List<(System.Numerics.Vector3, System.Numerics.Vector3)>();
+        for (var i = 0; i < 6; i++)
         {
-            var z = -0.7f + i * 0.21f;
-            var tall = 0.66f - Math.Abs(i - 2) * 0.08f;
-            spines.Add((p(0, 1.0f, z), p(0, 1.0f + tall, z + tall * 0.55f)));
+            var z = 0.02f + i * 0.14f;
+            var tall = 0.62f - i * 0.075f;
+            spines.Add((p(0, 0.94f - i * 0.022f, z), p(0, 0.94f + tall, z + tall * 0.85f)));
         }
-        for (var i = 0; i < spines.Count; i++)
-        {
-            var (foot, top) = spines[i];
-            b.Spike(Limb.Body, foot, top, 0.03f, Bone);
-            if (i + 1 < spines.Count)
-                Shapes.Web(b.Tris, Limb.Body, [foot, System.Numerics.Vector3.Lerp(foot, top, 0.9f)],
-                    [spines[i + 1].Foot, System.Numerics.Vector3.Lerp(spines[i + 1].Foot, spines[i + 1].Top, 0.9f)], Fin, 0, 4, 4);
-        }
+        b.Sail(Limb.Body, spines, 0.026f, Abyss, Veil);
+        foreach (var side in (float[])[-1, 1])
+            b.Fan(Limb.Body, p(side * 0.24f, 0.56f, 0.34f), [p(side * 0.66f, 0.5f, 0.56f), p(side * 0.6f, 0.4f, 0.84f), p(side * 0.34f, 0.4f, 0.98f)],
+                0.02f, Abyss, Deepveil, Glow);
 
-        b.Pivot(Limb.Head, 0, 0.72f, -0.9f);
-        b.Tube(Limb.Head, scales, 14, new(0, 0.72f, -0.86f, 0.26f, 0.27f), new(0, 0.76f, -1.12f, 0.29f, 0.25f), new(0, 0.77f, -1.36f, 0.18f, 0.16f),
-            new(0, 0.78f, -1.7f, 0.11f, 0.095f), new(0, 0.79f, -2.02f, 0.085f, 0.07f), new(0, 0.795f, -2.12f, 0.04f, 0.035f));
-        b.Tube(Limb.Head, (_, h, _, _) => h > 0.3f ? Gill : Belly, 10,
-            new(0, 0.55f, -0.98f, 0.21f, 0.1f), new(0, 0.53f, -1.4f, 0.12f, 0.055f), new(0, 0.55f, -1.98f, 0.055f, 0.03f));
+        // Le long cou en col de cygne et la tête couronnée.
+        b.Pivot(Limb.Head, 0, 0.82f, -0.66f);
+        Ring[] neck =
+        [
+            new(0, 0.76f, -0.64f, 0.24f, 0.26f), new(0, 1.0f, -0.92f, 0.17f, 0.18f), new(0, 1.34f, -1.0f, 0.135f, 0.14f),
+            new(0, 1.66f, -1.0f, 0.12f, 0.125f), new(0, 1.86f, -1.12f, 0.135f, 0.135f),
+        ];
+        b.Tube(Limb.Head, skin, 15, neck);
+        b.Dots(Limb.Head, neck, 6, 0.045f, Glow, -0.1f);
+        var mane = new List<(System.Numerics.Vector3, System.Numerics.Vector3)>();
+        for (var i = 0; i < 6; i++)
+        {
+            var y = 1.82f - i * 0.19f;
+            var z = i < 4 ? -0.94f + i * 0.02f : -0.86f + (i - 3) * 0.1f;
+            mane.Add((p(0, y, z), p(0, y + 0.12f, z + 0.36f - i * 0.022f)));
+        }
+        b.Sail(Limb.Head, mane, 0.016f, Abyss, Veil);
+        b.Tube(Limb.Head, skin, 15, new(0, 1.86f, -1.08f, 0.13f, 0.13f), new(0, 1.9f, -1.23f, 0.22f, 0.175f), new(0, 1.85f, -1.4f, 0.15f, 0.12f),
+            new(0, 1.82f, -1.57f, 0.095f, 0.075f), new(0, 1.825f, -1.66f, 0.04f, 0.032f));
+        b.Tube(Limb.Head, (_, h, _, _) => h > 0.35f ? Mouth : Belly, 10,
+            new(0, 1.77f, -1.18f, 0.12f, 0.05f), new(0, 1.71f, -1.4f, 0.075f, 0.036f), new(0, 1.72f, -1.6f, 0.03f, 0.02f));
+        b.Blob(Limb.Head, p(0, 2.04f, -1.26f), p(0.09f, 0.11f, 0.12f), Pearl, true);
         foreach (var side in (float[])[-1, 1])
         {
-            for (var i = 0; i < 9; i++)
-            {
-                var z = -1.34f - i * 0.082f;
-                var x = 0.15f - i * 0.011f;
-                b.Spike(Limb.Head, p(side * x, 0.72f, z), p(side * (x + 0.012f), 0.6f, z), 0.016f, Tooth);
-                b.Spike(Limb.Head, p(side * (x * 0.8f), 0.56f, z - 0.04f), p(side * (x * 0.85f), 0.68f, z - 0.04f), 0.013f, Tooth);
-            }
-            b.Spike(Limb.Head, p(side * 0.19f, 0.92f, -1.06f), p(side * 0.34f, 1.18f, -0.62f), 0.05f, Bone, p(0, 0.05f, 0));
-            b.Spike(Limb.Head, p(side * 0.07f, 0.84f, -2.02f), p(side * 0.3f, 0.6f, -1.66f), 0.014f, Bone, p(side * 0.08f, 0, 0));
-            for (var i = 0; i < 3; i++) b.Blob(Limb.Body, p(side * 0.31f, 0.68f, -0.74f + i * 0.085f), p(0.03f, 0.24f - i * 0.03f, 0.03f), Gill);
-            System.Numerics.Vector3[] ribs = [p(side * 0.62f, 0.9f, -0.7f), p(side * 0.66f, 0.64f, -0.62f), p(side * 0.5f, 0.42f, -0.68f)];
-            var root = p(side * 0.22f, 0.66f, -0.98f);
-            foreach (var rib in ribs) b.Spike(Limb.Head, root, rib, 0.022f, Bone);
-            for (var i = 0; i < 2; i++) Shapes.Web(b.Tris, Limb.Head, [root, ribs[i]], [root, ribs[i + 1]], Fin, 0.2f, 5, 4);
+            b.SoftEye(p(side * 0.19f, 1.94f, -1.28f), side, 0.12f, Gold, true);
+            b.Blob(Limb.Head, p(side * 0.226f, 1.94f, -1.29f), p(0.012f, 0.095f, 0.03f), Dark);
+            b.Spike(Limb.Head, p(side * 0.12f, 2.02f, -1.36f), p(side * 0.24f, 2.06f, -1.1f), 0.032f, Abyss);
+            b.Blob(Limb.Head, p(side * 0.05f, 1.865f, -1.65f), p(0.022f, 0.028f, 0.032f), Dark);
+            b.Spike(Limb.Head, p(side * 0.06f, 1.79f, -1.54f), p(side * 0.065f, 1.71f, -1.53f), 0.015f, Pearl);
+            // Cornes de corail nacré.
+            b.Spike(Limb.Head, p(side * 0.1f, 2.02f, -1.18f), p(side * 0.34f, 2.42f, -0.8f), 0.05f, Pearl, p(0, 0.13f, -0.02f));
+            b.Spike(Limb.Head, p(side * 0.19f, 2.22f, -1.05f), p(side * 0.44f, 2.4f, -1.08f), 0.024f, Coral, p(0, 0.05f, 0));
+            b.Spike(Limb.Head, p(side * 0.27f, 2.34f, -0.92f), p(side * 0.32f, 2.6f, -0.82f), 0.018f, Coral);
+            var root = p(side * 0.14f, 1.87f, -1.12f);
+            b.Fan(Limb.Head, root,
+                [p(side * 0.54f, 2.22f, -0.92f), p(side * 0.7f, 1.94f, -0.8f), p(side * 0.66f, 1.66f, -0.84f), p(side * 0.42f, 1.46f, -0.94f)],
+                0.018f, Violet, Veil, Glow);
+            // Longues moustaches à perles.
+            b.Tube(Limb.Head, Beast.Plain(Peach), 6, new(side * 0.07f, 1.82f, -1.6f, 0.017f), new(side * 0.34f, 1.72f, -1.68f, 0.012f),
+                new(side * 0.52f, 1.46f, -1.46f, 0.008f), new(side * 0.56f, 1.28f, -1.18f, 0.004f));
+            b.Blob(Limb.Head, p(side * 0.56f, 1.27f, -1.17f), p(0.06f, 0.06f, 0.06f), Glow, true);
         }
-        b.Eyes(0.245f, 0.87f, -1.18f, 0.09f, Eye, Back);
 
-        b.Pivot(Limb.Tail, 0, 0.7f, 0.6f);
+        b.Pivot(Limb.Tail, 0, 0.66f, 0.6f);
         Ring[] tail =
         [
-            new(0, 0.7f, 0.56f, 0.25f, 0.27f), new(0, 0.7f, 1.04f, 0.18f, 0.2f), new(0, 0.7f, 1.52f, 0.12f, 0.14f),
-            new(0, 0.7f, 1.98f, 0.075f, 0.09f), new(0, 0.7f, 2.34f, 0.04f, 0.06f),
+            new(0, 0.66f, 0.58f, 0.2f, 0.21f), new(0, 0.6f, 0.98f, 0.14f, 0.15f), new(0, 0.54f, 1.38f, 0.1f, 0.11f),
+            new(0, 0.58f, 1.78f, 0.075f, 0.082f), new(0, 0.76f, 2.1f, 0.052f, 0.058f), new(0, 1.04f, 2.24f, 0.035f, 0.04f),
         ];
-        b.Tube(Limb.Tail, striped, 12, tail);
-        b.Crest(Limb.Tail, tail, 9, 0.2f, 0.022f, Bone);
-        foreach (var up in (float[])[-1, 1])
-        {
-            var root = p(0, 0.7f, 2.26f);
-            System.Numerics.Vector3[] a = [root, p(0, 0.7f + up * 0.34f, 2.48f), p(0, 0.7f + up * 0.62f, 2.82f)];
-            System.Numerics.Vector3[] c = [root, p(0, 0.7f + up * 0.04f, 2.5f), p(0, 0.7f + up * 0.02f, 2.74f)];
-            Shapes.Web(b.Tris, Limb.Tail, a, c, Fin, 0.22f);
-            b.Spike(Limb.Tail, root, a[2], 0.026f, Bone);
-        }
+        b.Tube(Limb.Tail, skin, 13, tail);
+        b.Dots(Limb.Tail, tail, 8, 0.05f, Glow, 0f);
+        b.Crest(Limb.Tail, tail, 10, 0.16f, 0.02f, Coral, 1.3f);
+        var tip = p(0, 1.02f, 2.23f);
+        b.Fan(Limb.Tail, tip, [p(0, 1.82f, 2.36f), p(0, 1.66f, 2.72f), p(0, 1.3f, 2.94f), p(0, 0.92f, 2.88f), p(0, 0.62f, 2.66f)], 0.022f, Abyss, Veil, Glow);
+        foreach (var side in (float[])[-1, 1])
+            b.Fan(Limb.Tail, tip, [p(side * 0.46f, 1.34f, 2.46f), p(side * 0.54f, 1.02f, 2.62f), p(side * 0.36f, 0.76f, 2.54f)], 0.014f, Abyss, Deepveil, Glow);
 
+        // Les nageoires, larges comme des ailes.
         foreach (var (limb, side) in ((Limb, float)[])[(Limb.WingL, -1), (Limb.WingR, 1)])
         {
-            var root = p(side * 0.28f, 0.54f, -0.54f);
-            b.Pivots[limb] = root;
-            System.Numerics.Vector3[][] rays =
+            System.Numerics.Vector3 W(float x, float y, float z) => p(x * side, y, z);
+            var shoulder = W(0.27f, 0.62f, -0.46f);
+            var wrist = W(0.78f, 0.7f, -0.7f);
+            b.Wing(limb, shoulder, W(0.52f, 0.68f, -0.42f), wrist,
             [
-                [root, p(side * 0.72f, 0.56f, -0.72f), p(side * 1.12f, 0.46f, -0.44f)],
-                [root, p(side * 0.68f, 0.52f, -0.46f), p(side * 0.98f, 0.42f, -0.1f)],
-                [root, p(side * 0.52f, 0.5f, -0.28f), p(side * 0.62f, 0.42f, 0.08f)],
-            ];
-            foreach (var ray in rays) Shapes.Tube(b.Tris, limb, [new(ray[0], 0.04f, 0.04f), new(ray[1], 0.026f, 0.026f), new(ray[2], 0.006f, 0.006f)], Beast.Plain(Bone), 6);
-            Shapes.Web(b.Tris, limb, rays[0], rays[1], Fin, 0.18f);
-            Shapes.Web(b.Tris, limb, rays[1], rays[2], Fin, 0.18f);
+                [wrist, W(1.3f, 0.7f, -0.82f), W(1.78f, 0.6f, -0.56f)],
+                [wrist, W(1.22f, 0.66f, -0.44f), W(1.62f, 0.52f, -0.06f)],
+                [wrist, W(1.02f, 0.62f, -0.14f), W(1.24f, 0.46f, 0.34f)],
+                [wrist, W(0.7f, 0.58f, 0.0f), W(0.72f, 0.42f, 0.46f)],
+            ], W(0.26f, 0.5f, 0.12f), 0.055f, Lagoon, Abyss, Pearl, Deepveil);
         }
-        return b.Model(Species.Orque, "Orque des mers",
-            "Monstre marin à voilure, doux avec qui l'apprivoise : nage vite et partage son air. Aime le nectar.", 1.6f, 11f);
+        return b.Model(Species.Orque, "Dragon des lagons",
+            "Grand serpent des mers aux voiles de corail, doux avec qui l'apprivoise : nage vite et partage son air. Aime le nectar.", 1.6f, 11f);
     }
 
     private static CreatureModel GreatDragon()

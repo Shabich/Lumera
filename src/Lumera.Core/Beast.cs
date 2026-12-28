@@ -17,7 +17,7 @@ internal sealed class Beast
     {
         if (height < -0.6f) return ring % 2 == 0 ? belly : seam;
         if (height > 0.7f) return (ring + side) % 4 == 0 ? Shapes.Mix(back, flank, 0.6f) : back;
-        var speck = Noise.Hash(81 + salt, ring, side, 0) % 8;
+        var speck = Noise.Hash(81 + salt, ring, side, 0) % 13;
         return speck == 0 ? shade : speck == 1 ? Shapes.Mix(flank, back, 0.45f) : flank;
     };
 
@@ -153,6 +153,56 @@ internal sealed class Beast
         Tube(Limb.Head, Plain(outside), 8, new(root, width * 0.7f, width * 0.4f), new(middle, width, width * 0.4f), new(tip, 0.004f, 0.004f));
         Tube(Limb.Head, Plain(inside), 6, new(root + P(0, 0, -width * 0.36f), width * 0.3f, width * 0.15f),
             new(middle + P(0, 0, -width * 0.36f), width * 0.55f, width * 0.15f), new(Vector3.Lerp(middle, tip, 0.7f) + P(0, 0, -width * 0.2f), 0.003f, 0.003f));
+    }
+
+    /// <summary>Une voile en éventail : des baleines partant d'un même point et la peau festonnée entre elles.</summary>
+    public void Fan(Limb limb, Vector3 root, IReadOnlyList<Vector3> ribs, float thick, int bone, Func<float, float, int> paint,
+        int dot = 0, float scallop = 0.2f)
+    {
+        for (var i = 0; i < ribs.Count; i++)
+        {
+            Shapes.Spike(Tris, limb, root, ribs[i] + (ribs[i] - root) * 0.06f, thick, bone, sides: 5);
+            if (i + 1 >= ribs.Count) continue;
+            Shapes.Web(Tris, limb, [root, ribs[i]], [root, ribs[i + 1]], paint, scallop, 7, 5);
+            // Un point lumineux près du bord de chaque voile.
+            if (dot == 0) continue;
+            var at = Vector3.Lerp(root, Vector3.Lerp(ribs[i], ribs[i + 1], 0.5f), 0.68f);
+            var normal = Vector3.Normalize(Vector3.Cross(ribs[i] - root, ribs[i + 1] - root));
+            var size = thick * 2.6f;
+            foreach (var side in (float[])[-1, 1])
+                Blob(limb, at + normal * (side * thick * 0.25f), P(size, size, size) - Vector3.Abs(normal) * size * 0.75f, dot, true);
+        }
+    }
+
+    /// <summary>Une nageoire ou une crête qui court le long d'une échine, tendue entre des épines.</summary>
+    public void Sail(Limb limb, IReadOnlyList<(Vector3 Foot, Vector3 Top)> spines, float thick, int bone, Func<float, float, int> paint)
+    {
+        for (var i = 0; i < spines.Count; i++)
+        {
+            var (foot, top) = spines[i];
+            // Seule la pointe dépasse : une baleine entière assombrirait toute la voile.
+            Spike(limb, Vector3.Lerp(foot, top, 0.86f), top + (top - foot) * 0.14f, thick, bone);
+            if (i + 1 >= spines.Count) continue;
+            var next = spines[i + 1];
+            Shapes.Web(Tris, limb, [foot, Vector3.Lerp(foot, top, 0.95f)], [next.Foot, Vector3.Lerp(next.Foot, next.Top, 0.95f)],
+                (t, u) => paint(t, u), 0, 6, 4);
+        }
+    }
+
+    /// <summary>Des lucioles alignées sur les flancs d'un tube.</summary>
+    public void Dots(Limb limb, IReadOnlyList<Ring> along, int count, float size, int color, float height = 0.15f)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            var x = (i + 0.5f) / count * (along.Count - 1);
+            var k = Math.Min(along.Count - 2, (int)x);
+            var at = Vector3.Lerp(along[k].At, along[k + 1].At, x - k);
+            var w = float.Lerp(along[k].W, along[k + 1].W, x - k);
+            var h = float.Lerp(along[k].H, along[k + 1].H, x - k);
+            var s = size * (i % 2 == 0 ? 1 : 0.7f);
+            foreach (var side in (float[])[-1, 1])
+                Blob(limb, at + P(side * w * 0.96f, h * (height + (i % 2) * 0.22f), 0), P(s * 0.5f, s, s), color, true);
+        }
     }
 
     public void Scale(float by)

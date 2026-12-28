@@ -15,12 +15,19 @@ public sealed record CreatureModel(
     Species Species, string Name, string Role, float Walk, float Run,
     IReadOnlyDictionary<Limb, Vector3> Pivots, IReadOnlyList<ModelPart> Parts)
 {
-    /// <summary>Les formes courbes, déjà en triangles.</summary>
+    /// <summary>Les gabarits courbes (corps, voiles, cornes), que l'on remplira de cubes.</summary>
     public IReadOnlyList<Tri> Shapes { get; init; } = [];
 
     private IReadOnlyList<Tri>? _triangles;
 
-    /// <summary>Tout le modèle en triangles : ses pavés et ses formes.</summary>
+    /// <summary>Le côté d'un cube du modèle : plus fin pour les petites bêtes, plus gros pour le géant.</summary>
+    public float Voxel => Species switch
+    {
+        Species.Dragon => 0.125f, Species.Drake or Species.Basilic or Species.Orque => 0.0625f,
+        Species.Carpe => 0.03125f, _ => 0.05f,
+    };
+
+    /// <summary>Tout le modèle, fait de cubes, en triangles.</summary>
     public IReadOnlyList<Tri> Triangles
     {
         get
@@ -28,7 +35,7 @@ public sealed record CreatureModel(
             if (_triangles is not null) return _triangles;
             var all = new List<Tri>(Shapes);
             foreach (var part in Parts) Lumera.Core.Shapes.Box(all, part);
-            return _triangles = all;
+            return _triangles = Voxels.Build(all, Voxel);
         }
     }
 }
