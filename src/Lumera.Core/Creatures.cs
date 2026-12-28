@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
@@ -21,7 +21,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -265,6 +265,39 @@ public static class Creatures
             "Creuseur des canyons. Offre-lui des graines : il déterre de l'ambre de braise.", 0.7f, 4f, pivots, parts);
     }
 
+    private static CreatureModel Goat()
+    {
+        const int Coat = 0xDDE8F4, Shade = 0xA9BCD6, Horn = 0x8FFFF0, Hoof = 0x3A4466, Eye = 0x20243F;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.76f, 0), V(0.46f, 0.44f, 0.8f), Coat),
+            new(Limb.Body, V(0, 1.0f, -0.12f), V(0.32f, 0.08f, 0.4f), Shade),
+            new(Limb.Head, V(0, 1.14f, -0.54f), V(0.3f, 0.32f, 0.32f), Coat),
+            new(Limb.Head, V(0, 1.06f, -0.74f), V(0.18f, 0.16f, 0.14f), Shade),
+            new(Limb.Head, V(0, 0.9f, -0.66f), V(0.06f, 0.18f, 0.06f), Shade),
+            new(Limb.Head, V(0.155f, 1.18f, -0.6f), V(0.02f, 0.06f, 0.08f), Eye),
+            new(Limb.Head, V(-0.155f, 1.18f, -0.6f), V(0.02f, 0.06f, 0.08f), Eye),
+            new(Limb.Head, V(0.1f, 1.4f, -0.48f), V(0.07f, 0.24f, 0.08f), Horn, true),
+            new(Limb.Head, V(-0.1f, 1.4f, -0.48f), V(0.07f, 0.24f, 0.08f), Horn, true),
+            new(Limb.Head, V(0.1f, 1.52f, -0.38f), V(0.07f, 0.07f, 0.18f), Horn, true),
+            new(Limb.Head, V(-0.1f, 1.52f, -0.38f), V(0.07f, 0.07f, 0.18f), Horn, true),
+            new(Limb.Tail, V(0, 0.92f, 0.46f), V(0.12f, 0.16f, 0.12f), Shade),
+        };
+        var pivots = new Dictionary<Limb, Vector3>
+        {
+            [Limb.Body] = V(0, 0.76f, 0), [Limb.Head] = V(0, 0.98f, -0.4f), [Limb.Tail] = V(0, 0.88f, 0.4f),
+        };
+        foreach (var (limb, x, z) in ((Limb, float, float)[])
+                 [(Limb.LegFL, -0.16f, -0.28f), (Limb.LegFR, 0.16f, -0.28f), (Limb.LegBL, -0.16f, 0.28f), (Limb.LegBR, 0.16f, 0.28f)])
+        {
+            parts.Add(new(limb, V(x, 0.3f, z), V(0.11f, 0.5f, 0.12f), Shade));
+            parts.Add(new(limb, V(x, 0.04f, z), V(0.13f, 0.08f, 0.15f), Hoof));
+            pivots[limb] = V(x, 0.55f, z);
+        }
+        return new(Species.Cabri, "Cabri de brume",
+            "Bouquetin des pics. Offre-lui une baie : il gratte la roche et trouve du lunargent.", 0.9f, 5.5f, pivots, parts);
+    }
+
     private static CreatureModel Prowler()
     {
         const int Shade = 0x14101F, Smoke = 0x241C34, Eye = 0xF2F0FF;
@@ -399,7 +432,7 @@ public static class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -605,6 +638,13 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             c.NextGiftMs = _clock() + DownMs;
             return new(true, (int)Block.AmbreBraise, 1, "Le fouisseur déterre un morceau d'ambre.");
         }
+        if (c.Species == Species.Cabri)
+        {
+            if (held != Items.Baie) return new(false, 0, 0, "Il renifle tes poches : une baie ?");
+            if (_clock() < c.NextGiftMs) return new(false, 0, 0, "Il n'a rien trouvé de plus pour le moment.");
+            c.NextGiftMs = _clock() + DownMs;
+            return new(true, (int)Block.Lunargent, 1, "Le cabri gratte la roche et déterre un éclat de lunargent.");
+        }
         if (c.Species == Species.Balancin)
         {
             if (held != Items.Baie) return new(false, 0, 0, "Il lorgne les baies-lanternes.");
@@ -802,8 +842,8 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             double x = cx + random.NextDouble() * 6 - 3, z = cz + random.NextDouble() * 6 - 3;
             int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z), y = world.Generator.HeightAt(bx, bz);
             var ground = world.Peek(new BlockPos(bx, y, bz));
-            if (ground is Block.Herbe or Block.Mousse or Block.SableAmbre && Free(world, bx, y + 1, bz))
-                Add(ground switch { Block.Mousse => Species.Balancin, Block.SableAmbre => Species.Fouisseur, _ => species },
+            if (ground is Block.Herbe or Block.Mousse or Block.SableAmbre or Block.HerbeBrume && Free(world, bx, y + 1, bz))
+                Add(ground switch { Block.Mousse => Species.Balancin, Block.SableAmbre => Species.Fouisseur, Block.HerbeBrume => Species.Cabri, _ => species },
                     x, y + 1, z);
         }
     }
@@ -818,7 +858,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         var z = (int)Math.Floor(near.Z + Math.Sin(angle) * 36);
         var y = world.Generator.HeightAt(x, z);
         var ground = world.Peek(new BlockPos(x, y, z));
-        if (ground is not (Block.Herbe or Block.Mousse or Block.SableAmbre) || !Free(world, x, y + 1, z)) return false;
+        if (ground is not (Block.Herbe or Block.Mousse or Block.SableAmbre or Block.HerbeBrume) || !Free(world, x, y + 1, z)) return false;
         // Le basilic vit dans les canyons, et nulle part ailleurs.
         if (ground == Block.SableAmbre) species = Species.Basilic;
         if (_creatures.Any(c => c.Species == species && Distance2(c, near) < 90 * 90)) return false;
@@ -840,7 +880,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
 
         var mount = CompanionData.IsMount(c.Species);
         var tempted = (c.Species == Species.Pelotin && nearest.Held is Items.Ble or Items.Graines && distance < 10) ||
-                      (c.Species == Species.Balancin && nearest.Held == Items.Baie && distance < 10) ||
+                      (c.Species is Species.Balancin or Species.Cabri && nearest.Held == Items.Baie && distance < 10) ||
                       (c.Species == Species.Fouisseur && nearest.Held == Items.Graines && distance < 10) ||
                       (mount && nearest.Held == CompanionData.FavoriteFood(c.Species) && !running && distance < 8);
         // Le cerf et les montures se méfient de qui court ; le cerf, aussi de qui s'approche trop.

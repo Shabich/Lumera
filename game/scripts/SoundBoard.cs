@@ -29,7 +29,7 @@ public sealed partial class SoundBoard : Node3D
         AddChild(_steps);
         AddChild(_music);
         Task.Run(() => { foreach (var sound in Enum.GetValues<Sound>()) _ = SamplesOf(sound); });
-        foreach (var sound in new[] { Sound.AmbianceJour, Sound.AmbianceNuit, Sound.AmbianceGrotte, Sound.AmbianceJungle, Sound.AmbianceCanyon, Sound.AmbiancePluie })
+        foreach (var sound in new[] { Sound.AmbianceJour, Sound.AmbianceNuit, Sound.AmbianceGrotte, Sound.AmbianceJungle, Sound.AmbianceCanyon, Sound.AmbiancePluie, Sound.AmbiancePics })
         {
             var player = new AudioStreamPlayer { VolumeDb = -80 };
             AddChild(player);

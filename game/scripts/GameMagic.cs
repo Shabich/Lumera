@@ -148,6 +148,24 @@ public sealed partial class Game
         Look(best.AlongX ? 0 : Mathf.Pi / 2, -0.1f);
     }
 
+    /// <summary>Test : se place près de la cascade la plus proche du départ.</summary>
+    public void GoToMist(double distance)
+    {
+        var spawn = _world.Generator.FindSpawn();
+        var n = Enumerable.Range(-80, 161).SelectMany(cz => Enumerable.Range(-80, 161)
+                .Select(cx => _world.Generator.NeedleIn(cx + spawn.X / 26, cz + spawn.Z / 26)))
+            .Where(n => n is { Fall: >= 0, Height: > 48 } v && _world.Generator.IsMist(v.X - 70, v.Z - 70) && _world.Generator.IsMist(v.X + 70, v.Z + 70) &&
+                        _world.Generator.IsMist(v.X - 70, v.Z + 70) && _world.Generator.IsMist(v.X + 70, v.Z - 70)).Select(n => n!.Value)
+            .MinBy(n => Math.Pow(n.X - spawn.X, 2) + Math.Pow(n.Z - spawn.Z, 2));
+        var (dx, dz) = n.Fall switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) };
+        var (x, z) = (n.X + dx * distance + dz * distance * 0.4, n.Z + dz * distance - dx * distance * 0.4);
+        _body.X = x + 0.5;
+        _body.Z = z + 0.5;
+        _body.Y = _world.Generator.HeightAt(n.X + dx * (n.Radius + 2), n.Z + dz * (n.Radius + 2)) + n.Height * 1.05;
+        _body.Flying = true;
+        Look(Mathf.Atan2((float)(x - n.X), (float)(z - n.Z)), -0.3f);
+    }
+
     /// <summary>Test : se place devant l'autel le plus proche du départ.</summary>
     public void GoToAltar()
     {

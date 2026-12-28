@@ -906,6 +906,8 @@ public sealed partial class Game : Node3D
         _hud.Select(_slot);
     }
 
+    private float _haze;
+
     private void UpdateSky()
     {
         // 0 = nuit noire, 1 = plein jour.
@@ -916,6 +918,10 @@ public sealed partial class Game : Node3D
         sky = sky.Lerp(new Color("d98aa6"), dusk * 0.6f);
         // Sous l'averse, le ciel et la lumière se grisent, le lointain se rapproche.
         sky = sky.Lerp(new Color("20263f").Lerp(new Color("6d7f99"), day), _rain * 0.8f);
+        // Dans les Pics, une brume bleu pâle.
+        var inMist = _world.Generator.IsMist((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z));
+        _haze = Mathf.MoveToward(_haze, inMist ? 1 : 0, (float)GetProcessDeltaTime() / 3);
+        sky = sky.Lerp(new Color("2a3560").Lerp(new Color("c4dbea"), day), _haze * 0.5f);
         // Sous terre, ce qu'on ne voit pas n'est pas le ciel : le fond devient noir.
         var depth = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 8 - _body.Y;
         _environment.BackgroundColor = sky.Lerp(new Color("07060f"), (float)Math.Clamp(depth / 12, 0, 1));
@@ -923,7 +929,7 @@ public sealed partial class Game : Node3D
 
         var far = _view.Radius * 16f;
         var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Darkened(_rain * 0.22f);
-        var (begin, end) = (far * (0.6f - 0.35f * _rain), far * 0.95f);
+        var (begin, end) = (far * (0.6f - 0.35f * _rain - 0.15f * _haze), far * 0.95f);
         if (HeadInWater)
         {
             // Sous l'eau, on ne voit ni loin ni le ciel.

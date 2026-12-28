@@ -433,6 +433,29 @@ public static class Textures
                 Grain(color, tile, 0x1F7A78, 0x268A86, 0x1A6A6C, 0x3A9C92);
                 Sparks(color, glow, tile, 34, 0x38E8D0);
                 break;
+            case Tile.HerbeBrume:
+                Grain(color, tile, 0x9FC4D6, 0xB2D3E2, 0x8CB2C8, 0xD4EAF2);
+                Sparks(color, glow, tile, 8, 0xCDE9FF);
+                break;
+            case Tile.BrumeCote:
+                Grain(color, tile, 0x6F7F9C, 0x7C8CA8, 0x63728F, 0x8E9CB6);
+                for (var x = 0; x < 32; x++)
+                for (var y = 0; y < 4 + (int)(Noise.Hash(52, x / 2, 0, 0) % 6); y++)
+                    color.Set(x, y, Noise.Hash(53, x, y, 0) % 3 == 0 ? 0xB2D3E2 : 0x9FC4D6);
+                break;
+            case Tile.RocheBrume:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    // Des fissures verticales, qui étirent les aiguilles.
+                    var v = Noise.Hash(54, x / 3, y / 13, 0) % 4;
+                    color.Set(x, y, Noise.Hash(55, x / 7, y / 9, 0) % 7 == 0 && x % 7 == 3 ? 0x576683
+                        : v == 0 ? 0x7C8CA8 : v == 1 ? 0x6F7F9C : 0x76869F);
+                }
+                break;
+            case Tile.AiguillesPin:
+                Grain(color, tile, 0x2F6E78, 0x3C848C, 0x255A66, 0x8FC9D4);
+                break;
             case Tile.MousseCote:
                 Grain(color, tile, 0x5C4036, 0x6A4A3E, 0x4E362E, 0x785546);
                 for (var x = 0; x < 32; x++)

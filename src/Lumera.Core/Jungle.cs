@@ -8,7 +8,7 @@ public sealed partial class TerrainGenerator
     public bool IsJungle(int x, int z) => IsJungle(x, z, HeightAt(x, z));
 
     private bool IsJungle(int x, int z, int height) =>
-        height > WorldConst.SeaLevel + 2 && height < 240 && Canyon(x, z) <= 0 && Noise.Fractal2(Seed + 22, x, z, 480, 2) > 40000;
+        height > WorldConst.SeaLevel + 2 && height < 240 && Canyon(x, z) <= 0 && Mist(x, z) <= 0 && Noise.Fractal2(Seed + 22, x, z, 480, 2) > 40000;
 
     /// <summary>Le tronc (centre) et sa hauteur pour cette case de 24×24, ou null.</summary>
     public (int X, int Ground, int Z, int Height)? GiantTreeIn(int cx, int cz)

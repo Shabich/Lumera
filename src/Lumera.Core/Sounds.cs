@@ -5,7 +5,7 @@ public enum Sound
 {
     Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
     Cerf, Pelotin, Veilleur, FeeDragon, Drake,
-    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic, AmbiancePluie,
+    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic, AmbiancePluie, Cabri, AmbiancePics,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -13,7 +13,7 @@ public static class Sounds
 {
     public const int Rate = 22050;
 
-    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle or Sound.AmbianceCanyon or Sound.AmbiancePluie;
+    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle or Sound.AmbianceCanyon or Sound.AmbiancePluie or Sound.AmbiancePics;
 
     public static string Name(Sound s) => s switch
     {
@@ -26,7 +26,7 @@ public static class Sounds
         Sound.AmbianceJour => "Clairières le jour", Sound.AmbianceNuit => "Clairières la nuit",
         Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
         Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
-        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des mers", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie",
+        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des mers", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie", Sound.Cabri => "Cabri de brume", Sound.AmbiancePics => "Pics de Brume",
         _ => "Thème de Lumera, nuit",
     };
 
@@ -34,7 +34,7 @@ public static class Sounds
     public static Sound Voice(Species s) => s switch
     {
         Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
-        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, _ => Sound.Drake,
+        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, Species.Cabri => Sound.Cabri, _ => Sound.Drake,
     };
 
     public static short[] Make(Sound s) => s switch
@@ -140,6 +140,15 @@ public static class Sounds
             m.Wind(r, 3500, 0.35);
             // Des gouttes plus proches, ici et là.
             for (var i = 0; i < 140; i++) m.Noise(r, r.NextDouble() * 9, 0.03, 1500 + r.NextDouble() * 2500, 90);
+        }),
+        // Un chevrotement clair.
+        Sound.Cabri => Mix(0.7, 6000, (m, _) => { for (var i = 0; i < 6; i++) m.Tone(i * 0.07, 0.1, 720 - i * 25, 640 - i * 25, 1 - i * 0.1, 12); }),
+        Sound.AmbiancePics => Loop(16, 2800, (m, r) =>
+        {
+            // Vent d'altitude, et une cloche très loin.
+            m.Wind(r, 600, 0.5);
+            m.Wind(r, 1800, 0.15);
+            foreach (var at in (double[])[3, 11]) { m.Tone(at, 2.5, 523, 523, 0.3, 1.4); m.Tone(at, 2.5, 1047, 1047, 0.1, 2); }
         }),
         Sound.Rodeur => Mix(1.2, 7000, (m, r) =>
         {

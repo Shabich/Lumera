@@ -116,6 +116,14 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Ragoût des profondeurs | four | faim et vie |
 | Rôdeur d'ombre | dans le noir, sous terre | première menace ; la lumière le repousse |
 
+## Pics de Brume
+| Élément | Détail |
+|---|---|
+| Herbe et roche de brume | sol pâle et aiguilles bleutées |
+| Pin penché | tronc coudé, couronne plate d'aiguilles |
+| Cascade | nappe d'eau le long d'une aiguille, bassin au pied |
+| Cabri de brume | contre une baie, déterre du lunargent |
+
 ## Village kitsa (jungle)
 | Élément | À quoi il sert |
 |---|---|

@@ -56,6 +56,9 @@ public enum Block : ushort
     ChampignonPhare = 50,
     Lave = 51,
     LanternePerdue = 52,
+    HerbeBrume = 53,
+    RocheBrume = 54,
+    AiguillesPin = 55,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -77,6 +80,7 @@ public enum Tile
     Mousse, MousseCote, VouteCote, VouteBout, FeuillageVoute, Liane, LanternePendante, Nectar, Cape,
     GresAmbre, GresRose, GresSombre, SableAmbre, RonceBraise, Baume,
     Cristal, ChampignonPhare, Lave, Rappel, Ragout, LanternePerdue,
+    HerbeBrume, BrumeCote, RocheBrume, AiguillesPin,
 }
 
 public sealed record BlockInfo(
@@ -148,6 +152,9 @@ public static class Blocks
         new(Block.Lave, "Lave", "Brûlante. Ne pas s'y baigner.", Shape.Cube, false, true, false, Tile.Lave, Tile.Lave, Tile.Lave),
         new(Block.LanternePerdue, "Lanterne perdue", "Égarée par les Kitsas ; rapporte-la à leur conteuse.",
             Shape.Boxes, false, false, true, Tile.LanternePerdue, Tile.LanternePerdue, Tile.LanternePerdue),
+        Cube(Block.HerbeBrume, "Herbe de brume", "Sol pâle des Pics de Brume.", Tile.HerbeBrume, Tile.BrumeCote, Tile.RocheBrume),
+        Cube(Block.RocheBrume, "Roche de brume", "Pierre bleutée des aiguilles.", Tile.RocheBrume),
+        Cube(Block.AiguillesPin, "Aiguilles de pin penché", "Feuillage des pins des pics.", Tile.AiguillesPin),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>

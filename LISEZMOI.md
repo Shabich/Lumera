@@ -186,6 +186,11 @@ L'orque ne sort pas de l'eau : siffle-la depuis un rivage.
 Des averses de quelques minutes passent de temps en temps, les mêmes pour tous ceux qui jouent ensemble.
 Elles s'arrêtent aux toits, et ne tombent pas sur les Canyons d'Ambre. Sous l'eau, on ne voit plus loin.
 
+## Les Pics de Brume
+
+Des aiguilles de pierre pâle noyées de brume, des cascades et des pins penchés. On y trouve du lunargent à
+même la roche, et le **cabri de brume** : une baie, et il en déterre un éclat.
+
 ## Commandes
 
 | Touche | Action |
