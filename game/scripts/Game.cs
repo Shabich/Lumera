@@ -28,6 +28,8 @@ public sealed partial class Game : Node3D
 
     private readonly Dictionary<int, Node3D> _avatars = [];
     private double _sinceMove;
+    private readonly DreamMerge _merge = new();
+    public int Merged { get; private set; }
 
     public bool Paused { get; set; }
     public Session? Session { get; private set; }
@@ -52,6 +54,7 @@ public sealed partial class Game : Node3D
     {
         _hud = new Hud(_materials);
         AddChild(_view);
+        AddChild(_merge);
         AddChild(_camera);
         AddChild(_outline);
         AddChild(_hud);
@@ -79,8 +82,19 @@ public sealed partial class Game : Node3D
     {
         Session = session;
         session.BlockChanged += p => _view.Refresh(p);
-        session.ChunkReplaced += pos => _view.Reload(pos);
+        session.ChunkReplaced += OnMerged;
         session.Notice += text => _hud.Announce(text);
+    }
+
+    private void OnMerged(ChunkPos pos)
+    {
+        Merged++;
+        _view.Reload(pos);
+        // Un chunk ne change pas sous un joueur sans le replacer en lieu sûr.
+        if (ChunkPos.Of((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) == pos)
+            _body.MoveToSafety(_world.Peek, _body.OnGround);
+        int x = pos.X * 16 + 8, z = pos.Z * 16 + 8;
+        _merge.Play(new Vector3(x, _world.Generator.HeightAt(x, z) + 6, z));
     }
 
     private void UpdateSession(double delta)
@@ -130,6 +144,10 @@ public sealed partial class Game : Node3D
 
     /// <summary>Test : recule le joueur, pour voir celui qui est arrivé au même endroit.</summary>
     public void StepBack(double blocks) => (_body.X, _body.Z) = (_body.X + blocks / 2, _body.Z + blocks);
+
+    /// <summary>Test : joue l'effet de fusion devant le joueur.</summary>
+    public void ShowMergeEffect() => _merge.Play(new Vector3(
+        (float)(_body.X - Math.Sin(_yaw) * 14), (float)_body.Y + 1, (float)(_body.Z - Math.Cos(_yaw) * 14)));
 
     /// <summary>Test : bâtit une petite colonne devant le joueur puis sauvegarde.</summary>
     public void BuildTestPillar()

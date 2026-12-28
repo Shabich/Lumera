@@ -75,13 +75,25 @@ app.MapGet("/api/items", () =>
         shape = "Flat", top = $"/texture/{t}.png", side = $"/texture/{t}.png", bottom = $"/texture/{t}.png",
         older = Older(t),
     });
-    lock (gate) return Results.Json(new { items = blocks.Concat(textures), notes = ReadNotes() }, json);
+    var sounds = new[]
+    {
+        new
+        {
+            id = "son:Carillon", kind = "Sons", name = "Carillon des rêves",
+            role = "Joué quand deux mondes se mêlent.", version = GameInfo.Version,
+            shape = "Sound", top = "", side = "/sound/carillon.wav", bottom = "", older = Array.Empty<object>(),
+        },
+    };
+    lock (gate)
+        return Results.Json(new { items = blocks.Concat<object>(textures).Concat(sounds), notes = ReadNotes() }, json);
 });
 
 app.MapGet("/texture/{name}.png", (string name) =>
     Enum.TryParse<Tile>(name, out var tile) && Enum.IsDefined(tile)
         ? Results.File(Png.Encode(Textures.Draw(tile).Color), "image/png")
         : Results.NotFound());
+
+app.MapGet("/sound/carillon.wav", () => Results.File(Sounds.Wav(Sounds.Chime()), "audio/wav"));
 
 app.MapGet("/history/{version}/{name}.png", (string version, string name) =>
 {

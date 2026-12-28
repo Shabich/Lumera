@@ -15,6 +15,9 @@ public enum Msg : byte
     Joined,
     Left,
     Time,
+    Manifest,    // invité → hôte : ses chunks modifiés et leurs dates
+    Want,        // hôte → invité : chunks plus récents chez l'invité, à envoyer
+    Upload,      // invité → hôte : un de ces chunks
 }
 
 public static class Protocol
@@ -25,6 +28,12 @@ public static class Protocol
     /// <summary>Un invité n'envoie que de petits messages : inutile d'accepter davantage de sa part.</summary>
     public const int MaxFromGuest = 512;
     public const long MaxClockGapMs = 2 * 60 * 1000;
+    public const int ManifestBatch = 4000;
+    public const int MaxManifest = 200_000;
+
+    /// <summary>Une date trop loin dans le futur ferait gagner un chunk pour toujours : on la refuse.</summary>
+    public static bool PlausibleDate(long modifiedUtcMs) =>
+        modifiedUtcMs > 0 && modifiedUtcMs <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 2 * MaxClockGapMs;
 
     /// <summary>Blocs qu'un joueur a le droit de poser.</summary>
     public static bool CanPlace(Block b) =>

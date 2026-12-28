@@ -12,7 +12,11 @@ public sealed class HostSession : Session
     {
         public readonly Connection Link = link;
         public Veilleur? Player;
-        public readonly HashSet<ChunkPos> Synced = [];
+        /// <summary>Date de la version de chaque chunk que possède l'invité (absent = terrain généré).</summary>
+        public readonly Dictionary<ChunkPos, long> Has = [];
+        public readonly HashSet<ChunkPos> Wanted = [], Asked = [];
+        public readonly Dictionary<ChunkPos, List<(BlockPos, Block)>> Deferred = [];
+        public bool ManifestDone;
         public DateTime Since = DateTime.UtcNow, Window = DateTime.UtcNow;
         public int Count;
         public bool Gone;
@@ -24,7 +28,8 @@ public sealed class HostSession : Session
     private readonly World _world;
     private readonly TcpListener _listener;
     private readonly List<Guest> _guests = [];
-    private readonly HashSet<ChunkPos> _modified = [];
+    private readonly Dictionary<ChunkPos, long> _dates;
+    private bool _backedUp;
     private readonly Veilleur _self;
     private int _nextId = 1;
     private DateTime _lastTime;
@@ -38,9 +43,7 @@ public sealed class HostSession : Session
         _world = world;
         Code = code;
         _self = new Veilleur { Id = 0, Name = Protocol.CleanName(name) };
-        foreach (var pos in world.Storage?.SavedChunks() ?? []) _modified.Add(pos);
-        foreach (var pos in world.Loaded)
-            if (world.TryGet(pos, out var c) && c.IsModified) _modified.Add(pos);
+        _dates = world.ModifiedIndex();
         _listener = new TcpListener(address, port);
         _listener.Start();
     }
@@ -95,7 +98,21 @@ public sealed class HostSession : Session
         switch (type)
         {
             case Msg.Edit:
-                Edit(guest, r.ReadPos(), r.ReadBlock());
+                var at = r.ReadPos();
+                var wanted = r.ReadBlock();
+                // Le chunk attend encore la version plus récente de l'invité : on appliquera après.
+                if (guest.Wanted.Contains(at.Chunk))
+                {
+                    if (!guest.Deferred.TryGetValue(at.Chunk, out var list)) guest.Deferred[at.Chunk] = list = [];
+                    if (list.Count < 512) list.Add((at, wanted));
+                }
+                else Edit(guest, at, wanted);
+                break;
+            case Msg.Manifest:
+                ReadManifest(guest, r);
+                break;
+            case Msg.Upload:
+                Upload(guest, r.ReadBytes(message.Length - 1));
                 break;
             case Msg.Move:
                 r.ReadInt32(); // l'identifiant annoncé par l'invité est ignoré
@@ -149,12 +166,62 @@ public sealed class HostSession : Session
             w.Write(_self.Y);
             w.Write(_self.Z);
             w.Write(timeOfDay);
+            w.Write(_world.Storage?.Meta.Id ?? "");
+            w.Write(_self.Name);
         }));
         foreach (var other in Others.Values.Append(_self)) guest.Link.Send(JoinedMessage(other));
         Broadcast(JoinedMessage(player));
         guest.Player = player;
+        guest.Link.AllowUpTo(Protocol.MaxMessage);
         Others[player.Id] = player;
         OnNotice($"{player.Name} a rejoint le rêve.");
+    }
+
+    private void ReadManifest(Guest guest, BinaryReader r)
+    {
+        var count = r.ReadInt32();
+        if (guest.ManifestDone || count < 0 || count > Protocol.ManifestBatch ||
+            guest.Has.Count + count > Protocol.MaxManifest)
+            throw new InvalidDataException("Liste de chunks invalide.");
+        for (var i = 0; i < count; i++)
+        {
+            var pos = new ChunkPos(r.ReadInt32(), r.ReadInt32());
+            var date = r.ReadInt64();
+            if (!pos.InRange) throw new InvalidDataException("Chunk hors du monde.");
+            if (Protocol.PlausibleDate(date)) guest.Has[pos] = date;
+        }
+        if (!r.ReadBoolean()) return;
+        guest.ManifestDone = true;
+        foreach (var (pos, date) in guest.Has)
+            if (date > _dates.GetValueOrDefault(pos))
+                guest.Wanted.Add(pos);
+    }
+
+    private void Upload(Guest guest, byte[] data)
+    {
+        var chunk = ChunkCodec.Decode(data);
+        var pos = chunk.Pos;
+        if (!guest.Asked.Remove(pos) || !guest.Wanted.Remove(pos) || !Protocol.PlausibleDate(chunk.ModifiedUtcMs) ||
+            chunk.Get(0, 0, 0) != Block.CoeurDuMonde)
+            throw new InvalidDataException("Chunk non demandé ou invalide.");
+        guest.Has[pos] = chunk.ModifiedUtcMs;
+        // Toujours la version la plus récente : l'hôte a pu changer ce chunk entre-temps.
+        if (chunk.ModifiedUtcMs > _dates.GetValueOrDefault(pos))
+        {
+            BackupOnce();
+            _world.Replace(chunk);
+            _dates[pos] = chunk.ModifiedUtcMs;
+            OnChunk(pos);
+        }
+        if (guest.Deferred.Remove(pos, out var edits))
+            foreach (var (at, block) in edits) Edit(guest, at, block);
+    }
+
+    private void BackupOnce()
+    {
+        if (_backedUp) return;
+        _world.Backup();
+        _backedUp = true;
     }
 
     private static byte[] JoinedMessage(Veilleur v) => Protocol.Build(Msg.Joined, w =>
@@ -181,8 +248,8 @@ public sealed class HostSession : Session
         }
         else
         {
-            // Refusé : on renvoie à l'invité ce qu'il y a vraiment.
-            guest.Link.Send(BlockMessage(p));
+            // Refusé : on renvoie à l'invité ce qu'il y a vraiment, sans toucher à la date de son chunk.
+            guest.Link.Send(BlockMessage(p, 0));
         }
     }
 
@@ -199,23 +266,31 @@ public sealed class HostSession : Session
         if (above.Y < WorldConst.Height && _world.GetBlock(above) == Block.Air) Publish(above);
     }
 
-    private byte[] BlockMessage(BlockPos p)
+    private byte[] BlockMessage(BlockPos p, long date)
     {
         var block = _world.GetBlock(p);
-        _world.TryGet(p.Chunk, out var chunk);
-        return Protocol.Build(Msg.Block, w => { w.Write(p); w.Write((ushort)block); w.Write(chunk.ModifiedUtcMs); });
+        return Protocol.Build(Msg.Block, w => { w.Write(p); w.Write((ushort)block); w.Write(date); });
     }
 
     private void Publish(BlockPos p)
     {
-        _modified.Add(p.Chunk);
-        var message = BlockMessage(p);
+        _world.GetBlock(p); // charge le chunk si besoin
+        _world.TryGet(p.Chunk, out var chunk);
+        var previous = _dates.GetValueOrDefault(p.Chunk);
+        var date = chunk.ModifiedUtcMs;
+        // Un seul changement peut toucher deux blocs du même chunk (bloc et plante) : même date.
+        _dates[p.Chunk] = date;
+        var message = BlockMessage(p, date);
         foreach (var guest in _guests)
         {
-            if (guest.Player is null) continue;
-            // Proche : le bloc seul. Loin : le chunk sera renvoyé en entier quand il s'approchera.
-            if (guest.Synced.Contains(p.Chunk) && Near(guest.Player, p.Chunk)) guest.Link.Send(message);
-            else guest.Synced.Remove(p.Chunk);
+            if (guest.Player is null || !guest.ManifestDone) continue;
+            var has = guest.Has.GetValueOrDefault(p.Chunk);
+            // À jour et proche : le bloc seul suffit. Sinon le chunk entier partira avec la fusion.
+            if ((has == previous || has == date) && Near(guest.Player, p.Chunk))
+            {
+                guest.Link.Send(message);
+                guest.Has[p.Chunk] = date;
+            }
         }
     }
 
@@ -225,21 +300,36 @@ public sealed class HostSession : Session
         return Math.Abs(at.X - pos.X) <= SyncRadius && Math.Abs(at.Z - pos.Z) <= SyncRadius;
     }
 
-    /// <summary>Envoie par petits lots les chunks modifiés proches, les plus proches d'abord.</summary>
+    /// <summary>Fusion en arrière-plan, par petits lots, les chunks les plus proches d'abord.</summary>
     private void Sync(Guest guest)
     {
+        if (!guest.ManifestDone || guest.Link.Waiting > 4) return;
         var v = guest.Player!;
         var at = ChunkPos.Of((int)Math.Floor(v.X), (int)Math.Floor(v.Z));
-        var batch = _modified
-            .Where(p => !guest.Synced.Contains(p) && Near(v, p))
-            .OrderBy(p => (long)(p.X - at.X) * (p.X - at.X) + (long)(p.Z - at.Z) * (p.Z - at.Z))
+        long Distance(ChunkPos p) => (long)(p.X - at.X) * (p.X - at.X) + (long)(p.Z - at.Z) * (p.Z - at.Z);
+
+        if (guest.Asked.Count == 0 && guest.Wanted.Count > 0)
+        {
+            var ask = guest.Wanted.OrderBy(Distance).Take(4).ToList();
+            guest.Asked.UnionWith(ask);
+            guest.Link.Send(Protocol.Build(Msg.Want, w =>
+            {
+                w.Write(ask.Count);
+                foreach (var p in ask) { w.Write(p.X); w.Write(p.Z); }
+            }));
+        }
+
+        var batch = _dates
+            .Where(d => d.Value > guest.Has.GetValueOrDefault(d.Key))
+            .OrderBy(d => Distance(d.Key))
             .Take(2)
             .ToList();
-        foreach (var pos in batch)
+        foreach (var (pos, _) in batch)
         {
-            var data = ChunkCodec.Encode(_world.GetOrCreate(pos));
+            var chunk = _world.GetOrCreate(pos);
+            var data = ChunkCodec.Encode(chunk);
             guest.Link.Send(Protocol.Build(Msg.Chunk, w => w.Write(data)));
-            guest.Synced.Add(pos);
+            guest.Has[pos] = _dates[pos] = chunk.ModifiedUtcMs;
         }
     }
 

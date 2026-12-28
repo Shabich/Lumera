@@ -72,7 +72,8 @@ public sealed class World
         var chunk = GetOrCreate(p.Chunk);
         var changed = chunk.Get(p.X & 15, p.Y, p.Z & 15) != block;
         chunk.Set(p.X & 15, p.Y, p.Z & 15, block);
-        chunk.ModifiedUtcMs = modifiedUtcMs;
+        // 0 = simple correction : la date du chunk ne change pas.
+        if (modifiedUtcMs > 0) chunk.ModifiedUtcMs = modifiedUtcMs;
         if (changed) _unsaved.Add(p.Chunk);
         return changed;
     }
@@ -100,6 +101,24 @@ public sealed class World
         var current = GetBlock(p);
         if (current is not (Block.Air or Block.Eau)) return false;
         return SetBlock(p, block);
+    }
+
+    /// <summary>Tous les chunks modifiés connus, avec leur date.</summary>
+    public Dictionary<ChunkPos, long> ModifiedIndex()
+    {
+        var index = new Dictionary<ChunkPos, long>();
+        foreach (var (pos, date) in Storage?.SavedChunks() ?? []) index[pos] = date;
+        foreach (var chunk in _chunks.Values)
+            if (chunk.IsModified) index[chunk.Pos] = chunk.ModifiedUtcMs;
+        return index;
+    }
+
+    /// <summary>Sauvegarde puis copie le monde, avant qu'une fusion ne le change.</summary>
+    public void Backup()
+    {
+        if (Storage is null) return;
+        Save();
+        Storage.Backup();
     }
 
     public int UnsavedCount => _unsaved.Count;

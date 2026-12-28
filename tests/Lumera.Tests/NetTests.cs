@@ -44,7 +44,7 @@ public sealed class NetTests : IDisposable
         _clients.Add(client);
         var world = new World(Seed);
         Until(() => client.Welcome is not null || client.Ended is not null);
-        client.Attach(world);
+        if (client.Ended is null) client.Attach(world);
         if (client.Ended is null) Until(() => client.Others.ContainsKey(0));
         return (client, world);
     }

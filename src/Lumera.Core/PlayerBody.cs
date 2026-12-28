@@ -77,6 +77,35 @@ public sealed class PlayerBody
         return false;
     }
 
+    /// <summary>
+    /// Après le remplacement d'un chunk : sort le joueur d'un mur, ou le repose au sol
+    /// si le sol qu'il foulait a disparu.
+    /// </summary>
+    public void MoveToSafety(Func<BlockPos, Block?> blockAt, bool wasOnGround)
+    {
+        if (Collides(blockAt))
+        {
+            Y = Math.Floor(Y);
+            while (Y < WorldConst.Height && Collides(blockAt)) Y++;
+            VelocityY = 0;
+            return;
+        }
+        if (!wasOnGround || Flying) return;
+        int x = (int)Math.Floor(X), z = (int)Math.Floor(Z);
+        bool Ground(int y) => blockAt(new BlockPos(x, y, z)) is { } b && Blocks.IsSolid(b);
+        var feet = (int)Math.Floor(Y);
+        for (var y = feet - 1; y >= feet - 4; y--)
+            if (Ground(y)) return;
+        // Plus rien sous les pieds : on remonte au sol le plus haut de la colonne.
+        for (var y = WorldConst.Height - 1; y > 0; y--)
+        {
+            if (!Ground(y)) continue;
+            Y = y + 1;
+            VelocityY = 0;
+            return;
+        }
+    }
+
     /// <summary>Vrai si un bloc posé à cet endroit enfermerait le joueur.</summary>
     public bool Overlaps(BlockPos p) =>
         p.X + 1 > X - HalfWidth && p.X < X + HalfWidth &&

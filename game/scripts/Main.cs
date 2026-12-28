@@ -106,6 +106,7 @@ public sealed partial class Main : Node
 
         if (_game?.Session is ClientSession { Ended: { } reason })
         {
+            _game.Save();
             _game.QueueFree();
             _game = null;
             Fail(reason);
@@ -124,9 +125,31 @@ public sealed partial class Main : Node
 
     private void EnterAsGuest(ClientSession client, Welcome welcome)
     {
-        // Pour l'instant l'invité ne garde rien sur son disque : la fusion des mondes arrive à l'étape suivante.
-        var world = new World(welcome.Seed);
-        client.Attach(world);
+        // L'invité garde sa copie : la même si ce monde est déjà là, sinon une nouvelle.
+        World world;
+        try
+        {
+            var folder = _auto is { World: not "test" }
+                ? _auto.World
+                : Worlds().FirstOrDefault(w => welcome.WorldId != "" && w.Meta.Id == welcome.WorldId).Folder
+                  ?? $"ami-{welcome.WorldId}";
+            var storage = WorldStorage.OpenOrCreate(Path.Combine(WorldsFolder, folder), welcome.Seed,
+                welcome.WorldId, $"Rêve de {welcome.HostName}");
+            world = new World(storage.Meta.Seed, storage);
+            client.Attach(world);
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            client.Dispose();
+            Fail($"Impossible d'ouvrir ta copie du monde : {e.Message}");
+            return;
+        }
+        if (client.Ended is { } refused)
+        {
+            client.Dispose();
+            Fail(refused);
+            return;
+        }
         var spawn = new Vector3((float)welcome.X, (float)welcome.Y + 0.1f, (float)welcome.Z);
         _game = new Game(world, _materials, _auto?.Radius ?? _radius) { Arrival = spawn, Time = welcome.Time };
         AddChild(_game);
@@ -154,12 +177,23 @@ public sealed partial class Main : Node
         GetTree().Quit(error == Error.Ok ? 0 : 1);
     }
 
+    private static string WorldsFolder => ProjectSettings.GlobalizePath("user://worlds");
+
+    /// <summary>Les copies des mondes d'amis gardées sur cet ordinateur : on peut y jouer seul.</summary>
+    private static IEnumerable<(string Folder, WorldMeta Meta)> Worlds() =>
+        !Directory.Exists(WorldsFolder)
+            ? []
+            : Directory.GetDirectories(WorldsFolder)
+                .Select(d => (Folder: Path.GetFileName(d)!, Meta: WorldStorage.ReadMeta(d)))
+                .Where(w => w.Meta is not null)
+                .Select(w => (w.Folder, w.Meta!));
+
     private Game? Start(string worldName, long? seed, int radius)
     {
         World world;
         try
         {
-            var folder = ProjectSettings.GlobalizePath($"user://worlds/{worldName}");
+            var folder = Path.Combine(WorldsFolder, worldName);
             var storage = WorldStorage.OpenOrCreate(folder, seed ?? (long)((ulong)GD.Randi() << 32 | GD.Randi()));
             world = new World(storage.Meta.Seed, storage);
         }
@@ -203,6 +237,15 @@ public sealed partial class Main : Node
             if (_game is null && Start("monde", null, _radius) is null) return;
             Resume();
         });
+
+        if (!inGame)
+        {
+            foreach (var (folder, meta) in Worlds().Where(w => w.Meta.Name != "").Take(4))
+                AddButton(box, $"Jouer seul : {meta.Name}", () =>
+                {
+                    if (Start(folder, null, _radius) is not null) Resume();
+                });
+        }
 
         if (_game?.Session is HostSession host)
         {

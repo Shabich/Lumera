@@ -18,3 +18,11 @@
 - Non testé : deux ordinateurs différents, Internet, 8 joueurs, coupure brutale, fenêtre pare-feu.
 - Manque dans la galerie : la silhouette du veilleur.
 - Suite : étape 5 (fusion des mondes), dont la copie du monde chez l'invité.
+
+## 2026-12-28, suite (0.2.0)
+- L'utilisateur : ne jamais attendre « continue ».
+- Étape 5 : identifiant de monde, copie chez l'invité, fusion dans les deux sens, copies de
+  secours, replacement du joueur, lucioles et carillon.
+- Testé : 32 tests ; deux copies divergées puis réunies dans le vrai jeu, identiques ensuite.
+- Non testé : écoute du carillon, deux ordinateurs différents, très gros mondes.
+- Suite : étape 6 (récolte, inventaire, établi, construction, culture).

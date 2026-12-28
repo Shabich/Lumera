@@ -65,6 +65,7 @@ Un biome n'est ajouté au jeu que complet. État : voir `CATALOGUE.md`.
 
 - Cubes, textures pixel art **32×32** originales, sans contour noir.
 - De jour : couleurs franches et chaudes. De nuit : fond bleu-violet, et la lumière vient des êtres vivants.
+- La fusion de deux rêves : lucioles turquoise et violettes, et le carillon.
 - Palette du réseau de Lumera : turquoise `#38E8D0`, violet `#9B6CFF`, bleu `#4AA8FF`.
   Ces trois couleurs sont réservées au vivant et à la magie ; la pierre et la terre restent mates.
 - Interface : panneaux sombres translucides, liseré turquoise, texte crème.

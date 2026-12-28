@@ -2,7 +2,7 @@ using System.Net.Sockets;
 
 namespace Lumera.Core.Net;
 
-public sealed record Welcome(long Seed, double X, double Y, double Z, double Time);
+public sealed record Welcome(long Seed, double X, double Y, double Z, double Time, string WorldId, string HostName);
 
 /// <summary>Côté invité. Le monde n'existe qu'après le message de bienvenue (il faut la graine).</summary>
 public sealed class ClientSession : Session
@@ -10,6 +10,7 @@ public sealed class ClientSession : Session
     private readonly Connection _link;
     private int _id;
     private World? _world;
+    private bool _backedUp;
 
     public Welcome? Welcome { get; private set; }
     /// <summary>Raison de la fin de la partie, ou null tant qu'elle continue.</summary>
@@ -43,7 +44,29 @@ public sealed class ClientSession : Session
         return session;
     }
 
-    public void Attach(World world) => _world = world;
+    /// <summary>Branche la copie locale du monde et annonce ce qu'elle contient.</summary>
+    public void Attach(World world)
+    {
+        if (Welcome is null || world.Seed != Welcome.Seed)
+        {
+            End("Ta copie de ce monde n'a pas la même graine : impossible de les fusionner.");
+            return;
+        }
+        _world = world;
+        var index = world.ModifiedIndex().ToList();
+        var sent = 0;
+        do
+        {
+            var batch = index.Skip(sent).Take(Protocol.ManifestBatch).ToList();
+            sent += batch.Count;
+            _link.Send(Protocol.Build(Msg.Manifest, w =>
+            {
+                w.Write(batch.Count);
+                foreach (var (pos, date) in batch) { w.Write(pos.X); w.Write(pos.Z); w.Write(date); }
+                w.Write(sent >= index.Count);
+            }));
+        } while (sent < index.Count);
+    }
 
     public override void Poll(double timeOfDay)
     {
@@ -69,7 +92,11 @@ public sealed class ClientSession : Session
         if (type == Msg.Welcome)
         {
             _id = r.ReadInt32();
-            Welcome = new Welcome(r.ReadInt64(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
+            var seed = r.ReadInt64();
+            double x = r.ReadDouble(), y = r.ReadDouble(), z = r.ReadDouble(), time = r.ReadDouble();
+            // L'identifiant sert de nom de dossier : il doit avoir exactement la forme attendue.
+            var worldId = Guid.TryParseExact(r.ReadString(), "N", out var id) ? id.ToString("N") : "";
+            Welcome = new Welcome(seed, x, y, z, time, worldId, Protocol.CleanName(r.ReadString()));
             return;
         }
         if (_world is null) return;
@@ -83,8 +110,28 @@ public sealed class ClientSession : Session
                 break;
             case Msg.Chunk:
                 var chunk = ChunkCodec.Decode(r.ReadBytes(message.Length - 1));
+                if (!Protocol.PlausibleDate(chunk.ModifiedUtcMs)) throw new InvalidDataException("Date invalide.");
+                // Copie de secours avant que la fusion ne remplace quelque chose qu'on avait construit.
+                if (!_backedUp && _world.ModifiedIndex().ContainsKey(chunk.Pos))
+                {
+                    _world.Backup();
+                    _backedUp = true;
+                }
                 _world.Replace(chunk);
                 OnChunk(chunk.Pos);
+                break;
+            case Msg.Want:
+                var count = r.ReadInt32();
+                if (count is < 0 or > 16) throw new InvalidDataException("Demande invalide.");
+                for (var i = 0; i < count; i++)
+                {
+                    var pos = new ChunkPos(r.ReadInt32(), r.ReadInt32());
+                    if (!pos.InRange) throw new InvalidDataException("Chunk hors du monde.");
+                    var mine = _world.GetOrCreate(pos);
+                    if (!mine.IsModified) continue;
+                    var data = ChunkCodec.Encode(mine);
+                    _link.Send(Protocol.Build(Msg.Upload, w => w.Write(data)));
+                }
                 break;
             case Msg.Joined:
                 var joined = new Veilleur { Id = r.ReadInt32(), Name = Protocol.CleanName(r.ReadString()) };

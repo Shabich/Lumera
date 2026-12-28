@@ -33,6 +33,7 @@ const el = (tag, props = {}, ...children) => {
 
 function preview(item) {
   const image = (src, transform = "") => el("img", { src, alt: item.name, style: transform && `transform:${transform}` });
+  if (item.shape === "Sound") return el("audio", { src: item.side, controls: true, style: "width:100%" });
   if (item.shape === "Flat") return Object.assign(image(item.side), { width: 96, height: 96 });
   const cube = el("div", { className: "cube" });
   if (item.shape === "Cross") cube.append(image(item.side, "rotateY(45deg)"), image(item.side, "rotateY(-45deg)"));

@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.1.0 : on peut jouer à deux.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.2.0 : les mondes fusionnent.**
 
 ## Lancer le jeu
 
@@ -26,7 +26,18 @@ Tout le monde doit avoir **la même version** du jeu, et l'heure réglée automa
 - Par Internet, l'hôte doit rediriger le port TCP 24872 de sa box vers son ordinateur et donner son
   adresse publique. La liaison **n'est pas chiffrée** : ne le fais qu'avec des amis, et ferme la
   redirection ensuite.
-- L'invité ne garde pas encore de copie du monde : ce qu'il construit reste chez l'hôte.
+
+### Chacun sa copie
+
+L'invité reçoit une copie du monde et la garde. Il peut ensuite y jouer seul (bouton **Jouer seul :
+Rêve de …** au menu). Quand vous vous retrouvez, les deux copies **fusionnent** toutes seules :
+
+- ce que chacun a construit à des endroits différents est gardé ;
+- si vous avez modifié **le même carré de 16×16 blocs**, la modification la plus récente l'emporte
+  pour tout le carré ;
+- une copie de secours est faite avant (dossier `backups` à côté de `worlds`, les 5 dernières).
+
+N'importe lequel des deux peut être l'hôte la fois suivante.
 
 ## Commandes
 
@@ -45,9 +56,10 @@ Tout le monde doit avoir **la même version** du jeu, et l'heure réglée automa
 - Casser, poser, cycle jour et nuit, plantes qui brillent.
 - Sauvegarde automatique et à la fermeture.
 - Jouer à plusieurs par réseau local ou adresse IP, avec un code d'invitation.
+- Fusion des mondes joués séparément.
 
 ## Ce qui ne marche pas encore
-- Liste d'amis, fusion des mondes, changement d'hôte automatique.
+- Liste d'amis, changement d'hôte automatique.
 - Inventaire, fabrication, culture, faim, créatures, magie, montures, villages, sons.
 - Mise à jour automatique : pour l'instant, télécharge la nouvelle version à la main.
 - Les grottes ne sont pas sombres.

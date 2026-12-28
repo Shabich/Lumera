@@ -11,10 +11,13 @@ public sealed class Connection : IDisposable
     private readonly Channel<byte[]> _outgoing = Channel.CreateBounded<byte[]>(4096);
     private readonly ConcurrentQueue<byte[]> _incoming = new();
     private readonly CancellationTokenSource _stop = new();
-    private readonly int _maxIncoming;
+    private volatile int _maxIncoming;
     private volatile bool _closed;
 
     public bool Closed => _closed;
+    /// <summary>Messages pas encore partis : permet de ne pas noyer une liaison lente.</summary>
+    public int Waiting => _outgoing.Reader.Count;
+    public void AllowUpTo(int bytes) => _maxIncoming = bytes;
 
     public Connection(TcpClient client, int maxIncoming)
     {

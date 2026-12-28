@@ -3,7 +3,8 @@ using System.Text.Json;
 
 namespace Lumera.Core;
 
-public sealed record WorldMeta(int Format, long Seed, string GameVersion);
+/// <summary>Id identifie le monde d'une bande d'amis : toutes les copies portent le même.</summary>
+public sealed record WorldMeta(int Format, long Seed, string GameVersion, string Id = "", string Name = "");
 
 public sealed record PlayerState(double X, double Y, double Z, float Yaw, float Pitch);
 
@@ -23,7 +24,7 @@ public sealed class WorldStorage
         Meta = meta;
     }
 
-    public static WorldStorage OpenOrCreate(string root, long newSeed)
+    public static WorldStorage OpenOrCreate(string root, long newSeed, string? newId = null, string newName = "")
     {
         Directory.CreateDirectory(Path.Combine(root, "chunks"));
         var path = Path.Combine(root, "world.json");
@@ -34,13 +35,27 @@ public sealed class WorldStorage
                    ?? throw new InvalidDataException("world.json illisible");
             if (meta.Format > Format)
                 throw new InvalidDataException("Ce monde vient d'une version plus récente du jeu. Mets le jeu à jour.");
+            if (string.IsNullOrEmpty(meta.Id))
+            {
+                // Monde créé avant la fusion : on lui donne un identifiant, après une copie de secours.
+                File.Copy(path, path + ".avant-0.2", overwrite: true);
+                meta = meta with { Id = Guid.NewGuid().ToString("N") };
+                WriteAtomic(path, JsonSerializer.SerializeToUtf8Bytes(meta));
+            }
         }
         else
         {
-            meta = new WorldMeta(Format, newSeed, GameInfo.Version);
+            meta = new WorldMeta(Format, newSeed, GameInfo.Version, newId ?? Guid.NewGuid().ToString("N"), newName);
             WriteAtomic(path, JsonSerializer.SerializeToUtf8Bytes(meta));
         }
         return new WorldStorage(root, meta);
+    }
+
+    /// <summary>Lit la fiche d'un monde sans rien modifier ; null s'il n'y en a pas ou si elle est illisible.</summary>
+    public static WorldMeta? ReadMeta(string root)
+    {
+        try { return JsonSerializer.Deserialize<WorldMeta>(File.ReadAllText(Path.Combine(root, "world.json"))); }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }
 
     private string ChunkPath(ChunkPos p) => Path.Combine(_root, "chunks", $"c.{p.X}.{p.Z}.lmc");
@@ -56,15 +71,36 @@ public sealed class WorldStorage
         return chunk;
     }
 
-    /// <summary>Positions des chunks déjà modifiés et sauvegardés.</summary>
-    public IEnumerable<ChunkPos> SavedChunks()
+    /// <summary>Chunks sauvegardés et date de leur dernière modification (lue dans l'en-tête seul).</summary>
+    public IEnumerable<(ChunkPos Pos, long Modified)> SavedChunks()
     {
         foreach (var file in Directory.EnumerateFiles(Path.Combine(_root, "chunks"), "c.*.lmc"))
         {
             var parts = Path.GetFileName(file).Split('.');
             if (parts.Length == 4 && int.TryParse(parts[1], out var x) && int.TryParse(parts[2], out var z))
-                yield return new ChunkPos(x, z);
+            {
+                using var r = new BinaryReader(File.OpenRead(file));
+                if (r.BaseStream.Length < 21 || r.ReadUInt32() != ChunkMagic) continue;
+                r.BaseStream.Position = 13; // après signature, version, x, z
+                yield return (new ChunkPos(x, z), r.ReadInt64());
+            }
         }
+    }
+
+    /// <summary>Copie de secours de tout le monde, à côté du dossier des mondes. Garde les 5 dernières.</summary>
+    public string Backup()
+    {
+        var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(_root))!;
+        var folder = Path.Combine(Path.GetDirectoryName(parent) ?? parent, "backups", Path.GetFileName(_root));
+        var target = Path.Combine(folder, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
+        Directory.CreateDirectory(Path.Combine(target, "chunks"));
+        foreach (var file in Directory.EnumerateFiles(_root, "*.json"))
+            File.Copy(file, Path.Combine(target, Path.GetFileName(file)));
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(_root, "chunks"), "*.lmc"))
+            File.Copy(file, Path.Combine(target, "chunks", Path.GetFileName(file)));
+        foreach (var old in Directory.GetDirectories(folder).OrderDescending().Skip(5))
+            Directory.Delete(old, recursive: true);
+        return target;
     }
 
     public PlayerState? LoadPlayer()

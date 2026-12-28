@@ -12,7 +12,7 @@ public sealed partial class AutoCapture : Node
 {
     public sealed record Options(
         string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
-        string? Host, string? Join, string? Code, double Wait);
+        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect);
 
     public static Options? Parse(string[] args)
     {
@@ -24,13 +24,15 @@ public sealed partial class AutoCapture : Node
         return new Options(capture, map.GetValueOrDefault("world", "test"), (long)Number("seed", 1),
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
-            map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4));
+            map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"));
     }
 
     private readonly Game _game;
     private readonly Options _options;
     private readonly List<double> _frames = [];
     private double _elapsed, _ready = -1;
+    private bool _played;
 
     public AutoCapture(Game game, Options options) => (_game, _options) = (game, options);
 
@@ -40,7 +42,7 @@ public sealed partial class AutoCapture : Node
         // Un invité garde la position d'arrivée et recule un peu pour voir l'hôte.
         _game.Look(_options.Yaw, _options.Pitch, _options.Height);
         _game.Paused = true;
-        if (_options.Join is not null) _game.StepBack(4);
+        _game.StepBack(_options.Back);
     }
 
     public override void _Process(double delta)
@@ -58,6 +60,11 @@ public sealed partial class AutoCapture : Node
             return;
         }
         if (_elapsed - _ready < 1) return;
+        if (_options.Effect && !_played && _elapsed - _ready > _options.Wait - 1.2)
+        {
+            _game.ShowMergeEffect();
+            _played = true;
+        }
         _frames.Add(delta);
         if (_elapsed - _ready < _options.Wait) return;
 
@@ -67,7 +74,8 @@ public sealed partial class AutoCapture : Node
         var worst = sorted.Take(Math.Max(1, sorted.Count / 100)).Average();
         GD.Print($"RESULTAT chargement={_ready:F1}s sections={_game.SectionCount} " +
                  $"fps_moyen={_frames.Count / _frames.Sum():F0} fps_1pourcent={1 / worst:F0} " +
-                 $"appels_dessin={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} rayon={_game.Radius}");
+                 $"appels_dessin={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} rayon={_game.Radius} fusionnés={_game.Merged}");
+        _game.Save();
         SetProcess(false);
         GetTree().Quit();
     }
