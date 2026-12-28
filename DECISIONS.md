@@ -52,6 +52,8 @@
 - **Nouveaux biomes** : ils apparaissent dans les chunks jamais modifiés, y compris des mondes existants.
   Les chunks modifiés sont enregistrés en entier et ne bougent pas. L'empreinte de référence du terrain
   a été mise à jour en 0.14.0.
+- **Départ en clairière** : pas de canyon à moins de 320 blocs de l'origine.
+- **Terrain rehaussé** : un joueur enterré par un nouveau relief remonte à l'air libre au chargement.
 - **Lanternes pendantes** : elles brillent sans éclairer autour, pour garder la fluidité en jungle.
 - **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).

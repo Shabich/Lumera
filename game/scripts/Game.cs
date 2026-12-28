@@ -467,7 +467,7 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
-            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : 1.8f;
+            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : 1.8f;
             var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
             if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
             if (distance < best) (best, found) = (distance, c);
@@ -497,7 +497,8 @@ public sealed partial class Game : Node3D
     {
         var held = Held;
         // Le blé part du sac tout de suite ; il revient si l'animal n'en a pas voulu.
-        var wheat = held == Items.Ble || (held == Items.Baie && creature.Species == Species.Balancin);
+        var wheat = held == Items.Ble || (held == Items.Baie && creature.Species == Species.Balancin) ||
+                    (held == Items.Graines && creature.Species == Species.Fouisseur);
         if (Session is ClientSession client)
         {
             if (wheat) TakeOne();
@@ -550,6 +551,12 @@ public sealed partial class Game : Node3D
     }
 
     /// <summary>Test : recule le joueur, pour voir celui qui est arrivé au même endroit.</summary>
+    public void GoTo(string xyz)
+    {
+        var p = xyz.Split(',').Select(v => double.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        (_body.X, _body.Y, _body.Z, _body.Flying) = (p[0], p[1], p[2], true);
+    }
+
     public void StepBack(double blocks) => (_body.X, _body.Z) = (_body.X + blocks / 2, _body.Z + blocks);
 
     /// <summary>Test : joue l'effet de fusion devant le joueur.</summary>

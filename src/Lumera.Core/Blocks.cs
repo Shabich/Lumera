@@ -47,6 +47,11 @@ public enum Block : ushort
     Liane = 41,
     LanternePendante = 42,
     Mousse = 43,
+    GresAmbre = 44,
+    GresRose = 45,
+    GresSombre = 46,
+    SableAmbre = 47,
+    RonceBraise = 48,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -66,6 +71,7 @@ public enum Tile
     Houe, Arrosoir, Graines, Ble, Baie, Galette,
     CoffreCote, CoffreDessus, LitDessus, IconeDalle, IconeEscalier, IconeTable, IconeChaise, Duvet, Autel, Lueur,
     Mousse, MousseCote, VouteCote, VouteBout, FeuillageVoute, Liane, LanternePendante, Nectar, Cape,
+    GresAmbre, GresRose, GresSombre, SableAmbre, RonceBraise, Baume,
 }
 
 public sealed record BlockInfo(
@@ -124,9 +130,14 @@ public static class Blocks
         Cube(Block.TroncVoute, "Bois de voûte", "Arbres colossaux de la jungle ; arme la cape de veilleur.",
             Tile.VouteBout, Tile.VouteCote, Tile.VouteBout),
         Cube(Block.FeuillageVoute, "Feuillage de voûte", "Couronne des arbres colossaux.", Tile.FeuillageVoute),
-        Plant(Block.Liane, "Liane", "S'escalade : Espace pour monter, Ctrl pour descendre.", Tile.Liane),
+        Plant(Block.Liane, "Liane", "S'escalade : Espace pour monter, C pour descendre.", Tile.Liane),
         Plant(Block.LanternePendante, "Lanterne pendante", "Fruit lumineux de la jungle ; donne du nectar.", Tile.LanternePendante),
         Cube(Block.Mousse, "Mousse de voûte", "Sol de la Jungle-Cathédrale.", Tile.Mousse, Tile.MousseCote, Tile.Terre),
+        Cube(Block.GresAmbre, "Grès d'ambre", "Strates des canyons ; pierre à bâtir chaude.", Tile.GresAmbre),
+        Cube(Block.GresRose, "Grès rose", "Strates des canyons.", Tile.GresRose),
+        Cube(Block.GresSombre, "Grès sombre", "Strates des canyons, veinées de braise.", Tile.GresSombre),
+        Cube(Block.SableAmbre, "Sable d'ambre", "Sol des plateaux des canyons.", Tile.SableAmbre),
+        Plant(Block.RonceBraise, "Ronce-braise", "Plante des canyons ; son suc soigne.", Tile.RonceBraise),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>

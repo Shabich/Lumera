@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
@@ -21,7 +21,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -232,6 +232,39 @@ public static class Creatures
             "Acrobate de la jungle. Offre-lui une baie : il te rapporte du nectar.", 1.2f, 5f, pivots, parts);
     }
 
+    private static CreatureModel Digger()
+    {
+        const int Shell = 0x9C4F4A, Plate = 0x6E3A40, Skin = 0xE0A878, Claw = 0xF2E4BC, Eye = 0x20243F, Ember = 0xFF8A4A;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.38f, 0), V(0.6f, 0.32f, 0.72f), Shell),
+            new(Limb.Body, V(0, 0.6f, -0.18f), V(0.52f, 0.14f, 0.18f), Plate),
+            new(Limb.Body, V(0, 0.62f, 0.08f), V(0.56f, 0.18f, 0.2f), Plate),
+            new(Limb.Body, V(0, 0.73f, 0.08f), V(0.08f, 0.06f, 0.16f), Ember, true),
+            new(Limb.Head, V(0, 0.36f, -0.47f), V(0.3f, 0.24f, 0.24f), Skin),
+            new(Limb.Head, V(0, 0.31f, -0.65f), V(0.14f, 0.12f, 0.14f), Skin),
+            new(Limb.Head, V(0.155f, 0.41f, -0.5f), V(0.02f, 0.06f, 0.06f), Eye),
+            new(Limb.Head, V(-0.155f, 0.41f, -0.5f), V(0.02f, 0.06f, 0.06f), Eye),
+            new(Limb.Head, V(0.11f, 0.55f, -0.42f), V(0.08f, 0.18f, 0.04f), Skin),
+            new(Limb.Head, V(-0.11f, 0.55f, -0.42f), V(0.08f, 0.18f, 0.04f), Skin),
+            new(Limb.Tail, V(0, 0.34f, 0.5f), V(0.18f, 0.14f, 0.3f), Plate),
+            new(Limb.Tail, V(0, 0.33f, 0.72f), V(0.1f, 0.1f, 0.14f), Ember, true),
+        };
+        var pivots = new Dictionary<Limb, Vector3>
+        {
+            [Limb.Body] = V(0, 0.38f, 0), [Limb.Head] = V(0, 0.36f, -0.36f), [Limb.Tail] = V(0, 0.34f, 0.36f),
+        };
+        foreach (var (limb, x, z) in ((Limb, float, float)[])
+                 [(Limb.LegFL, -0.24f, -0.22f), (Limb.LegFR, 0.24f, -0.22f), (Limb.LegBL, -0.24f, 0.22f), (Limb.LegBR, 0.24f, 0.22f)])
+        {
+            parts.Add(new(limb, V(x, 0.14f, z), V(0.14f, 0.22f, 0.14f), Skin));
+            parts.Add(new(limb, V(x, 0.03f, z - 0.1f), V(0.14f, 0.06f, 0.08f), Claw));
+            pivots[limb] = V(x, 0.25f, z);
+        }
+        return new(Species.Fouisseur, "Fouisseur d'ambre",
+            "Creuseur des canyons. Offre-lui des graines : il déterre de l'ambre de braise.", 0.7f, 4f, pivots, parts);
+    }
+
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
@@ -241,7 +274,7 @@ public static class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -400,6 +433,13 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     public Interaction Interact(int creatureId, int held)
     {
         if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
+        if (c.Species == Species.Fouisseur)
+        {
+            if (held != Items.Graines) return new(false, 0, 0, "Il renifle : des graines ?");
+            if (_clock() < c.NextGiftMs) return new(false, 0, 0, "Il n'a rien trouvé de plus pour le moment.");
+            c.NextGiftMs = _clock() + DownMs;
+            return new(true, (int)Block.AmbreBraise, 1, "Le fouisseur déterre un morceau d'ambre.");
+        }
         if (c.Species == Species.Balancin)
         {
             if (held != Items.Baie) return new(false, 0, 0, "Il lorgne les baies-lanternes.");
@@ -465,8 +505,9 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             double x = cx + random.NextDouble() * 6 - 3, z = cz + random.NextDouble() * 6 - 3;
             int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z), y = world.Generator.HeightAt(bx, bz);
             var ground = world.Peek(new BlockPos(bx, y, bz));
-            if (ground is Block.Herbe or Block.Mousse && Free(world, bx, y + 1, bz))
-                Add(ground == Block.Mousse ? Species.Balancin : species, x, y + 1, z);
+            if (ground is Block.Herbe or Block.Mousse or Block.SableAmbre && Free(world, bx, y + 1, bz))
+                Add(ground switch { Block.Mousse => Species.Balancin, Block.SableAmbre => Species.Fouisseur, _ => species },
+                    x, y + 1, z);
         }
     }
 
@@ -479,7 +520,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         var x = (int)Math.Floor(near.X + Math.Cos(angle) * 36);
         var z = (int)Math.Floor(near.Z + Math.Sin(angle) * 36);
         var y = world.Generator.HeightAt(x, z);
-        if (world.Peek(new BlockPos(x, y, z)) is not (Block.Herbe or Block.Mousse) || !Free(world, x, y + 1, z)) return false;
+        if (world.Peek(new BlockPos(x, y, z)) is not (Block.Herbe or Block.Mousse or Block.SableAmbre) || !Free(world, x, y + 1, z)) return false;
         Add(species, x + 0.5, y + 1, z + 0.5);
         return true;
     }
@@ -499,6 +540,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         var mount = CompanionData.IsMount(c.Species);
         var tempted = (c.Species == Species.Pelotin && nearest.Held is Items.Ble or Items.Graines && distance < 10) ||
                       (c.Species == Species.Balancin && nearest.Held == Items.Baie && distance < 10) ||
+                      (c.Species == Species.Fouisseur && nearest.Held == Items.Graines && distance < 10) ||
                       (mount && nearest.Held == CompanionData.FavoriteFood(c.Species) && !running && distance < 8);
         // Le cerf et les montures se méfient de qui court ; le cerf, aussi de qui s'approche trop.
         var scared = !tempted && ((c.Species == Species.CerfLanterne && distance < 2.5) ||

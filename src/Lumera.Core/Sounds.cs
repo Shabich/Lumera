@@ -5,7 +5,7 @@ public enum Sound
 {
     Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
     Cerf, Pelotin, Veilleur, FeeDragon, Drake,
-    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle,
+    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -13,7 +13,7 @@ public static class Sounds
 {
     public const int Rate = 22050;
 
-    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle;
+    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle or Sound.AmbianceCanyon;
 
     public static string Name(Sound s) => s switch
     {
@@ -26,6 +26,7 @@ public static class Sounds
         Sound.AmbianceJour => "Clairières le jour", Sound.AmbianceNuit => "Clairières la nuit",
         Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
         Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
+        Sound.Fouisseur => "Fouisseur d'ambre", Sound.AmbianceCanyon => "Canyons d'Ambre",
         _ => "Thème de Lumera, nuit",
     };
 
@@ -33,7 +34,7 @@ public static class Sounds
     public static Sound Voice(Species s) => s switch
     {
         Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
-        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, _ => Sound.Drake,
+        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, _ => Sound.Drake,
     };
 
     public static short[] Make(Sound s) => s switch
@@ -121,6 +122,18 @@ public static class Sounds
             }
             for (var t = 0.0; t < 14; t += 0.5)
             for (var k = 0; k < 3; k++) m.Tone(t + k * 0.04, 0.025, 3300, 3300, 0.1, 20);
+        }),
+        Sound.Fouisseur => Mix(0.6, 6000, (m, r) =>
+        {
+            for (var i = 0; i < 3; i++) { m.Noise(r, i * 0.12, 0.09, 2200, 35); m.Tone(i * 0.12, 0.08, 260, 190, 0.6, 25); }
+        }),
+        Sound.AmbianceCanyon => Loop(14, 2800, (m, r) =>
+        {
+            // Vent dans les gorges, et un rapace lointain avec son écho.
+            m.Wind(r, 900, 0.45);
+            m.Wind(r, 180, 0.4);
+            foreach (var at in (double[])[2.5, 9])
+            for (var echo = 0; echo < 3; echo++) m.Tone(at + echo * 0.5, 0.45, 1500, 1050, 0.35 / (1 + echo * 2), 5);
         }),
         Sound.MusiqueNuit => Music(night: true),
         _ => throw new ArgumentOutOfRangeException(nameof(s)),

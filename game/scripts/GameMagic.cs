@@ -133,6 +133,21 @@ public sealed partial class Game
         _body.Flying = true;
     }
 
+    /// <summary>Test : survole l'arche la plus proche du départ.</summary>
+    public void GoToCanyon(double distance)
+    {
+        var spawn = _world.Generator.FindSpawn();
+        var best = Enumerable.Range(-60, 121).SelectMany(cz => Enumerable.Range(-60, 121)
+                .Select(cx => _world.Generator.ArchIn(cx + spawn.X / 40, cz + spawn.Z / 40)))
+            .Where(a => a is not null).Select(a => a!.Value)
+            .MinBy(a => Math.Pow(a.X - spawn.X, 2) + Math.Pow(a.Z - spawn.Z, 2));
+        (_body.X, _body.Y, _body.Z) = best.AlongX
+            ? (best.X + 0.5, best.Ground + 6, best.Z + distance)
+            : (best.X + distance, best.Ground + 6, best.Z + 0.5);
+        _body.Flying = true;
+        Look(best.AlongX ? 0 : Mathf.Pi / 2, -0.1f);
+    }
+
     /// <summary>Test : se place devant l'autel le plus proche du départ.</summary>
     public void GoToAltar()
     {

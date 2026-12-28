@@ -9,6 +9,7 @@ public sealed class PlayerBody
 
     public double X, Y, Z;
     public double VelocityY;
+    private bool _placed;
     public bool OnGround { get; private set; }
     public bool Flying;
     /// <summary>La monture, ou null à pied.</summary>
@@ -29,6 +30,13 @@ public sealed class PlayerBody
         LandingSpeed = 0;
         // Sur un chunk pas encore chargé, on attend au lieu de tomber dans le vide.
         if (blockAt(new BlockPos((int)Math.Floor(X), 0, (int)Math.Floor(Z))) is null) return;
+
+        // À la première image : si le terrain a changé depuis la sauvegarde, on remonte à l'air libre.
+        if (!_placed)
+        {
+            _placed = true;
+            while (Y < WorldConst.Height && Collides(blockAt)) Y = Math.Floor(Y) + 1;
+        }
 
         var inWater = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z))) == Block.Eau;
         var flying = Flying || Mount == Species.FeeDragon;

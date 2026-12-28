@@ -114,3 +114,10 @@
 - Testé : 86 tests ; captures jour, nuit et animations du balancin ; environ 90 à 120 images par
   seconde dans la jungle sur ce Mac.
 - Non testé : escalade et planeur à la main ; ambiance sonore jamais écoutée.
+
+## 2026-12-28, suite (0.15.0)
+- Biome Canyons d'Ambre (gorges, strates, arches, ronce-braise, baume, fouisseur, ambiance).
+- Défauts trouvés sur captures et corrigés avant publication : blocs inversés dans la liste (test ajouté),
+  joueur enterré dans un monde existant, canyon sur le point de départ.
+- Testé : 92 tests ; captures des plateaux, d'une arche, d'une gorge de jour et de nuit, des animaux.
+- Non testé : sons jamais écoutés ; parcours à pied d'un canyon à la main.

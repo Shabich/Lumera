@@ -1,4 +1,4 @@
-# Catalogue (version 0.14.0)
+# Catalogue (version 0.15.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -95,3 +95,13 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Nectar de lanterne | lanterne ou balancin | rend 12 de sève |
 | Cape de veilleur | établi | planer |
 | Balancin | au sol de la jungle | échange une baie contre du nectar |
+
+## Biome : Canyons d'Ambre
+| Élément | Où | À quoi il sert |
+|---|---|---|
+| Grès d'ambre, rose, sombre | parois en strates | bâtir en couleurs |
+| Sable d'ambre | plateaux | reconnaître le biome |
+| Ronce-braise | plateaux | donne le baume |
+| Baume de braise | ronce | rend 8 de vie |
+| Arche de grès | par endroits | repère, pont naturel |
+| Fouisseur d'ambre | au sol du canyon | échange des graines contre de l'ambre |

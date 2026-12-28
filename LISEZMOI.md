@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.14.0 : la Jungle-Cathédrale.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.15.0 : les Canyons d'Ambre.**
 
 ## Lancer le jeu
 
@@ -141,13 +141,20 @@ temps. Volumes dans **Options graphiques**.
 Des arbres colossaux sur une mousse turquoise, souvent à quelques centaines de blocs du départ (la carte
 la montre en bleu-vert).
 
-- **Lianes** : Espace pour monter, Ctrl pour descendre. Chaque arbre en a une du sol jusqu'au sommet.
+- **Lianes** : Espace pour monter, C pour descendre. Chaque arbre en a une du sol jusqu'au sommet.
 - **Lanternes pendantes** : casse-les pour le **nectar**, qui rend la sève des dons.
 - **Balancin** : clic droit avec une baie-lanterne, il te rapporte du nectar.
 - **Cape de veilleur** (établi : 6 lianes, 3 duvets, 2 bois de voûte) : garde-la dans ton sac et tiens
   Espace en tombant pour planer.
 
 Elle apparaît dans le terrain que tu n'as pas encore modifié : tes constructions restent intactes.
+
+## Les Canyons d'Ambre
+
+Loin du départ : plateaux orange, gorges profondes, arches.
+
+- **Ronce-braise** : casse-la pour un **baume** qui rend de la vie.
+- **Fouisseur d'ambre** : clic droit avec des graines, il déterre de l'ambre de braise.
 
 ## Commandes
 

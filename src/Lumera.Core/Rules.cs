@@ -8,7 +8,7 @@ public static class Rules
         Block.Herbe or Block.Terre or Block.Pierre or Block.Ardoise or Block.Sable or Block.Tronc or
         Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
         Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or
-        Block.PorteFermee or Block.BuissonBaies or Block.TroncVoute or Block.FeuillageVoute or Block.Liane or Block.Mousse or (>= Block.Coffre and <= Block.Lit) or Block.Lueur;
+        Block.PorteFermee or Block.BuissonBaies or Block.TroncVoute or Block.FeuillageVoute or Block.Liane or Block.Mousse or Block.GresAmbre or Block.GresRose or Block.GresSombre or Block.SableAmbre or (>= Block.Coffre and <= Block.Lit) or Block.Lueur;
 
     public static bool IsDoor(Block b) => b is Block.PorteFermee or Block.PorteOuverte;
 

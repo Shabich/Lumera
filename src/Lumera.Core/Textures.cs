@@ -508,6 +508,49 @@ public static class Textures
                     if (edge) glow.Set(x, y, 0x38E8D0);
                 }
                 break;
+            case Tile.GresAmbre:
+            case Tile.GresRose:
+            case Tile.GresSombre:
+                var (main, light, joint) = tile == Tile.GresAmbre ? (0xC9713A, 0xD98548, 0xB5602F)
+                    : tile == Tile.GresRose ? (0xC4687A, 0xD57C8C, 0xAE576A) : (0x6E3A40, 0x7C454A, 0x5C2F37);
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var band = Noise.Hash(40, x / 9, y / 3, (int)tile) % 3;
+                    color.Set(x, y, y % 11 == 10 ? joint : band == 1 ? light : main);
+                }
+                if (tile == Tile.GresSombre) Sparks(color, glow, tile, 6, 0xFF8A4A);
+                break;
+            case Tile.SableAmbre:
+                Grain(color, tile, 0xD99A55, 0xE5AA66, 0xCB8A48, 0xEDB978);
+                Sparks(color, glow, tile, 5, 0xFF7FA8);
+                break;
+            case Tile.RonceBraise:
+                for (var branch = 0; branch < 5; branch++)
+                {
+                    var r = Noise.Hash(41, branch, 0, 0);
+                    var lean = (int)(r % 13) - 6;
+                    for (var i = 0; i < 24; i++)
+                    {
+                        var x = 16 + lean * i / 12 + (i / 5 % 2);
+                        color.Set(x, 31 - i, 0x6E3A40);
+                        if (i % 6 != 4) continue;
+                        color.Set(x + (branch % 2 == 0 ? 2 : -2), 31 - i, 0xFF8A4A);
+                        glow.Set(x + (branch % 2 == 0 ? 2 : -2), 31 - i, 0xFF8A4A);
+                        color.Set(x + (branch % 2 == 0 ? 1 : -1), 31 - i, 0x9C5A4A);
+                    }
+                }
+                break;
+            case Tile.Baume:
+                for (var y = 10; y < 28; y++)
+                for (var x = 6; x < 27; x++)
+                {
+                    var d = (x - 16) * (x - 16) + (y - 20) * (y - 20) * 2;
+                    if (d > 100) continue;
+                    color.Set(x, y, y < 16 ? 0xE3CF9C : 0x9C5A4A);
+                    if (y < 16 && d < 60) glow.Set(x, y, 0xFF8A4A);
+                }
+                break;
             case Tile.Duvet:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)
