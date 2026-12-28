@@ -15,7 +15,13 @@ public sealed partial class Game : Node3D
     private readonly BlockMaterials _materials;
     private readonly PlayerBody _body = new();
     private readonly Camera3D _camera = new() { Fov = 75, Far = 1500 };
-    private readonly Godot.Environment _environment = new() { BackgroundMode = Godot.Environment.BGMode.Color };
+    private readonly Godot.Environment _environment = new()
+    {
+        BackgroundMode = Godot.Environment.BGMode.Sky,
+        AmbientLightSource = Godot.Environment.AmbientSource.Color,
+        ReflectedLightSource = Godot.Environment.ReflectionSource.Disabled,
+    };
+    private readonly ShaderMaterial _skyMaterial = new() { Shader = GD.Load<Shader>("res://shaders/ciel.gdshader") };
     private readonly MeshInstance3D _outline;
     private WorldView _view = null!;
     private Hud _hud = null!;
@@ -77,6 +83,7 @@ public sealed partial class Game : Node3D
         AddChild(_camera);
         AddChild(_outline);
         AddChild(_hud);
+        _environment.Sky = new Sky { SkyMaterial = _skyMaterial, RadianceSize = Sky.RadianceSizeEnum.Size32 };
         AddChild(new WorldEnvironment { Environment = _environment });
         _camera.Current = true;
 
@@ -955,7 +962,8 @@ public sealed partial class Game : Node3D
         sky = sky.Lerp(new Color("101a52").Lerp(new Color("5f8fe8"), day), _blue * 0.6f);
         // Sous terre, ce qu'on ne voit pas n'est pas le ciel : le fond devient noir.
         var depth = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 8 - _body.Y;
-        _environment.BackgroundColor = sky.Lerp(new Color("07060f"), (float)Math.Clamp(depth / 12, 0, 1));
+        var buried = (float)Math.Clamp(depth / 12, 0, 1);
+        var (above, flat) = (sky.Lerp(new Color("07060f"), buried), buried);
         CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day));
 
         var far = _view.Radius * 16f;
@@ -966,8 +974,12 @@ public sealed partial class Game : Node3D
             // Sous l'eau, on ne voit ni loin ni le ciel.
             sky = new Color("061230").Lerp(new Color("1c5a8a"), day);
             (begin, end) = (2, 42);
-            _environment.BackgroundColor = sky;
+            (above, flat) = (sky, 1);
         }
+        _skyMaterial.SetShaderParameter("couleur", above);
+        _skyMaterial.SetShaderParameter("uni", flat);
+        _skyMaterial.SetShaderParameter("nuit", 1 - day);
+        _skyMaterial.SetShaderParameter("pluie", _rain);
         _materials.Set("lumiere", light);
         _materials.Set("brume", sky);
         _materials.Set("nuit", 1 - day);

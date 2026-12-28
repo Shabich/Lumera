@@ -81,7 +81,7 @@ public sealed partial class TerrainGenerator
     private Block Stone(int wx, int y, int wz)
     {
         // De grandes coulées de mousse, étirées vers le bas.
-        if (Noise.Value3(Seed + 45, wx, y / 3, wz, 4) > 37000) return Block.Mousse;
+        if (Noise.Value3(Seed + 45, wx, y / 3, wz, 4) > 38000) return Block.Feuillage;
         var band = (y + Noise.Value2(Seed + 46, wx, wz, 23) / 8000) % 17;
         if (band is 0 or 1) return Block.Ardoise;
         if (Noise.Value3(Seed + 47, wx, y, wz, 4) > 53000) return Block.PierrePlume;
@@ -108,7 +108,7 @@ public sealed partial class TerrainGenerator
                     depth = 0;
                     continue;
                 }
-                var block = depth == 0 && y >= top - 6 ? (jungle ? Block.Mousse : Block.Herbe)
+                var block = depth == 0 && y >= top - 2 ? (jungle ? Block.Mousse : Block.Herbe)
                     : depth < 3 && y >= top - 3 ? Block.Terre : Stone(wx, y, wz);
                 chunk.Set(x, y, z, block);
                 depth++;
