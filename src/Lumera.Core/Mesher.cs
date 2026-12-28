@@ -98,12 +98,18 @@ public static class Mesher
                 Cross(solid, at, (int)info.Side);
                 continue;
             }
+            if (info.Shape == Shape.Door)
+            {
+                Door(solid, s, at, x, y, z, block, (int)info.Side);
+                continue;
+            }
             for (var f = 0; f < 6; f++)
             {
                 var face = Faces[f];
                 var neighbor = s[x + (int)face.Normal.X, y + (int)face.Normal.Y, z + (int)face.Normal.Z];
                 if (Blocks.IsOpaque(neighbor)) continue;
-                if (info.Shape == Shape.Liquid && neighbor == block) continue;
+                // Entre deux eaux ou deux vitres, pas de paroi.
+                if (!info.Opaque && neighbor == block) continue;
                 var tile = (int)(f == 0 ? info.Top : f == 1 ? info.Bottom : info.Side);
                 Quad(info.Shape == Shape.Liquid ? liquid : solid, s, at, x, y, z, face, tile,
                     occlude: info.Shape != Shape.Liquid);
@@ -143,6 +149,32 @@ public static class Mesher
             ? [0, 1, 2, 0, 2, 3]
             : [1, 2, 3, 1, 3, 0];
         foreach (var i in order) m.Indices.Add(first + i);
+    }
+
+    /// <summary>Un panneau mince, orienté selon le mur qui l'entoure ; ouvert, il pivote contre le côté.</summary>
+    private static void Door(MeshData m, SectionSnapshot s, Vector3 at, int x, int y, int z, Block block, int tile)
+    {
+        var wallAlongX = Blocks.IsOpaque(s[x - 1, y, z]) || Blocks.IsOpaque(s[x + 1, y, z]);
+        var open = block == Block.PorteOuverte;
+        var facesZ = wallAlongX != open;
+        var offset = open ? 0.02f : 0.44f;
+        var size = facesZ ? new Vector3(1, 1, 0.12f) : new Vector3(0.12f, 1, 1);
+        var origin = at + (facesZ ? new Vector3(0, 0, offset) : new Vector3(offset, 0, 0));
+        foreach (var face in Faces)
+        {
+            var first = m.Positions.Count;
+            for (var i = 0; i < 4; i++)
+            {
+                int u = i is 1 or 2 ? 1 : 0, v = i >= 2 ? 1 : 0;
+                var corner = face.Origin + face.U * u + face.V * v;
+                m.Positions.Add(origin + corner * size);
+                m.Normals.Add(face.Normal);
+                m.Uvs.Add(new Vector2(u, v));
+                m.Layers.Add(tile);
+                m.Shade.Add(face.Light);
+            }
+            foreach (var i in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3]) m.Indices.Add(first + i);
+        }
     }
 
     private static bool Opaque(SectionSnapshot s, int x, int y, int z, Vector3 o) =>

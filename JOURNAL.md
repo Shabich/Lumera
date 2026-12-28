@@ -33,3 +33,11 @@
 - Testé : 39 tests ; creusement automatique dans le vrai jeu ; capture du sac.
 - Non testé : clics réels sur le sac et les recettes, pose d'objets à la souris.
 - Suite : culture, faim, coffres, portes, meubles, four (fin de l'étape 6).
+
+## 2026-12-28, suite (0.4.0)
+- Culture, faim et vie, four, galette, vitres, portes.
+- Testé : 43 tests ; jardin et maison construits par le jeu puis capturés.
+- Non testé : les clics réels (labourer, semer, ouvrir), la pousse sur la durée dans le jeu,
+  la chute et la noyade dans le jeu.
+- Suite : coffres (avec le carnet anti-duplication), escaliers, meubles ; puis étape 7 (liste d'amis
+  du jeu, identité par paire de clés, qui ne demandent pas encore les clés Epic).

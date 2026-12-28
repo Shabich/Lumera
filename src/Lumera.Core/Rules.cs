@@ -1,0 +1,30 @@
+namespace Lumera.Core;
+
+/// <summary>Les changements de bloc permis à un joueur. L'hôte applique les mêmes aux invités.</summary>
+public static class Rules
+{
+    /// <summary>Blocs qui peuvent être posés dans le vide ou dans l'eau.</summary>
+    private static bool Placeable(Block b) => b is
+        Block.Herbe or Block.Terre or Block.Pierre or Block.Ardoise or Block.Sable or Block.Tronc or
+        Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
+        Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or
+        Block.PorteFermee or Block.BuissonBaies;
+
+    public static bool IsDoor(Block b) => b is Block.PorteFermee or Block.PorteOuverte;
+
+    /// <summary><paramref name="below"/> est le bloc sous la case visée.</summary>
+    public static bool Allowed(Block current, Block wanted, Block below)
+    {
+        if (current == wanted) return false;
+        if (wanted == Block.Air) return Blocks.Get(current).Breakable;
+        return (current, wanted) switch
+        {
+            (Block.Air, Block.Pousse) => below is Block.Labour or Block.LabourHumide,
+            (Block.Air or Block.Eau, _) => Placeable(wanted),
+            (Block.Herbe or Block.Terre, Block.Labour) => true,
+            (Block.Labour, Block.LabourHumide) => true,
+            (Block.PorteFermee, Block.PorteOuverte) or (Block.PorteOuverte, Block.PorteFermee) => true,
+            _ => false,
+        };
+    }
+}

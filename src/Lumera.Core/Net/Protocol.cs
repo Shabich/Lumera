@@ -36,10 +36,6 @@ public static class Protocol
     public static bool PlausibleDate(long modifiedUtcMs) =>
         modifiedUtcMs > 0 && modifiedUtcMs <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 2 * MaxClockGapMs;
 
-    /// <summary>Blocs qu'un joueur a le droit de poser.</summary>
-    public static bool CanPlace(Block b) =>
-        b is not (Block.Air or Block.Eau or Block.CoeurDuMonde) && Blocks.IsKnown((ushort)b);
-
     public static byte[] Build(Msg type, Action<BinaryWriter>? write = null)
     {
         var stream = new MemoryStream();

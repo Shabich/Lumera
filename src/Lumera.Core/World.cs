@@ -95,12 +95,13 @@ public sealed class World
         return true;
     }
 
+    /// <summary>Change un bloc si les règles le permettent (poser, labourer, arroser, ouvrir…).</summary>
     public bool Place(BlockPos p, Block block)
     {
         if ((uint)p.Y >= WorldConst.Height) return false;
-        var current = GetBlock(p);
-        if (current is not (Block.Air or Block.Eau)) return false;
-        return SetBlock(p, block);
+        if (block == Block.Air) return Break(p);
+        var below = p.Y > 0 ? GetBlock(p.Offset(0, -1, 0)) : Block.Air;
+        return Rules.Allowed(GetBlock(p), block, below) && SetBlock(p, block);
     }
 
     /// <summary>Tous les chunks modifiés connus, avec leur date.</summary>

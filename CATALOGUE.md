@@ -1,4 +1,4 @@
-# Catalogue (version 0.3.0)
+# Catalogue (version 0.4.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -20,7 +20,25 @@
 | Établi | 4 planches | débloque outils et lanternes |
 | Cœur du monde | tout au fond | limite incassable |
 
+## Cultures, cuisine, bâtiment
+| Élément | Où ou comment | À quoi il sert |
+|---|---|---|
+| Blé-lune sauvage | prairies | donne des graines |
+| Terre labourée / arrosée | houe / arrosoir | porte les cultures |
+| Pousse, blé jeune, blé mûr | semés | le blé mûr donne 1 blé et 2 graines |
+| Buisson de baies-lanternes | prairies ; replantable | 2 baies |
+| Four de pierre | établi : 8 pierres | cuisson |
+| Verre de sable | four : 2 sables, 1 bois → 2 | fenêtres |
+| Porte | établi : 6 planches | fermer sa base |
+
 ## Objets
+| Objet | Recette | À quoi il sert |
+|---|---|---|
+| Houe | établi : 2 planches, 2 bâtons | labourer |
+| Arrosoir | établi : 3 planches, 1 lunargent | arroser |
+| Graines, blé-lune | récolte | semer, cuisiner |
+| Baie-lanterne | buissons | manger (+3) |
+| Galette de lune | four : 3 blés, 1 bois | manger (+9) |
 | Objet | Recette | À quoi il sert |
 |---|---|---|
 | Bâton | 2 planches → 4 | manche des outils |
@@ -36,6 +54,6 @@
 
 ## Ce qui manque
 - Pierre-plume : pas encore de recette. Cristal de mémoire : pas encore dans le jeu.
-- Plantes à cultiver, nourriture, créatures : rien pour l'instant.
+- Créatures et élevage : rien pour l'instant.
 - Biomes : seules les Clairières sont ébauchées ; elles ne sont pas encore complètes
   (pas de créature ni de son).

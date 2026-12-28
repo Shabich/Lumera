@@ -5,6 +5,8 @@ namespace Lumera.Tests;
 
 public class ItemTests
 {
+    private static bool Alone(Station s) => false;
+
     private static Recipe For(int result) => Recipes.List.First(r => r.Result == result);
 
     [Fact]
@@ -23,11 +25,11 @@ public class ItemTests
     {
         var bag = new Bag();
         bag.Add((int)Block.Tronc, 3);
-        for (var i = 0; i < 3; i++) Assert.True(bag.Craft(For((int)Block.Planches), false));
-        Assert.True(bag.Craft(For((int)Block.Etabli), false));
-        Assert.True(bag.Craft(For(Items.Baton), false));
-        Assert.False(bag.Craft(For(Items.PiocheBois), atWorkbench: false));
-        Assert.True(bag.Craft(For(Items.PiocheBois), atWorkbench: true));
+        for (var i = 0; i < 3; i++) Assert.True(bag.Craft(For((int)Block.Planches), Alone));
+        Assert.True(bag.Craft(For((int)Block.Etabli), Alone));
+        Assert.True(bag.Craft(For(Items.Baton), Alone));
+        Assert.False(bag.Craft(For(Items.PiocheBois), Alone));
+        Assert.True(bag.Craft(For(Items.PiocheBois), s => s == Station.Workbench));
         Assert.Equal(1, bag.Count(Items.PiocheBois));
         Assert.Equal(3, bag.Count((int)Block.Planches));
     }
@@ -35,9 +37,9 @@ public class ItemTests
     [Fact]
     public void LaPierreDemandeUnePioche()
     {
-        Assert.Null(Items.Drop(Block.Pierre, 0));
-        Assert.Equal((int)Block.Pierre, Items.Drop(Block.Pierre, Items.PiocheBois));
-        Assert.Null(Items.Drop(Block.Lunargent, Items.PiocheBois));
+        Assert.Empty(Items.Drops(Block.Pierre, 0));
+        Assert.Equal([((int)Block.Pierre, 1)], Items.Drops(Block.Pierre, Items.PiocheBois));
+        Assert.Empty(Items.Drops(Block.Lunargent, Items.PiocheBois));
         Assert.True(Items.BreakSeconds(Block.Pierre, Items.PiochePierre) < Items.BreakSeconds(Block.Pierre, Items.PiocheBois));
         Assert.True(Items.BreakSeconds(Block.Tronc, Items.HacheBois) < Items.BreakSeconds(Block.Tronc, 0));
     }

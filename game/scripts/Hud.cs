@@ -17,7 +17,9 @@ public sealed partial class Hud : CanvasLayer
     private readonly VBoxContainer _recipes = new();
     private int _selected, _picked = -1;
 
-    public required Func<bool> AtWorkbench { get; init; }
+    private readonly ProgressBar _health = Bar(new Color("e8576b")), _food = Bar(new Color("f2c46d")), _air = Bar(new Color("4aa8ff"));
+
+    public required Func<Station, bool> Near { get; init; }
     public bool PanelOpen => _panel.Visible;
 
     public Hud(BlockMaterials materials, Bag bag) => (_materials, _bag) = (materials, bag);
@@ -47,6 +49,18 @@ public sealed partial class Hud : CanvasLayer
         bottom.OffsetBottom = -12;
         root.AddChild(bottom);
         bottom.AddChild(_name);
+        var vitals = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        vitals.AddThemeConstantOverride("separation", 16);
+        foreach (var (text, gauge) in new[] { ("Vie", _health), ("Faim", _food), ("Air", _air) })
+        {
+            var label = new Label { Text = text };
+            label.AddThemeFontSizeOverride("font_size", 12);
+            var pair = new HBoxContainer();
+            pair.AddChild(label);
+            pair.AddChild(gauge);
+            vitals.AddChild(pair);
+        }
+        bottom.AddChild(vitals);
         var bar = new HBoxContainer();
         bottom.AddChild(bar);
         for (var i = 0; i < Bag.HotbarSize; i++) _hotbar.Add(Cell(bar, -1));
@@ -79,6 +93,27 @@ public sealed partial class Hud : CanvasLayer
         right.AddChild(scroll);
         _recipes.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         scroll.AddChild(_recipes);
+    }
+
+    private static ProgressBar Bar(Color color)
+    {
+        var bar = new ProgressBar
+        {
+            ShowPercentage = false, MaxValue = Vitals.Max, CustomMinimumSize = new Vector2(130, 9),
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
+        bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.07f, 0.08f, 0.17f, 0.85f) });
+        return bar;
+    }
+
+    public void SetVitals(Vitals vitals)
+    {
+        _health.Value = vitals.Health;
+        _food.Value = vitals.Food;
+        _air.MaxValue = Vitals.Breath;
+        _air.Value = vitals.Air;
+        ((Control)_air.GetParent()).Visible = vitals.Air < Vitals.Breath;
     }
 
     private Button Cell(Container parent, int index)
@@ -133,23 +168,24 @@ public sealed partial class Hud : CanvasLayer
             _recipes.RemoveChild(child);
             child.QueueFree();
         }
-        var workbench = AtWorkbench();
         foreach (var recipe in Recipes.List.Where(_bag.Knows))
         {
             var needs = string.Join(", ", recipe.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}"));
+            var missing = recipe.Station != Station.Hand && !Near(recipe.Station);
+            var station = !missing ? "" : recipe.Station == Station.Furnace ? "  (four)" : "  (établi)";
             var button = new Button
             {
-                Text = $"{Items.Get(recipe.Result).Name} ×{recipe.Count}{(recipe.Workbench && !workbench ? "  (établi)" : "")}\n{needs}",
+                Text = $"{Items.Get(recipe.Result).Name} ×{recipe.Count}{station}\n{needs}",
                 Icon = _materials.Icons[(int)Items.Get(recipe.Result).Icon],
                 Alignment = HorizontalAlignment.Left,
-                Disabled = !_bag.CanCraft(recipe, workbench),
+                Disabled = !_bag.CanCraft(recipe, Near),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
                 FocusMode = Control.FocusModeEnum.None,
             };
             button.AddThemeFontSizeOverride("font_size", 13);
             button.Pressed += () =>
             {
-                _bag.Craft(recipe, AtWorkbench());
+                _bag.Craft(recipe, Near);
                 Refresh();
             };
             _recipes.AddChild(button);

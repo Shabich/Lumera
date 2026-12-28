@@ -6,7 +6,7 @@ namespace Lumera.Core;
 /// <summary>Id identifie le monde d'une bande d'amis : toutes les copies portent le même.</summary>
 public sealed record WorldMeta(int Format, long Seed, string GameVersion, string Id = "", string Name = "");
 
-public sealed record PlayerState(double X, double Y, double Z, float Yaw, float Pitch, BagState? Bag = null);
+public sealed record PlayerState(double X, double Y, double Z, float Yaw, float Pitch, BagState? Bag = null, VitalsState? Vitals = null);
 
 /// <summary>Dossier d'un monde : world.json, player.json et un fichier par chunk modifié.</summary>
 public sealed class WorldStorage

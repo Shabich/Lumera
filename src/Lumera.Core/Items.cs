@@ -1,6 +1,6 @@
 namespace Lumera.Core;
 
-public enum ToolKind { None, Pickaxe, Axe }
+public enum ToolKind { None, Pickaxe, Axe, Hoe, Water }
 
 /// <summary>Un objet. Les blocs gardent leur numéro ; les autres objets commencent à 1000.</summary>
 public sealed record ItemInfo(
@@ -9,14 +9,16 @@ public sealed record ItemInfo(
 public static class Items
 {
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
-        HacheBois = 1004, HachePierre = 1005;
+        HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
+        Baie = 1010, Galette = 1011;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
     private static Dictionary<int, ItemInfo> Build()
     {
         var items = Blocks.List
-            .Where(b => b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde))
+            .Where(b => b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
+                Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Side))
             .ToList();
         items.AddRange(
@@ -27,6 +29,12 @@ public static class Items
             new(PiocheLunargent, "Pioche de lunargent", "La plus rapide.", Tile.PiocheLunargent, 1, ToolKind.Pickaxe, 3),
             new(HacheBois, "Hache de bois clair", "Coupe le bois plus vite.", Tile.HacheBois, 1, ToolKind.Axe, 1),
             new(HachePierre, "Hache de pierre", "Coupe encore plus vite.", Tile.HachePierre, 1, ToolKind.Axe, 2),
+            new(Houe, "Houe", "Clic droit sur l'herbe ou la terre pour labourer.", Tile.Houe, 1, ToolKind.Hoe, 1),
+            new(Arrosoir, "Arrosoir", "Clic droit sur une terre labourée.", Tile.Arrosoir, 1, ToolKind.Water, 1),
+            new(Graines, "Graines de blé-lune", "Clic droit sur une terre labourée pour semer.", Tile.Graines),
+            new(Ble, "Blé-lune", "Se cuit en galette.", Tile.Ble),
+            new(Baie, "Baie-lanterne", "Se mange (clic droit).", Tile.Baie),
+            new(Galette, "Galette de lune", "Repas nourrissant (clic droit).", Tile.Galette),
         ]);
         return items.ToDictionary(i => i.Id);
     }
@@ -45,7 +53,10 @@ public static class Items
         Block.Ardoise => (3.5, ToolKind.Pickaxe, 1),
         Block.AmbreBraise => (3, ToolKind.Pickaxe, 1),
         Block.Lunargent => (4, ToolKind.Pickaxe, 2),
-        Block.Tronc or Block.Planches or Block.Etabli => (1.8, ToolKind.Axe, 0),
+        Block.Four => (3, ToolKind.Pickaxe, 1),
+        Block.Tronc or Block.Planches or Block.Etabli or Block.PorteFermee or Block.PorteOuverte => (1.8, ToolKind.Axe, 0),
+        Block.Labour or Block.LabourHumide => (0.6, ToolKind.None, 0),
+        Block.Verre => (0.4, ToolKind.None, 0),
         Block.Herbe or Block.Terre or Block.Sable => (0.6, ToolKind.None, 0),
         Block.Feuillage => (0.3, ToolKind.None, 0),
         Block.Lanterne => (0.5, ToolKind.None, 0),
@@ -61,13 +72,21 @@ public static class Items
         return tier < required ? hardness * 3 : hardness / (1 + tier * 1.5);
     }
 
-    /// <summary>Ce que l'on récupère en cassant ce bloc avec cet objet en main, ou null.</summary>
-    public static int? Drop(Block block, int heldItem)
+    /// <summary>Ce que l'on récupère en cassant ce bloc avec cet objet en main.</summary>
+    public static (int Item, int Count)[] Drops(Block block, int heldItem)
     {
         var (_, _, required) = Mining(block);
         var held = All.GetValueOrDefault(heldItem);
         var tier = held is { Tool: ToolKind.Pickaxe } ? held.Tier : 0;
-        if (tier < required || !IsKnown((int)block)) return null;
-        return (int)block;
+        if (tier < required) return [];
+        return block switch
+        {
+            Block.Labour or Block.LabourHumide => [((int)Block.Terre, 1)],
+            Block.BleSauvage or Block.Pousse or Block.BleJeune => [(Graines, 1)],
+            Block.BleMur => [(Ble, 1), (Graines, 2)],
+            Block.BuissonBaies => [(Baie, 2)],
+            Block.PorteOuverte => [((int)Block.PorteFermee, 1)],
+            _ => IsKnown((int)block) ? [((int)block, 1)] : [],
+        };
     }
 }

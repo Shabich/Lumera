@@ -34,6 +34,8 @@ public sealed partial class WorldView : Node3D
     private ChunkPos? _center;
     private string? _error;
 
+    public event Action<Chunk>? ChunkLoaded;
+
     public int Radius
     {
         get => _radius;
@@ -77,6 +79,7 @@ public sealed partial class WorldView : Node3D
         {
             _generating.Remove(chunk.Pos);
             _world.Insert(chunk);
+            ChunkLoaded?.Invoke(chunk);
         }
         RequestChunks(center);
         QueueReadyChunks(center);

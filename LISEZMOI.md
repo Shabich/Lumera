@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.3.0 : récolter et fabriquer.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.4.0 : cultiver, manger, bâtir.**
 
 ## Lancer le jeu
 
@@ -51,16 +51,26 @@ On commence les mains vides. **Garde le clic gauche enfoncé** pour casser : le 
 Si la fusion remplace un carré où tu avais récolté ou posé des blocs, ton sac est corrigé en même
 temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 
+## Cultiver et manger
+
+- Récolte le **blé-lune sauvage** pour avoir des graines.
+- Fabrique une **houe**, puis clic droit sur l'herbe (labourer) et clic droit avec les graines (semer).
+- Un **arrosoir** fait pousser environ trois fois plus vite (à peu près 2 minutes au lieu de 6).
+- Au **four** (8 pierres), 3 blés et 1 bois donnent une **galette**. Les **baies-lanternes** se mangent aussi.
+- Le clic droit mange quand tu as faim. Une chute ou la noyade font mal ; la faim seule ne tue pas.
+  Si tu t'évanouis, tu reviens au point d'arrivée avec ton sac.
+
 ## Commandes
 
 | Touche | Action |
 |---|---|
 | Z Q S D | avancer |
 | Espace / Maj | sauter / courir |
-| Clic gauche maintenu / droit | casser / poser |
+| Clic gauche maintenu | casser |
+| Clic droit | poser, labourer, arroser, semer, ouvrir une porte, manger |
 | Molette ou 1-9 | choisir l'objet |
 | E | sac et livre de recettes |
-| F (puis C pour descendre) | voler |
+| F (puis C pour descendre) | voler : provisoire, en attendant les montures |
 | F3 / F11 | informations / plein écran |
 | Échap | menu |
 
@@ -71,10 +81,11 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 - Jouer à plusieurs par réseau local ou adresse IP, avec un code d'invitation.
 - Fusion des mondes joués séparément.
 - Récolte, sac, outils, établi, recettes.
+- Culture, faim et vie, four, vitres, portes.
 
 ## Ce qui ne marche pas encore
 - Liste d'amis, changement d'hôte automatique.
-- Coffres, four, portes, meubles, culture, faim, créatures, magie, montures, villages, sons.
+- Coffres, escaliers, meubles, élevage, créatures, magie, montures, villages, sons.
 - Mise à jour automatique : pour l'instant, télécharge la nouvelle version à la main.
 - Les grottes ne sont pas sombres.
 - Problème vu une fois et pas encore expliqué : le décor lointain affiché de façon incomplète.

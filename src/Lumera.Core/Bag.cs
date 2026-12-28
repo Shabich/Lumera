@@ -63,12 +63,12 @@ public sealed class Bag
 
     public void Swap(int a, int b) => (Slots[a], Slots[b]) = (Slots[b], Slots[a]);
 
-    public bool CanCraft(Recipe recipe, bool atWorkbench) =>
-        (atWorkbench || !recipe.Workbench) && recipe.Needs.All(n => Count(n.Item) >= n.Count);
+    public bool CanCraft(Recipe recipe, Func<Station, bool> near) =>
+        (recipe.Station == Station.Hand || near(recipe.Station)) && recipe.Needs.All(n => Count(n.Item) >= n.Count);
 
-    public bool Craft(Recipe recipe, bool atWorkbench)
+    public bool Craft(Recipe recipe, Func<Station, bool> near)
     {
-        if (!CanCraft(recipe, atWorkbench)) return false;
+        if (!CanCraft(recipe, near)) return false;
         var before = (Stack?[])Slots.Clone();
         foreach (var (item, count) in recipe.Needs) Remove(item, count);
         if (Add(recipe.Result, recipe.Count) == 0) return true;

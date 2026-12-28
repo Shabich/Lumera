@@ -30,6 +30,9 @@ public sealed partial class Game : Node3D
     private readonly Bag _bag = new();
     private BlockPos? _mining;
     private double _mined;
+    private readonly Vitals _vitals = new();
+    private readonly Farming _farming = new(new Random());
+    private double _sinceGrowth;
 
     public bool Paused { get; set; }
     public Session? Session { get; private set; }
@@ -52,7 +55,8 @@ public sealed partial class Game : Node3D
 
     public override void _Ready()
     {
-        _hud = new Hud(_materials, _bag) { AtWorkbench = NearWorkbench };
+        _hud = new Hud(_materials, _bag) { Near = NearStation };
+        _view.ChunkLoaded += _farming.Scan;
         AddChild(_view);
         AddChild(_merge);
         AddChild(_camera);
@@ -63,6 +67,7 @@ public sealed partial class Game : Node3D
 
         var state = _world.Storage?.LoadPlayer();
         _bag.Load(state?.Bag);
+        _vitals.Load(state?.Vitals);
         if (Arrival is { } arrival)
         {
             (_body.X, _body.Y, _body.Z) = (arrival.X, arrival.Y, arrival.Z);
@@ -92,23 +97,85 @@ public sealed partial class Game : Node3D
     public void ShowTestInventory()
     {
         foreach (var (item, count) in new[] { ((int)Block.Tronc, 12), ((int)Block.Pierre, 20), ((int)Block.AmbreBraise, 3),
-                     (Items.PiocheBois, 1), (Items.Baton, 8), ((int)Block.Planches, 30) })
+                     (Items.PiocheBois, 1), (Items.Baton, 8), ((int)Block.Planches, 30), (Items.Houe, 1),
+                     (Items.Graines, 6), (Items.Ble, 5), (Items.Galette, 2) })
             _bag.Add(item, count);
         _hud.TogglePanel();
+    }
+
+    /// <summary>Test : bâtit un petit jardin avec une porte, des vitres, un four et les cultures.</summary>
+    public void BuildTestGarden()
+    {
+        int x0 = (int)Math.Floor(_body.X), z0 = (int)Math.Floor(_body.Z) - 6, y = (int)Math.Floor(_body.Y) - 1;
+        for (var dx = -4; dx <= 4; dx++)
+        for (var dz = -3; dz <= 2; dz++)
+        {
+            for (var h = 1; h <= 5; h++) Edit(new BlockPos(x0 + dx, y + h, z0 + dz), Block.Air);
+            var ground = new BlockPos(x0 + dx, y, z0 + dz);
+            _world.SetBlock(ground, Block.Terre);
+            _view.Refresh(ground);
+        }
+        Block[] stages = [Block.Pousse, Block.BleJeune, Block.BleMur, Block.BleSauvage, Block.BuissonBaies];
+        for (var i = 0; i < stages.Length; i++)
+        {
+            var soil = new BlockPos(x0 - 4 + i, y, z0 + 1);
+            Edit(soil, Block.Labour);
+            if (i % 2 == 0) Edit(soil, Block.LabourHumide);
+            _world.SetBlock(soil.Offset(0, 1, 0), stages[i]);
+            _view.Refresh(soil.Offset(0, 1, 0));
+        }
+        for (var dx = -3; dx <= 3; dx++)
+        for (var h = 1; h <= 3; h++)
+        {
+            var wall = new BlockPos(x0 + dx, y + h, z0 - 2);
+            if (dx == 0 && h < 3) Edit(wall, Block.PorteFermee);
+            else Edit(wall, Math.Abs(dx) == 2 && h == 2 ? Block.Verre : Block.Planches);
+        }
+        Edit(new BlockPos(x0 + 3, y + 1, z0), Block.Four);
+        Edit(new BlockPos(x0 + 2, y + 1, z0 + 1), Block.Etabli);
     }
 
     /// <summary>Test : creuse ce qui est visé, comme un clic gauche maintenu.</summary>
     public void TestMine(double delta) => Mine(delta);
 
-    private bool NearWorkbench()
+    private bool NearStation(Station station)
     {
+        var wanted = station == Station.Furnace ? Block.Four : Block.Etabli;
         int x = (int)Math.Floor(_body.X), y = (int)Math.Floor(_body.Y), z = (int)Math.Floor(_body.Z);
         for (var dy = -2; dy <= 3; dy++)
         for (var dz = -4; dz <= 4; dz++)
         for (var dx = -4; dx <= 4; dx++)
-            if (_world.Peek(new BlockPos(x + dx, y + dy, z + dz)) == Block.Etabli)
+            if (_world.Peek(new BlockPos(x + dx, y + dy, z + dz)) == wanted)
                 return true;
         return false;
+    }
+
+    /// <summary>Fait pousser les cultures ; chez un invité, c'est l'hôte qui s'en charge.</summary>
+    private void Grow(double delta)
+    {
+        _sinceGrowth += delta;
+        if (_sinceGrowth < 5 || Session is ClientSession) return;
+        _sinceGrowth = 0;
+        foreach (var p in _farming.Tick(_world))
+        {
+            _view.Refresh(p);
+            (Session as HostSession)?.Grown(p);
+        }
+    }
+
+    private void Live(double delta)
+    {
+        if (_body.LandingSpeed > 0) _vitals.Land(_body.LandingSpeed);
+        var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
+        var running = Input.IsPhysicalKeyPressed(Key.Shift) && !_body.Flying;
+        _vitals.Update(delta, running, _world.Peek(eye) == Block.Eau);
+        if (_vitals.Dead)
+        {
+            var spawn = _world.Generator.FindSpawn();
+            (_body.X, _body.Y, _body.Z, _body.VelocityY) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
+            _vitals.Revive();
+            _hud.Announce("Tu t'es évanoui. Ton rêve te ramène à l'arrivée, sac intact.");
+        }
     }
 
     private int Held => _bag.Slots[_slot]?.Item ?? 0;
@@ -212,6 +279,8 @@ public sealed partial class Game : Node3D
         if (!Paused && !_hud.PanelOpen) Control(delta);
         else StopMining();
         UpdateSession(delta);
+        Grow(delta);
+        _hud.SetVitals(_vitals);
 
         _camera.Position = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
         _camera.Rotation = new Vector3(_pitch, _yaw, 0);
@@ -244,6 +313,7 @@ public sealed partial class Game : Node3D
             Input.IsPhysicalKeyPressed(Key.Space),
             Input.IsPhysicalKeyPressed(Key.Shift),
             Input.IsPhysicalKeyPressed(Key.C)), delta);
+        Live(delta);
 
         _actionCooldown -= delta;
         if (Input.MouseMode != Input.MouseModeEnum.Captured) return;
@@ -251,7 +321,7 @@ public sealed partial class Game : Node3D
         else
         {
             StopMining();
-            if (_actionCooldown <= 0 && Input.IsMouseButtonPressed(MouseButton.Right)) Place();
+            if (_actionCooldown <= 0 && Input.IsMouseButtonPressed(MouseButton.Right)) Use();
         }
     }
 
@@ -276,36 +346,112 @@ public sealed partial class Game : Node3D
         _hud.SetProgress(_mined / needed);
         if (_mined < needed) return;
 
-        var above = hit.Block.Offset(0, 1, 0);
+        var held = Held;
+        StopMining();
+        BreakBlock(hit.Block, held);
+    }
+
+    /// <summary>Casse le bloc, ramasse ce qu'il donne (et la plante ou l'autre moitié de porte).</summary>
+    private void BreakBlock(BlockPos pos, int held)
+    {
+        if (_world.Peek(pos) is not { } block) return;
+        var above = pos.Offset(0, 1, 0);
         var plant = above.Y < WorldConst.Height && _world.Peek(above) is { } top && Blocks.Get(top).Shape == Shape.Cross
             ? (Block?)top : null;
-        var drop = Items.Drop(block, Held);
-        StopMining();
-        if (!_world.Break(hit.Block)) return;
-        Session?.LocalEdit(hit.Block, Block.Air);
-        _view.Refresh(hit.Block);
-        if (drop is { } item) Gain(hit.Block.Chunk, item);
-        if (plant is { } flower) Gain(hit.Block.Chunk, (int)flower);
+        if (!Edit(pos, Block.Air)) return;
+        foreach (var (item, count) in Items.Drops(block, held)) Gain(pos.Chunk, item, count);
+        if (plant is { } flower)
+            foreach (var (item, count) in Items.Drops(flower, held)) Gain(pos.Chunk, item, count);
+        if (!Rules.IsDoor(block)) return;
+        // Une porte fait deux blocs mais ne rend qu'un objet.
+        foreach (var half in (BlockPos[])[above, pos.Offset(0, -1, 0)])
+            if (_world.Peek(half) is { } other && Rules.IsDoor(other))
+            {
+                Edit(half, Block.Air);
+                break;
+            }
     }
 
-    private void Gain(ChunkPos chunk, int item)
+    /// <summary>Applique un changement chez soi, l'affiche et le transmet.</summary>
+    private bool Edit(BlockPos pos, Block block)
     {
-        if (_bag.Add(item, 1) > 0) _hud.Announce("Ton sac est plein.");
-        else if (Session is not { Connected: true }) _bag.Note(chunk, item, 1);
-        _hud.Refresh();
-    }
-
-    private void Place()
-    {
-        if (Target() is not { } hit || _bag.Slots[_slot] is not { } stack || Items.AsBlock(stack.Item) is not { } block) return;
-        var pos = hit.Previous;
-        if ((Blocks.IsSolid(block) && _body.Overlaps(pos)) || !_world.Place(pos, block)) return;
-        _bag.Slots[_slot] = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
-        if (Session is not { Connected: true }) _bag.Note(pos.Chunk, stack.Item, -1);
+        if (!_world.Place(pos, block)) return false;
         Session?.LocalEdit(pos, block);
         _view.Refresh(pos);
+        if (Farming.IsGrowing(block)) _farming.Watch(pos);
+        return true;
+    }
+
+    private void Gain(ChunkPos chunk, int item, int count)
+    {
+        var lost = _bag.Add(item, count);
+        if (lost > 0) _hud.Announce("Ton sac est plein.");
+        if (Session is not { Connected: true } && count > lost) _bag.Note(chunk, item, count - lost);
         _hud.Refresh();
+    }
+
+    private void Spend(ChunkPos chunk)
+    {
+        var stack = _bag.Slots[_slot]!;
+        _bag.Slots[_slot] = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
+        if (Session is not { Connected: true }) _bag.Note(chunk, stack.Item, -1);
+        _hud.Refresh();
+    }
+
+    /// <summary>Clic droit : manger, ouvrir une porte, labourer, arroser, semer ou poser.</summary>
+    private void Use()
+    {
         _actionCooldown = 0.22;
+        if (_vitals.Eat(Held))
+        {
+            var item = Held;
+            _bag.Slots[_slot] = _bag.Slots[_slot]!.Count > 1 ? _bag.Slots[_slot]! with { Count = _bag.Slots[_slot]!.Count - 1 } : null;
+            _hud.Announce($"Tu manges : {Items.Get(item).Name}.");
+            _hud.Refresh();
+            _actionCooldown = 0.8;
+            return;
+        }
+        if (Target() is not { } hit || _world.Peek(hit.Block) is not { } target) return;
+        var above = hit.Block.Offset(0, 1, 0);
+
+        if (Rules.IsDoor(target))
+        {
+            var next = target == Block.PorteFermee ? Block.PorteOuverte : Block.PorteFermee;
+            if (next == Block.PorteFermee && _body.Overlaps(hit.Block)) return;
+            Edit(hit.Block, next);
+            foreach (var half in (BlockPos[])[above, hit.Block.Offset(0, -1, 0)])
+                if (_world.Peek(half) == target)
+                {
+                    Edit(half, next);
+                    break;
+                }
+        }
+        else if (Held == Items.Houe && target is Block.Herbe or Block.Terre)
+        {
+            if (_world.Peek(above) is { } plant && Blocks.Get(plant).Shape == Shape.Cross) BreakBlock(above, 0);
+            if (_world.Peek(above) == Block.Air) Edit(hit.Block, Block.Labour);
+        }
+        else if (Held == Items.Arrosoir)
+        {
+            // On peut viser la terre ou la plante qui pousse dessus.
+            var soil = target == Block.Labour ? hit.Block : hit.Block.Offset(0, -1, 0);
+            if (_world.Peek(soil) == Block.Labour) Edit(soil, Block.LabourHumide);
+        }
+        else if (Held == Items.Graines)
+        {
+            if (target is Block.Labour or Block.LabourHumide && Edit(above, Block.Pousse)) Spend(above.Chunk);
+        }
+        else if (_bag.Slots[_slot] is { } stack && Items.AsBlock(stack.Item) is { } block)
+        {
+            var pos = hit.Previous;
+            if (Blocks.IsSolid(block) && _body.Overlaps(pos)) return;
+            var top = pos.Offset(0, 1, 0);
+            var door = block == Block.PorteFermee;
+            if (door && (_world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
+            if (!Edit(pos, block)) return;
+            if (door) Edit(top, block);
+            Spend(pos.Chunk);
+        }
     }
 
     private RayHit? Target()
@@ -397,7 +543,7 @@ public sealed partial class Game : Node3D
         try
         {
             _world.Save();
-            _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save()));
+            _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save()));
         }
         catch (IOException e)
         {

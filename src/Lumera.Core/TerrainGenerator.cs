@@ -48,6 +48,12 @@ public sealed class TerrainGenerator(long seed)
             for (var y = h + 1; y <= WorldConst.SeaLevel; y++) chunk.Set(x, y, z, Block.Eau);
             if (!beach && h > WorldConst.SeaLevel + 1 && Noise.Hash(Seed + 6, wx, 0, wz) % 23 == 0)
                 chunk.Set(x, h + 1, z, Block.HerbeLueur);
+            else if (!beach && h > WorldConst.SeaLevel + 1)
+            {
+                var r = Noise.Hash(Seed + 16, wx, 0, wz) % 400;
+                if (r < 3) chunk.Set(x, h + 1, z, Block.BleSauvage);
+                else if (r == 3) chunk.Set(x, h + 1, z, Block.BuissonBaies);
+            }
             PlaceIsland(chunk, x, z, wx, wz);
         }
 
@@ -113,7 +119,7 @@ public sealed class TerrainGenerator(long seed)
 
     private static void PutLeaf(Chunk chunk, int x, int y, int z)
     {
-        if ((uint)x < 16 && (uint)z < 16 && chunk.Get(x, y, z) is Block.Air or Block.HerbeLueur)
+        if ((uint)x < 16 && (uint)z < 16 && chunk.Get(x, y, z) is Block.Air or Block.HerbeLueur or Block.BleSauvage or Block.BuissonBaies)
             chunk.Set(x, y, z, Block.Feuillage);
     }
 

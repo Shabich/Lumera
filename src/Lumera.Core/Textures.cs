@@ -181,6 +181,33 @@ public static class Textures
                 color.Set(14 + x + y / 3, 4 + y - x / 3, x > 6 - Math.Abs(y - 5) / 2 ? 0xF5ECD9 : head);
         }
 
+        void Crop(int height, int stem, int head, int blades)
+        {
+            for (var b = 0; b < blades; b++)
+            {
+                var r = Noise.Hash(500 + (int)tile, b, 0, 0);
+                int x = 3 + b * 26 / blades + (int)(r % 3), top = 31 - height + (int)((r >> 4) % 5);
+                for (var y = 31; y > top; y--)
+                {
+                    var ear = y < top + Math.Max(3, height / 4);
+                    color.Set(x, y, ear ? head : stem);
+                    color.Set(x + 1, y, ear ? head : stem);
+                    if (ear && y % 2 == 0) color.Set(x + 2, y, head);
+                }
+            }
+        }
+        void Berry(int cx, int cy, int size)
+        {
+            for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+            {
+                if (Math.Pow(x - (size - 1) / 2.0, 2) + Math.Pow(y - (size - 1) / 2.0, 2) > size * size / 4.0) continue;
+                var shine = x < size / 2 && y < size / 2;
+                color.Set(cx + x - size / 2, cy + y - size / 2, shine ? 0xFFE9A8 : 0xF0A03C);
+                glow.Set(cx + x - size / 2, cy + y - size / 2, 0xF0A03C);
+            }
+        }
+
         switch (tile)
         {
             case Tile.Lunargent: Ore(0x4AA8FF, 0xCDE9FF); break;
@@ -208,6 +235,102 @@ public static class Textures
             case Tile.PiocheLunargent: Pickaxe(0x4AA8FF); break;
             case Tile.HacheBois: Axe(0xC79F74); break;
             case Tile.HachePierre: Axe(0x93969E); break;
+            case Tile.Labour or Tile.LabourHumide:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var furrow = y % 8 < 3;
+                    var wet = tile == Tile.LabourHumide;
+                    color.Set(x, y, furrow ? (wet ? 0x2E1F1A : 0x4A3128) : (wet ? 0x4A332B : 0x7A5542));
+                }
+                break;
+            case Tile.BleSauvage: Crop(16, 0x8FA86A, 0xD9C77A, 5); break;
+            case Tile.Pousse: Crop(7, 0x6FBF63, 0x8FD97A, 5); break;
+            case Tile.BleJeune: Crop(17, 0x6FBF63, 0xB9D97A, 6); break;
+            case Tile.BleMur: Crop(27, 0xC9A94E, 0xF2E4BC, 7); break;
+            case Tile.FourDessus:
+                Grain(color, tile, 0x72747E, 0x7E8089, 0x63656F, 0x898C95);
+                break;
+            case Tile.FourCote:
+                Grain(color, tile, 0x72747E, 0x7E8089, 0x63656F, 0x898C95);
+                for (var y = 16; y < 28; y++)
+                for (var x = 8; x < 24; x++)
+                {
+                    var ember = y > 22 && Noise.Hash(9, x / 2, y / 2, 0) % 2 == 0;
+                    color.Set(x, y, ember ? 0xF08A2E : 0x1F1A22);
+                    if (ember) glow.Set(x, y, 0xF08A2E);
+                }
+                break;
+            case Tile.Verre:
+                for (var i = 0; i < 32; i++)
+                    foreach (var edge in (int[])[0, 1, 30, 31])
+                    {
+                        color.Set(i, edge, 0xCDE9FF);
+                        color.Set(edge, i, 0xCDE9FF);
+                    }
+                for (var i = 0; i < 8; i++)
+                {
+                    color.Set(6 + i, 14 - i, 0xF5FBFF);
+                    color.Set(18 + i / 2, 26 - i / 2, 0xF5FBFF);
+                }
+                break;
+            case Tile.Porte:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var frame = x < 3 || x > 28 || y < 3 || y > 28;
+                    var window = x is > 8 and < 23 && y is > 5 and < 13;
+                    var knob = x is > 22 and < 26 && y is > 16 and < 20;
+                    color.Set(x, y, knob ? 0x38E8D0 : window ? 0x2B2F55 : frame || x % 8 == 7 ? 0x7C5D43 : 0xB89068);
+                    if (knob) glow.Set(x, y, 0x38E8D0);
+                }
+                break;
+            case Tile.BuissonBaies:
+                for (var y = 10; y < 32; y++)
+                for (var x = 3; x < 29; x++)
+                    if ((x - 16) * (x - 16) + (y - 22) * (y - 22) < 140 && Noise.Hash(10, x / 2, y / 2, 0) % 4 != 0)
+                        color.Set(x, y, Noise.Hash(11, x, y, 0) % 2 == 0 ? 0x2F7F68 : 0x38916A);
+                foreach (var (bx, by) in ((int, int)[])[(9, 18), (20, 15), (15, 24), (23, 24)])
+                    Berry(bx, by, 4);
+                break;
+            case Tile.Houe:
+                Stick();
+                for (var i = 0; i < 12; i++)
+                for (var t = 0; t < 3; t++)
+                    color.Set(14 + i, 4 + t + i / 3, 0x93969E);
+                break;
+            case Tile.Arrosoir:
+                for (var y = 12; y < 28; y++)
+                for (var x = 8; x < 22; x++) color.Set(x, y, x < 11 ? 0xCDE9FF : 0x4AA8FF);
+                for (var i = 0; i < 10; i++)
+                {
+                    color.Set(21 + i, 20 - i, 0x4AA8FF);
+                    color.Set(21 + i, 21 - i, 0x4AA8FF);
+                    color.Set(9 + i, 7 + Math.Abs(i - 5) / 2, 0x7C5D43);
+                    color.Set(9 + i, 8 + Math.Abs(i - 5) / 2, 0x7C5D43);
+                }
+                break;
+            case Tile.Graines:
+                foreach (var (sx, sy) in ((int, int)[])[(8, 10), (18, 8), (13, 17), (22, 18), (9, 23), (19, 25)])
+                    for (var k = 0; k < 4; k++)
+                    {
+                        color.Set(sx + k, sy + k / 2, 0xF2E4BC);
+                        color.Set(sx + k, sy + 1 + k / 2, 0xC9A94E);
+                    }
+                break;
+            case Tile.Ble: Crop(27, 0xC9A94E, 0xF2E4BC, 3); break;
+            case Tile.Baie:
+                Berry(12, 16, 12);
+                Berry(19, 12, 8);
+                break;
+            case Tile.Galette:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var d = (x - 16) * (x - 16) + (y - 17) * (y - 17) * 2;
+                    if (d < 170) color.Set(x, y, d > 110 ? 0xA9783F : Noise.Hash(12, x / 3, y / 3, 0) % 5 == 0 ? 0xB98A4A : 0xDDB46E);
+                }
+                break;
         }
     }
 

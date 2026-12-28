@@ -83,7 +83,7 @@ app.MapGet("/api/items", () =>
     });
     static string Recipe(int item) => Recipes.List.FirstOrDefault(r => r.Result == item) is { } r
         ? "Recette : " + string.Join(", ", r.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}")) +
-          (r.Workbench ? " (à l'établi)." : ".")
+          (r.Station switch { Station.Workbench => " (à l'établi).", Station.Furnace => " (au four).", _ => "." })
         : "";
     var sounds = new[]
     {

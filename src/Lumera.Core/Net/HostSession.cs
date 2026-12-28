@@ -252,9 +252,8 @@ public sealed class HostSession : Session
     {
         var player = guest.Player!;
         double dx = p.X + 0.5 - player.X, dy = p.Y + 0.5 - (player.Y + PlayerBody.EyeHeight), dz = p.Z + 0.5 - player.Z;
-        var allowed = dx * dx + dy * dy + dz * dz <= Reach * Reach &&
-                      (wanted == Block.Air || Protocol.CanPlace(wanted));
-        var changed = allowed && (wanted == Block.Air ? _world.Break(p) : _world.Place(p, wanted));
+        // World.Place applique les mêmes règles que pour l'hôte (casser, poser, labourer, ouvrir…).
+        var changed = dx * dx + dy * dy + dz * dz <= Reach * Reach && _world.Place(p, wanted);
         if (changed)
         {
             OnBlock(p);
@@ -266,6 +265,15 @@ public sealed class HostSession : Session
             // Refusé : on renvoie à l'invité ce qu'il y a vraiment, sans toucher à la date de son chunk.
             guest.Link.Send(BlockMessage(p, 0));
         }
+    }
+
+    /// <summary>Une plante a poussé : on le dit aux invités, sans changer la date du chunk.</summary>
+    public void Grown(BlockPos p)
+    {
+        var message = BlockMessage(p, 0);
+        foreach (var guest in _guests)
+            if (guest.Player is not null && guest.ManifestDone && Near(guest.Player, p.Chunk))
+                guest.Link.Send(message);
     }
 
     public override void LocalEdit(BlockPos p, Block block)

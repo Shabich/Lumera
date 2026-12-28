@@ -21,6 +21,10 @@
   troisième version plus récente peut encore faire réapparaître un bloc déjà récolté.
 - **Filons ajoutés en 0.3.0** : le terrain pas encore modifié change sous terre ; les carrés déjà
   modifiés sont conservés tels quels.
+- **Une plante qui pousse ne change pas la date du carré** : sinon un potager l'emporterait, à la
+  fusion, sur ce qu'un ami a construit au même endroit.
+- **La faim seule ne tue pas**, et on ne perd jamais son sac.
+- **Le vol (touche F)** reste en attendant les montures.
 - **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».

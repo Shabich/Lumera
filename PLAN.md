@@ -20,6 +20,7 @@
       (essayé sur un seul Mac ; reste à essayer entre deux ordinateurs)
 - [x] 5. Fusion des mondes → 0.2.0 (la protection des objets viendra avec eux, étape 6)
 - [ ] 6. Récolte, inventaire, établi, construction, culture
+      (fait en 0.3.0 et 0.4.0 ; restent coffres, escaliers, meubles)
 - [ ] 7. Amis et invitations avec Epic (attend les clés, voir `A_FAIRE.md`)
 - [ ] 8. Reliefs, îles, lumières, effets, carte
 - [ ] 9. Montures, magie, créatures, survie

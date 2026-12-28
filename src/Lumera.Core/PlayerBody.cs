@@ -11,11 +11,14 @@ public sealed class PlayerBody
     public double VelocityY;
     public bool OnGround { get; private set; }
     public bool Flying;
+    /// <summary>Vitesse de chute au dernier atterrissage de cette image (0 sinon).</summary>
+    public double LandingSpeed { get; private set; }
 
     /// <summary>X et Z de l'entrée sont la direction voulue dans le monde.</summary>
     public void Step(Func<BlockPos, Block?> blockAt, MoveInput input, double dt)
     {
         dt = Math.Min(dt, 0.05);
+        LandingSpeed = 0;
         // Sur un chunk pas encore chargé, on attend au lieu de tomber dans le vide.
         if (blockAt(new BlockPos((int)Math.Floor(X), 0, (int)Math.Floor(Z))) is null) return;
 
@@ -42,6 +45,7 @@ public sealed class PlayerBody
         if (Move(blockAt, 1, VelocityY * dt))
         {
             OnGround = VelocityY < 0;
+            if (OnGround && !inWater) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
     }
