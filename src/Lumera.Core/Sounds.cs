@@ -5,7 +5,7 @@ public enum Sound
 {
     Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
     Cerf, Pelotin, Veilleur, FeeDragon, Drake,
-    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa,
+    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -26,7 +26,7 @@ public static class Sounds
         Sound.AmbianceJour => "Clairières le jour", Sound.AmbianceNuit => "Clairières la nuit",
         Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
         Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
-        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.AmbianceCanyon => "Canyons d'Ambre",
+        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des mers", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre",
         _ => "Thème de Lumera, nuit",
     };
 
@@ -34,7 +34,7 @@ public static class Sounds
     public static Sound Voice(Species s) => s switch
     {
         Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
-        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, _ => Sound.Drake,
+        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, _ => Sound.Drake,
     };
 
     public static short[] Make(Sound s) => s switch
@@ -142,6 +142,12 @@ public static class Sounds
         }),
         // Un babil de trois notes, comme une question.
         Sound.Kitsa => Mix(0.8, 6000, (m, _) => { m.Flute(0, 660, 0.18, 1); m.Flute(0.2, 587.33, 0.18, 0.9); m.Flute(0.42, 880, 0.3, 1); }),
+        Sound.Orque => Mix(1.8, 7000, (m, _) => { m.Tone(0, 0.8, 500, 1100, 0.8, 1.5); m.Tone(0.75, 1.0, 1100, 320, 1, 2); }),
+        Sound.Basilic => Mix(1.4, 9500, (m, r) =>
+        {
+            m.Noise(r, 0, 1.2, 250, 3);
+            m.Tone(0, 1.3, 75, 48, 1, 2);
+        }),
         Sound.MusiqueNuit => Music(night: true),
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };

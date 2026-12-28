@@ -7,9 +7,12 @@ public sealed record CompanionData(Species Species, string Name, long BondedMs, 
 {
     public const int MaxName = 16;
 
-    public static bool IsMount(Species s) => s is Species.FeeDragon or Species.Drake;
+    public static bool IsMount(Species s) => s is Species.FeeDragon or Species.Drake or Species.Orque or Species.Basilic;
 
-    public static int FavoriteFood(Species s) => s == Species.FeeDragon ? Items.Baie : Items.Galette;
+    public static int FavoriteFood(Species s) => s switch
+    {
+        Species.FeeDragon => Items.Baie, Species.Orque => Items.Nectar, Species.Basilic => Items.Ragout, _ => Items.Galette,
+    };
 
     public static CompanionData? Load(string path)
     {
@@ -103,6 +106,7 @@ public sealed class CompanionWalker(Random random)
         dt = Math.Min(dt, 0.1);
         var flying = Body.Species == Species.FeeDragon;
         var model = Creatures.Get(Body.Species);
+        if (Body.Species == Species.Orque) return Swim(world, px, py, pz, dt);
         if (Coming)
         {
             _coming += dt;
@@ -127,7 +131,7 @@ public sealed class CompanionWalker(Random random)
             else
             {
                 Body.Anim = Anim.Fuite;
-                if (!Wildlife.Step(world, Body, dx / flat * speed, dz / flat * speed, climb: 6) || _coming > 8)
+                if (!Wildlife.Step(world, Body, dx / flat * speed, dz / flat * speed, climb: Body.Species == Species.Drake ? 6 : 2) || _coming > 8)
                 {
                     Coming = false;
                     Body.Anim = Anim.Repos;
@@ -164,6 +168,54 @@ public sealed class CompanionWalker(Random random)
             var speed = model.Walk * dt;
             if (!Wildlife.Step(world, Body, -Math.Sin(Body.Yaw) * speed, -Math.Cos(Body.Yaw) * speed)) Body.Yaw += 2;
         }
+        return null;
+    }
+
+    /// <summary>De l'eau assez profonde près d'un endroit, au plus près d'abord.</summary>
+    public static (double X, double Y, double Z)? WaterNear(World world, double px, double py, double pz)
+    {
+        int x = (int)Math.Floor(px), y = (int)Math.Floor(py), z = (int)Math.Floor(pz);
+        for (var r = 0; r <= 10; r++)
+        for (var dz = -r; dz <= r; dz++)
+        for (var dx = -r; dx <= r; dx++)
+        {
+            if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != r) continue;
+            for (var dy = 1; dy >= -8; dy--)
+                if (world.Peek(new BlockPos(x + dx, y + dy, z + dz)) == Block.Eau &&
+                    world.Peek(new BlockPos(x + dx, y + dy - 1, z + dz)) == Block.Eau)
+                    return (x + dx + 0.5, y + dy - 1, z + dz + 0.5);
+        }
+        return null;
+    }
+
+    /// <summary>L'orque ne quitte pas l'eau : au sifflet, elle vient au point d'eau le plus proche.</summary>
+    private string? Swim(World world, double px, double py, double pz, double dt)
+    {
+        if (!Coming)
+        {
+            Body.Anim = Anim.Repos;
+            return null;
+        }
+        if (WaterNear(world, px, py, pz) is not { } spot)
+        {
+            (Coming, Present) = (false, false);
+            return "Ton orque reste dans l'eau : siffle près d'un rivage.";
+        }
+        double dx = spot.X - Body.X, dy = spot.Y - Body.Y, dz = spot.Z - Body.Z;
+        var length = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        var speed = Creatures.Get(Body.Species).Run * dt;
+        if (length <= speed)
+        {
+            (Body.X, Body.Y, Body.Z, Coming, Body.Anim) = (spot.X, spot.Y, spot.Z, false, Anim.Curieux);
+            return null;
+        }
+        Body.Yaw = (float)Math.Atan2(-dx, -dz);
+        Body.Anim = Anim.Fuite;
+        (double X, double Y, double Z) next = (Body.X + dx / length * speed, Body.Y + dy / length * speed, Body.Z + dz / length * speed);
+        // Venue de loin ou bloquée par la terre : elle surgit près du rivage.
+        if (world.Peek(new BlockPos((int)Math.Floor(next.X), (int)Math.Floor(next.Y + 0.5), (int)Math.Floor(next.Z))) != Block.Eau && length > 12)
+            next = (spot.X - dx / length * 10, spot.Y, spot.Z - dz / length * 10);
+        (Body.X, Body.Y, Body.Z) = next;
         return null;
     }
 }

@@ -42,6 +42,9 @@ public sealed class PlayerBody
         var flying = Flying || Mount == Species.FeeDragon;
         var drake = Mount == Species.Drake;
         var speed = Mount == Species.FeeDragon ? 13.0 : Flying ? 14.0 : inWater ? 3.0 : drake ? 9.0 : 4.6;
+        var orca = Mount == Species.Orque;
+        if (orca) speed = inWater ? 11 : 1.5;
+        if (Mount == Species.Basilic) speed = inWater ? 3 : 6;
         if (input.Sprint) speed *= Flying ? 2.5 : Mount == Species.FeeDragon ? 1.7 : 1.45;
 
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
@@ -49,12 +52,14 @@ public sealed class PlayerBody
 
         if (flying)
             VelocityY = input.Jump ? speed * 0.7 : input.Down ? -speed * 0.7 : 0;
+        else if (orca && inWater)
+            VelocityY = input.Jump ? 6 : input.Down ? -6 : 0;
         else if (inWater)
             VelocityY = input.Jump ? 3.2 : Math.Max(VelocityY - 8 * dt, -2.5);
         else
         {
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
-            if (input.Jump && OnGround) VelocityY = drake ? 11 : Weightless ? 14 : 8.6;
+            if (input.Jump && OnGround && !orca) VelocityY = drake ? 11 : Weightless ? 14 : 8.6;
             if (Weightless) VelocityY = Math.Max(VelocityY, -4);
         }
         // Sur une liane : on monte, on descend, ou on glisse lentement.

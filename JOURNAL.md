@@ -135,3 +135,10 @@
 - Non testé : visite à pied à la main ; échanges chez un invité.
 - Note : le chargement d'un monde est passé d'environ 6,8 à 8 s sur ce Mac depuis les nouveaux biomes ;
   à optimiser.
+
+## 2026-12-28, suite (0.18.0)
+- Deux montures : orque des mers et basilic (épreuve du lien, sifflet, pouvoirs).
+- Testé : 100 tests (nage en 3 dimensions, air partagé, pétrification) ; captures des 12 créatures
+  éveillées et endormies, des deux montures.
+- Non testé : épreuve et conduite à la main ; pétrification chez un invité.
+- Vu en capture : sous l'eau, le lointain n'est pas teinté (on voit le ciel). À corriger ensuite.

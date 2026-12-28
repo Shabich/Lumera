@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
@@ -21,7 +21,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -325,6 +325,71 @@ public static class Creatures
             }, parts);
     }
 
+    private static CreatureModel Orca()
+    {
+        const int Back = 0x17213F, Belly = 0xE6ECF5, Eye = 0x0A0E1C, Turquoise = 0x38E8D0, Blue = 0x4AA8FF;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.7f, 0), V(0.8f, 0.66f, 1.6f), Back),
+            new(Limb.Body, V(0, 0.36f, -0.1f), V(0.6f, 0.08f, 1.3f), Belly),
+            new(Limb.Body, V(0, 1.24f, 0.1f), V(0.1f, 0.46f, 0.36f), Back),
+            new(Limb.Body, V(0.41f, 0.72f, 0.1f), V(0.02f, 0.08f, 0.9f), Turquoise, true),
+            new(Limb.Body, V(-0.41f, 0.72f, 0.1f), V(0.02f, 0.08f, 0.9f), Turquoise, true),
+            new(Limb.Head, V(0, 0.68f, -1.08f), V(0.66f, 0.54f, 0.6f), Back),
+            new(Limb.Head, V(0, 0.48f, -1.16f), V(0.5f, 0.14f, 0.5f), Belly),
+            new(Limb.Head, V(0.34f, 0.8f, -1.14f), V(0.02f, 0.14f, 0.2f), Belly),
+            new(Limb.Head, V(-0.34f, 0.8f, -1.14f), V(0.02f, 0.14f, 0.2f), Belly),
+            new(Limb.Head, V(0.34f, 0.66f, -1.28f), V(0.02f, 0.08f, 0.08f), Eye),
+            new(Limb.Head, V(-0.34f, 0.66f, -1.28f), V(0.02f, 0.08f, 0.08f), Eye),
+            new(Limb.Tail, V(0, 0.7f, 1.06f), V(0.42f, 0.36f, 0.56f), Back),
+            new(Limb.Tail, V(0, 0.7f, 1.48f), V(0.2f, 0.18f, 0.34f), Back),
+            new(Limb.Tail, V(0, 0.7f, 1.74f), V(0.9f, 0.07f, 0.3f), Blue, true),
+            new(Limb.WingL, V(-0.66f, 0.5f, -0.4f), V(0.56f, 0.08f, 0.34f), Back),
+            new(Limb.WingR, V(0.66f, 0.5f, -0.4f), V(0.56f, 0.08f, 0.34f), Back),
+        };
+        return new(Species.Orque, "Orque des mers",
+            "Compagnon des eaux : nage vite et partage son air. Aime le nectar de lanterne.", 1.6f, 11f,
+            new Dictionary<Limb, Vector3>
+            {
+                [Limb.Body] = V(0, 0.7f, 0), [Limb.Head] = V(0, 0.68f, -0.8f), [Limb.Tail] = V(0, 0.7f, 0.8f),
+                [Limb.WingL] = V(-0.4f, 0.5f, -0.4f), [Limb.WingR] = V(0.4f, 0.5f, -0.4f),
+            }, parts);
+    }
+
+    private static CreatureModel Basilisk()
+    {
+        const int Hide = 0x6A6F86, Plate = 0x4A4E66, Belly = 0x9A9EB4, Eye = 0x4AA8FF, Crest = 0x9B6CFF;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.9f, 0), V(1.05f, 0.78f, 1.6f), Hide),
+            new(Limb.Body, V(0, 0.48f, 0), V(0.8f, 0.08f, 1.3f), Belly),
+            new(Limb.Body, V(0, 1.36f, -0.4f), V(0.5f, 0.16f, 0.36f), Plate),
+            new(Limb.Body, V(0, 1.38f, 0.1f), V(0.6f, 0.2f, 0.4f), Plate),
+            new(Limb.Body, V(0, 1.34f, 0.56f), V(0.44f, 0.14f, 0.32f), Plate),
+            new(Limb.Head, V(0, 1.0f, -1.12f), V(0.72f, 0.6f, 0.66f), Hide),
+            new(Limb.Head, V(0, 0.78f, -1.48f), V(0.56f, 0.22f, 0.2f), Plate),
+            new(Limb.Head, V(0.37f, 1.1f, -1.24f), V(0.02f, 0.12f, 0.16f), Eye, true),
+            new(Limb.Head, V(-0.37f, 1.1f, -1.24f), V(0.02f, 0.12f, 0.16f), Eye, true),
+            new(Limb.Head, V(0, 1.42f, -1.1f), V(0.08f, 0.26f, 0.4f), Crest, true),
+            new(Limb.Tail, V(0, 0.82f, 1.14f), V(0.6f, 0.44f, 0.7f), Hide),
+            new(Limb.Tail, V(0, 0.7f, 1.74f), V(0.36f, 0.28f, 0.56f), Plate),
+            new(Limb.Tail, V(0, 0.68f, 2.12f), V(0.5f, 0.42f, 0.28f), Plate),
+        };
+        var pivots = new Dictionary<Limb, Vector3>
+        {
+            [Limb.Body] = V(0, 0.9f, 0), [Limb.Head] = V(0, 0.98f, -0.8f), [Limb.Tail] = V(0, 0.82f, 0.8f),
+        };
+        foreach (var (limb, x, z) in ((Limb, float, float)[])
+                 [(Limb.LegFL, -0.55f, -0.52f), (Limb.LegFR, 0.55f, -0.52f), (Limb.LegBL, -0.55f, 0.52f), (Limb.LegBR, 0.55f, 0.52f)])
+        {
+            parts.Add(new(limb, V(x, 0.34f, z), V(0.32f, 0.68f, 0.36f), Hide));
+            parts.Add(new(limb, V(x, 0.05f, z - 0.06f), V(0.38f, 0.1f, 0.46f), Plate));
+            pivots[limb] = V(x, 0.68f, z);
+        }
+        return new(Species.Basilic, "Basilic",
+            "Compagnon massif : pétrifie les rôdeurs. Aime le ragoût des profondeurs.", 1f, 6f, pivots, parts);
+    }
+
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
@@ -334,7 +399,7 @@ public static class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -355,6 +420,14 @@ public static class Creatures
         var diagonal = limb is Limb.LegFL or Limb.LegBR ? 1f : -1f;
         var arm = limb == Limb.ArmL ? -1f : limb == Limb.ArmR ? 1f : 0;
         var wing = limb == Limb.WingL ? -1f : limb == Limb.WingR ? 1f : 0;
+        if (s == Species.Orque)
+        {
+            // La queue bat de haut en bas, les nageoires rament doucement.
+            var beat = anim switch { Anim.Fuite => 9f, Anim.Marche or Anim.Vol => 5f, Anim.Sommeil => 1f, _ => 2f };
+            if (limb == Limb.Tail) return new(MathF.Sin(f * beat) * 0.3f, 0);
+            if (wing != 0) return new(0, 0, wing * (-0.25f + MathF.Sin(f * beat * 0.5f) * 0.2f));
+            return limb == Limb.Head ? new(MathF.Sin(f * beat * 0.5f) * (anim == Anim.Curieux ? 0.2f : 0.05f), 0) : default;
+        }
         if (wing != 0)
             return anim switch
             {
@@ -424,6 +497,8 @@ public readonly record struct Presence(int Id, double X, double Y, double Z, int
 public sealed class Wildlife(Random random, Livestock? livestock = null, Func<long>? clock = null)
 {
     public const int PerPlayer = 7;
+    /// <summary>Geste du basilic monté.</summary>
+    public const int PetrifyGesture = -2;
     public const long GrowUpMs = 10 * 60_000, DownMs = 8 * 60_000, BreedMs = 5 * 60_000, FedMs = 2 * 60_000;
 
     private readonly Func<long> _clock = clock ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -464,6 +539,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         Settle(world, players);
         foreach (var c in _creatures)
             if (c.Species == Species.Rodeur) Prowl(world, c, players, dt);
+            else if (c.Species == Species.Orque) Swim(world, c, players, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
 
@@ -506,6 +582,12 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     public Interaction Interact(int creatureId, int held)
     {
         if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
+        if (held == PetrifyGesture)
+        {
+            if (c.Species != Species.Rodeur) return default;
+            _creatures.Remove(c);
+            return new(false, (int)Block.Cristal, 2, "Le rôdeur est changé en pierre et se brise.");
+        }
         if (c.Species == Species.Kitsa) return new(false, 0, 0, "Il te salue.");
         if (c.Species == Species.Rodeur)
         {
@@ -570,6 +652,45 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         }
         Farm.Put(known);
         return new(true, 0, 0, message);
+    }
+
+    private static bool Water(World world, double x, double y, double z) => world.Peek(Cell(x, y, z)) == Block.Eau;
+
+    /// <summary>Une orque sauvage au large, là où l'eau est assez profonde.</summary>
+    private bool SpawnOrca(World world, Presence near)
+    {
+        if (_creatures.Any(c => c.Species == Species.Orque && Distance2(c, near) < 90 * 90)) return false;
+        var angle = random.NextDouble() * Math.Tau;
+        var distance = 14 + random.NextDouble() * 22;
+        double x = near.X + Math.Cos(angle) * distance, z = near.Z + Math.Sin(angle) * distance;
+        double y = WorldConst.SeaLevel - 3;
+        if (!Water(world, x, y - 2, z) || !Water(world, x, y + 2, z)) return false;
+        Add(Species.Orque, x, y, z);
+        return true;
+    }
+
+    private void Swim(World world, Creature c, IReadOnlyList<Presence> players, double dt)
+    {
+        var nearest = players.OrderBy(p => Distance2(c, p)).First();
+        var distance = Math.Sqrt(Distance2(c, nearest));
+        c.Timer -= dt;
+        if (nearest.Held == CompanionData.FavoriteFood(c.Species) && distance < 10)
+        {
+            c.Yaw = (float)Math.Atan2(-(nearest.X - c.X), -(nearest.Z - c.Z));
+            (c.Anim, c.Timer) = (distance > 3 ? Anim.Marche : Anim.Curieux, 0.5);
+        }
+        else if (c.Timer <= 0)
+        {
+            c.Anim = random.Next(4) == 0 ? Anim.Repos : Anim.Marche;
+            c.Yaw = random.NextSingle() * MathF.Tau;
+            c.Timer = 3 + random.NextDouble() * 5;
+        }
+        if (c.Anim != Anim.Marche) return;
+        var speed = Creatures.Get(c.Species).Walk * dt;
+        double x = c.X - Math.Sin(c.Yaw) * speed, z = c.Z - Math.Cos(c.Yaw) * speed;
+        // Le museau reste dans l'eau.
+        if (Water(world, x - Math.Sin(c.Yaw) * 1.5, c.Y + 0.5, z - Math.Cos(c.Yaw) * 1.5)) (c.X, c.Z) = (x, z);
+        else c.Yaw += 2.4f;
     }
 
     /// <summary>Chaque nid d'un village proche a son Kitsa.</summary>
@@ -671,6 +792,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     private void Spawn(World world, Presence near)
     {
         if (random.Next(5) == 0 && SpawnMount(world, near)) return;
+        if (random.Next(4) == 0 && SpawnOrca(world, near)) return;
         var angle = random.NextDouble() * Math.Tau;
         var distance = 18 + random.NextDouble() * 24;
         double cx = near.X + Math.Cos(angle) * distance, cz = near.Z + Math.Sin(angle) * distance;
@@ -695,7 +817,11 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         var x = (int)Math.Floor(near.X + Math.Cos(angle) * 36);
         var z = (int)Math.Floor(near.Z + Math.Sin(angle) * 36);
         var y = world.Generator.HeightAt(x, z);
-        if (world.Peek(new BlockPos(x, y, z)) is not (Block.Herbe or Block.Mousse or Block.SableAmbre) || !Free(world, x, y + 1, z)) return false;
+        var ground = world.Peek(new BlockPos(x, y, z));
+        if (ground is not (Block.Herbe or Block.Mousse or Block.SableAmbre) || !Free(world, x, y + 1, z)) return false;
+        // Le basilic vit dans les canyons, et nulle part ailleurs.
+        if (ground == Block.SableAmbre) species = Species.Basilic;
+        if (_creatures.Any(c => c.Species == species && Distance2(c, near) < 90 * 90)) return false;
         Add(species, x + 0.5, y + 1, z + 0.5);
         return true;
     }

@@ -1,5 +1,6 @@
 using Godot;
 using Lumera.Core;
+using Lumera.Core.Net;
 
 namespace Lumera.Game;
 
@@ -52,7 +53,7 @@ public sealed partial class Game
         _yaw += (float)(trial.Balance * delta * 0.8);
         var flying = _trialSpecies == Species.FeeDragon;
         _body.Step(_world.Peek, new MoveInput(MathF.Cos(turn) * 0.5f, MathF.Sin(turn) * 0.5f,
-            flying ? trial.Elapsed < 2.5 : (int)(trial.Elapsed * 2) % 3 == 0, false, false), delta);
+            flying ? trial.Elapsed < 2.5 : _trialSpecies != Species.Orque && (int)(trial.Elapsed * 2) % 3 == 0, false, false), delta);
         if (trial.Lost) FailTrial();
         else if (trial.Won) Bond();
     }
@@ -68,11 +69,36 @@ public sealed partial class Game
     private void Bond()
     {
         _trial = null;
-        var name = _trialSpecies == Species.FeeDragon ? "Sylphe" : "Braise";
+        var name = _trialSpecies switch
+        {
+            Species.FeeDragon => "Sylphe", Species.Orque => "Marée", Species.Basilic => "Roc", _ => "Braise",
+        };
         _companion = new CompanionData(_trialSpecies, name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         _companion.Save(CompanionFile);
         _merge.Play(new Vector3((float)_body.X, (float)_body.Y + 1, (float)_body.Z));
         _hud.Announce($"Le lien est créé ! {name} est ton compagnon. X : descendre · G : siffler · V : vue.");
+    }
+
+    /// <summary>Monté sur le basilic : le rôdeur le plus proche devient pierre.</summary>
+    private bool Petrify()
+    {
+        if (_body.Mount != Species.Basilic || _trial is not null) return false;
+        var shadow = (Session is ClientSession guest ? guest.Wild : _wildlife.All)
+            .Where(c => c.Species == Species.Rodeur)
+            .Select(c => (c, d: Math.Pow(c.X - _body.X, 2) + Math.Pow(c.Y - _body.Y, 2) + Math.Pow(c.Z - _body.Z, 2)))
+            .Where(p => p.d < 49).OrderBy(p => p.d).Select(p => p.c).FirstOrDefault();
+        if (shadow is null) return false;
+        _actionCooldown = 2.5;
+        _merge.Play(new Vector3((float)shadow.X, (float)shadow.Y + 0.6f, (float)shadow.Z));
+        _sounds.Play(Sound.Basilic);
+        if (Session is ClientSession client) client.Interact(shadow.Id, Wildlife.PetrifyGesture);
+        else
+        {
+            var result = _wildlife.Interact(shadow.Id, Wildlife.PetrifyGesture);
+            if (result.Count > 0) Receive(result.Item, result.Count);
+            if (result.Message is { } text) _hud.Announce(text);
+        }
+        return true;
     }
 
     private void Mount()

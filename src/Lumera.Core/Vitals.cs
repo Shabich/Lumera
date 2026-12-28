@@ -12,11 +12,12 @@ public sealed class Vitals
     public double Air { get; private set; } = Breath;
     public bool Dead => Health <= 0;
 
-    public void Update(double dt, bool running, bool headUnderwater)
+    public void Update(double dt, bool running, bool headUnderwater, bool sharedAir = false)
     {
         // Le ventre se vide en une vingtaine de minutes, plus vite en courant.
         Food = Math.Max(0, Food - dt * Max / (running ? 600 : 1500));
-        Air = headUnderwater ? Math.Max(0, Air - dt) : Math.Min(Breath, Air + dt * 4);
+        // L'orque partage son air : on tient huit fois plus longtemps.
+        Air = headUnderwater ? Math.Max(0, Air - dt / (sharedAir ? 8 : 1)) : Math.Min(Breath, Air + dt * 4);
         if (Air <= 0) Health -= dt * 2;
         else if (Food <= 0) Health = Math.Max(Math.Min(Health, 1), Health - dt * 0.25); // la faim seule ne tue pas
         else if (Food > 14 && Health < Max) Health = Math.Min(Max, Health + dt * 0.5);

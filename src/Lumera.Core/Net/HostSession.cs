@@ -133,6 +133,8 @@ public sealed class HostSession : Session
                 break;
             case Msg.Interact:
                 int creature = r.ReadInt32(), offered = r.ReadInt32();
+                // Seul le cavalier d'un basilic peut pétrifier.
+                if (offered == Wildlife.PetrifyGesture && guest.Player!.Mounting.Ride != Species.Basilic) break;
                 var result = Interact?.Invoke(guest.Player!, creature, offered) ?? default;
                 // L'invité a déjà sorti son blé : on le lui rend s'il n'a pas servi.
                 if (!result.Consumed && offered == Items.Ble) guest.Link.Send(GiveMessage(Items.Ble, 1));

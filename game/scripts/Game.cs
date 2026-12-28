@@ -318,7 +318,7 @@ public sealed partial class Game : Node3D
             if (animal.Species == Species.Rodeur && animal.Anim == Anim.Curieux &&
                 Math.Abs(animal.X - _body.X) < 1.4 && Math.Abs(animal.Z - _body.Z) < 1.4 && Math.Abs(animal.Y - _body.Y) < 1.8)
                 _vitals.Hurt(delta * 2.5);
-        _vitals.Update(delta, running, _world.Peek(eye) == Block.Eau);
+        _vitals.Update(delta, running, _world.Peek(eye) == Block.Eau, _body.Mount == Species.Orque);
         if (_vitals.Dead)
         {
             var spawn = _home ?? _world.Generator.FindSpawn();
@@ -538,9 +538,9 @@ public sealed partial class Game : Node3D
         {
             var view = new CreatureView(model.Species, id: i * 3)
             {
-                // Trois espèces par rangée.
-                Position = new Vector3((float)_body.X - 6 + (int)model.Species % 3 * 4.6f + i * 2f,
-                    y - (int)model.Species / 3 * 2.8f, (float)_body.Z - 8),
+                // Quatre espèces par rangée.
+                Position = new Vector3((float)_body.X - 9 + (int)model.Species % 4 * 5f + i * 2.2f,
+                    y + 1 - (int)model.Species / 4 * 2.8f, (float)_body.Z - 11),
                 // De profil, puis de trois quarts face.
                 Rotation = new Vector3(0, i == 0 ? Mathf.Pi / 2 : Mathf.Pi * 0.82f, 0),
             };
@@ -662,6 +662,7 @@ public sealed partial class Game : Node3D
     /// <summary>Casser prend du temps : on garde le clic enfoncé sur le même bloc.</summary>
     private void Mine(double delta)
     {
+        if (_actionCooldown <= 0 && Petrify()) return;
         // Devant un rôdeur, le clic gauche frappe.
         if (TargetCreature() is { Species: Species.Rodeur } shadow)
         {

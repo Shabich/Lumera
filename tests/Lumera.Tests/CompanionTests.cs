@@ -94,3 +94,33 @@ public sealed class CompanionTests
         Assert.InRange(frames / 30.0, 1, 10);
     }
 }
+
+public sealed class OrcaBasiliskTests
+{
+    [Fact]
+    public void LOrqueNageDansTroisDimensionsEtPartageSonAir()
+    {
+        Func<BlockPos, Block?> sea = p => p.Y < 10 ? Block.Pierre : p.Y < 60 ? Block.Eau : Block.Air;
+        var body = new PlayerBody { X = 0.5, Y = 30, Z = 0.5, Mount = Species.Orque };
+        for (var i = 0; i < 60; i++) body.Step(sea, new MoveInput(1, 0, false, false, true), 1.0 / 60);
+        Assert.True(body.X > 9 && body.Y < 26, $"{body.X} {body.Y}");
+
+        var alone = new Vitals();
+        var shared = new Vitals();
+        alone.Update(10, false, true);
+        shared.Update(10, false, true, sharedAir: true);
+        Assert.True(shared.Air > alone.Air + 8);
+    }
+
+    [Fact]
+    public void LeBasilicPetrifieLesRodeursEtPasLesAutres()
+    {
+        var wild = new Wildlife(new Random(1));
+        var shadow = wild.Add(Species.Rodeur, 0, 0, 0);
+        var deer = wild.Add(Species.CerfLanterne, 1, 0, 0);
+        Assert.Equal(0, wild.Interact(deer.Id, Wildlife.PetrifyGesture).Count);
+        Assert.Equal(2, wild.Interact(shadow.Id, Wildlife.PetrifyGesture).Count);
+        Assert.Single(wild.All);
+        Assert.True(CompanionData.IsMount(Species.Basilic) && CompanionData.IsMount(Species.Orque));
+    }
+}

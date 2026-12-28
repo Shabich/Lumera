@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.17.0 : le village des Kitsas.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.18.0 : l'orque des mers et le basilic.**
 
 ## Lancer le jeu
 
@@ -171,6 +171,15 @@ Dans la jungle, des esprits-renards vivent dans des nids reliés par des passere
 carte une fois découvert). Monte par la liane, puis **clic droit** sur un Kitsa pour échanger : cuisinière,
 tisserande, bâtisseur. La **conteuse** demande trois **lanternes perdues** cachées autour du village, contre
 des pierres de rappel.
+
+## Deux nouveaux compagnons
+
+| Monture | Où | Offrir | Pouvoir |
+|---|---|---|---|
+| Orque des mers | au large, en eau profonde | nectar de lanterne | nage vite (Espace monte, C descend), partage son air |
+| Basilic | dans les Canyons d'Ambre | ragoût des profondeurs | monté, un clic gauche pétrifie un rôdeur proche |
+
+L'orque ne sort pas de l'eau : siffle-la depuis un rivage.
 
 ## Commandes
 
