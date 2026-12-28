@@ -203,3 +203,8 @@
   Retenir : pour les personnages, des traits adultes et sobres.
 - Quatre ruines : temple, tête de géant, cité engloutie, observatoire ; trois blocs de pierre ancienne.
 - Testé : 127 tests ; captures des quatre ruines. Non testé : les explorer à la main.
+
+## 2026-12-28, poissons de mer
+- Deux créatures : étincelle des récifs (en banc) et hippocampe de verre.
+- Testé : 128 tests (un banc apparaît en mer et reste dans l'eau) ; capture d'un banc dans les algues.
+  Non testé : les voir nager en continu ; fuite devant un plongeur jouée à la main.

@@ -126,6 +126,12 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Roche de récif | récifs | mamelons colorés ; pierre à bâtir (pioche) |
 | Étoile de mer, coquillage nacré | sur le sable | à ramasser ; la perle luit |
 
+## Petits habitants de la mer
+| Créature | Où | Comportement |
+|---|---|---|
+| Étincelle des récifs | mers de 4 blocs et plus | nage en banc tournoyant, s'écarte d'un plongeur |
+| Hippocampe de verre | au fond, près des bancs | se balance sur place |
+
 ## Ruines
 | Ruine | Où |
 |---|---|

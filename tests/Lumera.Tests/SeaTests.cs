@@ -73,3 +73,28 @@ public sealed class RuinTests
         }
     }
 }
+
+public sealed class ShoalTests
+{
+    [Fact]
+    public void UnBancApparaitEnMerEtResteDansLEau()
+    {
+        var world = new World(1);
+        var generator = world.Generator;
+        var (sx, sz) = (from x in Enumerable.Range(-60, 121)
+                        from z in Enumerable.Range(-60, 121)
+                        where generator.HeightAt(x * 8, z * 8) < WorldConst.SeaLevel - 10
+                        orderby x * x + z * z
+                        select (x * 8, z * 8)).First();
+        for (var cz = -4; cz <= 4; cz++)
+        for (var cx = -4; cx <= 4; cx++)
+            world.GetBlock(new BlockPos(sx + cx * 16, 1, sz + cz * 16));
+        var life = new Wildlife(new Random(5));
+        var diver = new Presence(0, sx, WorldConst.SeaLevel, sz, 0);
+        for (var i = 0; i < 1200; i++) life.Update(world, [diver], false, 0.05);
+        var shoal = life.All.Where(c => c.Species == Species.Etincelle).ToList();
+        Assert.NotEmpty(shoal);
+        Assert.All(shoal, c => Assert.True(Blocks.IsWater(world.GetBlock(
+            new BlockPos((int)Math.Floor(c.X), (int)Math.Floor(c.Y), (int)Math.Floor(c.Z))))));
+    }
+}

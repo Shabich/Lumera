@@ -199,6 +199,9 @@ L'orque des lagons ne sort pas de l'eau : siffle-le depuis un rivage.
 Plonge : les fonds marins ont des prairies, des forêts d'algues et des récifs de coraux. Ce que tu y
 ramasses (algues, coraux, étoiles de mer) ne se repose que dans l'eau.
 
+Des bancs de petits poissons tournoient sous la surface et s'écartent quand tu approches ; des
+hippocampes se tiennent près du fond.
+
 ## Les ruines
 
 Les anciens veilleurs ont laissé des traces : un temple dans la jungle, une tête de géant dans les prés, une

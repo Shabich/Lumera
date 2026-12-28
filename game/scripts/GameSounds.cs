@@ -50,7 +50,8 @@ public sealed partial class Game
         // De temps en temps, un animal proche se fait entendre.
         if ((_untilCall -= delta) > 0) return;
         _untilCall = 2.5 + Random.Shared.NextDouble() * 4;
-        var near = _animals.Values.Where(v => v.Position.DistanceTo(at) < 30).ToList();
+        // Les poissons se taisent.
+        var near = _animals.Values.Where(v => v.Species is not (Species.Etincelle or Species.Hippocampe) && v.Position.DistanceTo(at) < 30).ToList();
         if (near.Count == 0) return;
         var view = near[Random.Shared.Next(near.Count)];
         _sounds.PlayAt(Sounds.Voice(view.Species), view.Position);
