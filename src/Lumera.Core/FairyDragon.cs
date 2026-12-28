@@ -78,14 +78,13 @@ public static partial class Creatures
             if (px.Face is Face.Left or Face.Right)
             {
                 int x = px.X, y = px.Y;
-                if (x is >= 5 and <= 8 && y is >= 2 and <= 5)
+                if (x is 6 or 7 && y is 3 or 4)
                 {
-                    if (x == 8 && y == 5) return new(White, true);
-                    if (x == 7 && y is 3 or 4) return Pupil;
-                    return new(y == 2 ? 0x3FC43A : y == 5 ? 0xD8FF7A : Iris, true);
+                    if (x == 7 && y == 4) return new(White, true);
+                    return x == 7 ? (Paint)Pupil : new(y == 3 ? 0x3FC43A : Iris, true);
                 }
-                if (y == 6 && x is >= 3 and <= 9) return Ink;
-                if ((y == 1 && x is >= 4 and <= 9) || (x is 4 or 9 && y is >= 2 and <= 5)) return Night;
+                if (y == 5 && x is >= 4 and <= 8) return Ink;
+                if ((y == 2 && x is 6 or 7) || (x is 5 or 8 && y is 3 or 4)) return Night;
                 if (y < 2) return Scales(x, y, Lagoon, Belly, Teal);
                 return Scales(x, y, Teal, Lagoon, Deep);
             }
@@ -98,21 +97,20 @@ public static partial class Creatures
             switch (px.Face)
             {
                 case Face.Left or Face.Right:
-                    if (px.Y == 0) return px.X % 2 == 0 && px.X > 1 ? Claw : Ink;
-                    if (px.Y == 1) return Ink;
+                    if (px.Y == 0) return Night;
                     return Scales(px.X, px.Y, Teal, Lagoon, Deep);
                 case Face.Top:
                     if (px.X == px.Columns - 2 && px.Y is 1 or 3) return Ink;
                     return px.Y == px.Rows / 2 && px.X < px.Columns - 3 ? Coral : Scales(px.X, px.Y, Teal, Lagoon, Deep);
                 case Face.Far:
-                    return px.Y == px.Rows - 2 && px.X is 1 or 3 ? Ink : px.Y == 0 ? Claw : Teal;
+                    return px.Y == px.Rows - 2 && px.X is 1 or 3 ? Ink : px.Y == 0 ? Night : Teal;
                 default:
                     return Belly;
             }
         });
         m.Beam(Limb.Head, P(0, 1.665f, -0.92f), P(0, 1.655f, -1.31f), 0.145f, 0.062f,
             px => px.Face == Face.Top ? 0x8A2C48 : px.Face == Face.Bottom ? (px.X % 3 == 2 ? Seam : Belly)
-                : px.Y == 1 && px.X % 2 == 1 && px.X > 3 ? Claw : Lagoon);
+                : Lagoon);
         foreach (var side in (float[])[-1, 1])
         {
             m.Beam(Limb.Head, P(side * 0.115f, 1.915f, -1.06f), P(side * 0.14f, 1.945f, -0.82f), 0.07f, 0.055f, Solid(Deep, Night, 2));
@@ -229,7 +227,7 @@ public static partial class Creatures
             {
                 var vein = Vector2.Normalize(Vector2.Lerp(tips[i], tips[i + 1], 0.5f) - wrist);
                 var along = Vector2.Dot(from, vein);
-                if (along > 0.22f && along < from.Length() && MathF.Abs(from.X * vein.Y - from.Y * vein.X) < 0.018f && along < 0.95f) return Gold;
+                if (along > 0.22f && along < from.Length() && MathF.Abs(from.X * vein.Y - from.Y * vein.X) < 0.022f && along * reach < 0.95f) return Gold;
             }
             var r2 = from.Length() * reach + (Grain((int)(p.X * 32), (int)(p.Y * 32), 5, 7) - 3) * 0.018f;
             return r2 < 0.3f ? Gold : r2 < 0.62f ? Orange : r2 < 1.0f ? Flame : r2 < 1.35f ? Coral : Ember;
@@ -252,19 +250,22 @@ public static partial class Creatures
 
             // Les longs doigts remontent le long du dos ; la peau plissée pend entre eux.
             float x = side * 0.385f;
-            Vector2 W = new(-0.45f, 0.12f), T1 = new(0.56f, 1.7f), T2 = new(0.9f, 1.42f), T3 = new(1.04f, 1.04f);
+            Vector2 W = new(-0.45f, 0.12f);
+            // Tout ce qui part du poignet est agrandi d'un même facteur.
+            Vector2 Big(float z, float y) => W + (new Vector2(z, y) - W) * 1.32f;
+            Vector2 T1 = Big(0.56f, 1.7f), T2 = Big(0.9f, 1.42f), T3 = Big(1.04f, 1.04f);
             foreach (var tip in (Vector2[])[T1, T2, T3])
             {
                 var knuckle = Vector2.Lerp(W, tip, 0.5f) + new Vector2(-0.06f, 0.08f);
                 m.Beam(limb, wrist, P(x, knuckle.Y, knuckle.X), 0.048f, 0.048f, Bone(Deep, Night));
                 m.Beam(limb, P(x, knuckle.Y, knuckle.X), P(x, tip.Y, tip.X), 0.03f, 0.03f, Bone(Teal, Deep));
             }
-            (Vector2, float)[] eyes = [(new(0.42f, 1.08f), 0.075f), (new(0.62f, 0.86f), 0.055f)];
+            (Vector2, float)[] eyes = [(Big(0.42f, 1.08f), 0.095f), (Big(0.62f, 0.86f), 0.072f)];
             m.Sheet(limb, P(side * 0.378f, 0, 0), Vector3.UnitZ, Vector3.UnitY,
-                [W, new(-0.1f, 0.98f), T1, new(0.6f, 1.34f), T2, new(0.75f, 1.08f), T3, new(0.68f, 0.82f), new(0.5f, 0.68f), new(0.1f, 0.6f), new(-0.22f, 0.5f)],
+                [W, Big(-0.1f, 0.98f), T1, Big(0.6f, 1.34f), T2, Big(0.75f, 1.08f), T3, Big(0.68f, 0.82f), Big(0.5f, 0.68f), Big(0.1f, 0.6f), Big(-0.22f, 0.5f)],
                 (p, edge) =>
                 {
-                    var paint = Sail(p, edge, W, eyes, [T1, T2, T3, new(0.4f, 0.55f)], 0.55f);
+                    var paint = Sail(p, edge, W, eyes, [T1, T2, T3, Big(0.4f, 0.55f)], 0.42f);
                     return paint.Glow ? paint : Shapes.Mix(Tone(paint.Color, 1.3f), Gold, 0.08f);
                 });
         }
@@ -273,8 +274,10 @@ public static partial class Creatures
         foreach (var (limb, side) in ((Limb, float)[])[(Limb.WingL, -1), (Limb.WingR, 1)])
         {
             Vector3 At(Vector2 v, float y = 1.13f) => P(side * v.X, y, v.Y);
-            Vector2 S = new(0.14f, -0.24f), E = new(0.64f, -0.12f), W = new(1.12f, -0.62f),
-                T1 = new(2.75f, -0.8f), T2 = new(2.6f, 0.12f), T3 = new(2.12f, 0.86f), T4 = new(1.25f, 1.12f);
+            Vector2 S = new(0.14f, -0.24f);
+            Vector2 Big(float x, float z) => S + (new Vector2(x, z) - S) * 1.5f;
+            Vector2 E = Big(0.64f, -0.12f), W = Big(1.12f, -0.62f),
+                T1 = Big(2.75f, -0.8f), T2 = Big(2.6f, 0.12f), T3 = Big(2.12f, 0.86f), T4 = Big(1.25f, 1.12f);
             m.Pivots[limb] = At(S, 1.1f);
             m.Beam(limb, At(S, 1.1f), At(E), 0.11f, 0.1f, Limbs(5));
             m.Beam(limb, At(E), At(W), 0.085f, 0.08f, Limbs(6));
@@ -284,20 +287,20 @@ public static partial class Creatures
                 m.Beam(limb, At(W), At(knuckle), 0.052f, 0.05f, Bone(Deep, Night));
                 m.Beam(limb, At(knuckle), At(tip), 0.032f, 0.032f, Bone(Teal, Deep));
             }
-            m.Beam(limb, At(W), At(new(1.2f, -0.86f), 1.16f), 0.045f, 0.045f, Solid(Claw, HornTip));
+            m.Beam(limb, At(W), At(Big(1.2f, -0.86f), 1.16f), 0.045f, 0.045f, Solid(Claw, HornTip));
             (Vector2, float)[] eyes =
-                [(new(1.98f, -0.32f), 0.13f), (new(1.8f, 0.24f), 0.11f), (new(1.36f, 0.55f), 0.095f), (new(2.3f, -0.56f), 0.065f)];
+                [(Big(1.98f, -0.32f), 0.19f), (Big(1.8f, 0.24f), 0.16f), (Big(1.36f, 0.55f), 0.135f), (Big(2.3f, -0.56f), 0.095f)];
             Vector3 flat = P(side, 0, 0);
             m.Sheet(limb, P(0, 1.12f, 0), flat, Vector3.UnitZ,
-                [W, T1, new(2.2f, -0.34f), T2, new(1.92f, 0.22f), T3, new(1.42f, 0.56f), T4, new(0.86f, 0.62f), new(0.5f, 0.42f), new(0.14f, 0.5f), S, E],
+                [W, T1, Big(2.2f, -0.34f), T2, Big(1.92f, 0.22f), T3, Big(1.42f, 0.56f), T4, Big(0.86f, 0.62f), Big(0.5f, 0.42f), Big(0.14f, 0.5f), S, E],
                 (p, edge) =>
                 {
                     // Près du corps, la membrane reste bleu-vert ; au-delà, elle s'embrase.
-                    var inner = p.X + p.Y * 0.45f;
+                    var inner = (p.X + p.Y * 0.45f) / 1.45f;
                     if (inner < 0.86f)
                         return edge < 0.05f ? Deep : Grain((int)(p.X * 32) / 2, (int)(p.Y * 32) / 2, 7, 9) == 0 ? Spot
                             : inner < 0.5f ? Night : inner < 0.68f ? Deep : Teal;
-                    return Sail(p, edge, W, eyes, [T1, T2, T3, T4]);
+                    return Sail(p, edge, W, eyes, [T1, T2, T3, T4], 0.68f);
                 });
         }
 
