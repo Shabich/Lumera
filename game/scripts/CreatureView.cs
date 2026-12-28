@@ -9,7 +9,8 @@ public sealed partial class CreatureView : Node3D
     private readonly CreatureModel _model;
     private readonly Node3D _body = new();
     private readonly Dictionary<Limb, Node3D> _limbs = [];
-    private double _time;
+    private double _time, _since;
+    private Anim _anim;
 
     public Species Species => _model.Species;
 
@@ -50,7 +51,10 @@ public sealed partial class CreatureView : Node3D
     {
         Scale = Vector3.One * (young ? 0.6f : 1);
         _time += delta;
-        var blend = (float)Math.Min(1, delta * 10); // transitions douces entre deux animations
+        // Transitions douces d'une animation à l'autre, puis la pose exacte : sinon les pieds patinent.
+        _since = anim == _anim ? _since + delta : 0;
+        _anim = anim;
+        var blend = _since > 0.4 ? 1 : (float)Math.Min(1, delta * 10);
         _body.Position = _body.Position.Lerp(new Vector3(0, Creatures.Lift(_model.Species, anim, _time), 0), blend);
         foreach (var (limb, node) in _limbs)
         {

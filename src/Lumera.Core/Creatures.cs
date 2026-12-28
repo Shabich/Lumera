@@ -4,7 +4,7 @@ namespace Lumera.Core;
 
 public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli }
 
-public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9 }
+public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR }
 
 public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol }
 
@@ -68,6 +68,8 @@ public static partial class Creatures
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
             Anim.Marche when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 6)) * 0.14f,
             Anim.Fuite when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 10)) * 0.3f,
+            // La fée-dragon s'abaisse un peu et suit le rythme de ses pas.
+            Anim.Marche when s == Species.FeeDragon => -0.035f + MathF.Sin(f * Step * 2) * 0.014f,
             Anim.Marche => MathF.Abs(MathF.Sin(f * 6)) * 0.03f,
             Anim.Fuite => MathF.Abs(MathF.Sin(f * 11)) * 0.18f,
             _ => MathF.Sin(f * 2) * 0.012f,
@@ -81,7 +83,12 @@ public static partial class Creatures
     {
         if (s != Species.FeeDragon) return true;
         var flying = anim is Anim.Vol or Anim.Fuite;
-        return limb switch { Limb.WingL or Limb.WingR => flying, Limb.LegFL or Limb.LegFR => !flying, _ => true };
+        return limb switch
+        {
+            Limb.WingL or Limb.WingR => flying,
+            Limb.LegFL or Limb.LegFR or Limb.KneeFL or Limb.KneeFR or Limb.PawFL or Limb.PawFR => !flying,
+            _ => true,
+        };
     }
 
     /// <summary>
@@ -91,8 +98,57 @@ public static partial class Creatures
     public static Limb? Parent(Limb limb) => limb switch
     {
         Limb.Neck2 => Limb.Head, Limb.Neck3 => Limb.Neck2, Limb.Skull => Limb.Neck3, Limb.Tail2 => Limb.Tail,
-        >= Limb.Tail3 and <= Limb.Tail9 => limb - 1, _ => null,
+        >= Limb.Tail3 and <= Limb.Tail9 => limb - 1,
+        Limb.KneeFL => Limb.LegFL, Limb.KneeFR => Limb.LegFR, Limb.KneeBL => Limb.LegBL, Limb.KneeBR => Limb.LegBR,
+        >= Limb.PawFL and <= Limb.PawBR => limb - 4, _ => null,
     };
+
+    /// <summary>
+    /// La cadence des pas de la fée-dragon (radians par seconde) : un cycle et demi par seconde,
+    /// pour que l'animation de 4 secondes de la galerie boucle sans saut.
+    /// </summary>
+    private const float Step = MathF.Tau * 1.5f;
+
+    /// <summary>La longueur d'un pas : le pied posé recule à la vitesse à laquelle le corps avance (1,4).</summary>
+    private const float Stride = 1.4f * Gait.Stance / 1.5f;
+
+    /// <summary>
+    /// Ses quatre appuis : épaule, coude et poignet des ailes repliées, hanche, genou et cheville
+    /// des pattes, vus de profil (z, y).
+    /// </summary>
+    // Des propriétés : la liste des modèles est construite avant les champs déclarés plus bas.
+    internal static System.Numerics.Vector2 Shoulder => new(-0.24f, 1.08f);
+    internal static System.Numerics.Vector2 Elbow => new(0.03f, 0.82f);
+    internal static System.Numerics.Vector2 Wrist => new(-0.45f, 0.11f);
+    internal static System.Numerics.Vector2 Hip => new(0.34f, 0.93f);
+    internal static System.Numerics.Vector2 Knee => new(0.16f, 0.6f);
+    internal static System.Numerics.Vector2 Ankle => new(0.455f, 0.3f);
+
+    /// <summary>La marche : arrière gauche, avant gauche, arrière droit, avant droit, à un quart de pas d'écart.</summary>
+    private static LimbPose? FairyLegs(Limb limb, Anim anim, float f)
+    {
+        var (index, part) = limb switch
+        {
+            >= Limb.LegFL and <= Limb.LegBR => (limb - Limb.LegFL, 0),
+            >= Limb.KneeFL and <= Limb.KneeBR => (limb - Limb.KneeFL, 1),
+            >= Limb.PawFL and <= Limb.PawBR => (limb - Limb.PawFL, 2),
+            _ => (-1, 0),
+        };
+        if (index < 0) return null;
+        // Ailes devant (avant gauche, avant droite), pattes derrière.
+        var front = index < 2;
+        if (anim != Anim.Marche) return part == 0 ? null : default(LimbPose);
+        var phase = f * Step / MathF.Tau + index switch { 0 => 0.75f, 1 => 0.25f, 2 => 0f, _ => 0.5f };
+        var (back, up) = Gait.Foot(phase, Stride, front ? 0.17f : 0.14f);
+        var (root, joint, end) = front ? (Shoulder, Elbow, Wrist) : (Hip, Knee, Ankle);
+        // Le corps monte et descend : la cible compense pour que le pied reste au sol.
+        var target = end + new System.Numerics.Vector2(back, up - Lift(Species.FeeDragon, anim, f));
+        var (upper, lower) = Gait.Reach(root, joint, end, target);
+        if (part == 0) return new(upper, 0);
+        if (part == 1) return new(lower, 0);
+        // La main et le pied restent à plat ; ils se laissent pendre un peu quand ils sont en l'air.
+        return new(-(upper + lower) - up * (front ? 1.2f : 2.6f), 0);
+    }
 
     /// <summary>Le cou et la queue de la fée-dragon, articulation par articulation.</summary>
     private static LimbPose? FairySpine(Limb limb, Anim anim, float f)
@@ -111,7 +167,7 @@ public static partial class Creatures
                 Anim.Sommeil => new((neck switch { 0 => -0.75f, 1 => -0.85f, 2 => -0.45f, _ => 1.55f }) + MathF.Sin(f * 1.2f) * 0.025f,
                     neck == 3 ? 0.2f : 0.28f),
                 // Une onde remonte le cou à chaque pas, la tête la compense.
-                Anim.Marche => new(MathF.Sin(f * 6 - neck * 0.9f) * (neck == 3 ? -0.08f : 0.075f) - (neck == 0 ? 0.08f : 0), MathF.Sin(f * 3 - neck * 0.6f) * 0.05f),
+                Anim.Marche => new(MathF.Sin(f * Step * 2 - neck * 0.9f) * (neck == 3 ? -0.05f : 0.045f) - (neck == 0 ? 0.08f : 0), MathF.Sin(f * Step - neck * 0.6f) * 0.06f),
                 // Il tend le cou et penche la tête, comme un oiseau qui observe.
                 Anim.Curieux => new((neck switch { 0 => -0.22f, 1 => -0.12f, 2 => 0.1f, _ => 0.2f }) + MathF.Sin(f * 2.4f - neck) * 0.09f,
                     MathF.Sin(f * 1.7f - neck * 0.4f) * 0.16f, neck == 3 ? MathF.Sin(f * 1.1f) * 0.35f : 0),
@@ -127,13 +183,13 @@ public static partial class Creatures
         ReadOnlySpan<float> curl = [0, 0.5f, 0.63f, 0.77f, 0.82f, 0.91f, 1.08f, 1.12f, 1.43f];
         var wave = MathF.Sin(f * (flying ? 4 : 2) - tail * 0.7f);
         if (flying) return new(curl[tail] * 0.93f + wave * 0.07f - (tail == 0 ? 0.3f : 0), MathF.Sin(f * 2.5f - tail * 0.5f) * 0.06f);
-        return new(wave * 0.03f, anim == Anim.Sommeil ? 0.12f : MathF.Sin(f * (anim == Anim.Marche ? 6 : 2.2f) - tail * 0.6f) * 0.07f);
+        return new(wave * 0.03f, anim == Anim.Sommeil ? 0.12f : MathF.Sin(f * (anim == Anim.Marche ? Step : 2.2f) - tail * 0.6f) * 0.07f);
     }
 
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
     {
         var f = (float)t;
-        if (s == Species.FeeDragon && FairySpine(limb, anim, f) is { } spine) return spine;
+        if (s == Species.FeeDragon && (FairySpine(limb, anim, f) ?? FairyLegs(limb, anim, f)) is { } own) return own;
         var leg = limb is Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR;
         var front = limb is Limb.LegFL or Limb.LegFR;
         // Les pattes en diagonale avancent ensemble.

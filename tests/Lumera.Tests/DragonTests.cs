@@ -6,6 +6,30 @@ namespace Lumera.Tests;
 public sealed class DragonTests
 {
     [Fact]
+    public void LesPiedsNeGlissentPasSousLeSol()
+    {
+        // Tout au long de la marche, aucun sommet des pieds ne s'enfonce, et au moins deux pieds sont posés.
+        var model = Creatures.Get(Species.FeeDragon);
+        Limb[] paws = [Limb.PawFL, Limb.PawFR, Limb.PawBL, Limb.PawBR];
+        for (var t = 0.0; t < 1.3; t += 0.05)
+        {
+            var lows = paws.Select(paw => model.Triangles.Where(x => x.Limb == paw).Min(x =>
+            {
+                var p = x.A;
+                for (Limb? l = paw; l is { } limb; l = Creatures.Parent(limb))
+                {
+                    var pose = Creatures.Pose(Species.FeeDragon, limb, Anim.Marche, t);
+                    var turn = System.Numerics.Quaternion.CreateFromYawPitchRoll(pose.Yaw, pose.Pitch, pose.Roll);
+                    p = System.Numerics.Vector3.Transform(p - model.Pivots[limb], turn) + model.Pivots[limb];
+                }
+                return p.Y + Creatures.Lift(Species.FeeDragon, Anim.Marche, t);
+            })).ToList();
+            Assert.True(lows.All(y => y > -0.09f), $"pied sous le sol à {t} : {string.Join(" ; ", lows)}");
+            Assert.True(lows.Count(y => y < 0.09f) >= 2, $"pieds en l'air à {t}");
+        }
+    }
+
+    [Fact]
     public void LesTexturesSontPoseesSurDesRectangles()
     {
         // Chaque morceau d'un modèle à textures est un demi-rectangle : un angle droit.

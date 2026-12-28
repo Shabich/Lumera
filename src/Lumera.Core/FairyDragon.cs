@@ -200,15 +200,20 @@ public static partial class Creatures
         Func<Pixel, Paint> Limbs(int salt) => px =>
             px.Face is Face.Left or Face.Right && px.Y == px.Rows / 2 && (px.X + salt) % 5 == 2 ? new Paint(Gold, true)
             : px.Along > 0.75f ? Scales(px.X, px.Y, Deep, Teal, Night) : Scales(px.X + salt, px.Y, Teal, Lagoon, Deep);
-        foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegBL, -1), (Limb.LegBR, 1)])
+        // Trois tronçons articulés : cuisse, jambe, pied.
+        foreach (var (thigh, shin, paw, side) in ((Limb, Limb, Limb, float)[])
+                 [(Limb.LegBL, Limb.KneeBL, Limb.PawBL, -1), (Limb.LegBR, Limb.KneeBR, Limb.PawBR, 1)])
         {
-            m.Pivots[limb] = P(side * 0.14f, 0.93f, 0.34f);
-            m.Beam(limb, P(side * 0.17f, 1.0f, 0.38f), P(side * 0.23f, 0.58f, 0.15f), 0.14f, 0.19f, Limbs(1));
-            m.Beam(limb, P(side * 0.23f, 0.62f, 0.17f), P(side * 0.23f, 0.29f, 0.46f), 0.092f, 0.11f, Limbs(2));
-            m.Beam(limb, P(side * 0.23f, 0.32f, 0.45f), P(side * 0.23f, 0.05f, 0.32f), 0.072f, 0.078f, Solid(Deep, Night, 3));
-            m.Box(limb, P(side * 0.23f, 0.045f, 0.27f), P(0.135f, 0.09f, 0.16f), Solid(Night, Ink, 4));
+            Vector3 At(Vector2 v) => P(side * 0.23f, v.Y, v.X);
+            m.Pivots[thigh] = P(side * 0.14f, Hip.Y, Hip.X);
+            m.Pivots[shin] = At(Knee);
+            m.Pivots[paw] = At(Ankle);
+            m.Beam(thigh, P(side * 0.17f, 1.0f, 0.38f), P(side * 0.23f, 0.57f, 0.145f), 0.14f, 0.19f, Limbs(1));
+            m.Beam(shin, P(side * 0.23f, 0.62f, 0.17f), P(side * 0.23f, 0.28f, 0.47f), 0.092f, 0.11f, Limbs(2));
+            m.Beam(paw, P(side * 0.23f, 0.33f, 0.455f), P(side * 0.23f, 0.05f, 0.32f), 0.072f, 0.078f, Solid(Deep, Night, 3));
+            m.Box(paw, P(side * 0.23f, 0.045f, 0.27f), P(0.135f, 0.09f, 0.16f), Solid(Night, Ink, 4));
             for (var toe = -1; toe <= 1; toe++)
-                m.Beam(limb, P(side * 0.23f + toe * 0.047f, 0.05f, 0.21f), P(side * 0.23f + toe * 0.062f, 0.012f, 0.1f), 0.032f, 0.032f, Solid(Claw, HornTip));
+                m.Beam(paw, P(side * 0.23f + toe * 0.047f, 0.05f, 0.21f), P(side * 0.23f + toe * 0.062f, 0.012f, 0.1f), 0.032f, 0.032f, Solid(Claw, HornTip));
         }
 
         // ---------- La peau des ailes ----------
@@ -239,14 +244,18 @@ public static partial class Creatures
         Func<Pixel, Paint> Bone(int main, int shade) => px => px.X % 4 == 0 ? shade : px.Face == Face.Top ? Lagoon : main;
 
         // Ailes repliées : elles servent de pattes avant, le poignet posé à terre.
-        foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegFL, -1), (Limb.LegFR, 1)])
+        foreach (var (arm, fore, limb, side) in ((Limb, Limb, Limb, float)[])
+                 [(Limb.LegFL, Limb.KneeFL, Limb.PawFL, -1), (Limb.LegFR, Limb.KneeFR, Limb.PawFR, 1)])
         {
-            var shoulder = P(side * 0.17f, 1.08f, -0.24f);
-            var elbow = P(side * 0.37f, 0.82f, 0.03f);
-            var wrist = P(side * 0.34f, 0.11f, -0.45f);
-            m.Pivots[limb] = shoulder;
-            m.Beam(limb, shoulder, elbow, 0.12f, 0.12f, Limbs(3));
-            m.Beam(limb, elbow, wrist, 0.092f, 0.092f, Limbs(4));
+            var shoulder = P(side * 0.17f, Shoulder.Y, Shoulder.X);
+            var elbow = P(side * 0.37f, Elbow.Y, Elbow.X);
+            var wrist = P(side * 0.34f, Wrist.Y, Wrist.X);
+            m.Pivots[arm] = shoulder;
+            m.Pivots[fore] = elbow;
+            m.Pivots[limb] = wrist;
+            m.Beam(arm, shoulder, elbow, 0.12f, 0.12f, Limbs(3));
+            m.Beam(fore, elbow, wrist, 0.092f, 0.092f, Limbs(4));
+            // La main, les longs doigts et la voile pivotent autour du poignet.
             m.Box(limb, P(side * 0.34f, 0.05f, -0.49f), P(0.12f, 0.1f, 0.14f), Solid(Night, Ink, 6));
             for (var toe = -1; toe <= 1; toe++)
                 m.Beam(limb, P(side * 0.34f + toe * 0.045f, 0.055f, -0.54f), P(side * 0.34f + toe * 0.062f, 0.012f, -0.66f), 0.032f, 0.032f, Solid(Claw, HornTip));
