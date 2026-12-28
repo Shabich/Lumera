@@ -32,7 +32,7 @@ internal static class Craft
     /// Un regard doux, vu de face : un iris de deux pixels sur deux avec son éclat, un coin de blanc vers
     /// le nez et un cil fin. x compte depuis le bord de la tête (les deux yeux se répondent), y est le bas.
     /// </summary>
-    public static Paint? Gaze(Pixel px, int x, int y, int iris, int lash)
+    public static Paint? Gaze(Pixel px, int x, int y, int iris, int lash, bool glow = true)
     {
         var u = Math.Min(px.X, px.Columns - 1 - px.X) - x;
         var v = px.Y - y;
@@ -40,8 +40,8 @@ internal static class Craft
         if (v is not (0 or 1)) return null;
         return u switch
         {
-            0 => v == 1 ? new Paint(0xFFFFFF, true) : new Paint(iris, true),
-            1 => new Paint(v == 0 ? iris : Pelt.Tone(iris, 0.45f), true),
+            0 => v == 1 ? new Paint(0xFFFFFF, glow) : new Paint(iris, glow),
+            1 => new Paint(v == 0 ? iris : Pelt.Tone(iris, 0.45f), glow),
             2 => (Paint)0xF4F0F8,
             _ => null,
         };

@@ -4,6 +4,8 @@ public sealed class Veilleur
 {
     public required int Id { get; init; }
     public required string Name { get; init; }
+    /// <summary>L'apparence choisie par ce joueur.</summary>
+    public int Look { get; init; }
     public double X, Y, Z;
     public float Yaw;
     public int Held;

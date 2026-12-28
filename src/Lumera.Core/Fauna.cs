@@ -358,6 +358,43 @@ public static partial class Creatures
 
     private static CreatureModel Prowler()
     {
+        var m = Shadow();
+        return new(Species.Rodeur, "Rôdeur d'ombre", "Hante les profondeurs. Craint la lumière ; frappe-le pour le disperser.", 1.2f, 3.6f, m.Pivots) { Triangles = m.Tris };
+    }
+
+    /// <summary>La taille du colosse par rapport au rôdeur.</summary>
+    private const float ColossusSize = 2.4f;
+
+    /// <summary>Le grand rôdeur : la même bête, géante, cuirassée d'éclats et couronnée.</summary>
+    private static CreatureModel Colossus()
+    {
+        const int Shade = 0x14101F, Stone = 0x2C2440, Core = 0x9A5CF0, Eye = 0xF2F0FF;
+        var m = Shadow();
+        Func<Pixel, Paint> shard = px => px.X % 4 == 1 && px.Y % 3 == 1 ? new Paint(Core, true) : Pelt.Grain(px.X, px.Y, 64, 4) == 0 ? Stone : Shade;
+        // Des éclats de cristal noir aux épaules et le long de l'échine.
+        foreach (var side in (float[])[-1, 1])
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var root = At(side * (0.16f - i * 0.02f), 0.96f - i * 0.03f, -0.34f + i * 0.14f);
+                var tip = root + At(side * (0.2f - i * 0.03f), 0.34f - i * 0.06f, 0.12f);
+                m.Beam(Limb.Body, root, Vector3.Lerp(root, tip, 0.7f), 0.09f - i * 0.012f, 0.09f - i * 0.012f, shard);
+                m.Beam(Limb.Body, Vector3.Lerp(root, tip, 0.65f), tip, 0.04f, 0.04f, _ => new Paint(Core, true));
+            }
+            // Deux grandes cornes recourbées.
+            Vector3[] horn = [At(side * 0.14f, 1.0f, -0.48f), At(side * 0.34f, 1.22f, -0.5f), At(side * 0.42f, 1.34f, -0.72f), At(side * 0.34f, 1.34f, -0.94f)];
+            for (var i = 0; i < 3; i++)
+                m.Beam(Limb.Head, horn[i], horn[i + 1], 0.1f - i * 0.028f, 0.1f - i * 0.028f, i == 2 ? _ => new Paint(Eye, true) : shard);
+        }
+        // Le cœur d'ombre qui bat au poitrail.
+        m.Box(Limb.Body, At(0, 0.76f, -0.45f), At(0.16f, 0.18f, 0.06f), px => new Paint(px.X is 0 or 4 || px.Y is 0 or 5 ? Core : Eye, true));
+        m.Scale(ColossusSize);
+        return new(Species.Colosse, "Colosse d'ombre", "Le plus vieux des rôdeurs, haut comme deux Veilleurs. Il frappe fort : garde de la lumière sur toi.",
+            1.5f, 4.2f, m.Pivots) { Triangles = m.Tris };
+    }
+
+    private static Model Shadow()
+    {
         const int Shade = 0x14101F, Smoke = 0x241C34, Edge = 0x3A2A58, Eye = 0xF2F0FF, Core = 0x7A4CC8, Claw = 0x55446E;
         var m = new Model();
         var dark = Craft.Fur(Shade, Smoke, 0x0C0914, Shade, 39);
@@ -409,6 +446,6 @@ public static partial class Creatures
         m.Box(Limb.Tail, At(0, 0.95f, 1.23f), At(0.08f, 0.09f, 0.08f), _ => new Paint(Core, true));
 
         m.Legs(ProwlerRig, 0.16f, 0.25f, 0.55f, legs, Claw, Edge);
-        return new(Species.Rodeur, "Rôdeur d'ombre", "Hante les profondeurs. Craint la lumière ; frappe-le pour le disperser.", 1.2f, 3.6f, m.Pivots) { Triangles = m.Tris };
+        return m;
     }
 }

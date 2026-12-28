@@ -80,7 +80,7 @@ public sealed partial class Main : Node
         {
             var world = _game!.World;
             _game.Join(new HostSession(world, _playerName, code, IPAddress.Any, Protocol.DefaultPort,
-                _identity, new Members(MembersFile(world.Storage!.Folder))));
+                _identity, new Members(MembersFile(world.Storage!.Folder)), look: _settings.Look));
             return null;
         }
         catch (SocketException)
@@ -99,7 +99,7 @@ public sealed partial class Main : Node
             (text, port) = (text[..colon], chosen);
         // Deux fenêtres d'essai sur le même ordinateur ne doivent pas partager la même identité.
         _connecting = ClientSession.ConnectAsync(text, port, _code.ToUpperInvariant(), _playerName,
-            _auto is null ? _identity : Identity.Create());
+            _auto is null ? _identity : Identity.Create(), look: _settings.Look);
         ShowMenu("Connexion…");
     }
 
@@ -488,6 +488,14 @@ public sealed partial class Main : Node
             box.AddChild(text);
             box.AddChild(bar);
         }
+        // Le Veilleur que les autres voient de toi.
+        var looks = Creatures.Variants(Species.Veilleur);
+        box.AddChild(Preview(Species.Veilleur, _settings.Look));
+        var name = Creatures.Get(Species.Veilleur, _settings.Look).Role.TrimEnd('.').Split(". ")[^1];
+        Choice($"Ton apparence (vue par tes amis) : {name}", [
+            ("◀ Précédente", false, () => _settings with { Look = (_settings.Look + looks - 1) % looks }),
+            ("Suivante ▶", false, () => _settings with { Look = (_settings.Look + 1) % looks }),
+        ]);
         Volume("Sons", _settings.Effects, v => _settings with { Effects = v });
         Volume("Musique", _settings.Music, v => _settings with { Music = v });
         AddButton(box, "Retour", () => ShowMenu());
@@ -559,13 +567,13 @@ public sealed partial class Main : Node
         });
     }
 
-    private static Control Preview(Species species)
+    private static Control Preview(Species species, int variant = 0)
     {
         var container = new SubViewportContainer { CustomMinimumSize = new Vector2(420, 250), Stretch = true };
         var viewport = new SubViewport { OwnWorld3D = true, TransparentBg = true };
         container.AddChild(viewport);
         var pivot = new Turntable();
-        pivot.AddChild(new CreatureView(species));
+        pivot.AddChild(new CreatureView(species, variant: variant));
         viewport.AddChild(pivot);
         var camera = new Camera3D { Position = new Vector3(0, 2.2f, 4.6f), RotationDegrees = new Vector3(-15, 0, 0), Fov = 45 };
         viewport.AddChild(camera);

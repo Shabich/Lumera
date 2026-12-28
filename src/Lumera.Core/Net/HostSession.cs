@@ -46,14 +46,14 @@ public sealed class HostSession : Session
     public Members Members { get; }
 
     public HostSession(World world, string name, string code, IPAddress address, int port,
-        Identity? identity = null, Members? members = null)
+        Identity? identity = null, Members? members = null, int look = 0)
     {
         _identity = identity ?? Identity.Create();
         Members = members ?? new Members();
         Members.Add(_identity.PublicKey, Protocol.CleanName(name));
         _world = world;
         Code = code;
-        _self = new Veilleur { Id = 0, Name = Protocol.CleanName(name) };
+        _self = new Veilleur { Id = 0, Name = Protocol.CleanName(name), Look = look };
         _dates = world.ModifiedIndex();
         _listener = new TcpListener(address, port);
         _listener.Start();
@@ -178,6 +178,7 @@ public sealed class HostSession : Session
         var key = same ? r.ReadString() : "";
         var signature = same ? r.ReadExact(200) : [];
         var theirNonce = same ? r.ReadExact(64) : [];
+        var look = same ? r.ReadByte() : (byte)0;
         // La signature prouve que l'invité détient la clé privée de l'identité annoncée.
         var proven = key.Length <= 200 && Identity.Verify(key, Protocol.Proof("invite", guest.Nonce), signature);
         var member = proven && Members.Contains(key);
@@ -207,7 +208,7 @@ public sealed class HostSession : Session
         guest.Key = key;
         // Ajouté une seule fois : la prochaine fois, plus besoin de code.
         if (!member) Members.Add(key, name);
-        var player = new Veilleur { Id = _nextId++, Name = name, X = _self.X, Y = _self.Y, Z = _self.Z };
+        var player = new Veilleur { Id = _nextId++, Name = name, Look = look, X = _self.X, Y = _self.Y, Z = _self.Z };
         guest.Link.Send(Protocol.Build(Msg.Welcome, w =>
         {
             w.Write(player.Id);
@@ -348,6 +349,7 @@ public sealed class HostSession : Session
     {
         w.Write(v.Id);
         w.Write(v.Name);
+        w.Write((byte)v.Look);
         w.Write(v.X);
         w.Write(v.Y);
         w.Write(v.Z);

@@ -14,9 +14,13 @@ public sealed partial class CreatureView : Node3D
 
     public Species Species => _model.Species;
 
-    public CreatureView(Species species, string? name = null, int id = 0)
+    /// <summary>L'apparence parmi celles de l'espèce.</summary>
+    private readonly int _variant;
+
+    public CreatureView(Species species, string? name = null, int id = 0, int? variant = null)
     {
-        _model = Creatures.Get(species);
+        _variant = Math.Abs((variant ?? id) % Creatures.Variants(species));
+        _model = Creatures.Get(species, _variant);
         // Chacun démarre à un moment différent de son animation.
         _time = id * 1.37;
         AddChild(_body);
@@ -33,7 +37,7 @@ public sealed partial class CreatureView : Node3D
         var thread = species == Species.Veilleur ? id % threads.Length : -1;
         foreach (var (limb, node) in _limbs)
         foreach (var glow in (bool[])[false, true])
-            if (Mesh(species, limb, glow, thread < 0 ? null : threads[thread]) is { } mesh)
+            if (Mesh(species, _variant, limb, glow, thread < 0 ? null : threads[thread]) is { } mesh)
                 node.AddChild(new MeshInstance3D { Mesh = mesh });
         if (name is not null)
             AddChild(new Label3D
@@ -79,12 +83,12 @@ public sealed partial class CreatureView : Node3D
     };
 
     // Les pavés d'un membre sont fondus en une seule forme, partagée entre tous les animaux de l'espèce.
-    private static readonly Dictionary<(Species, Limb, bool, int?), ArrayMesh?> Meshes = [];
+    private static readonly Dictionary<(Species, int, Limb, bool, int?), ArrayMesh?> Meshes = [];
 
-    private static ArrayMesh? Mesh(Species species, Limb limb, bool glow, int? thread)
+    private static ArrayMesh? Mesh(Species species, int variant, Limb limb, bool glow, int? thread)
     {
-        if (Meshes.TryGetValue((species, limb, glow, thread), out var known)) return known;
-        var model = Creatures.Get(species);
+        if (Meshes.TryGetValue((species, variant, limb, glow, thread), out var known)) return known;
+        var model = Creatures.Get(species, variant);
         var pivot = Vec(model.Pivots[limb]);
         var vertices = new List<Vector3>();
         var colors = new List<Color>();
@@ -116,7 +120,7 @@ public sealed partial class CreatureView : Node3D
             mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays);
             mesh.SurfaceSetMaterial(0, glow ? Shining : Plain);
         }
-        return Meshes[(species, limb, glow, thread)] = mesh;
+        return Meshes[(species, variant, limb, glow, thread)] = mesh;
     }
 
     private static Color Rgb(int c) => new(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f);

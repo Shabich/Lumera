@@ -5,7 +5,7 @@ namespace Lumera.Core;
 public enum Quality { Bas, Moyen, Eleve }
 
 /// <summary>Les réglages de cet ordinateur.</summary>
-public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, int TextureSize = 32, bool Minimap = true, int Effects = 80, int Music = 60)
+public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, int TextureSize = 32, bool Minimap = true, int Effects = 80, int Music = 60, int Look = 0)
 {
     public const int MinRadius = 3, MaxRadius = 14;
 
@@ -29,6 +29,7 @@ public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, i
                     TextureSize = s.TextureSize is 1 or 16 ? s.TextureSize : 32,
                     Effects = Math.Clamp(s.Effects, 0, 100),
                     Music = Math.Clamp(s.Music, 0, 100),
+                    Look = Math.Clamp(s.Look, 0, Creatures.Variants(Species.Veilleur) - 1),
                 };
         }
         catch (Exception e) when (e is IOException or JsonException) { }

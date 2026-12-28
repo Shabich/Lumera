@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine, Colosse }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR }
 
@@ -23,9 +23,24 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static partial class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
+
+    /// <summary>Combien d'apparences a cette espèce. Elles bougent toutes de la même façon.</summary>
+    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, _ => 1 };
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Species, int), CreatureModel> Others = new();
+
+    public static CreatureModel Get(Species s, int variant)
+    {
+        var v = Math.Abs(variant % Variants(s));
+        if (v == 0) return Get(s);
+        return Others.GetOrAdd((s, v), key => key.Item1 switch
+        {
+            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), _ => Fisher(key.Item2),
+        });
+    }
 
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
 
@@ -38,7 +53,7 @@ public static partial class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine => 0, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine => 0, Species.Colosse => -0.96f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             _ when s == Species.Meduse => MathF.Sin(f * 1.3f) * 0.16f,
@@ -87,7 +102,7 @@ public static partial class Creatures
     public static bool Jointed(Species s) => s is Species.FeeDragon or Species.Drake or Species.Basilic or Species.Orque or Species.Dragon;
 
     /// <summary>Les bêtes dont les pattes ont des genoux et des pieds qui se posent.</summary>
-    public static bool Walks(Species s) => (Jointed(s) && s != Species.Orque) || s is Species.CerfLanterne or Species.Cabri or Species.Rodeur;
+    public static bool Walks(Species s) => (Jointed(s) && s != Species.Orque) || s is Species.CerfLanterne or Species.Cabri or Species.Rodeur or Species.Colosse;
 
     /// <summary>
     /// La cadence des pas des dragons articulés (radians par seconde) : un cycle et demi par seconde,
@@ -115,6 +130,10 @@ public static partial class Creatures
     internal static Rig GoatRig => new(new(-0.27f, 0.68f), new(-0.22f, 0.39f), new(-0.29f, 0.13f), new(0.27f, 0.7f), new(0.17f, 0.45f), new(0.36f, 0.24f), 0.9f);
     internal static Rig ProwlerRig => new(new(-0.26f, 0.74f), new(-0.18f, 0.42f), new(-0.33f, 0.14f), new(0.3f, 0.74f), new(0.14f, 0.46f), new(0.43f, 0.24f), 1.2f);
 
+    private static Rig ColossusRig => ProwlerRig is var d
+        ? new(d.Shoulder * ColossusSize, d.Elbow * ColossusSize, d.Wrist * ColossusSize, d.Hip * ColossusSize, d.Knee * ColossusSize, d.Ankle * ColossusSize, d.Speed * 1.3f)
+        : d;
+
     /// <summary>La taille du grand dragon par rapport à son dessin.</summary>
     private const float GreatSize = 2.2f;
 
@@ -138,7 +157,7 @@ public static partial class Creatures
         var rig = s switch
         {
             Species.FeeDragon => FairyRig, Species.Basilic => BasiliskRig, Species.CerfLanterne => DeerRig,
-            Species.Cabri => GoatRig, Species.Rodeur => ProwlerRig, Species.Dragon => GreatRig, _ => DrakeRig,
+            Species.Cabri => GoatRig, Species.Rodeur => ProwlerRig, Species.Colosse => ColossusRig, Species.Dragon => GreatRig, _ => DrakeRig,
         };
         // Avant gauche et avant droit d'abord, puis les deux pattes arrière.
         var front = index < 2;
@@ -146,7 +165,7 @@ public static partial class Creatures
         // Couché, le drake garde les pieds au sol et plie les pattes. La fée-dragon a sa propre pose.
         var folding = anim == Anim.Sommeil && s is Species.Drake or Species.Basilic or Species.Dragon;
         // Le cerf, le cabri et le rôdeur se couchent les pattes repliées sous eux.
-        if (anim == Anim.Sommeil && s is Species.CerfLanterne or Species.Cabri or Species.Rodeur)
+        if (anim == Anim.Sommeil && s is Species.CerfLanterne or Species.Cabri or Species.Rodeur or Species.Colosse)
         {
             var bend = front ? -1.35f : 1.35f;
             return new(part == 0 ? bend : part == 1 ? -2.05f * bend : 1.05f * bend, 0);
@@ -154,7 +173,7 @@ public static partial class Creatures
         if (anim != Anim.Marche && !folding) return part == 0 ? null : default(LimbPose);
         var (back, up) = (0f, 0f);
         // Un géant lève les pattes à la mesure de sa taille.
-        var size = s == Species.Dragon ? GreatSize : 1;
+        var size = s == Species.Dragon ? GreatSize : s == Species.Colosse ? ColossusSize : 1;
         if (anim == Anim.Marche)
         {
             var phase = f * Step / MathF.Tau + index switch { 0 => 0.75f, 1 => 0.25f, 2 => 0f, _ => 0.5f };
@@ -379,7 +398,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
-            if (c.Species == Species.Rodeur) Prowl(world, c, players, dt);
+            if (c.Species is Species.Rodeur or Species.Colosse) Prowl(world, c, players, dt);
             else if (c.Species == Species.Dragon) Soar(world, c, dt);
             else if (c.Species == Species.Baleine) Cruise(c, dt);
             else if (c.Species == Species.Meduse) Drift(world, c, dt);
@@ -397,7 +416,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             SummonWhale(world, p);
             if (IsDeep(world, p))
             {
-                if (_creatures.Count(c => c.Species == Species.Rodeur && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
+                if (_creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
             }
             else if (_creatures.Count(c => c.FarmId is null && c.Home is null && Distance2(c, p) < 56 * 56) < PerPlayer)
                 Spawn(world, p);
@@ -430,9 +449,9 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
         if (held == PetrifyGesture)
         {
-            if (c.Species != Species.Rodeur) return default;
+            if (c.Species is not (Species.Rodeur or Species.Colosse)) return default;
             _creatures.Remove(c);
-            return new(false, (int)Block.Cristal, 2, "Le rôdeur est changé en pierre et se brise.");
+            return new(false, (int)Block.Cristal, c.Species == Species.Colosse ? 8 : 2, "Le rôdeur est changé en pierre et se brise.");
         }
         if (c.Species == Species.Dragon)
         {
@@ -459,14 +478,15 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             return new(false, Items.Poisson, 1, "Une carpe-lune dans le filet !");
         }
         if (c.Species is Species.Kitsa or Species.Neli) return new(false, 0, 0, "Un salut de la main.");
-        if (c.Species == Species.Rodeur)
+        if (c.Species is Species.Rodeur or Species.Colosse)
         {
+            var colossus = c.Species == Species.Colosse;
             // Un outil compte double.
             c.Wounds += held is >= Items.PiocheBois and <= Items.HachePierre ? 2 : 1;
             c.Timer = 0;
-            if (c.Wounds < 4) return new(false, 0, 0, "Le rôdeur recule.");
+            if (c.Wounds < (colossus ? 14 : 4)) return new(false, 0, 0, colossus ? "Le colosse grogne, à peine ébranlé." : "Le rôdeur recule.");
             _creatures.Remove(c);
-            return new(false, (int)Block.Cristal, 1, "Le rôdeur se dissipe et laisse un cristal.");
+            return new(false, (int)Block.Cristal, colossus ? 6 : 1, colossus ? "Le colosse s'effondre en une pluie de cristaux." : "Le rôdeur se dissipe et laisse un cristal.");
         }
         if (c.Species == Species.Fouisseur)
         {
@@ -686,7 +706,10 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
                 if (world.Peek(new BlockPos(x, y - 1, z)) is not { } floor || !Blocks.IsSolid(floor) || !Free(world, x, y, z))
                     continue;
                 if (NearLight(world, x, y, z)) break;
-                Add(Species.Rodeur, x + 0.5, y, z + 0.5);
+                // Rarement, dans une grande salle, c'est le colosse qui s'éveille.
+                var great = random.Next(6) == 0 && !_creatures.Any(c => c.Species == Species.Colosse) &&
+                    Enumerable.Range(1, 3).All(up => Free(world, x, y + up, z));
+                Add(great ? Species.Colosse : Species.Rodeur, x + 0.5, y, z + 0.5);
                 return;
             }
         }

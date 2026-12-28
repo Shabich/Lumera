@@ -323,9 +323,10 @@ public sealed partial class Game : Node3D
         if (Under(0.3) == Block.Lave && !_bag.Slots.Any(s => s?.Item == Items.Talisman)) _vitals.Hurt(delta * 7);
         // Les rôdeurs qui nous touchent blessent ; chacun le calcule chez soi.
         foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
-            if (animal.Species == Species.Rodeur && animal.Anim == Anim.Curieux &&
-                Math.Abs(animal.X - _body.X) < 1.4 && Math.Abs(animal.Z - _body.Z) < 1.4 && Math.Abs(animal.Y - _body.Y) < 1.8)
-                _vitals.Hurt(delta * 2.5);
+            if (animal.Species is Species.Rodeur or Species.Colosse && animal.Anim == Anim.Curieux &&
+                Math.Abs(animal.X - _body.X) < (animal.Species == Species.Colosse ? 2.6 : 1.4) &&
+                Math.Abs(animal.Z - _body.Z) < (animal.Species == Species.Colosse ? 2.6 : 1.4) && Math.Abs(animal.Y - _body.Y) < 1.8)
+                _vitals.Hurt(delta * (animal.Species == Species.Colosse ? 4.5 : 2.5));
         _vitals.Update(delta, running, _world.Peek(eye) == Block.Eau, _body.Mount == Species.Orque);
         if (_vitals.Dead)
         {
@@ -399,7 +400,7 @@ public sealed partial class Game : Node3D
             var target = new Vector3((float)other.X, (float)other.Y, (float)other.Z);
             if (!_avatars.TryGetValue(id, out var avatar))
             {
-                _avatars[id] = avatar = new CreatureView(Species.Veilleur, other.Name, id);
+                _avatars[id] = avatar = new CreatureView(Species.Veilleur, other.Name, id, other.Look);
                 avatar.Position = target;
                 AddChild(avatar);
             }
@@ -483,7 +484,7 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
-            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : c.Species == Species.Rodeur ? 1.2f : c.Species == Species.Kitsa ? 1.4f : c.Species == Species.Dragon ? 4f : 1.8f;
+            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : c.Species == Species.Rodeur ? 1.2f : c.Species == Species.Kitsa ? 1.4f : c.Species == Species.Dragon ? 4f : c.Species == Species.Colosse ? 3f : 1.8f;
             var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
             if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
             if (distance < best) (best, found) = (distance, c);
@@ -689,7 +690,7 @@ public sealed partial class Game : Node3D
     {
         if (_actionCooldown <= 0 && Petrify()) return;
         // Devant un rôdeur, le clic gauche frappe.
-        if (TargetCreature() is { Species: Species.Rodeur } shadow)
+        if (TargetCreature() is { Species: Species.Rodeur or Species.Colosse } shadow)
         {
             StopMining();
             if (_actionCooldown > 0) return;
