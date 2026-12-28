@@ -92,11 +92,12 @@ app.MapGet("/api/items", () =>
         id = $"creature:{m.Species}", kind = "Créatures", name = m.Name, role = m.Role, version = GameInfo.Version,
         shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(),
         pivots = m.Pivots.ToDictionary(p => p.Key.ToString(), p => new[] { p.Value.X, p.Value.Y, p.Value.Z }),
-        parts = m.Parts.Select(p => new
+        // Pour chaque membre : 9 nombres par triangle, sa couleur et s'il luit.
+        meshes = m.Triangles.GroupBy(t => t.Limb).ToDictionary(g => g.Key.ToString(), g => g.Select(t => new object[]
         {
-            limb = p.Limb.ToString(), c = new[] { p.Center.X, p.Center.Y, p.Center.Z },
-            s = new[] { p.Size.X, p.Size.Y, p.Size.Z }, color = Hex(p.Color), glow = p.Glow, tilt = new[] { p.Tilt.X, p.Tilt.Y, p.Tilt.Z },
-        }),
+            new[] { t.A.X, t.A.Y, t.A.Z, t.B.X, t.B.Y, t.B.Z, t.C.X, t.C.Y, t.C.Z }.Select(v => MathF.Round(v, 3)).ToArray(),
+            t.Color, t.Glow ? 1 : 0,
+        }).ToArray()),
         // 4 secondes de chaque animation, 20 images par seconde.
         anims = Enum.GetValues<Anim>().ToDictionary(a => a.ToString(), a => Enumerable.Range(0, 80).Select(i => new
         {

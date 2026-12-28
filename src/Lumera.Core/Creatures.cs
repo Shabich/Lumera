@@ -13,7 +13,25 @@ public readonly record struct ModelPart(Limb Limb, Vector3 Center, Vector3 Size,
 
 public sealed record CreatureModel(
     Species Species, string Name, string Role, float Walk, float Run,
-    IReadOnlyDictionary<Limb, Vector3> Pivots, IReadOnlyList<ModelPart> Parts);
+    IReadOnlyDictionary<Limb, Vector3> Pivots, IReadOnlyList<ModelPart> Parts)
+{
+    /// <summary>Les formes courbes, déjà en triangles.</summary>
+    public IReadOnlyList<Tri> Shapes { get; init; } = [];
+
+    private IReadOnlyList<Tri>? _triangles;
+
+    /// <summary>Tout le modèle en triangles : ses pavés et ses formes.</summary>
+    public IReadOnlyList<Tri> Triangles
+    {
+        get
+        {
+            if (_triangles is not null) return _triangles;
+            var all = new List<Tri>(Shapes);
+            foreach (var part in Parts) Lumera.Core.Shapes.Box(all, part);
+            return _triangles = all;
+        }
+    }
+}
 
 /// <summary>Rotation d'un membre : Pitch positif lève la tête ou avance un pied ; Roll bat des ailes.</summary>
 public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
@@ -378,6 +396,9 @@ public static partial class Creatures
             if (wing != 0) return new(0, 0, wing * (-0.25f + MathF.Sin(f * beat * 0.5f) * 0.2f));
             return limb == Limb.Head ? new(MathF.Sin(f * beat * 0.5f) * (anim == Anim.Curieux ? 0.2f : 0.05f), 0) : default;
         }
+        // Au repos, la fée-dragon garde ses voiles dressées.
+        if (wing != 0 && s == Species.FeeDragon && anim is Anim.Repos or Anim.Marche or Anim.Curieux)
+            return new(0, wing * -0.45f, wing * (0.85f + MathF.Sin(f * 1.8f) * 0.06f));
         // Les grandes ailes battent lentement.
         if (wing != 0 && s == Species.Dragon && anim is Anim.Vol or Anim.Fuite)
             return new(0, 0, wing * (0.1f + MathF.Sin(f * 3) * 0.55f));

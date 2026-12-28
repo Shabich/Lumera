@@ -16,10 +16,7 @@
   .cube img { position: absolute; width: 64px; height: 64px; }
   @keyframes turn { from { transform: rotateX(-25deg) rotateY(0); } to { transform: rotateX(-25deg) rotateY(360deg); } }
   .view { height: 130px; width: 200px; display: flex; justify-content: center; align-items: flex-end; perspective: 700px; }
-  .model, .group { position: absolute; transform-style: preserve-3d; }
-  .model { position: relative; width: 0; height: 8px; animation: turn 14s linear -1.9s infinite paused; }
-  .card:hover .cube, .card:hover .model { animation-play-state: running; }
-  .face { position: absolute; }
+  .card:hover .cube { animation-play-state: running; }
   .stage.tall { height: 170px; }
   h3 { margin: 4px 0; font-size: 16px; }
   small { opacity: .65; }
@@ -37,42 +34,67 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-// Un animal : des pavés groupés par membre, qui tournent autour de leur articulation.
+// Un animal : ses triangles, membre par membre, dessinés sur une toile du plus loin au plus proche.
 function creature(item) {
-  // Les grands modèles sont réduits pour tenir dans leur case.
-  const reach = Math.max(...item.parts.map(p => Math.max(Math.abs(p.c[0]) + p.s[0] / 2, Math.abs(p.c[2]) + p.s[2] / 2, p.c[1] + p.s[1] / 2)));
-  const scale = Math.min(52, 100 / reach), place = ([x, y, z]) => `translate3d(${x * scale}px,${-y * scale}px,${z * scale}px)`;
-  const model = el("div", { className: "model" });
-  const body = el("div", { className: "group" }), limbs = {};
-  for (const [name, pivot] of Object.entries(item.pivots)) body.append(limbs[name] = el("div", { className: "group" }));
-  for (const part of item.parts) {
-    const [w, h, d] = part.s.map(v => v * scale), pivot = item.pivots[part.limb];
-    const [tx, ty, tz] = part.tilt;
-    const at = `${place(part.c.map((v, i) => v - pivot[i]))} rotateY(${-ty}rad) rotateX(${-tx}rad) rotateZ(${-tz}rad)`;
-    const face = (fw, fh, turn, depth, shade) => el("div", { className: "face", style:
-      `width:${fw}px;height:${fh}px;left:${-fw / 2}px;top:${-fh / 2}px;background:${part.color};` +
-      `filter:brightness(${part.glow ? 1 : shade});transform:${at} ${turn} translateZ(${depth / 2}px)` });
-    limbs[part.limb].append(face(w, h, "", d, .85), face(w, h, "rotateY(180deg)", d, .85),
-      face(d, h, "rotateY(90deg)", w, .72), face(d, h, "rotateY(-90deg)", w, .72),
-      face(w, d, "rotateX(90deg)", h, 1), face(w, d, "rotateX(-90deg)", h, .55));
+  const W = 200, H = 130, ratio = window.devicePixelRatio || 1;
+  const canvas = el("canvas", { width: W * ratio, height: H * ratio, style: `width:${W}px;height:${H}px` });
+  const pen = canvas.getContext("2d");
+  const all = Object.values(item.meshes).flat();
+  // Le cadrage tient compte de tout le modèle, ailes comprises.
+  let wide = 0, tall = 0;
+  for (const [p] of all) for (let i = 0; i < 9; i += 3) {
+    wide = Math.max(wide, Math.hypot(p[i], p[i + 2]));
+    tall = Math.max(tall, p[i + 1]);
   }
-  model.append(body);
+  const scale = Math.min((W / 2 - 6) / wide, (H - 14) / tall);
+  // Rotations dans l'ordre roulis, tangage, lacet, comme dans le jeu.
+  const turn = ([x, y, z], pitch, yaw, roll) => {
+    let c = Math.cos(roll), s = Math.sin(roll);
+    [x, y] = [x * c - y * s, x * s + y * c];
+    c = Math.cos(pitch), s = Math.sin(pitch);
+    [y, z] = [y * c - z * s, y * s + z * c];
+    c = Math.cos(yaw), s = Math.sin(yaw);
+    return [x * c + z * s, y, -x * s + z * c];
+  };
   const choice = el("select", {}, ...Object.keys(item.anims).map(a => el("option", { value: a, textContent: a })));
-  let frame = 0, timer = 0;
+  let frame = 0, angle = 2.3, timer = 0;
   const draw = () => {
     const pose = item.anims[choice.value][frame];
-    body.style.transform = `translateY(${-pose.lift * scale}px)`;
-    for (const [name, group] of Object.entries(limbs)) {
-      const [pitch, yaw, roll] = pose.limbs[name];
-      // En CSS l'axe vertical pointe vers le bas : le signe du tangage et du lacet s'inverse.
-      group.style.transform = `${place(item.pivots[name])} rotateY(${-yaw}rad) rotateX(${-pitch}rad) rotateZ(${-roll}rad)`;
+    const faces = [];
+    for (const [limb, tris] of Object.entries(item.meshes)) {
+      const pivot = item.pivots[limb], [pitch, yaw, roll] = pose.limbs[limb];
+      for (const [p, color, glow] of tris) {
+        const points = [0, 3, 6].map(i => {
+          const v = turn([p[i] - pivot[0], p[i + 1] - pivot[1], p[i + 2] - pivot[2]], pitch, yaw, roll);
+          const w = turn([v[0] + pivot[0], v[1] + pivot[1] + pose.lift, v[2] + pivot[2]], 0, angle, 0);
+          return turn(w, 0.28, 0, 0);
+        });
+        const [a, b, c] = points;
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const shade = glow ? 1 : 0.62 + 0.38 * Math.abs(n[0] * 0.35 + n[1] * 0.85 - n[2] * 0.4) / (Math.hypot(...n) || 1);
+        const rgb = [16, 8, 0].map(s => Math.min(255, ((color >> s) & 255) * shade) | 0);
+        faces.push([a[2] + b[2] + c[2], points, `rgb(${rgb})`]);
+      }
+    }
+    faces.sort((a, b) => a[0] - b[0]);
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+    pen.clearRect(0, 0, W, H);
+    for (const [, points, color] of faces) {
+      pen.beginPath();
+      for (const [x, y] of points) pen.lineTo(W / 2 + x * scale, H - 8 - y * scale);
+      pen.closePath();
+      pen.fillStyle = pen.strokeStyle = color;
+      pen.lineWidth = 0.6;
+      pen.fill();
+      pen.stroke();
     }
   };
   draw();
-  const view = el("div", { style: "text-align:center" }, el("div", { className: "view" }, model), choice);
+  const view = el("div", { style: "text-align:center" }, el("div", { className: "view" }, canvas), choice);
   choice.onchange = () => { frame = 0; draw(); };
   // Seul l'animal survolé bouge : la page reste fluide.
-  view.play = () => { clearInterval(timer); timer = setInterval(() => { frame = (frame + 1) % 80; draw(); }, 50); };
+  view.play = () => { clearInterval(timer); timer = setInterval(() => { frame = (frame + 1) % 80; angle += 0.022; draw(); }, 50); };
   view.stop = () => clearInterval(timer);
   return view;
 }

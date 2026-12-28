@@ -34,5 +34,9 @@ public sealed class DragonTests
 
     [Fact]
     public void ChaquePieceAUnMembreQuiPivote() =>
-        Assert.All(Creatures.Models, m => Assert.All(m.Parts, p => Assert.True(m.Pivots.ContainsKey(p.Limb), m.Name)));
+        Assert.All(Creatures.Models, m =>
+        {
+            Assert.All(m.Triangles, t => Assert.True(m.Pivots.ContainsKey(t.Limb) && float.IsFinite(t.A.X + t.B.Y + t.C.Z), m.Name));
+            Assert.InRange(m.Triangles.Count, 12, 20_000);
+        });
 }

@@ -67,6 +67,8 @@ public sealed partial class CreatureView : Node3D
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         VertexColorUseAsAlbedo = true,
         VertexColorIsSrgb = true,
+        // Les membranes se voient des deux côtés.
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
     };
 
     // Les pavés d'un membre sont fondus en une seule forme, partagée entre tous les animaux de l'espèce.
@@ -76,26 +78,26 @@ public sealed partial class CreatureView : Node3D
     {
         if (Meshes.TryGetValue((species, limb, glow, thread), out var known)) return known;
         var model = Creatures.Get(species);
+        var pivot = Vec(model.Pivots[limb]);
+        var light = new Vector3(0.35f, 0.85f, -0.4f).Normalized();
         var vertices = new List<Vector3>();
         var colors = new List<Color>();
         var indices = new List<int>();
-        foreach (var part in model.Parts)
+        foreach (var tri in model.Triangles)
         {
-            if (part.Limb != limb || part.Glow != glow) continue;
-            var box = new BoxMesh { Size = Vec(part.Size) }.GetMeshArrays();
-            var at = new Transform3D(Basis.FromEuler(Vec(part.Tilt)), Vec(part.Center - model.Pivots[limb]));
-            var points = box[(int)Godot.Mesh.ArrayType.Vertex].AsVector3Array();
-            var normals = box[(int)Godot.Mesh.ArrayType.Normal].AsVector3Array();
-            var color = Rgb(part.Glow && thread is { } t ? t : part.Color);
-            var first = vertices.Count;
-            for (var i = 0; i < points.Length; i++)
+            if (tri.Limb != limb || tri.Glow != glow) continue;
+            Vector3 a = Vec(tri.A), b = Vec(tri.B), c = Vec(tri.C);
+            var normal = (b - a).Cross(c - a).Normalized();
+            // Ombre fixe selon l'orientation : les formes prennent du volume ; ce qui luit reste uni.
+            var shade = glow ? 1f : 0.62f + 0.38f * Math.Abs(normal.Dot(light)) + (Math.Abs(normal.Y) > 0.9f ? 0.02f : 0);
+            var color = Rgb(tri.Glow && thread is { } t ? t : tri.Color);
+            var shaded = new Color(Math.Min(1, color.R * shade), Math.Min(1, color.G * shade), Math.Min(1, color.B * shade));
+            foreach (var point in (ReadOnlySpan<Vector3>)[a, b, c])
             {
-                // Une ombre fixe par face donne du volume ; ce qui luit reste uni.
-                var shade = glow ? 1f : normals[i].Y > 0.5f ? 1f : normals[i].Y < -0.5f ? 0.6f : Math.Abs(normals[i].X) > 0.5f ? 0.76f : 0.87f;
-                vertices.Add(at * points[i]);
-                colors.Add(new Color(color.R * shade, color.G * shade, color.B * shade));
+                indices.Add(vertices.Count);
+                vertices.Add(point - pivot);
+                colors.Add(shaded);
             }
-            foreach (var index in box[(int)Godot.Mesh.ArrayType.Index].AsInt32Array()) indices.Add(first + index);
         }
         ArrayMesh? mesh = null;
         if (vertices.Count > 0)
