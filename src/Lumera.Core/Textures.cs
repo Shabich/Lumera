@@ -551,6 +551,64 @@ public static class Textures
                     if (y < 16 && d < 60) glow.Set(x, y, 0xFF8A4A);
                 }
                 break;
+            case Tile.Cristal:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    // Des facettes larges et irrégulières, bordées de clair.
+                    int u = (x + y / 2) / 9, v = (y - x / 3 + 32) / 11;
+                    var facet = Noise.Hash(60, u, v, 0) % 3;
+                    var edge = (x + y / 2) % 9 == 0 && Noise.Hash(61, u, v, 0) % 2 == 0;
+                    color.Set(x, y, edge ? 0xBFF6FF : facet == 0 ? 0x4AB4DA : facet == 1 ? 0x6D6AD0 : 0x5292E8);
+                    if (edge) glow.Set(x, y, 0x8FFFF0);
+                    else if (facet == 1) glow.Set(x, y, 0x3A2A80);
+                }
+                break;
+            case Tile.ChampignonPhare:
+                for (var y = 6; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var cap = y < 17 && (x - 16) * (x - 16) + (y - 17) * (y - 17) * 2 < 196;
+                    var stem = y >= 17 && Math.Abs(x - 16) < 3;
+                    if (!cap && !stem) continue;
+                    var c = stem ? 0xC9C3DA : (x + y * 3) % 11 == 0 ? 0xFFFFFF : 0xD65CC0;
+                    color.Set(x, y, c);
+                    if (cap) glow.Set(x, y, c);
+                }
+                break;
+            case Tile.Lave:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    // Surtout orangée, avec de rares croûtes sombres et éclats clairs.
+                    var patch = Noise.Hash(50, x / 5, y / 5, 0) % 9;
+                    var grain = Noise.Hash(51, x / 2, y / 2, 0) % 3;
+                    var c = patch == 0 ? 0xC2472A : patch == 1 ? 0xF7A23C : grain == 0 ? 0xE2642C : 0xE86E2E;
+                    color.Set(x, y, c);
+                    glow.Set(x, y, c);
+                }
+                break;
+            case Tile.Rappel:
+                for (var y = 4; y < 29; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var half = 9 - Math.Abs(y - 16) * 2 / 3;
+                    if (Math.Abs(x - 16) > half) continue;
+                    var edge = Math.Abs(x - 16) >= half - 1;
+                    color.Set(x, y, edge ? 0xD6D3EA : x < 16 ? 0x38E8D0 : 0x9B6CFF);
+                    if (!edge) glow.Set(x, y, x < 16 ? 0x38E8D0 : 0x9B6CFF);
+                }
+                break;
+            case Tile.Ragout:
+                for (var y = 10; y < 29; y++)
+                for (var x = 3; x < 30; x++)
+                {
+                    var d = (x - 16) * (x - 16) + (y - 14) * (y - 14) * 2;
+                    if (y >= 16 && d < 220) color.Set(x, y, 0x8A634A);
+                    else if (y < 18 && (x - 16) * (x - 16) + (y - 15) * (y - 15) * 9 < 150)
+                        color.Set(x, y, (x * 3 + y) % 7 < 2 ? 0xD65CC0 : 0xF2A446);
+                }
+                break;
             case Tile.Duvet:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)

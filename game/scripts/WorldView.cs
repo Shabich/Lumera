@@ -264,9 +264,10 @@ public sealed partial class WorldView : Node3D
             positions[i] = new Vector3(p.X, p.Y, p.Z);
             normals[i] = new Vector3(n.X, n.Y, n.Z);
             uvs[i] = new Vector2(data.Uvs[i].X, data.Uvs[i].Y);
-            // Ombre (≤ 1) et lampe (par pas de 2) dans le même nombre ; le shader les sépare.
+            // Ombre (≤ 1) et lampe (par pas de 2) dans un nombre, texture et ciel dans l'autre ; le shader les sépare.
             var lamp = i < data.Lamp.Count ? Mathf.RoundToInt(data.Lamp[i] * 100) : 0;
-            extra[i] = new Vector2(data.Layers[i], lamp * 2 + data.Shade[i]);
+            var sky = i < data.Sky.Count ? Mathf.RoundToInt(data.Sky[i] * 15) : 15;
+            extra[i] = new Vector2(data.Layers[i] + 1000 * sky, lamp * 2 + data.Shade[i]);
         }
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);

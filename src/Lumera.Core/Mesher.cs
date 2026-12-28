@@ -14,6 +14,8 @@ public sealed class MeshData
     public readonly List<float> Shade = [];
     /// <summary>Lumière des lampes à chaque sommet (0 à 1).</summary>
     public readonly List<float> Lamp = [];
+    /// <summary>Part de la lumière du ciel à chaque sommet (1 = dehors, presque 0 au fond des grottes).</summary>
+    public readonly List<float> Sky = [];
     public readonly List<int> Indices = [];
     public bool IsEmpty => Indices.Count == 0;
 }
@@ -28,6 +30,17 @@ public sealed class SectionSnapshot
     private readonly Block[] _blocks = new Block[Size * Size * Size];
 
     public LightField? Light { get; private set; }
+
+    public const float Dark = 0.08f;
+    private readonly int[] _ground = new int[Size * Size];
+    private int _y0;
+
+    /// <summary>Le sol d'origine laisse passer la lumière sur quelques blocs, puis c'est la nuit.</summary>
+    public float Sky(int x, int y, int z) =>
+        Math.Clamp(1 - (_ground[(z + 1) * Size + x + 1] - 3 - (_y0 + y)) / 10f, Dark, 1);
+
+    public void SetGround(int x, int z, int height) => _ground[(z + 1) * Size + x + 1] = height;
+    public int Base { set => _y0 = value; }
 
     public Block this[int x, int y, int z]
     {
@@ -48,6 +61,13 @@ public sealed class SectionSnapshot
 
         var snapshot = new SectionSnapshot { Light = LightField.Capture(around, section) };
         var y0 = section * 16;
+        snapshot.Base = y0;
+        for (var z = -1; z <= 16; z++)
+        for (var x = -1; x <= 16; x++)
+        {
+            var chunk = around[((z >> 4) + 1) * 3 + (x >> 4) + 1];
+            snapshot.SetGround(x, z, chunk.Ground(world.Generator)[(z & 15) * 16 + (x & 15)]);
+        }
         for (var y = -1; y <= 16; y++)
         for (var z = -1; z <= 16; z++)
         for (var x = -1; x <= 16; x++)
@@ -101,13 +121,13 @@ public static class Mesher
             if (info.Shape == Shape.Cross)
             {
                 Cross(solid, at, (int)info.Side);
-                Fill(solid, own);
+                Fill(solid, own, s.Sky(x, y, z));
                 continue;
             }
             if (info.Shape == Shape.Door)
             {
                 Door(solid, s, at, x, y, z, block, (int)info.Side);
-                Fill(solid, own);
+                Fill(solid, own, s.Sky(x, y, z));
                 continue;
             }
             if (info.Shape == Shape.Boxes)
@@ -115,7 +135,7 @@ public static class Mesher
                 foreach (var box in Blocks.BoxesOf(block))
                     Cuboid(solid, at + new Vector3(box.X0, box.Y0, box.Z0),
                         new Vector3(box.X1 - box.X0, box.Y1 - box.Y0, box.Z1 - box.Z0), (int)info.Side);
-                Fill(solid, own);
+                Fill(solid, own, s.Sky(x, y, z));
                 continue;
             }
             for (var f = 0; f < 6; f++)
@@ -133,8 +153,9 @@ public static class Mesher
         return (solid, liquid);
     }
 
-    private static void Fill(MeshData m, float lamp)
+    private static void Fill(MeshData m, float lamp, float sky)
     {
+        while (m.Sky.Count < m.Positions.Count) m.Sky.Add(sky);
         while (m.Lamp.Count < m.Positions.Count) m.Lamp.Add(lamp);
     }
 
@@ -164,6 +185,7 @@ public static class Mesher
             m.Layers.Add(tile);
             m.Shade.Add(shade[i]);
             m.Lamp.Add(Lamp(s, x, y, z, face, u, v));
+            m.Sky.Add(s.Sky(x + (int)face.Normal.X, y + (int)face.Normal.Y, z + (int)face.Normal.Z));
         }
         // La diagonale suit l'ombrage, pour éviter un effet de pli.
         ReadOnlySpan<int> order = shade[0] + shade[2] >= shade[1] + shade[3]

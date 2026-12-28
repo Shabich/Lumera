@@ -12,11 +12,13 @@ uniform float couche_plante;
 uniform float mouvement = 1.0;
 
 varying flat float couche;
+varying float ciel;
 varying float ombre;
 varying float lampe;
 
 void vertex() {
-	couche = UV2.x;
+	ciel = floor(UV2.x / 1000.0) / 15.0;
+	couche = mod(UV2.x, 1000.0);
 	float paquet = floor(UV2.y / 2.0);
 	ombre = UV2.y - 2.0 * paquet;
 	lampe = paquet / 100.0;
@@ -30,9 +32,11 @@ void fragment() {
 	vec4 c = texture(albedo, vec3(UV, couche));
 	if (c.a < 0.5) discard;
 	// La lampe ne s'ajoute pas au jour : elle le remplace là où il fait plus sombre.
-	vec3 eclairage = max(lumiere, vec3(1.0, 0.82, 0.55) * lampe * 1.15);
+	vec3 eclairage = max(lumiere * ciel, vec3(1.0, 0.82, 0.55) * lampe * 1.15);
 	vec3 couleur = c.rgb * eclairage * ombre;
-	couleur += texture(lueur, vec3(UV, couche)).rgb * nuit;
+	// Ce qui luit se voit la nuit, et toujours dans les grottes.
+	couleur += texture(lueur, vec3(UV, couche)).rgb * max(nuit, 1.0 - ciel);
 	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));
-	ALBEDO = mix(couleur, brume, voile);
+	// Sous terre, le lointain se perd dans le noir et non dans la couleur du ciel.
+	ALBEDO = mix(couleur, brume * ciel, voile);
 }

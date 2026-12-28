@@ -26,12 +26,14 @@ public sealed partial class TerrainGenerator(long seed)
     {
         var chunk = new Chunk(pos);
         int ox = pos.X * 16, oz = pos.Z * 16;
+        var ground = new int[256];
+        chunk.SetGround(ground);
 
         for (var z = 0; z < 16; z++)
         for (var x = 0; x < 16; x++)
         {
             int wx = ox + x, wz = oz + z;
-            var h = HeightAt(wx, wz);
+            var h = ground[z * 16 + x] = HeightAt(wx, wz);
             var beach = h <= WorldConst.SeaLevel + 1;
             var jungle = IsJungle(wx, wz, h);
             var canyon = !jungle && !beach && Canyon(wx, wz) > 0.5;
@@ -62,6 +64,7 @@ public sealed partial class TerrainGenerator(long seed)
                 if (r < 3) chunk.Set(x, h + 1, z, Block.BleSauvage);
                 else if (r == 3) chunk.Set(x, h + 1, z, Block.BuissonBaies);
             }
+            PlaceCavern(chunk, x, z, wx, wz, h);
             PlaceIsland(chunk, x, z, wx, wz);
         }
 

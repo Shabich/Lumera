@@ -10,7 +10,7 @@ public static class Items
 {
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
-        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015;
+        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -19,7 +19,7 @@ public static class Items
         var items = Blocks.List
             .Where(b => b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
                 Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
-                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.Lueur or Block.LanternePendante or Block.RonceBraise))
+                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.Lueur or Block.LanternePendante or Block.RonceBraise or Block.Lave))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch
             {
                 Block.Dalle => Tile.IconeDalle,
@@ -46,6 +46,8 @@ public static class Items
             new(Duvet, "Duvet de lune", "Laine douce des pelotins ; sert au lit et à la cape.", Tile.Duvet),
             new(Nectar, "Nectar de lanterne", "Se boit (clic droit) : rend la sève des dons.", Tile.Nectar),
             new(Baume, "Baume de braise", "Suc de ronce : rend de la vie (clic droit).", Tile.Baume),
+            new(Rappel, "Pierre de rappel", "Clic droit : te ramène chez toi, et se brise.", Tile.Rappel),
+            new(Ragout, "Ragoût des profondeurs", "Plat chaud : faim et vie (clic droit).", Tile.Ragout),
             new(Cape, "Cape de veilleur", "Dans ton sac, tiens Espace en tombant pour planer.", Tile.Cape, 1),
         ]);
         return items.ToDictionary(i => i.Id);
@@ -63,6 +65,7 @@ public static class Items
     {
         Block.Pierre or Block.PierrePlume => (2.5, ToolKind.Pickaxe, 1),
         Block.GresAmbre or Block.GresRose or Block.GresSombre => (2, ToolKind.Pickaxe, 1),
+        Block.Cristal => (2.5, ToolKind.Pickaxe, 1),
         Block.Ardoise => (3.5, ToolKind.Pickaxe, 1),
         Block.AmbreBraise => (3, ToolKind.Pickaxe, 1),
         Block.Lunargent => (4, ToolKind.Pickaxe, 2),

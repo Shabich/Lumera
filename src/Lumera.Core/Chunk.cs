@@ -106,6 +106,21 @@ public sealed class Chunk
         if (block != Block.Coffre) Chests.Remove((x, y, z));
     }
 
+    private int[]? _ground;
+
+    /// <summary>Hauteur du sol d'origine de chaque colonne : au-dessous, il fait sombre.</summary>
+    public int[] Ground(TerrainGenerator generator)
+    {
+        if (_ground is not null) return _ground;
+        var ground = new int[256];
+        for (var z = 0; z < 16; z++)
+        for (var x = 0; x < 16; x++)
+            ground[z * 16 + x] = generator.HeightAt(Pos.X * 16 + x, Pos.Z * 16 + z);
+        return _ground = ground;
+    }
+
+    internal void SetGround(int[] ground) => _ground = ground;
+
     public void Compact()
     {
         foreach (var s in _sections) s.Compact();

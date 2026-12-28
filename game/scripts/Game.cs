@@ -310,6 +310,12 @@ public sealed partial class Game : Node3D
         }
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
         var running = Input.IsPhysicalKeyPressed(Key.Shift) && !_body.Flying;
+        if (Under(0.3) == Block.Lave) _vitals.Hurt(delta * 7);
+        // Les rôdeurs qui nous touchent blessent ; chacun le calcule chez soi.
+        foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
+            if (animal.Species == Species.Rodeur && animal.Anim == Anim.Curieux &&
+                Math.Abs(animal.X - _body.X) < 1.4 && Math.Abs(animal.Z - _body.Z) < 1.4 && Math.Abs(animal.Y - _body.Y) < 1.8)
+                _vitals.Hurt(delta * 2.5);
         _vitals.Update(delta, running, _world.Peek(eye) == Block.Eau);
         if (_vitals.Dead)
         {
@@ -467,7 +473,7 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
-            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : 1.8f;
+            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : c.Species == Species.Rodeur ? 1.2f : 1.8f;
             var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
             if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
             if (distance < best) (best, found) = (distance, c);
@@ -654,6 +660,16 @@ public sealed partial class Game : Node3D
     /// <summary>Casser prend du temps : on garde le clic enfoncé sur le même bloc.</summary>
     private void Mine(double delta)
     {
+        // Devant un rôdeur, le clic gauche frappe.
+        if (TargetCreature() is { Species: Species.Rodeur } shadow)
+        {
+            StopMining();
+            if (_actionCooldown > 0) return;
+            _actionCooldown = 0.45;
+            _sounds.PlayAt(Sound.Choc, new Vector3((float)shadow.X, (float)shadow.Y, (float)shadow.Z));
+            Touch(shadow);
+            return;
+        }
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } block || !Blocks.Get(block).Breakable)
         {
             StopMining();
@@ -724,6 +740,17 @@ public sealed partial class Game : Node3D
     private void Use()
     {
         _actionCooldown = 0.22;
+        if (Held == Items.Rappel)
+        {
+            var home = _home ?? _world.Generator.FindSpawn();
+            (_body.X, _body.Y, _body.Z, _body.VelocityY) = (home.X + 0.5, home.Y + 0.5, home.Z + 0.5, 0);
+            _bag.Slots[_slot] = _bag.Slots[_slot]!.Count > 1 ? _bag.Slots[_slot]! with { Count = _bag.Slots[_slot]!.Count - 1 } : null;
+            _sounds.Play(Sound.Don);
+            _hud.Announce("La pierre se brise : te voilà chez toi.");
+            _hud.Refresh();
+            _actionCooldown = 1;
+            return;
+        }
         // Le nectar se boit aussi quand on n'a pas faim, pour la sève.
         var sap = Held == Items.Nectar && _magic.Any && _magic.Sap < Magic.MaxSap - 1;
         if (_vitals.Eat(Held) || sap)
@@ -882,7 +909,9 @@ public sealed partial class Game : Node3D
         var sky = new Color("151a3d").Lerp(new Color("8fc9ee"), day);
         var dusk = (float)Math.Clamp(1 - Math.Abs(sun) * 4, 0, 1);
         sky = sky.Lerp(new Color("d98aa6"), dusk * 0.6f);
-        _environment.BackgroundColor = sky;
+        // Sous terre, ce qu'on ne voit pas n'est pas le ciel : le fond devient noir.
+        var depth = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 8 - _body.Y;
+        _environment.BackgroundColor = sky.Lerp(new Color("07060f"), (float)Math.Clamp(depth / 12, 0, 1));
         CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day));
 
         var far = _view.Radius * 16f;

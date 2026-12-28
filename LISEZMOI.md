@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.15.0 : les Canyons d'Ambre.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.16.0 : les Profondeurs.**
 
 ## Lancer le jeu
 
@@ -156,6 +156,15 @@ Loin du départ : plateaux orange, gorges profondes, arches.
 - **Ronce-braise** : casse-la pour un **baume** qui rend de la vie.
 - **Fouisseur d'ambre** : clic droit avec des graines, il déterre de l'ambre de braise.
 
+## Les Profondeurs
+
+Sous terre il fait noir : emporte des **lanternes** ou le don de Clarté. Vers la hauteur 100 s'ouvrent de
+grandes cavernes : cristaux, champignons-phares et lacs de **lave** (elle brûle).
+
+- **Pierre de rappel** (établi : 4 cristaux, 1 lunargent) : te ramène chez toi.
+- **Ragoût** (four : 2 champignons-phares, 1 baie) : faim et vie.
+- **Rôdeur d'ombre** : il attaque dans le noir et fuit la lumière. Clic gauche pour le frapper.
+
 ## Commandes
 
 | Touche | Action |
@@ -182,8 +191,7 @@ Loin du départ : plateaux orange, gorges profondes, arches.
 
 ## Ce qui ne marche pas encore
 - Liste d'amis, changement d'hôte automatique.
-- Créatures hostiles et légendaires, basilic et orque, villages, les autres biomes.
-- Les grottes ne sont pas sombres.
+- Créatures hostiles et légendaires, basilic et orque, villages, les Pics de Brume, les Lacs Miroirs et la vie de l'océan.
 - Un « décor incomplet » vu une fois venait très probablement de l'outil de capture, pas du jeu.
 
 ## Pour développer

@@ -121,3 +121,9 @@
   joueur enterré dans un monde existant, canyon sur le point de départ.
 - Testé : 92 tests ; captures des plateaux, d'une arche, d'une gorge de jour et de nuit, des animaux.
 - Non testé : sons jamais écoutés ; parcours à pied d'un canyon à la main.
+
+## 2026-12-28, suite (0.16.0)
+- Grottes sombres ; biome des Profondeurs (cavernes, cristaux, champignons, lave) ; pierre de rappel,
+  ragoût ; rôdeur d'ombre.
+- Testé : 96 tests ; captures d'une caverne, d'un lac de lave et des animaux.
+- Non testé : combat contre le rôdeur à la main, difficulté ; rôdeurs en partie à deux.

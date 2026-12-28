@@ -38,11 +38,20 @@ public sealed class Vitals
             Health = Math.Min(Max, Health + 8);
             return true;
         }
+        if (item == Items.Ragout)
+        {
+            if (Food > Max - 1 && Health > Max - 1) return false;
+            (Food, Health) = (Math.Min(Max, Food + 12), Math.Min(Max, Health + 4));
+            return true;
+        }
         var value = item switch { Items.Baie => 3, Items.Galette => 9, Items.Nectar => 2, _ => 0 };
         if (value == 0 || Food > Max - 1) return false;
         Food = Math.Min(Max, Food + value);
         return true;
     }
+
+    /// <summary>Brûlure ou coup.</summary>
+    public void Hurt(double amount) => Health -= amount;
 
     public void Revive() => (Health, Food, Air) = (Max, Math.Max(Food, 10), Breath);
 

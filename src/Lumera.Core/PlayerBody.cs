@@ -38,7 +38,7 @@ public sealed class PlayerBody
             while (Y < WorldConst.Height && Collides(blockAt)) Y = Math.Floor(Y) + 1;
         }
 
-        var inWater = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z))) == Block.Eau;
+        var inWater = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z))) is Block.Eau or Block.Lave;
         var flying = Flying || Mount == Species.FeeDragon;
         var drake = Mount == Species.Drake;
         var speed = Mount == Species.FeeDragon ? 13.0 : Flying ? 14.0 : inWater ? 3.0 : drake ? 9.0 : 4.6;

@@ -52,6 +52,10 @@
 - **Nouveaux biomes** : ils apparaissent dans les chunks jamais modifiés, y compris des mondes existants.
   Les chunks modifiés sont enregistrés en entier et ne bougent pas. L'empreinte de référence du terrain
   a été mise à jour en 0.14.0.
+- **Grottes sombres** : la lumière du ciel s'éteint sous le sol d'origine du terrain, pas sous les toits ni les
+  arbres. Simple et rapide ; un puits creusé par le joueur est donc sombre lui aussi.
+- **Lave et cristaux** brillent sans éclairer autour, pour la fluidité.
+- **Rôdeurs** : l'hôte les fait vivre ; chaque joueur calcule ses propres blessures.
 - **Départ en clairière** : pas de canyon à moins de 320 blocs de l'origine.
 - **Terrain rehaussé** : un joueur enterré par un nouveau relief remonte à l'air libre au chargement.
 - **Lanternes pendantes** : elles brillent sans éclairer autour, pour garder la fluidité en jungle.

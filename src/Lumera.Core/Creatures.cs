@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
@@ -21,7 +21,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -265,6 +265,35 @@ public static class Creatures
             "Creuseur des canyons. Offre-lui des graines : il déterre de l'ambre de braise.", 0.7f, 4f, pivots, parts);
     }
 
+    private static CreatureModel Prowler()
+    {
+        const int Shade = 0x14101F, Smoke = 0x241C34, Eye = 0xF2F0FF;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.72f, 0), V(0.46f, 0.4f, 0.8f), Shade),
+            new(Limb.Body, V(0, 0.97f, 0.05f), V(0.12f, 0.14f, 0.5f), Smoke),
+            new(Limb.Head, V(0, 0.86f, -0.56f), V(0.4f, 0.3f, 0.36f), Shade),
+            new(Limb.Head, V(0.1f, 0.9f, -0.75f), V(0.09f, 0.04f, 0.02f), Eye, true),
+            new(Limb.Head, V(-0.1f, 0.9f, -0.75f), V(0.09f, 0.04f, 0.02f), Eye, true),
+            new(Limb.Head, V(0.17f, 1.1f, -0.5f), V(0.07f, 0.24f, 0.07f), Smoke),
+            new(Limb.Head, V(-0.17f, 1.1f, -0.5f), V(0.07f, 0.24f, 0.07f), Smoke),
+            new(Limb.Tail, V(0, 0.74f, 0.62f), V(0.2f, 0.16f, 0.48f), Smoke),
+            new(Limb.Tail, V(0, 0.78f, 1.02f), V(0.09f, 0.08f, 0.36f), Smoke),
+        };
+        var pivots = new Dictionary<Limb, Vector3>
+        {
+            [Limb.Body] = V(0, 0.72f, 0), [Limb.Head] = V(0, 0.82f, -0.4f), [Limb.Tail] = V(0, 0.74f, 0.4f),
+        };
+        foreach (var (limb, x, z) in ((Limb, float, float)[])
+                 [(Limb.LegFL, -0.27f, -0.28f), (Limb.LegFR, 0.27f, -0.28f), (Limb.LegBL, -0.27f, 0.28f), (Limb.LegBR, 0.27f, 0.28f)])
+        {
+            parts.Add(new(limb, V(x, 0.34f, z), V(0.09f, 0.68f, 0.09f), Shade));
+            pivots[limb] = V(x, 0.68f, z);
+        }
+        return new(Species.Rodeur, "Rôdeur d'ombre",
+            "Hante les profondeurs. Craint la lumière ; frappe-le pour le disperser.", 1.2f, 3.6f, pivots, parts);
+    }
+
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
@@ -274,7 +303,7 @@ public static class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -346,6 +375,8 @@ public sealed class Creature
     public string? FarmId;
     internal double Timer;
     internal long NextGiftMs;
+    internal int Wounds;
+    internal bool Lit;
 }
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
@@ -399,14 +430,22 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > 72 * 72) ||
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
-        foreach (var c in _creatures) Live(world, c, players, night, dt);
+        foreach (var c in _creatures)
+            if (c.Species == Species.Rodeur) Prowl(world, c, players, dt);
+            else Live(world, c, players, night, dt);
 
         _sinceSpawn += dt;
         if (_sinceSpawn < 2) return;
         _sinceSpawn = 0;
         foreach (var p in players)
-            if (_creatures.Count(c => c.FarmId is null && Distance2(c, p) < 56 * 56) < PerPlayer)
+        {
+            if (IsDeep(world, p))
+            {
+                if (_creatures.Count(c => c.Species == Species.Rodeur && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
+            }
+            else if (_creatures.Count(c => c.FarmId is null && Distance2(c, p) < 56 * 56) < PerPlayer)
                 Spawn(world, p);
+        }
     }
 
     /// <summary>Fait apparaître les animaux d'élevage proches, et retire ceux qui n'existent plus.</summary>
@@ -433,6 +472,15 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     public Interaction Interact(int creatureId, int held)
     {
         if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
+        if (c.Species == Species.Rodeur)
+        {
+            // Un outil compte double.
+            c.Wounds += held is >= Items.PiocheBois and <= Items.HachePierre ? 2 : 1;
+            c.Timer = 0;
+            if (c.Wounds < 4) return new(false, 0, 0, "Le rôdeur recule.");
+            _creatures.Remove(c);
+            return new(false, (int)Block.Cristal, 1, "Le rôdeur se dissipe et laisse un cristal.");
+        }
         if (c.Species == Species.Fouisseur)
         {
             if (held != Items.Graines) return new(false, 0, 0, "Il renifle : des graines ?");
@@ -489,6 +537,62 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         return new(true, 0, 0, message);
     }
 
+    private static bool IsDeep(World world, Presence p) =>
+        p.Y < world.Generator.HeightAt((int)Math.Floor(p.X), (int)Math.Floor(p.Z)) - 14;
+
+    /// <summary>Vrai si une lumière posée ou un champignon éclaire à moins de six blocs.</summary>
+    public static bool NearLight(World world, double x, double y, double z)
+    {
+        var at = Cell(x, y + 0.5, z);
+        for (var dy = -3; dy <= 3; dy++)
+        for (var dz = -6; dz <= 6; dz++)
+        for (var dx = -6; dx <= 6; dx++)
+            if (world.Peek(at.Offset(dx, dy, dz)) is { } b && LightField.Emission(b) > 0)
+                return true;
+        return false;
+    }
+
+    /// <summary>Un rôdeur sort de l'ombre, sur un sol libre et jamais dans la lumière.</summary>
+    private void SpawnShadow(World world, Presence near)
+    {
+        for (var attempt = 0; attempt < 12; attempt++)
+        {
+            var angle = random.NextDouble() * Math.Tau;
+            var distance = 10 + random.NextDouble() * 12;
+            var x = (int)Math.Floor(near.X + Math.Cos(angle) * distance);
+            var z = (int)Math.Floor(near.Z + Math.Sin(angle) * distance);
+            for (var y = (int)near.Y + 3; y > (int)near.Y - 6; y--)
+            {
+                if (world.Peek(new BlockPos(x, y - 1, z)) is not { } floor || !Blocks.IsSolid(floor) || !Free(world, x, y, z))
+                    continue;
+                if (NearLight(world, x, y, z)) break;
+                Add(Species.Rodeur, x + 0.5, y, z + 0.5);
+                return;
+            }
+        }
+    }
+
+    /// <summary>Le rôdeur s'approche dans le noir et fuit la lumière.</summary>
+    private void Prowl(World world, Creature c, IReadOnlyList<Presence> players, double dt)
+    {
+        var nearest = players.OrderBy(p => Distance2(c, p)).First();
+        var distance = Math.Sqrt(Distance2(c, nearest));
+        var towards = (float)Math.Atan2(-(nearest.X - c.X), -(nearest.Z - c.Z));
+        c.Timer -= dt;
+        if (c.Timer <= 0)
+        {
+            c.Timer = 0.6;
+            c.Lit = NearLight(world, c.X, c.Y, c.Z);
+        }
+        var model = Creatures.Get(c.Species);
+        var speed = 0.0;
+        if (c.Lit) (c.Anim, c.Yaw, speed) = (Anim.Fuite, towards + MathF.PI, model.Run);
+        else if (distance < 1.3) (c.Anim, c.Yaw) = (Anim.Curieux, towards);
+        else if (distance < 16 && Math.Abs(c.Y - nearest.Y) < 8) (c.Anim, c.Yaw, speed) = (Anim.Marche, towards, model.Run * 0.8);
+        else c.Anim = Anim.Repos;
+        if (speed > 0) Step(world, c, -Math.Sin(c.Yaw) * speed * dt, -Math.Cos(c.Yaw) * speed * dt);
+    }
+
     private static BlockPos Cell(double x, double y, double z) =>
         new((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z));
 
@@ -526,8 +630,8 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     }
 
     private static bool Free(World world, int x, int y, int z) =>
-        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && a != Block.Eau &&
-        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && b != Block.Eau;
+        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && a is not (Block.Eau or Block.Lave) &&
+        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && b is not (Block.Eau or Block.Lave);
 
     private void Live(World world, Creature c, IReadOnlyList<Presence> players, bool night, double dt)
     {
@@ -603,7 +707,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             var drop = 0;
             while (world.Peek(new BlockPos(ax, y - 1, az)) is { } below && !Blocks.IsSolid(below))
             {
-                if (below == Block.Eau || ++drop > 3) return false;
+                if (below is Block.Eau or Block.Lave || ++drop > 3) return false;
                 y--;
             }
         }

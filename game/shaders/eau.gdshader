@@ -13,8 +13,9 @@ varying float ombre;
 varying vec3 monde;
 
 void vertex() {
-	couche = UV2.x;
-	ombre = UV2.y;
+	float ciel = floor(UV2.x / 1000.0) / 15.0;
+	couche = mod(UV2.x, 1000.0);
+	ombre = (UV2.y - 2.0 * floor(UV2.y / 2.0)) * ciel;
 	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

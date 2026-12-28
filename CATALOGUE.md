@@ -1,4 +1,4 @@
-# Catalogue (version 0.15.0)
+# Catalogue (version 0.16.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -105,3 +105,13 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Baume de braise | ronce | rend 8 de vie |
 | Arche de grès | par endroits | repère, pont naturel |
 | Fouisseur d'ambre | au sol du canyon | échange des graines contre de l'ambre |
+
+## Biome : Profondeurs
+| Élément | Où | À quoi il sert |
+|---|---|---|
+| Cristal de mémoire | cavernes (sol, voûte) ; rôdeurs | pierre de rappel |
+| Champignon-phare | sol des cavernes | ragoût |
+| Lave | fonds des cavernes | danger |
+| Pierre de rappel | établi | retour à la maison |
+| Ragoût des profondeurs | four | faim et vie |
+| Rôdeur d'ombre | dans le noir, sous terre | première menace ; la lumière le repousse |
