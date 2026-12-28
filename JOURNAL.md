@@ -160,3 +160,6 @@
 - Corrigé : une goutte de pluie contre la caméra barrait l'écran.
 - Testé : 106 tests ; captures des lacs de jour, de nuit, sous la pluie.
 - Non testé : pêche à la main ; son des grenouilles jamais écouté.
+- Galerie allégée (demande) : seule la carte sous la souris tourne et s'anime ; le hors-écran n'est plus
+  dessiné.
+- Village nélis (maisons sur pilotis, échanges) : écrit et testé (107 tests), pas encore publié.

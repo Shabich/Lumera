@@ -7,17 +7,18 @@
   body { margin: 0; padding: 24px; background: #10132b; color: #f5ecd9; font: 15px system-ui, sans-serif; }
   h1, h2 { color: #38e8d0; font-weight: 600; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-  .card { background: #191d3d; border: 2px solid #ffffff1f; border-radius: 8px; padding: 14px; }
+  .card { background: #191d3d; border: 2px solid #ffffff1f; border-radius: 8px; padding: 14px; content-visibility: auto; contain-intrinsic-size: auto 340px; }
   .card.validé { border-color: #38e8d0; }
   .card.revoir { border-color: #e8a838; }
   .stage { height: 130px; display: flex; align-items: center; justify-content: center; perspective: 500px; }
   img { image-rendering: pixelated; }
-  .cube { width: 64px; height: 64px; position: relative; transform-style: preserve-3d; animation: turn 12s linear infinite; }
+  .cube { width: 64px; height: 64px; position: relative; transform-style: preserve-3d; animation: turn 12s linear -1.6s infinite paused; }
   .cube img { position: absolute; width: 64px; height: 64px; }
   @keyframes turn { from { transform: rotateX(-25deg) rotateY(0); } to { transform: rotateX(-25deg) rotateY(360deg); } }
   .view { height: 130px; width: 200px; display: flex; justify-content: center; align-items: flex-end; perspective: 700px; }
   .model, .group { position: absolute; transform-style: preserve-3d; }
-  .model { position: relative; width: 0; height: 8px; animation: turn 14s linear infinite; }
+  .model { position: relative; width: 0; height: 8px; animation: turn 14s linear -1.9s infinite paused; }
+  .card:hover .cube, .card:hover .model { animation-play-state: running; }
   .face { position: absolute; }
   .stage.tall { height: 170px; }
   h3 { margin: 4px 0; font-size: 16px; }
@@ -57,17 +58,23 @@ function creature(item) {
   }
   model.append(body);
   const choice = el("select", {}, ...Object.keys(item.anims).map(a => el("option", { value: a, textContent: a })));
-  let frame = 0;
-  setInterval(() => {
-    const pose = item.anims[choice.value][frame = (frame + 1) % 80];
+  let frame = 0, timer = 0;
+  const draw = () => {
+    const pose = item.anims[choice.value][frame];
     body.style.transform = `translateY(${-pose.lift * scale}px)`;
     for (const [name, group] of Object.entries(limbs)) {
       const [pitch, yaw, roll] = pose.limbs[name];
       // En CSS l'axe vertical pointe vers le bas : le signe du tangage et du lacet s'inverse.
       group.style.transform = `${place(item.pivots[name])} rotateY(${-yaw}rad) rotateX(${-pitch}rad) rotateZ(${-roll}rad)`;
     }
-  }, 50);
-  return el("div", { style: "text-align:center" }, el("div", { className: "view" }, model), choice);
+  };
+  draw();
+  const view = el("div", { style: "text-align:center" }, el("div", { className: "view" }, model), choice);
+  choice.onchange = () => { frame = 0; draw(); };
+  // Seul l'animal survolé bouge : la page reste fluide.
+  view.play = () => { clearInterval(timer); timer = setInterval(() => { frame = (frame + 1) % 80; draw(); }, 50); };
+  view.stop = () => clearInterval(timer);
+  return view;
 }
 
 function preview(item) {
@@ -113,7 +120,9 @@ function card(item, note = { text: "", status: "", reply: "" }) {
     if (response.ok) paint(status.value);
   };
   paint(note.status);
-  box.append(el("div", { className: item.shape === "Creature" ? "stage tall" : "stage" }, preview(item)),
+  const shown = preview(item);
+  if (shown.play) (box.onmouseenter = shown.play, box.onmouseleave = shown.stop);
+  box.append(el("div", { className: item.shape === "Creature" ? "stage tall" : "stage" }, shown),
     el("h3", { textContent: item.name }), el("small", { textContent: `${item.role} · version ${item.version}` }));
   for (const old of item.older)
     box.append(el("div", {}, el("small", { textContent: `avant (${old.version}) ` }), el("img", { src: old.url, width: 48, height: 48 })));

@@ -5,7 +5,7 @@ public enum Sound
 {
     Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
     Cerf, Pelotin, Veilleur, FeeDragon, Drake,
-    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic, AmbiancePluie, Cabri, AmbiancePics, Dragon, AmbianceLacs, Carpe,
+    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic, AmbiancePluie, Cabri, AmbiancePics, Dragon, AmbianceLacs, Carpe, Neli,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -26,7 +26,7 @@ public static class Sounds
         Sound.AmbianceJour => "Clairières le jour", Sound.AmbianceNuit => "Clairières la nuit",
         Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
         Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
-        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des mers", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie", Sound.Cabri => "Cabri de brume", Sound.AmbiancePics => "Pics de Brume", Sound.Dragon => "Dragon carmin", Sound.AmbianceLacs => "Lacs Miroirs", Sound.Carpe => "Carpe-lune",
+        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des mers", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie", Sound.Cabri => "Cabri de brume", Sound.AmbiancePics => "Pics de Brume", Sound.Dragon => "Dragon carmin", Sound.AmbianceLacs => "Lacs Miroirs", Sound.Carpe => "Carpe-lune", Sound.Neli => "Nélis",
         _ => "Thème de Lumera, nuit",
     };
 
@@ -34,7 +34,7 @@ public static class Sounds
     public static Sound Voice(Species s) => s switch
     {
         Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
-        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, Species.Cabri => Sound.Cabri, Species.Dragon => Sound.Dragon, Species.Carpe => Sound.Carpe, _ => Sound.Drake,
+        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, Species.Cabri => Sound.Cabri, Species.Dragon => Sound.Dragon, Species.Carpe => Sound.Carpe, Species.Neli => Sound.Neli, _ => Sound.Drake,
     };
 
     public static short[] Make(Sound s) => s switch
@@ -166,6 +166,8 @@ public static class Sounds
             foreach (var at in (double[])[2, 2.35, 7.5, 7.85, 8.2, 12.6])
                 m.Tone(at, 0.18, 240 + at * 9, 170, 0.45, 8);
         }),
+        // Deux notes fredonnées, qui glissent.
+        Sound.Neli => Mix(1.0, 5500, (m, _) => { m.Flute(0, 330, 0.35, 1); m.Flute(0.38, 392, 0.5, 0.9); }),
         Sound.Rodeur => Mix(1.2, 7000, (m, r) =>
         {
             m.Noise(r, 0, 1.1, 350, 2.5);

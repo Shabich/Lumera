@@ -2,17 +2,20 @@ namespace Lumera.Core;
 
 public enum Job { Cuisine, Tissage, Memoire, Maison }
 
+public enum People { Kitsa, Neli }
+
 /// <summary>Un nid : le centre de son plancher et le métier de son Kitsa.</summary>
 public readonly record struct Nest(int X, int Y, int Z, Job Job);
 
-/// <summary>Un village kitsa autour d'un tronc colossal ; les nids et leurs passerelles varient.</summary>
-public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests, IReadOnlyList<BlockPos> Lanterns)
+/// <summary>Un village : kitsa autour d'un tronc colossal, ou nélis sur pilotis. Ses maisons varient.</summary>
+public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests, IReadOnlyList<BlockPos> Lanterns,
+    People People = People.Kitsa)
 {
     /// <summary>Le nid le plus proche de cet endroit.</summary>
     public Nest NestAt(double x, double z) => Nests.MinBy(n => (n.X - x) * (n.X - x) + (n.Z - z) * (n.Z - z));
 
     /// <summary>Ce que propose chaque métier : les mêmes règles que la fabrication.</summary>
-    public static IReadOnlyList<Recipe> Offers(Job job) => job switch
+    public static IReadOnlyList<Recipe> Offers(Job job, People people = People.Kitsa) => people == People.Neli ? Lake(job) : job switch
     {
         Job.Cuisine =>
         [
@@ -28,6 +31,24 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
         Job.Memoire => [new(Items.Rappel, 2, [((int)Block.LanternePerdue, 3)], Station.Hand)],
         _ => [new((int)Block.Lanterne, 1, [((int)Block.TroncVoute, 4)], Station.Hand)],
     };
+
+    private static IReadOnlyList<Recipe> Lake(Job job) => job switch
+    {
+        // Les pêcheurs et les herboristes.
+        Job.Cuisine =>
+        [
+            new(Items.PoissonGrille, 2, [(Items.Poisson, 2)], Station.Hand),
+            new(Items.Ragout, 1, [(Items.Poisson, 3)], Station.Hand),
+        ],
+        Job.Tissage =>
+        [
+            new(Items.Baume, 1, [((int)Block.HerbeLueur, 3)], Station.Hand),
+            new(Items.Nectar, 1, [((int)Block.Roseau, 4)], Station.Hand),
+        ],
+        // La doyenne a besoin de filets neufs.
+        Job.Memoire => [new((int)Block.Lunargent, 4, [(Items.Filet, 3)], Station.Hand)],
+        _ => [new(Items.Filet, 1, [(Items.Poisson, 2)], Station.Hand)],
+    };
 }
 
 public sealed partial class TerrainGenerator
@@ -41,6 +62,7 @@ public sealed partial class TerrainGenerator
         var x = vx * VillageCell + 44 + (int)(r % 168);
         var z = vz * VillageCell + 44 + (int)((r >> 12) % 168);
         var ground = HeightAt(x, z);
+        if (LakeVillageAt(x, z, r) is { } lake) return lake;
         if (!IsJungle(x, z, ground) || !IsJungle(x + 18, z) || !IsJungle(x - 18, z) ||
             !IsJungle(x, z + 18) || !IsJungle(x, z - 18))
             return null;
@@ -81,6 +103,11 @@ public sealed partial class TerrainGenerator
     {
         // Lanternes comprises, un village tient dans sa case.
         if (VillageIn(VillageIndex(ox), VillageIndex(oz)) is not { } v) return;
+        if (v.People == People.Neli)
+        {
+            PlaceStilts(chunk, ox, oz, v);
+            return;
+        }
         foreach (var lantern in v.Lanterns) Put(chunk, lantern.X - ox, lantern.Y, lantern.Z - oz, Block.LanternePerdue);
         if (ox + 15 < v.X - VillageRadius || ox > v.X + VillageRadius || oz + 15 < v.Z - VillageRadius || oz > v.Z + VillageRadius)
             return;

@@ -6,7 +6,7 @@ namespace Lumera.Tests;
 public sealed class VillageTests
 {
     private static Village Find(TerrainGenerator g) =>
-        Enumerable.Range(-12, 25).SelectMany(z => Enumerable.Range(-12, 25).Select(x => g.VillageIn(x, z))).First(v => v is not null)!;
+        Enumerable.Range(-12, 25).SelectMany(z => Enumerable.Range(-12, 25).Select(x => g.VillageIn(x, z))).First(v => v?.People == People.Kitsa)!;
 
     [Fact]
     public void UnVillageAsesNidsSesPasserellesEtSesLanternes()
@@ -62,5 +62,24 @@ public sealed class VillageTests
         bag.Add((int)Block.LanternePerdue, 3);
         Assert.True(bag.Craft(offer, _ => false));
         Assert.Equal(2, bag.Count(Items.Rappel));
+    }
+
+    [Fact]
+    public void LesNelisViventSurPilotis()
+    {
+        var world = new World(1);
+        var v = Enumerable.Range(-12, 25).SelectMany(z => Enumerable.Range(-12, 25).Select(x => world.Generator.VillageIn(x, z)))
+            .First(v => v?.People == People.Neli)!;
+        for (var cz = (v.Z - 40) >> 4; cz <= (v.Z + 40) >> 4; cz++)
+        for (var cx = (v.X - 40) >> 4; cx <= (v.X + 40) >> 4; cx++)
+            world.Insert(world.Create(new ChunkPos(cx, cz)));
+        Assert.Equal(Block.Planches, world.Peek(new BlockPos(v.X, WorldConst.SeaLevel + 1, v.Z)));
+        var wild = new Wildlife(new Random(1));
+        var player = new Presence(0, v.X, WorldConst.SeaLevel + 2, v.Z, 0);
+        for (var i = 0; i < 600; i++) wild.Update(world, [player], false, 0.05);
+        var people = wild.All.Where(c => c.Species == Species.Neli).ToList();
+        Assert.Equal(v.Nests.Count, people.Count);
+        Assert.All(people, p => Assert.True(p.Y >= WorldConst.SeaLevel + 1.9, $"tombé à {p.Y}"));
+        Assert.NotEmpty(Village.Offers(Job.Memoire, People.Neli));
     }
 }

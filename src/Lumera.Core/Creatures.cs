@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
@@ -21,7 +21,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static partial class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -243,6 +243,37 @@ public static partial class Creatures
             }, parts);
     }
 
+    private static CreatureModel Fisher()
+    {
+        const int Skin = 0x7FB8B0, Cloth = 0x2F4A8C, Sash = 0xE8D6AC, Straw = 0xD9A95A, Dark = 0x243056, Eye = 0x141830,
+            Glow = 0x8FFFF0;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.9f, 0), V(0.42f, 0.56f, 0.26f), Cloth),
+            new(Limb.Body, V(0, 0.66f, 0), V(0.46f, 0.1f, 0.3f), Sash),
+            new(Limb.Body, V(0.08f, 0.94f, -0.14f), V(0.06f, 0.4f, 0.02f), Sash),
+            new(Limb.Head, V(0, 1.38f, 0), V(0.36f, 0.36f, 0.34f), Skin),
+            new(Limb.Head, V(0.09f, 1.4f, -0.175f), V(0.06f, 0.06f, 0.02f), Eye),
+            new(Limb.Head, V(-0.09f, 1.4f, -0.175f), V(0.06f, 0.06f, 0.02f), Eye),
+            new(Limb.Head, V(0, 1.58f, 0), V(0.8f, 0.06f, 0.8f), Straw),
+            new(Limb.Head, V(0, 1.66f, 0), V(0.46f, 0.12f, 0.46f), Straw),
+            new(Limb.Head, V(0, 1.76f, 0), V(0.18f, 0.1f, 0.18f), Straw),
+            new(Limb.Head, V(0.34f, 1.46f, 0), V(0.06f, 0.1f, 0.06f), Glow, true),
+            new(Limb.Head, V(-0.19f, 1.34f, 0), V(0.03f, 0.14f, 0.1f), Glow, true),
+            new(Limb.ArmL, V(-0.28f, 0.92f, 0), V(0.12f, 0.5f, 0.14f), Skin),
+            new(Limb.ArmR, V(0.28f, 0.92f, 0), V(0.12f, 0.5f, 0.14f), Skin),
+            new(Limb.LegFL, V(-0.11f, 0.3f, 0), V(0.15f, 0.62f, 0.17f), Dark),
+            new(Limb.LegFR, V(0.11f, 0.3f, 0), V(0.15f, 0.62f, 0.17f), Dark),
+        };
+        return new(Species.Neli, "Nélis", "Peuple des lacs : pêche, herborise et vit sur pilotis.", 0.8f, 2f,
+            new Dictionary<Limb, Vector3>
+            {
+                [Limb.Body] = V(0, 0.9f, 0), [Limb.Head] = V(0, 1.2f, 0),
+                [Limb.ArmL] = V(-0.28f, 1.14f, 0), [Limb.ArmR] = V(0.28f, 1.14f, 0),
+                [Limb.LegFL] = V(-0.11f, 0.6f, 0), [Limb.LegFR] = V(0.11f, 0.6f, 0),
+            }, parts);
+    }
+
     private static CreatureModel Prowler()
     {
         const int Shade = 0x14101F, Smoke = 0x241C34, Eye = 0xF2F0FF;
@@ -312,7 +343,7 @@ public static partial class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -375,7 +406,7 @@ public static partial class Creatures
                 if (limb == Limb.Head) return new(-0.25f, 0);
                 return limb == Limb.Tail ? new(0.6f, 0) : default;
             case Anim.Sommeil:
-                if (leg) return new(front || s is Species.Veilleur or Species.Kitsa ? 1.45f : -1.45f, 0);
+                if (leg) return new(front || s is Species.Veilleur or Species.Kitsa or Species.Neli ? 1.45f : -1.45f, 0);
                 return limb == Limb.Head ? new(-0.75f + MathF.Sin(f * 1.2f) * 0.03f, 0.25f) : default;
             case Anim.Curieux:
                 if (limb == Limb.Head) return new(0.12f + MathF.Sin(f * 3) * 0.14f, MathF.Sin(f * 1.7f) * 0.12f);
@@ -528,7 +559,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             _creatures.Remove(c);
             return new(false, Items.Poisson, 1, "Une carpe-lune dans le filet !");
         }
-        if (c.Species == Species.Kitsa) return new(false, 0, 0, "Il te salue.");
+        if (c.Species is Species.Kitsa or Species.Neli) return new(false, 0, 0, "Un salut de la main.");
         if (c.Species == Species.Rodeur)
         {
             // Un outil compte double.
@@ -691,7 +722,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             (c.Y, c.Anim, c.Timer) = (ground, random.Next(2) == 0 ? Anim.Repos : Anim.Sommeil, 25);
     }
 
-    /// <summary>Chaque nid d'un village proche a son Kitsa.</summary>
+    /// <summary>Chaque maison d'un village proche a son habitant.</summary>
     private void SettleVillage(World world, Presence near)
     {
         var (vx, vz) = ((int)Math.Floor(near.X / 256), (int)Math.Floor(near.Z / 256));
@@ -701,7 +732,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             if ((nest.X - near.X) * (nest.X - near.X) + (nest.Z - near.Z) * (nest.Z - near.Z) > 60 * 60 ||
                 _creatures.Any(c => c.Home == nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
                 continue;
-            Add(Species.Kitsa, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
+            Add(village.People == People.Neli ? Species.Neli : Species.Kitsa, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
         }
     }
 

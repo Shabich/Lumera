@@ -47,10 +47,11 @@ public sealed partial class AutoCapture : Node
         if (_options.Jungle > 0) _game.GoToJungle(_options.Jungle);
         if (_options.Canyon > 0) _game.GoToCanyon(_options.Canyon);
         if (_options.At is { } place) _game.GoTo(place);
-        if (_options.Village > 0) _game.GoToVillage(_options.Village);
+        if (_options.Village > 0) _game.GoToVillage(_options.Village,
+                    _options.Lake > 0 ? Lumera.Core.People.Neli : Lumera.Core.People.Kitsa);
         _game.ForcedRain = _options.Rain ? 1 : 0;
         if (_options.Mist > 0) _game.GoToMist(_options.Mist);
-        if (_options.Lake > 0) _game.GoToLake(_options.Lake);
+        if (_options.Lake > 0 && _options.Village == 0) _game.GoToLake(_options.Lake);
     }
 
     public override void _Process(double delta)

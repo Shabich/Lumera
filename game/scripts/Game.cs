@@ -789,7 +789,7 @@ public sealed partial class Game : Node3D
         {
             _actionCooldown = 0.6;
             if (animal == _walker.Body) Mount();
-            else if (animal.Species == Species.Kitsa) Talk(animal);
+            else if (animal.Species is Species.Kitsa or Species.Neli) Talk(animal);
             else if (CompanionData.IsMount(animal.Species)) Offer(animal);
             else Touch(animal);
             return;
