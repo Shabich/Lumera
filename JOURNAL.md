@@ -41,3 +41,11 @@
   la chute et la noyade dans le jeu.
 - Suite : coffres (avec le carnet anti-duplication), escaliers, meubles ; puis étape 7 (liste d'amis
   du jeu, identité par paire de clés, qui ne demandent pas encore les clés Epic).
+
+## 2026-12-28, suite (0.5.0)
+- Coffres, dalles, escaliers, table, chaise, lit. Format de sauvegarde 2.
+- Testé : 47 tests ; maison meublée et écran du coffre capturés.
+- Non testé : clics réels, coffre à deux joueurs dans le vrai jeu (testé seulement par les tests).
+- Problème « décor incomplet » : une cause possible corrigée (colonne jamais retentée), non prouvée.
+- Suite : étape 7 sans les clés Epic (identité par paire de clés, liste d'amis, codes amis,
+  export protégé), puis étape 8 (lumière des lanternes, biomes, carte).

@@ -21,6 +21,12 @@ public static class Recipes
         new(Items.Arrosoir, 1, [((int)Block.Planches, 3), ((int)Block.Lunargent, 1)], Station.Workbench),
         new((int)Block.Four, 1, [((int)Block.Pierre, 8)], Station.Workbench),
         new((int)Block.PorteFermee, 1, [((int)Block.Planches, 6)], Station.Workbench),
+        new((int)Block.Coffre, 1, [((int)Block.Planches, 8)], Station.Workbench),
+        new((int)Block.Dalle, 6, [((int)Block.Planches, 3)], Station.Workbench),
+        new((int)Block.EscalierNord, 4, [((int)Block.Planches, 4)], Station.Workbench),
+        new((int)Block.Table, 1, [((int)Block.Planches, 3), (Items.Baton, 2)], Station.Workbench),
+        new((int)Block.Chaise, 1, [((int)Block.Planches, 2), (Items.Baton, 2)], Station.Workbench),
+        new((int)Block.Lit, 1, [((int)Block.Planches, 3), (Items.Ble, 6)], Station.Workbench),
         new(Items.Galette, 1, [(Items.Ble, 3), ((int)Block.Tronc, 1)], Station.Furnace),
         new((int)Block.Verre, 2, [((int)Block.Sable, 2), ((int)Block.Tronc, 1)], Station.Furnace),
     ];

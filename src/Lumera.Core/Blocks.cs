@@ -31,9 +31,21 @@ public enum Block : ushort
     PorteFermee = 25,
     PorteOuverte = 26,
     BuissonBaies = 27,
+    Coffre = 28,
+    Dalle = 29,
+    EscalierNord = 30,
+    EscalierEst = 31,
+    EscalierSud = 32,
+    EscalierOuest = 33,
+    Table = 34,
+    Chaise = 35,
+    Lit = 36,
 }
 
-public enum Shape { None, Cube, Cross, Liquid, Door }
+public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
+
+/// <summary>Un pavé à l'intérieur d'une case, coordonnées de 0 à 1.</summary>
+public readonly record struct Box(float X0, float Y0, float Z0, float X1, float Y1, float Z1);
 
 /// <summary>Indices des textures 32×32, dans l'ordre des couches envoyées à la carte graphique.</summary>
 public enum Tile
@@ -45,6 +57,7 @@ public enum Tile
     Baton, PiocheBois, PiochePierre, PiocheLunargent, HacheBois, HachePierre,
     Labour, LabourHumide, BleSauvage, Pousse, BleJeune, BleMur, FourCote, FourDessus, Verre, Porte, BuissonBaies,
     Houe, Arrosoir, Graines, Ble, Baie, Galette,
+    CoffreCote, CoffreDessus, LitDessus, IconeDalle, IconeEscalier, IconeTable, IconeChaise,
 }
 
 public sealed record BlockInfo(
@@ -87,7 +100,50 @@ public static class Blocks
         new(Block.PorteOuverte, "Porte ouverte", "Clic droit pour la refermer.",
             Shape.Door, false, false, true, Tile.Porte, Tile.Porte, Tile.Porte),
         Plant(Block.BuissonBaies, "Buisson de baies-lanternes", "Donne des baies à manger.", Tile.BuissonBaies),
+        Cube(Block.Coffre, "Coffre", "Range des objets. Clic droit pour l'ouvrir.", Tile.CoffreDessus, Tile.CoffreCote, Tile.CoffreDessus),
+        Shaped(Block.Dalle, "Dalle de planches", "Demi-bloc pour les toits et les marches.", Tile.Planches),
+        Shaped(Block.EscalierNord, "Escalier de planches", "Toits et escaliers.", Tile.Planches),
+        Shaped(Block.EscalierEst, "Escalier de planches", "Toits et escaliers.", Tile.Planches),
+        Shaped(Block.EscalierSud, "Escalier de planches", "Toits et escaliers.", Tile.Planches),
+        Shaped(Block.EscalierOuest, "Escalier de planches", "Toits et escaliers.", Tile.Planches),
+        Shaped(Block.Table, "Table", "Meuble.", Tile.Planches),
+        Shaped(Block.Chaise, "Chaise", "Meuble.", Tile.Planches),
+        Shaped(Block.Lit, "Lit de veilleur", "Clic droit : ton rêve te ramènera ici.", Tile.LitDessus),
     ];
+
+    private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>
+        new(id, name, role, Shape.Boxes, true, false, true, tile, tile, tile);
+
+    private static readonly Box[] Full = [new(0, 0, 0, 1, 1, 1)];
+    private static readonly Box Half = new(0, 0, 0, 1, 0.5f, 1);
+    private static readonly Box[] Slab = [Half];
+    // Le nom de l'escalier dit de quel côté se trouve la marche haute (nord = z négatif).
+    private static readonly Box[] StairN = [Half, new(0, 0.5f, 0, 1, 1, 0.5f)];
+    private static readonly Box[] StairE = [Half, new(0.5f, 0.5f, 0, 1, 1, 1)];
+    private static readonly Box[] StairS = [Half, new(0, 0.5f, 0.5f, 1, 1, 1)];
+    private static readonly Box[] StairW = [Half, new(0, 0.5f, 0, 0.5f, 1, 1)];
+    private static readonly Box[] TableBoxes =
+        [new(0, 0.8f, 0, 1, 0.94f, 1), new(0.42f, 0, 0.42f, 0.58f, 0.8f, 0.58f)];
+    private static readonly Box[] ChairBoxes =
+        [new(0.18f, 0.4f, 0.18f, 0.82f, 0.52f, 0.82f), new(0.42f, 0, 0.42f, 0.58f, 0.4f, 0.58f),
+         new(0.18f, 0.52f, 0.72f, 0.82f, 1, 0.82f)];
+    private static readonly Box[] BedBoxes = [new(0, 0.15f, 0, 1, 0.5f, 1)];
+
+    /// <summary>La forme d'un bloc, pour le dessin et les collisions.</summary>
+    public static Box[] BoxesOf(Block id) => id switch
+    {
+        Block.Dalle => Slab,
+        Block.EscalierNord => StairN,
+        Block.EscalierEst => StairE,
+        Block.EscalierSud => StairS,
+        Block.EscalierOuest => StairW,
+        Block.Table => TableBoxes,
+        Block.Chaise => ChairBoxes,
+        Block.Lit => BedBoxes,
+        _ => Full,
+    };
+
+    public static bool IsStair(Block b) => b is >= Block.EscalierNord and <= Block.EscalierOuest;
 
     private static BlockInfo Plant(Block id, string name, string role, Tile tile) =>
         new(id, name, role, Shape.Cross, false, false, true, tile, tile, tile);

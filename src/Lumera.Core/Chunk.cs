@@ -60,7 +60,12 @@ public sealed class Chunk
 {
     private readonly Section[] _sections;
 
+    public const int ChestSlots = 27;
+
     public ChunkPos Pos { get; }
+
+    /// <summary>Contenu des coffres, rangé avec le chunk : la fusion garde coffre et contenu ensemble.</summary>
+    public Dictionary<(int X, int Y, int Z), Stack?[]> Chests { get; } = [];
 
     /// <summary>Date UTC (ms) de la dernière modification par un joueur ; 0 = terrain tel que généré.</summary>
     public long ModifiedUtcMs { get; set; }
@@ -90,6 +95,7 @@ public sealed class Chunk
     {
         if ((uint)y >= WorldConst.Height) return;
         _sections[y >> 4].Set(x, y & 15, z, block);
+        if (block != Block.Coffre) Chests.Remove((x, y, z));
     }
 
     public void Compact()

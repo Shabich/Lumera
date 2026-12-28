@@ -181,6 +181,12 @@ public static class Textures
                 color.Set(14 + x + y / 3, 4 + y - x / 3, x > 6 - Math.Abs(y - 5) / 2 ? 0xF5ECD9 : head);
         }
 
+        void Plank(int x0, int y0, int x1, int y1)
+        {
+            for (var y = y0; y < y1; y++)
+            for (var x = x0; x < x1; x++)
+                color.Set(x, y, y == y0 ? 0xDDB98C : x == x1 - 1 || y == y1 - 1 ? 0x7C5D43 : 0xC79F74);
+        }
         void Crop(int height, int stem, int head, int blades)
         {
             for (var b = 0; b < blades; b++)
@@ -322,6 +328,36 @@ public static class Textures
             case Tile.Baie:
                 Berry(12, 16, 12);
                 Berry(19, 12, 8);
+                break;
+            case Tile.CoffreCote or Tile.CoffreDessus:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var band = x < 3 || x > 28 || y < 3 || y > 28 || (tile == Tile.CoffreCote && y is 11 or 12);
+                    color.Set(x, y, band ? 0x5C3F33 : x % 8 == 7 ? 0x8A6A4C : 0xB89068);
+                }
+                if (tile == Tile.CoffreCote)
+                    for (var y = 10; y < 17; y++)
+                    for (var x = 14; x < 18; x++) color.Set(x, y, 0x38E8D0);
+                break;
+            case Tile.LitDessus:
+                Grain(color, tile, 0x6E5A9E, 0x7A66AA, 0x624F90, 0x8A76BA);
+                for (var y = 3; y < 11; y++)
+                for (var x = 4; x < 28; x++) color.Set(x, y, 0xF5ECD9);
+                break;
+            case Tile.IconeDalle: Plank(3, 18, 29, 27); break;
+            case Tile.IconeEscalier:
+                Plank(3, 18, 29, 29);
+                Plank(16, 6, 29, 18);
+                break;
+            case Tile.IconeTable:
+                Plank(2, 7, 30, 12);
+                Plank(14, 12, 18, 29);
+                break;
+            case Tile.IconeChaise:
+                Plank(8, 17, 24, 21);
+                Plank(14, 21, 18, 30);
+                Plank(20, 3, 24, 17);
                 break;
             case Tile.Galette:
                 for (var y = 0; y < 32; y++)

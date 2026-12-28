@@ -109,6 +109,9 @@ public sealed class HostSession : Session
                 }
                 else Edit(guest, at, wanted);
                 break;
+            case Msg.Open or Msg.Deposit or Msg.Take:
+                ChestRequest(guest, type, r);
+                break;
             case Msg.Manifest:
                 ReadManifest(guest, r);
                 break;
@@ -177,6 +180,42 @@ public sealed class HostSession : Session
         Others[player.Id] = player;
         OnNotice($"{player.Name} a rejoint le rêve.");
     }
+
+    private void ChestRequest(Guest guest, Msg type, BinaryReader r)
+    {
+        var p = r.ReadPos();
+        var first = type == Msg.Open ? 0 : r.ReadInt32();
+        var second = type == Msg.Deposit ? r.ReadInt32() : 0;
+        var player = guest.Player!;
+        double dx = p.X + 0.5 - player.X, dy = p.Y + 0.5 - (player.Y + PlayerBody.EyeHeight), dz = p.Z + 0.5 - player.Z;
+        var reachable = dx * dx + dy * dy + dz * dz <= Reach * Reach && !guest.Wanted.Contains(p.Chunk);
+
+        if (type == Msg.Deposit)
+        {
+            if (!Items.IsKnown(first) || second is <= 0 or > 64) throw new InvalidDataException("Objet invalide.");
+            var left = reachable ? _world.Deposit(p, first, second) : second;
+            if (left > 0) guest.Link.Send(GiveMessage(first, left));
+            if (left < second) Publish(p, contentOnly: true);
+        }
+        else if (type == Msg.Take && reachable && _world.Withdraw(p, first) is { } stack)
+        {
+            guest.Link.Send(GiveMessage(stack.Item, stack.Count));
+            Publish(p, contentOnly: true);
+        }
+        if (reachable && _world.ChestAt(p) is { } slots) guest.Link.Send(ChestMessage(p, slots));
+        OnChest(p);
+    }
+
+    private static byte[] GiveMessage(int item, int count) =>
+        Protocol.Build(Msg.Give, w => { w.Write(item); w.Write(count); });
+
+    private byte[] ChestMessage(BlockPos p, Stack?[] slots) => Protocol.Build(Msg.Chest, w =>
+    {
+        w.Write(p);
+        _world.TryGet(p.Chunk, out var chunk);
+        w.Write(chunk.ModifiedUtcMs);
+        foreach (var s in slots) { w.Write(s?.Item ?? 0); w.Write(s?.Count ?? 0); }
+    });
 
     private void ReadManifest(Guest guest, BinaryReader r)
     {
@@ -276,6 +315,9 @@ public sealed class HostSession : Session
                 guest.Link.Send(message);
     }
 
+    /// <summary>L'hôte a rangé ou pris quelque chose dans un coffre.</summary>
+    public void LocalChest(BlockPos p) => Publish(p, contentOnly: true);
+
     public override void LocalEdit(BlockPos p, Block block)
     {
         Publish(p);
@@ -295,7 +337,7 @@ public sealed class HostSession : Session
         return Protocol.Build(Msg.Block, w => { w.Write(p); w.Write((ushort)block); w.Write(date); });
     }
 
-    private void Publish(BlockPos p)
+    private void Publish(BlockPos p, bool contentOnly = false)
     {
         _world.GetBlock(p); // charge le chunk si besoin
         _world.TryGet(p.Chunk, out var chunk);
@@ -303,7 +345,7 @@ public sealed class HostSession : Session
         var date = chunk.ModifiedUtcMs;
         // Un seul changement peut toucher deux blocs du même chunk (bloc et plante) : même date.
         _dates[p.Chunk] = date;
-        var message = BlockMessage(p, date);
+        var message = contentOnly && _world.ChestAt(p) is { } slots ? ChestMessage(p, slots) : BlockMessage(p, date);
         foreach (var guest in _guests)
         {
             if (guest.Player is null || !guest.ManifestDone) continue;

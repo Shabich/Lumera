@@ -14,7 +14,11 @@ public sealed partial class Hud : CanvasLayer
     private readonly Label _name = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ProgressBar _progress = new() { ShowPercentage = false, Visible = false };
     private readonly PanelContainer _panel = new() { Visible = false };
-    private readonly VBoxContainer _recipes = new();
+    private readonly VBoxContainer _recipes = new(), _recipeColumn = new(), _chestColumn = new() { Visible = false };
+    private readonly List<Button> _chestCells = [];
+    private Stack?[]? _chest;
+
+    public Action<int>? ChestClicked, BagClicked;
     private int _selected, _picked = -1;
 
     private readonly ProgressBar _health = Bar(new Color("e8576b")), _food = Bar(new Color("f2c46d")), _air = Bar(new Color("4aa8ff"));
@@ -86,7 +90,19 @@ public sealed partial class Hud : CanvasLayer
         left.AddChild(grid);
         for (var i = 0; i < Bag.Size; i++) _grid.Add(Cell(grid, i));
 
-        var right = new VBoxContainer();
+        columns.AddChild(_chestColumn);
+        _chestColumn.AddChild(new Label { Text = "Coffre  (clic : prendre / ranger)" });
+        var chestGrid = new GridContainer { Columns = Bag.HotbarSize };
+        _chestColumn.AddChild(chestGrid);
+        for (var i = 0; i < Chunk.ChestSlots; i++)
+        {
+            var slot = i;
+            var cell = Cell(chestGrid, -2);
+            cell.Pressed += () => ChestClicked?.Invoke(slot);
+            _chestCells.Add(cell);
+        }
+
+        var right = _recipeColumn;
         columns.AddChild(right);
         right.AddChild(new Label { Text = "Livre de recettes" });
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(360, 330) };
@@ -124,7 +140,7 @@ public sealed partial class Hud : CanvasLayer
             ExpandIcon = true,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             FocusMode = Control.FocusModeEnum.None,
-            MouseFilter = index < 0 ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop,
+            MouseFilter = index == -1 ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop,
         };
         var count = new Label { Name = "count", MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
         count.AddThemeFontSizeOverride("font_size", 13);
@@ -134,6 +150,7 @@ public sealed partial class Hud : CanvasLayer
         if (index >= 0)
             cell.Pressed += () =>
             {
+                if (_chest is not null) { BagClicked?.Invoke(index); return; }
                 if (_picked < 0) _picked = index;
                 else
                 {
@@ -162,6 +179,11 @@ public sealed partial class Hud : CanvasLayer
         _name.Text = _bag.Slots[_selected] is { } held ? Items.Get(held.Item).Name : "";
         if (!PanelOpen) return;
         for (var i = 0; i < _grid.Count; i++) Fill(_grid[i], _bag.Slots[i], i == _picked);
+        if (_chest is not null)
+        {
+            for (var i = 0; i < _chestCells.Count; i++) Fill(_chestCells[i], _chest[i], false);
+            return;
+        }
 
         foreach (var child in _recipes.GetChildren())
         {
@@ -192,6 +214,14 @@ public sealed partial class Hud : CanvasLayer
         }
         if (_recipes.GetChildCount() == 0)
             _recipes.AddChild(new Label { Text = "Récolte du bois pour découvrir\ntes premières recettes." });
+    }
+
+    /// <summary>Montre un coffre à la place du livre de recettes, ou null pour revenir au livre.</summary>
+    public void ShowChest(Stack?[]? slots)
+    {
+        _chest = slots;
+        _chestColumn.Visible = slots is not null;
+        _recipeColumn.Visible = slots is null;
     }
 
     public void TogglePanel()

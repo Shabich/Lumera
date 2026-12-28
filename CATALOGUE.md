@@ -1,4 +1,4 @@
-# Catalogue (version 0.4.0)
+# Catalogue (version 0.5.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -30,6 +30,12 @@
 | Four de pierre | établi : 8 pierres | cuisson |
 | Verre de sable | four : 2 sables, 1 bois → 2 | fenêtres |
 | Porte | établi : 6 planches | fermer sa base |
+| Coffre | établi : 8 planches | ranger 27 piles |
+| Dalle | établi : 3 planches → 6 | toits, marches basses |
+| Escalier | établi : 4 planches → 4 | toits, monter |
+| Table | établi : 3 planches, 2 bâtons | meubler |
+| Chaise | établi : 2 planches, 2 bâtons | meubler |
+| Lit de veilleur | établi : 3 planches, 6 blés | point de retour après un évanouissement |
 
 ## Objets
 | Objet | Recette | À quoi il sert |

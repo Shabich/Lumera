@@ -25,6 +25,8 @@
   fusion, sur ce qu'un ami a construit au même endroit.
 - **La faim seule ne tue pas**, et on ne perd jamais son sac.
 - **Le vol (touche F)** reste en attendant les montures.
+- **Coffres** : contenu rangé avec le carré (format de sauvegarde 2, ancien monde copié avant
+  conversion). Chez un invité, seul l'hôte sort les objets. Un coffre plein ne se casse pas.
 - **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».

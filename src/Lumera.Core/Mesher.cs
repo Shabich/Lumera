@@ -103,6 +103,13 @@ public static class Mesher
                 Door(solid, s, at, x, y, z, block, (int)info.Side);
                 continue;
             }
+            if (info.Shape == Shape.Boxes)
+            {
+                foreach (var box in Blocks.BoxesOf(block))
+                    Cuboid(solid, at + new Vector3(box.X0, box.Y0, box.Z0),
+                        new Vector3(box.X1 - box.X0, box.Y1 - box.Y0, box.Z1 - box.Z0), (int)info.Side);
+                continue;
+            }
             for (var f = 0; f < 6; f++)
             {
                 var face = Faces[f];
@@ -160,6 +167,11 @@ public static class Mesher
         var offset = open ? 0.02f : 0.44f;
         var size = facesZ ? new Vector3(1, 1, 0.12f) : new Vector3(0.12f, 1, 1);
         var origin = at + (facesZ ? new Vector3(0, 0, offset) : new Vector3(offset, 0, 0));
+        Cuboid(m, origin, size, tile);
+    }
+
+    private static void Cuboid(MeshData m, Vector3 origin, Vector3 size, int tile)
+    {
         foreach (var face in Faces)
         {
             var first = m.Positions.Count;

@@ -36,6 +36,18 @@ function preview(item) {
   if (item.shape === "Sound") return el("audio", { src: item.side, controls: true, style: "width:100%" });
   if (item.shape === "Flat") return Object.assign(image(item.side), { width: 96, height: 96 });
   const cube = el("div", { className: "cube" });
+  if (item.shape === "Boxes") {
+    for (const [x0, y0, z0, x1, y1, z1] of item.boxes) {
+      const w = (x1 - x0) * 64, h = (y1 - y0) * 64, d = (z1 - z0) * 64;
+      const cx = ((x0 + x1) / 2 - .5) * 64, cy = (.5 - (y0 + y1) / 2) * 64, cz = ((z0 + z1) / 2 - .5) * 64;
+      const face = (fw, fh, turn, depth) => Object.assign(image(item.side), { style:
+        `width:${fw}px;height:${fh}px;left:${32 - fw / 2}px;top:${32 - fh / 2}px;` +
+        `transform:translate3d(${cx}px,${cy}px,${cz}px) ${turn} translateZ(${depth / 2}px)` });
+      cube.append(face(w, h, "", d), face(w, h, "rotateY(180deg)", d), face(d, h, "rotateY(90deg)", w),
+        face(d, h, "rotateY(-90deg)", w), face(w, d, "rotateX(90deg)", h), face(w, d, "rotateX(-90deg)", h));
+    }
+    return cube;
+  }
   if (item.shape === "Cross") cube.append(image(item.side, "rotateY(45deg)"), image(item.side, "rotateY(-45deg)"));
   else cube.append(
     image(item.side, "translateZ(32px)"), image(item.side, "rotateY(90deg) translateZ(32px)"),

@@ -12,7 +12,7 @@ public sealed partial class AutoCapture : Node
 {
     public sealed record Options(
         string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
-        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden);
+        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest);
 
     public static Options? Parse(string[] args)
     {
@@ -25,7 +25,7 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"));
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"));
     }
 
     private readonly Game _game;
@@ -56,6 +56,7 @@ public sealed partial class AutoCapture : Node
                 _ready = _elapsed;
                 if (_options.Build) _game.BuildTestPillar();
                 if (_options.Garden) _game.BuildTestGarden();
+                if (_options.Chest) _game.OpenTestChest();
                 if (_options.Inventory) _game.ShowTestInventory();
             }
             else if (_elapsed > 90) Fail("le monde n'est pas affiché après 90 s");

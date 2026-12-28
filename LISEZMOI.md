@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.4.0 : cultiver, manger, bâtir.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.5.0 : coffres, escaliers et meubles.**
 
 ## Lancer le jeu
 
@@ -60,6 +60,15 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 - Le clic droit mange quand tu as faim. Une chute ou la noyade font mal ; la faim seule ne tue pas.
   Si tu t'évanouis, tu reviens au point d'arrivée avec ton sac.
 
+## Bâtir sa maison
+
+À l'établi : **coffre**, **dalle**, **escalier** (la marche haute va du côté où tu regardes), **table**,
+**chaise**, **lit**. On monte les escaliers et les dalles sans sauter.
+
+- Clic droit sur un coffre : clique un objet du sac pour le ranger, un objet du coffre pour le prendre.
+  Un coffre plein ne peut pas être cassé.
+- Clic droit sur le lit : c'est là que tu reviendras si tu t'évanouis.
+
 ## Commandes
 
 | Touche | Action |
@@ -67,7 +76,7 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 | Z Q S D | avancer |
 | Espace / Maj | sauter / courir |
 | Clic gauche maintenu | casser |
-| Clic droit | poser, labourer, arroser, semer, ouvrir une porte, manger |
+| Clic droit | poser, labourer, arroser, semer, ouvrir une porte ou un coffre, choisir son lit, manger |
 | Molette ou 1-9 | choisir l'objet |
 | E | sac et livre de recettes |
 | F (puis C pour descendre) | voler : provisoire, en attendant les montures |
@@ -82,10 +91,11 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 - Fusion des mondes joués séparément.
 - Récolte, sac, outils, établi, recettes.
 - Culture, faim et vie, four, vitres, portes.
+- Coffres, dalles, escaliers, table, chaise, lit.
 
 ## Ce qui ne marche pas encore
 - Liste d'amis, changement d'hôte automatique.
-- Coffres, escaliers, meubles, élevage, créatures, magie, montures, villages, sons.
+- Élevage, créatures, magie, montures, villages, sons.
 - Mise à jour automatique : pour l'instant, télécharge la nouvelle version à la main.
 - Les grottes ne sont pas sombres.
 - Problème vu une fois et pas encore expliqué : le décor lointain affiché de façon incomplète.

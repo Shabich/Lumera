@@ -39,8 +39,9 @@ public sealed class PlayerBody
             if (input.Jump && OnGround) VelocityY = 8.6;
         }
 
-        Move(blockAt, 0, input.X * scale * dt);
-        Move(blockAt, 2, input.Z * scale * dt);
+        var grounded = OnGround && !Flying;
+        Walk(blockAt, 0, input.X * scale * dt, grounded);
+        Walk(blockAt, 2, input.Z * scale * dt, grounded);
         OnGround = false;
         if (Move(blockAt, 1, VelocityY * dt))
         {
@@ -48,6 +49,21 @@ public sealed class PlayerBody
             if (OnGround && !inWater) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
+    }
+
+    /// <summary>Avance ; au sol, monte tout seul une marche d'un demi-bloc.</summary>
+    private void Walk(Func<BlockPos, Block?> blockAt, int axis, double delta, bool grounded)
+    {
+        double x = X, y = Y, z = Z;
+        if (!Move(blockAt, axis, delta) || !grounded) return;
+        double blockedX = X, blockedZ = Z;
+        (X, Y, Z) = (x, y + 0.51, z);
+        if (!Collides(blockAt) && !Move(blockAt, axis, delta))
+        {
+            Move(blockAt, 1, -0.51); // redescend jusqu'à toucher la marche
+            return;
+        }
+        (X, Y, Z) = (blockedX, y, blockedZ);
     }
 
     /// <summary>Avance sur un axe par petits pas ; renvoie vrai si un bloc arrête le mouvement.</summary>
@@ -61,11 +77,17 @@ public sealed class PlayerBody
             var before = coord;
             coord += part;
             if (!Collides(blockAt)) continue;
-            // Colle le corps contre la face du bloc.
-            var low = axis == 1 ? 0 : -HalfWidth;
-            var high = axis == 1 ? BodyHeight : HalfWidth;
-            coord = part > 0 ? Math.Floor(coord + high) - high - 1e-6 : Math.Floor(coord + low) + 1 - low + 1e-6;
-            if (Collides(blockAt)) coord = before;
+            // Se rapproche de l'obstacle par moitiés successives.
+            var free = 0.0;
+            var blocked = part;
+            for (var k = 0; k < 20; k++)
+            {
+                var middle = (free + blocked) / 2;
+                coord = before + middle;
+                if (Collides(blockAt)) blocked = middle;
+                else free = middle;
+            }
+            coord = before + free;
             return true;
         }
         return false;
@@ -76,8 +98,14 @@ public sealed class PlayerBody
         for (var y = (int)Math.Floor(Y); y <= (int)Math.Floor(Y + BodyHeight); y++)
         for (var z = (int)Math.Floor(Z - HalfWidth); z <= (int)Math.Floor(Z + HalfWidth); z++)
         for (var x = (int)Math.Floor(X - HalfWidth); x <= (int)Math.Floor(X + HalfWidth); x++)
-            if (blockAt(new BlockPos(x, y, z)) is { } b && Blocks.IsSolid(b))
-                return true;
+        {
+            if (blockAt(new BlockPos(x, y, z)) is not { } b || !Blocks.IsSolid(b)) continue;
+            foreach (var box in Blocks.BoxesOf(b))
+                if (x + box.X1 > X - HalfWidth && x + box.X0 < X + HalfWidth &&
+                    y + box.Y1 > Y && y + box.Y0 < Y + BodyHeight &&
+                    z + box.Z1 > Z - HalfWidth && z + box.Z0 < Z + HalfWidth)
+                    return true;
+        }
         return false;
     }
 

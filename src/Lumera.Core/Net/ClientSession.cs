@@ -141,6 +141,27 @@ public sealed class ClientSession : Session
                 if (common is < 0 or > Protocol.ManifestBatch) throw new InvalidDataException("Liste invalide.");
                 for (var i = 0; i < common; i++) OnShared(new ChunkPos(r.ReadInt32(), r.ReadInt32()));
                 break;
+            case Msg.Give:
+                int item = r.ReadInt32(), amount = r.ReadInt32();
+                if (!Items.IsKnown(item) || amount is <= 0 or > 64) throw new InvalidDataException("Objet invalide.");
+                OnReceived(item, amount);
+                break;
+            case Msg.Chest:
+                var at = r.ReadPos();
+                var date = r.ReadInt64();
+                var content = new Stack?[Lumera.Core.Chunk.ChestSlots];
+                for (var i = 0; i < content.Length; i++)
+                {
+                    int id = r.ReadInt32(), n = r.ReadInt32();
+                    if (n == 0) continue;
+                    if (!Items.IsKnown(id) || n < 0 || n > Items.Get(id).MaxStack)
+                        throw new InvalidDataException("Coffre invalide.");
+                    content[i] = new Stack(id, n);
+                }
+                _world.ApplyRemote(at, Block.Coffre, date);
+                if (_world.ChestAt(at) is { } mineSlots) content.CopyTo(mineSlots, 0);
+                OnChest(at);
+                break;
             case Msg.Joined:
                 var joined = new Veilleur { Id = r.ReadInt32(), Name = Protocol.CleanName(r.ReadString()) };
                 (joined.X, joined.Y, joined.Z) = (r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
@@ -162,6 +183,14 @@ public sealed class ClientSession : Session
 
     public override void LocalEdit(BlockPos p, Block block) =>
         _link.Send(Protocol.Build(Msg.Edit, w => { w.Write(p); w.Write((ushort)block); }));
+
+    public void OpenChest(BlockPos p) => _link.Send(Protocol.Build(Msg.Open, w => w.Write(p)));
+
+    public void Deposit(BlockPos p, int item, int count) =>
+        _link.Send(Protocol.Build(Msg.Deposit, w => { w.Write(p); w.Write(item); w.Write(count); }));
+
+    public void Take(BlockPos p, int slot) =>
+        _link.Send(Protocol.Build(Msg.Take, w => { w.Write(p); w.Write(slot); }));
 
     public override void LocalMove(double x, double y, double z, float yaw) =>
         _link.Send(MoveMessage(_id, x, y, z, yaw));

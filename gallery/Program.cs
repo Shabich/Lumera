@@ -67,6 +67,7 @@ app.MapGet("/api/items", () =>
         id = $"bloc:{b.Id}", kind = "Blocs", name = b.Name, role = b.Role, version = GameInfo.Version,
         shape = b.Shape.ToString(),
         top = $"/texture/{b.Top}.png", side = $"/texture/{b.Side}.png", bottom = $"/texture/{b.Bottom}.png",
+        boxes = Blocks.BoxesOf(b.Id).Select(x => new[] { x.X0, x.Y0, x.Z0, x.X1, x.Y1, x.Z1 }),
         older = Older(b.Side),
     });
     var textures = Enum.GetValues<Tile>().Select(t => new

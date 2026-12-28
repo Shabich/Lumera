@@ -89,6 +89,8 @@ public sealed class World
     {
         var b = GetBlock(p);
         if (!Blocks.Get(b).Breakable) return false;
+        // Un coffre plein ne se casse pas : rien ne disparaît.
+        if (b == Block.Coffre && ChestAt(p)!.Any(s => s is not null)) return false;
         if (!SetBlock(p, Block.Air)) return false;
         var above = p.Offset(0, 1, 0);
         if (above.Y < WorldConst.Height && Blocks.Get(GetBlock(above)).Shape == Shape.Cross) SetBlock(above, Block.Air);
@@ -120,6 +122,51 @@ public sealed class World
         if (Storage is null) return;
         Save();
         Storage.Backup();
+    }
+
+    /// <summary>Le contenu du coffre à cet endroit, ou null s'il n'y a pas de coffre.</summary>
+    public Stack?[]? ChestAt(BlockPos p)
+    {
+        if (GetBlock(p) != Block.Coffre) return null;
+        var chunk = GetOrCreate(p.Chunk);
+        var key = (p.X & 15, p.Y, p.Z & 15);
+        if (!chunk.Chests.TryGetValue(key, out var slots)) chunk.Chests[key] = slots = new Stack?[Chunk.ChestSlots];
+        return slots;
+    }
+
+    /// <summary>Range des objets dans un coffre ; renvoie ce qui n'a pas tenu.</summary>
+    public int Deposit(BlockPos p, int item, int count)
+    {
+        if (ChestAt(p) is not { } slots || !Items.IsKnown(item) || count <= 0) return count;
+        var max = Items.Get(item).MaxStack;
+        var left = count;
+        for (var pass = 0; pass < 2; pass++)
+        for (var i = 0; i < slots.Length && left > 0; i++)
+        {
+            if (pass == 0 ? slots[i]?.Item != item : slots[i] is not null) continue;
+            var put = Math.Min(left, max - (slots[i]?.Count ?? 0));
+            if (put <= 0) continue;
+            slots[i] = new Stack(item, (slots[i]?.Count ?? 0) + put);
+            left -= put;
+        }
+        if (left != count) Touch(p.Chunk);
+        return left;
+    }
+
+    /// <summary>Vide une case de coffre ; renvoie ce qu'elle contenait.</summary>
+    public Stack? Withdraw(BlockPos p, int slot)
+    {
+        if (ChestAt(p) is not { } slots || (uint)slot >= (uint)slots.Length || slots[slot] is not { } stack) return null;
+        slots[slot] = null;
+        Touch(p.Chunk);
+        return stack;
+    }
+
+    private void Touch(ChunkPos pos)
+    {
+        var chunk = GetOrCreate(pos);
+        chunk.ModifiedUtcMs = Math.Max(_clock(), chunk.ModifiedUtcMs + 1);
+        _unsaved.Add(pos);
     }
 
     public int UnsavedCount => _unsaved.Count;

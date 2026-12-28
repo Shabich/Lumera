@@ -18,8 +18,16 @@ public static class Items
     {
         var items = Blocks.List
             .Where(b => b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
-                Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte))
-            .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Side))
+                Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
+                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest))
+            .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch
+            {
+                Block.Dalle => Tile.IconeDalle,
+                Block.EscalierNord => Tile.IconeEscalier,
+                Block.Table => Tile.IconeTable,
+                Block.Chaise => Tile.IconeChaise,
+                _ => b.Side,
+            }))
             .ToList();
         items.AddRange(
         [
@@ -56,6 +64,7 @@ public static class Items
         Block.Four => (3, ToolKind.Pickaxe, 1),
         Block.Tronc or Block.Planches or Block.Etabli or Block.PorteFermee or Block.PorteOuverte => (1.8, ToolKind.Axe, 0),
         Block.Labour or Block.LabourHumide => (0.6, ToolKind.None, 0),
+        >= Block.Coffre and <= Block.Lit => (1.5, ToolKind.Axe, 0),
         Block.Verre => (0.4, ToolKind.None, 0),
         Block.Herbe or Block.Terre or Block.Sable => (0.6, ToolKind.None, 0),
         Block.Feuillage => (0.3, ToolKind.None, 0),
@@ -86,6 +95,7 @@ public static class Items
             Block.BleMur => [(Ble, 1), (Graines, 2)],
             Block.BuissonBaies => [(Baie, 2)],
             Block.PorteOuverte => [((int)Block.PorteFermee, 1)],
+            >= Block.EscalierEst and <= Block.EscalierOuest => [((int)Block.EscalierNord, 1)],
             _ => IsKnown((int)block) ? [((int)block, 1)] : [],
         };
     }

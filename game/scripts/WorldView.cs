@@ -137,6 +137,12 @@ public sealed partial class WorldView : Node3D
         var copies = 0;
         while (_meshJobs < MaxJobs && copies < 4 && _toMesh.TryDequeue(out var key))
         {
+            // Voisins déchargés entre-temps : la colonne sera retentée au lieu d'être oubliée.
+            if (!NeighborsLoaded(key.Pos))
+            {
+                _displayed.Remove(key.Pos);
+                continue;
+            }
             var snapshot = SectionSnapshot.Capture(_world, key.Pos, key.Index);
             if (snapshot is null)
             {

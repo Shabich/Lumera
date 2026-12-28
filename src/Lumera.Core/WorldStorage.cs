@@ -6,12 +6,14 @@ namespace Lumera.Core;
 /// <summary>Id identifie le monde d'une bande d'amis : toutes les copies portent le même.</summary>
 public sealed record WorldMeta(int Format, long Seed, string GameVersion, string Id = "", string Name = "");
 
-public sealed record PlayerState(double X, double Y, double Z, float Yaw, float Pitch, BagState? Bag = null, VitalsState? Vitals = null);
+public sealed record PlayerState(
+    double X, double Y, double Z, float Yaw, float Pitch, BagState? Bag = null, VitalsState? Vitals = null,
+    int[]? Home = null);
 
 /// <summary>Dossier d'un monde : world.json, player.json et un fichier par chunk modifié.</summary>
 public sealed class WorldStorage
 {
-    public const int Format = 1;
+    public const int Format = 2;
     private const uint Magic = 0x4B434D4C; // "LMCK"
 
     private readonly string _root;
@@ -35,11 +37,22 @@ public sealed class WorldStorage
                    ?? throw new InvalidDataException("world.json illisible");
             if (meta.Format > Format)
                 throw new InvalidDataException("Ce monde vient d'une version plus récente du jeu. Mets le jeu à jour.");
+            if (meta.Format < Format && !string.IsNullOrEmpty(meta.Id))
+            {
+                // Nouveau format (coffres) : copie de secours de tout le monde avant d'écrire.
+                new WorldStorage(root, meta).Backup();
+            }
             if (string.IsNullOrEmpty(meta.Id))
             {
                 // Monde créé avant la fusion : on lui donne un identifiant, après une copie de secours.
                 File.Copy(path, path + ".avant-0.2", overwrite: true);
                 meta = meta with { Id = Guid.NewGuid().ToString("N") };
+                WriteAtomic(path, JsonSerializer.SerializeToUtf8Bytes(meta));
+                new WorldStorage(root, meta).Backup();
+            }
+            if (meta.Format < Format)
+            {
+                meta = meta with { Format = Format };
                 WriteAtomic(path, JsonSerializer.SerializeToUtf8Bytes(meta));
             }
         }
@@ -130,7 +143,7 @@ public sealed class WorldStorage
 /// <summary>Format binaire d'un chunk, commun à la sauvegarde et (plus tard) au réseau.</summary>
 public static class ChunkCodec
 {
-    private const byte Version = 1;
+    private const byte Version = 2;
 
     public static byte[] Encode(Chunk chunk)
     {
@@ -146,6 +159,19 @@ public static class ChunkCodec
             using var deflate = new DeflateStream(output, CompressionLevel.Fastest, leaveOpen: true);
             using var body = new BinaryWriter(deflate);
             for (var i = 0; i < WorldConst.SectionCount; i++) chunk.Section(i).Write(body);
+            var chests = chunk.Chests.Where(c => c.Value.Any(s => s is not null)).OrderBy(c => c.Key).ToList();
+            body.Write(chests.Count);
+            foreach (var ((x, y, z), slots) in chests)
+            {
+                body.Write((byte)x);
+                body.Write((short)y);
+                body.Write((byte)z);
+                foreach (var stack in slots)
+                {
+                    body.Write((short)(stack?.Item ?? 0));
+                    body.Write((byte)(stack?.Count ?? 0));
+                }
+            }
         }
         return output.ToArray();
     }
@@ -158,7 +184,8 @@ public static class ChunkCodec
             var input = new MemoryStream(data);
             using var r = new BinaryReader(input);
             if (r.ReadUInt32() != WorldStorage.ChunkMagic) throw new InvalidDataException("Ce n'est pas un chunk.");
-            if (r.ReadByte() != Version) throw new InvalidDataException("Version de chunk inconnue.");
+            var version = r.ReadByte();
+            if (version is < 1 or > Version) throw new InvalidDataException("Version de chunk inconnue.");
             var pos = new ChunkPos(r.ReadInt32(), r.ReadInt32());
             var modified = r.ReadInt64();
             if (!pos.InRange || modified < 0) throw new InvalidDataException("Position ou date invalide.");
@@ -166,11 +193,34 @@ public static class ChunkCodec
             using var body = new BinaryReader(new DeflateStream(input, CompressionMode.Decompress));
             var sections = new Section[WorldConst.SectionCount];
             for (var i = 0; i < sections.Length; i++) sections[i] = Section.Read(body);
-            return new Chunk(pos, sections) { ModifiedUtcMs = modified };
+            var chunk = new Chunk(pos, sections) { ModifiedUtcMs = modified };
+            if (version >= 2) ReadChests(body, chunk);
+            return chunk;
         }
         catch (EndOfStreamException e)
         {
             throw new InvalidDataException("Chunk tronqué.", e);
+        }
+    }
+
+    private static void ReadChests(BinaryReader r, Chunk chunk)
+    {
+        var count = r.ReadInt32();
+        if (count is < 0 or > 4096) throw new InvalidDataException("Trop de coffres.");
+        for (var c = 0; c < count; c++)
+        {
+            int x = r.ReadByte(), y = r.ReadInt16(), z = r.ReadByte();
+            if (x > 15 || z > 15 || chunk.Get(x, y, z) != Block.Coffre) throw new InvalidDataException("Coffre invalide.");
+            var slots = new Stack?[Chunk.ChestSlots];
+            for (var i = 0; i < slots.Length; i++)
+            {
+                int item = r.ReadInt16(), amount = r.ReadByte();
+                if (amount == 0) continue;
+                if (!Items.IsKnown(item) || amount > Items.Get(item).MaxStack)
+                    throw new InvalidDataException("Objet invalide dans un coffre.");
+                slots[i] = new Stack(item, amount);
+            }
+            chunk.Chests[(x, y, z)] = slots;
         }
     }
 }

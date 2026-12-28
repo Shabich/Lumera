@@ -19,6 +19,11 @@ public enum Msg : byte
     Want,        // hôte → invité : chunks plus récents chez l'invité, à envoyer
     Upload,      // invité → hôte : un de ces chunks
     Common,      // hôte → invité : chunks identiques des deux côtés
+    Deposit,     // invité → hôte : range des objets
+    Take,        // invité → hôte : demande le contenu d'une case
+    Give,        // hôte → invité : voici les objets (pris, ou rendus faute de place)
+    Open,        // invité → hôte : montre-moi ce coffre
+    Chest,       // hôte → invité : contenu d'un coffre
 }
 
 public static class Protocol

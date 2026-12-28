@@ -33,6 +33,7 @@ public sealed partial class Game : Node3D
     private readonly Vitals _vitals = new();
     private readonly Farming _farming = new(new Random());
     private double _sinceGrowth;
+    private BlockPos? _chest, _home;
 
     public bool Paused { get; set; }
     public Session? Session { get; private set; }
@@ -57,6 +58,8 @@ public sealed partial class Game : Node3D
     {
         _hud = new Hud(_materials, _bag) { Near = NearStation };
         _view.ChunkLoaded += _farming.Scan;
+        _hud.ChestClicked = TakeFromChest;
+        _hud.BagClicked = PutInChest;
         AddChild(_view);
         AddChild(_merge);
         AddChild(_camera);
@@ -68,6 +71,7 @@ public sealed partial class Game : Node3D
         var state = _world.Storage?.LoadPlayer();
         _bag.Load(state?.Bag);
         _vitals.Load(state?.Vitals);
+        if (state?.Home is [var hx, var hy, var hz]) _home = new BlockPos(hx, hy, hz);
         if (Arrival is { } arrival)
         {
             (_body.X, _body.Y, _body.Z) = (arrival.X, arrival.Y, arrival.Z);
@@ -89,6 +93,8 @@ public sealed partial class Game : Node3D
 
     public void ToggleInventory()
     {
+        _chest = null;
+        _hud.ShowChest(null);
         _hud.TogglePanel();
         Input.MouseMode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
@@ -132,11 +138,88 @@ public sealed partial class Game : Node3D
             else Edit(wall, Math.Abs(dx) == 2 && h == 2 ? Block.Verre : Block.Planches);
         }
         Edit(new BlockPos(x0 + 3, y + 1, z0), Block.Four);
+        Block[] furniture = [Block.Coffre, Block.Chaise, Block.Table, Block.Lit];
+        for (var i = 0; i < furniture.Length; i++) Edit(new BlockPos(x0 - 3 + i, y + 1, z0 - 1), furniture[i]);
+        for (var dx = -3; dx <= 3; dx++) Edit(new BlockPos(x0 + dx, y + 4, z0 - 2), Block.EscalierNord);
+        Edit(new BlockPos(x0 - 4, y + 1, z0), Block.EscalierOuest);
+        Edit(new BlockPos(x0 + 4, y + 1, z0), Block.Dalle);
         Edit(new BlockPos(x0 + 2, y + 1, z0 + 1), Block.Etabli);
+    }
+
+    /// <summary>Test : pose un coffre garni et l'ouvre.</summary>
+    public void OpenTestChest()
+    {
+        var p = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y), (int)Math.Floor(_body.Z) - 3);
+        Edit(p, Block.Coffre);
+        _world.Deposit(p, (int)Block.Pierre, 90);
+        _world.Deposit(p, Items.Galette, 4);
+        _bag.Add((int)Block.Planches, 20);
+        _bag.Add((int)Block.Dalle, 6);
+        _bag.Add((int)Block.EscalierNord, 4);
+        _bag.Add((int)Block.Table, 1);
+        _bag.Add((int)Block.Chaise, 2);
+        OpenChest(p);
+        PutInChest(1);
+        TakeFromChest(0);
     }
 
     /// <summary>Test : creuse ce qui est visé, comme un clic gauche maintenu.</summary>
     public void TestMine(double delta) => Mine(delta);
+
+    private void OpenChest(BlockPos p)
+    {
+        if (_world.ChestAt(p) is not { } slots) return;
+        _chest = p;
+        (Session as ClientSession)?.OpenChest(p);
+        _hud.ShowChest(slots);
+        _hud.TogglePanel();
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    /// <summary>Chez un invité, c'est l'hôte qui sort les objets : deux joueurs ne prennent pas la même pile.</summary>
+    private void TakeFromChest(int slot)
+    {
+        if (_chest is not { } p) return;
+        if (Session is ClientSession client)
+        {
+            client.Take(p, slot);
+            return;
+        }
+        if (_world.Withdraw(p, slot) is not { } stack) return;
+        var lost = _bag.Add(stack.Item, stack.Count);
+        if (lost > 0) _world.Deposit(p, stack.Item, lost);
+        NoteChest(p, stack.Item, stack.Count - lost);
+    }
+
+    private void PutInChest(int index)
+    {
+        if (_chest is not { } p || _bag.Slots[index] is not { } stack) return;
+        _bag.Slots[index] = null;
+        if (Session is ClientSession client)
+        {
+            client.Deposit(p, stack.Item, stack.Count);
+            _hud.Refresh();
+            return;
+        }
+        var left = _world.Deposit(p, stack.Item, stack.Count);
+        if (left > 0) _bag.Slots[index] = stack with { Count = left };
+        NoteChest(p, stack.Item, -(stack.Count - left));
+    }
+
+    private void NoteChest(BlockPos p, int item, int delta)
+    {
+        if (Session is not { Connected: true } && delta != 0) _bag.Note(p.Chunk, item, delta);
+        (Session as HostSession)?.LocalChest(p);
+        _hud.Refresh();
+    }
+
+    private void Receive(int item, int count)
+    {
+        var lost = _bag.Add(item, count);
+        // Sac plein : on remet dans le coffre ce qui ne tient pas.
+        if (lost > 0 && _chest is { } p) (Session as ClientSession)?.Deposit(p, item, lost);
+        _hud.Refresh();
+    }
 
     private bool NearStation(Station station)
     {
@@ -171,7 +254,7 @@ public sealed partial class Game : Node3D
         _vitals.Update(delta, running, _world.Peek(eye) == Block.Eau);
         if (_vitals.Dead)
         {
-            var spawn = _world.Generator.FindSpawn();
+            var spawn = _home ?? _world.Generator.FindSpawn();
             (_body.X, _body.Y, _body.Z, _body.VelocityY) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
             _vitals.Revive();
             _hud.Announce("Tu t'es évanoui. Ton rêve te ramène à l'arrivée, sac intact.");
@@ -186,6 +269,8 @@ public sealed partial class Game : Node3D
         session.BlockChanged += p => _view.Refresh(p);
         session.ChunkReplaced += OnMerged;
         session.ChunkShared += _bag.Share;
+        session.Received += Receive;
+        session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
         session.Notice += text => _hud.Announce(text);
     }
 
@@ -414,6 +499,18 @@ public sealed partial class Game : Node3D
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } target) return;
         var above = hit.Block.Offset(0, 1, 0);
 
+        if (target == Block.Coffre)
+        {
+            OpenChest(hit.Block);
+            return;
+        }
+        if (target == Block.Lit)
+        {
+            _home = hit.Block;
+            _hud.Announce("Ton rêve te ramènera à ce lit.");
+            return;
+        }
+
         if (Rules.IsDoor(target))
         {
             var next = target == Block.PorteFermee ? Block.PorteOuverte : Block.PorteFermee;
@@ -445,6 +542,7 @@ public sealed partial class Game : Node3D
         {
             var pos = hit.Previous;
             if (Blocks.IsSolid(block) && _body.Overlaps(pos)) return;
+            if (block == Block.EscalierNord) block = StairFacing();
             var top = pos.Offset(0, 1, 0);
             var door = block == Block.PorteFermee;
             if (door && (_world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
@@ -452,6 +550,14 @@ public sealed partial class Game : Node3D
             if (door) Edit(top, block);
             Spend(pos.Chunk);
         }
+    }
+
+    /// <summary>La marche haute de l'escalier est du côté vers lequel on regarde.</summary>
+    private Block StairFacing()
+    {
+        double fx = -Math.Sin(_yaw), fz = -Math.Cos(_yaw);
+        if (Math.Abs(fx) > Math.Abs(fz)) return fx > 0 ? Block.EscalierEst : Block.EscalierOuest;
+        return fz > 0 ? Block.EscalierSud : Block.EscalierNord;
     }
 
     private RayHit? Target()
@@ -543,7 +649,8 @@ public sealed partial class Game : Node3D
         try
         {
             _world.Save();
-            _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save()));
+            _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
+                _home is { } h ? [h.X, h.Y, h.Z] : null));
         }
         catch (IOException e)
         {
