@@ -5,7 +5,7 @@ public enum Sound
 {
     Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
     Cerf, Pelotin, Veilleur, FeeDragon, Drake,
-    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic,
+    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic, AmbiancePluie,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -13,7 +13,7 @@ public static class Sounds
 {
     public const int Rate = 22050;
 
-    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle or Sound.AmbianceCanyon;
+    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle or Sound.AmbianceCanyon or Sound.AmbiancePluie;
 
     public static string Name(Sound s) => s switch
     {
@@ -26,7 +26,7 @@ public static class Sounds
         Sound.AmbianceJour => "Clairières le jour", Sound.AmbianceNuit => "Clairières la nuit",
         Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
         Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
-        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des mers", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre",
+        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des mers", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie",
         _ => "Thème de Lumera, nuit",
     };
 
@@ -134,6 +134,12 @@ public static class Sounds
             m.Wind(r, 180, 0.4);
             foreach (var at in (double[])[2.5, 9])
             for (var echo = 0; echo < 3; echo++) m.Tone(at + echo * 0.5, 0.45, 1500, 1050, 0.35 / (1 + echo * 2), 5);
+        }),
+        Sound.AmbiancePluie => Loop(9, 3200, (m, r) =>
+        {
+            m.Wind(r, 3500, 0.35);
+            // Des gouttes plus proches, ici et là.
+            for (var i = 0; i < 140; i++) m.Noise(r, r.NextDouble() * 9, 0.03, 1500 + r.NextDouble() * 2500, 90);
         }),
         Sound.Rodeur => Mix(1.2, 7000, (m, r) =>
         {

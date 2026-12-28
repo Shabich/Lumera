@@ -606,6 +606,7 @@ public sealed partial class Game : Node3D
         DrawMaps(delta);
 
         PlaceCamera();
+        UpdateWeather(delta);
         UpdateSky();
 
         var hit = Target();
@@ -913,17 +914,28 @@ public sealed partial class Game : Node3D
         var sky = new Color("151a3d").Lerp(new Color("8fc9ee"), day);
         var dusk = (float)Math.Clamp(1 - Math.Abs(sun) * 4, 0, 1);
         sky = sky.Lerp(new Color("d98aa6"), dusk * 0.6f);
+        // Sous l'averse, le ciel et la lumière se grisent, le lointain se rapproche.
+        sky = sky.Lerp(new Color("20263f").Lerp(new Color("6d7f99"), day), _rain * 0.8f);
         // Sous terre, ce qu'on ne voit pas n'est pas le ciel : le fond devient noir.
         var depth = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 8 - _body.Y;
         _environment.BackgroundColor = sky.Lerp(new Color("07060f"), (float)Math.Clamp(depth / 12, 0, 1));
         CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day));
 
         var far = _view.Radius * 16f;
-        _materials.Set("lumiere", new Color("3d4680").Lerp(new Color("ffffff"), day));
+        var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Darkened(_rain * 0.22f);
+        var (begin, end) = (far * (0.6f - 0.35f * _rain), far * 0.95f);
+        if (HeadInWater)
+        {
+            // Sous l'eau, on ne voit ni loin ni le ciel.
+            sky = new Color("061230").Lerp(new Color("1c5a8a"), day);
+            (begin, end) = (2, 42);
+            _environment.BackgroundColor = sky;
+        }
+        _materials.Set("lumiere", light);
         _materials.Set("brume", sky);
         _materials.Set("nuit", 1 - day);
-        _materials.Set("brume_debut", far * 0.6f);
-        _materials.Set("brume_fin", far * 0.95f);
+        _materials.Set("brume_debut", begin);
+        _materials.Set("brume_fin", end);
     }
 
     private static MeshInstance3D BuildOutline()

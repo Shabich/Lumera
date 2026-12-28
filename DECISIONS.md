@@ -56,6 +56,8 @@
   monnaie ; les lanternes perdues sont en nombre limité.
 - **Orque** : ne quitte jamais l'eau ; son « air partagé » fait tenir huit fois plus longtemps plutôt que
   sans limite. **Basilic** : la pétrification ne touche que les rôdeurs, pas les animaux paisibles.
+- **Pluie** : par tranches de 5 minutes tirées au sort selon le monde et l'horloge ; l'hôte la décide et
+  l'annonce. Elle n'a pour l'instant aucun effet sur les cultures.
 - **Grottes sombres** : la lumière du ciel s'éteint sous le sol d'origine du terrain, pas sous les toits ni les
   arbres. Simple et rapide ; un puits creusé par le joueur est donc sombre lui aussi.
 - **Lave et cristaux** brillent sans éclairer autour, pour la fluidité.

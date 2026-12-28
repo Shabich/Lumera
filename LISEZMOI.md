@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.18.0 : l'orque des mers et le basilic.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.19.0 : la pluie et les profondeurs marines.**
 
 ## Lancer le jeu
 
@@ -180,6 +180,11 @@ des pierres de rappel.
 | Basilic | dans les Canyons d'Ambre | ragoût des profondeurs | monté, un clic gauche pétrifie un rôdeur proche |
 
 L'orque ne sort pas de l'eau : siffle-la depuis un rivage.
+
+## Le temps qu'il fait
+
+Des averses de quelques minutes passent de temps en temps, les mêmes pour tous ceux qui jouent ensemble.
+Elles s'arrêtent aux toits, et ne tombent pas sur les Canyons d'Ambre. Sous l'eau, on ne voit plus loin.
 
 ## Commandes
 

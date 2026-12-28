@@ -142,3 +142,8 @@
   éveillées et endormies, des deux montures.
 - Non testé : épreuve et conduite à la main ; pétrification chez un invité.
 - Vu en capture : sous l'eau, le lointain n'est pas teinté (on voit le ciel). À corriger ensuite.
+
+## 2026-12-28, suite (0.19.0)
+- Pluie (gouttes arrêtées par les toits, ciel gris, son), même temps pour tous ; vue sous l'eau bleutée.
+- Testé : 101 tests ; captures sous la pluie, sous une plateforme, sous l'eau (118 images/s sous la pluie).
+- Non testé : son de la pluie jamais écouté ; pluie chez un invité.

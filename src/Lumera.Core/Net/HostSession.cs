@@ -92,7 +92,7 @@ public sealed class HostSession : Session
         if (DateTime.UtcNow - _lastTime > TimeSpan.FromSeconds(2))
         {
             _lastTime = DateTime.UtcNow;
-            Broadcast(Protocol.Build(Msg.Time, w => w.Write(timeOfDay)));
+            Broadcast(Protocol.Build(Msg.Time, w => { w.Write(timeOfDay); w.Write(Rain); }));
         }
     }
 

@@ -69,6 +69,9 @@ public abstract class Session : IDisposable
     /// <summary>Traite les messages reçus. À appeler à chaque image.</summary>
     public abstract void Poll(double timeOfDay);
 
+    /// <summary>La pluie, de 0 à 1 : l'hôte la fixe, les invités la reçoivent.</summary>
+    public float Rain { get; set; }
+
     /// <summary>Le joueur local vient de modifier ce bloc (déjà appliqué chez lui).</summary>
     public abstract void LocalEdit(BlockPos p, Block block);
 

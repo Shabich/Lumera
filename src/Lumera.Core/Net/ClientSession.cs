@@ -225,6 +225,8 @@ public sealed class ClientSession : Session
             case Msg.Time:
                 var time = r.ReadDouble();
                 if (double.IsFinite(time)) HostTime = Math.Abs(time % 1);
+                var rain = r.ReadSingle();
+                if (float.IsFinite(rain)) Rain = Math.Clamp(rain, 0, 1);
                 break;
         }
     }
