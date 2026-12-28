@@ -52,6 +52,26 @@ public static partial class Creatures
         return null;
     }
 
+    /// <summary>
+    /// Le visage adulte des Veilleurs : des yeux d'une seule ligne (un blanc, un iris) sous le sourcil,
+    /// un nez, une bouche, sans joues roses.
+    /// </summary>
+    private static Paint? Portrait(Pixel px, Look l)
+    {
+        if (px.Face != Face.Near) return null;
+        var x = Math.Min(px.X, px.Columns - 1 - px.X);
+        var y = px.Y;
+        if (y == 5 && x == 2) return 0xE8E4E8;
+        if (y == 5 && x == 3) return Pelt.Tone(l.Iris, 0.6f);
+        // Les femmes gardent un cil au coin de l'œil.
+        if (l.Woman && y == 5 && x == 1) return 0x3A2630;
+        if (y == 6 && x is >= 2 and <= 3) return Pelt.Tone(l.Hair, 0.8f);
+        if (y is 3 or 4 && x == px.Columns / 2 - 1) return Pelt.Tone(l.Shade, 0.95f);
+        if (y == 1 && x >= px.Columns / 2 - 2)
+            return l.Woman ? Pelt.Mix(l.Skin, 0xB03850, 0.6f) : Pelt.Tone(l.Shade, 0.68f);
+        return null;
+    }
+
     /// <summary>Les traits d'un Veilleur : son visage, sa coiffure, sa tenue.</summary>
     private sealed record Look(string Name, bool Woman, int Skin, int Shade, int Hair, int HairLight, int Iris, int Cloak, int Fold, int CloakLight,
         int Style, bool Beard = false, int Extra = 0, int Accent = 0xD9C878);
@@ -255,7 +275,7 @@ public static partial class Creatures
         m.Box(Limb.Head, At(0, 1.4f, 0), At(0.13f, 0.08f, 0.13f), _ => Shade);
         m.Box(Limb.Head, At(0, 1.6f, 0), At(0.375f, 0.345f, 0.34f), px =>
         {
-            if (Visage(px, l.Iris, Hair, Shade, l.Woman ? 0xC05868 : Pelt.Tone(Shade, 0.75f), Pelt.Mix(Skin, 0xE06870, 0.25f), false) is { } face) return face;
+            if (Portrait(px, l) is { } face) return face;
             var high = px.Y >= px.Rows - 3 || px.Face == Face.Far || px.Face == Face.Top || (px.Face is Face.Left or Face.Right && px.X > px.Columns / 2);
             return high ? Pelt.Grain(px.X + (int)px.Face * 7, px.Y / 3, 47, 4) == 0 ? HairLight : Hair : Skin;
         });
