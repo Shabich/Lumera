@@ -36,7 +36,7 @@ internal static class Spine
     /// Quatre pattes à trois articulations (haut, bas, pied) placées selon les appuis de la bête,
     /// avec leurs griffes. topX : écart des épaules ; x : écart des pieds.
     /// </summary>
-    public static void Legs(this Model m, Creatures.Rig rig, float topX, float x, float fat, Pelt pelt, int claw, int clawTip)
+    public static void Legs(this Model m, Creatures.Rig rig, float topX, float x, float fat, Pelt pelt, int claw, int clawTip, bool hoof = false)
     {
         static Vector3 P(float x, float y, float z) => new(x, y, z);
         foreach (var side in (float[])[-1, 1])
@@ -55,6 +55,13 @@ internal static class Spine
             m.Beam(lower, At(Vector2.Lerp(knee, ankle, -0.1f)), At(Vector2.Lerp(knee, ankle, 1.06f)), 0.11f * size, 0.125f * size, pelt.Limbs(pair + 3));
             var heel = ankle.X - 0.04f;
             m.Beam(paw, At(ankle + new Vector2(0, 0.03f)), P(at, 0.07f, heel - 0.05f), 0.092f * fat, 0.092f * fat, Pelt.Solid(pelt.Dark, pelt.Night, 3));
+            if (hoof)
+            {
+                // Un sabot fendu, cerclé de sa marque lumineuse.
+                m.Box(paw, P(at, 0.045f, heel - 0.07f), P(0.1f, 0.09f, 0.13f), px => px.Face == Face.Near && px.X == px.Columns / 2 ? pelt.Night : claw);
+                m.Box(paw, P(at, 0.108f, heel - 0.055f), P(0.11f, 0.035f, 0.12f), _ => new Paint(pelt.Spot, true));
+                continue;
+            }
             m.Box(paw, P(at, 0.05f * fat, heel - 0.08f), P(0.17f * fat, 0.1f * fat, 0.18f * fat), Pelt.Solid(pelt.Night, pelt.Night, 4));
             for (var toe = -1; toe <= 1; toe++)
                 m.Beam(paw, P(at + toe * 0.058f * fat, 0.06f * fat, heel - 0.15f * fat), P(at + toe * 0.075f * fat, 0.014f * fat, heel - 0.28f * fat),
