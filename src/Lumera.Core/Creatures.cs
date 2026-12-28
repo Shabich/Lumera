@@ -141,6 +141,12 @@ public static partial class Creatures
         var (root, joint, end) = front ? (rig.Shoulder, rig.Elbow, rig.Wrist) : (rig.Hip, rig.Knee, rig.Ankle);
         // Couché, le drake garde les pieds au sol et plie les pattes. La fée-dragon a sa propre pose.
         var folding = anim == Anim.Sommeil && s is Species.Drake or Species.Basilic or Species.Dragon;
+        // Le cerf, le cabri et le rôdeur se couchent les pattes repliées sous eux.
+        if (anim == Anim.Sommeil && s is Species.CerfLanterne or Species.Cabri or Species.Rodeur)
+        {
+            var bend = front ? -1.35f : 1.35f;
+            return new(part == 0 ? bend : part == 1 ? -2.05f * bend : 1.05f * bend, 0);
+        }
         if (anim != Anim.Marche && !folding) return part == 0 ? null : default(LimbPose);
         var (back, up) = (0f, 0f);
         // Un géant lève les pattes à la mesure de sa taille.
