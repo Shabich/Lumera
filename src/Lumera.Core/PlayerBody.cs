@@ -11,6 +11,10 @@ public sealed class PlayerBody
     public double VelocityY;
     public bool OnGround { get; private set; }
     public bool Flying;
+    /// <summary>La monture, ou null à pied.</summary>
+    public Species? Mount;
+    public bool Gliding { get; private set; }
+    public bool Climbing { get; private set; }
     /// <summary>Vitesse de chute au dernier atterrissage de cette image (0 sinon).</summary>
     public double LandingSpeed { get; private set; }
 
@@ -23,47 +27,58 @@ public sealed class PlayerBody
         if (blockAt(new BlockPos((int)Math.Floor(X), 0, (int)Math.Floor(Z))) is null) return;
 
         var inWater = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z))) == Block.Eau;
-        var speed = Flying ? 14.0 : inWater ? 3.0 : 4.6;
-        if (input.Sprint) speed *= Flying ? 2.5 : 1.45;
+        var flying = Flying || Mount == Species.FeeDragon;
+        var drake = Mount == Species.Drake;
+        var speed = Mount == Species.FeeDragon ? 13.0 : Flying ? 14.0 : inWater ? 3.0 : drake ? 9.0 : 4.6;
+        if (input.Sprint) speed *= Flying ? 2.5 : Mount == Species.FeeDragon ? 1.7 : 1.45;
 
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
         double scale = length > 1 ? speed / length : speed;
 
-        if (Flying)
-            VelocityY = input.Jump ? speed : input.Down ? -speed : 0;
+        if (flying)
+            VelocityY = input.Jump ? speed * 0.7 : input.Down ? -speed * 0.7 : 0;
         else if (inWater)
             VelocityY = input.Jump ? 3.2 : Math.Max(VelocityY - 8 * dt, -2.5);
         else
         {
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
-            if (input.Jump && OnGround) VelocityY = 8.6;
+            if (input.Jump && OnGround) VelocityY = drake ? 11 : 8.6;
         }
+        // Le drake étend ses voiles : il plane tant qu'on tient Espace, sans jamais remonter.
+        Gliding = drake && !OnGround && !inWater && input.Jump && VelocityY < -3.5;
+        if (Gliding) VelocityY = -3.5;
 
-        var grounded = OnGround && !Flying;
-        Walk(blockAt, 0, input.X * scale * dt, grounded);
-        Walk(blockAt, 2, input.Z * scale * dt, grounded);
+        var grounded = OnGround && !flying;
+        var wall = Walk(blockAt, 0, input.X * scale * dt, grounded);
+        wall |= Walk(blockAt, 2, input.Z * scale * dt, grounded);
+        // Pousser contre une paroi la fait grimper au drake, même à la verticale.
+        Climbing = drake && wall && length > 0.1 && !input.Down;
+        if (Climbing) VelocityY = 6.5;
         OnGround = false;
         if (Move(blockAt, 1, VelocityY * dt))
         {
             OnGround = VelocityY < 0;
-            if (OnGround && !inWater) LandingSpeed = -VelocityY;
+            // Une monture amortit la chute.
+            if (OnGround && !inWater && Mount is null) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
     }
 
     /// <summary>Avance ; au sol, monte tout seul une marche d'un demi-bloc.</summary>
-    private void Walk(Func<BlockPos, Block?> blockAt, int axis, double delta, bool grounded)
+    private bool Walk(Func<BlockPos, Block?> blockAt, int axis, double delta, bool grounded)
     {
         double x = X, y = Y, z = Z;
-        if (!Move(blockAt, axis, delta) || !grounded) return;
+        if (!Move(blockAt, axis, delta)) return false;
+        if (!grounded) return true;
         double blockedX = X, blockedZ = Z;
         (X, Y, Z) = (x, y + 0.51, z);
         if (!Collides(blockAt) && !Move(blockAt, axis, delta))
         {
             Move(blockAt, 1, -0.51); // redescend jusqu'à toucher la marche
-            return;
+            return false;
         }
         (X, Y, Z) = (blockedX, y, blockedZ);
+        return true;
     }
 
     /// <summary>Avance sur un axe par petits pas ; renvoie vrai si un bloc arrête le mouvement.</summary>

@@ -202,8 +202,8 @@ public sealed class ClientSession : Session
                 break;
             case Msg.Move:
                 if (Others.TryGetValue(r.ReadInt32(), out var v))
-                    (v.X, v.Y, v.Z, v.Yaw, v.Held) =
-                        (r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadSingle(), r.ReadInt32());
+                    (v.X, v.Y, v.Z, v.Yaw, v.Held, v.Mounting) =
+                        (r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadSingle(), r.ReadInt32(), Mounting.Read(r));
                 break;
             case Msg.Creatures:
                 var wildCount = r.ReadInt32();
@@ -215,7 +215,7 @@ public sealed class ClientSession : Session
                     float cx = r.ReadSingle(), cy = r.ReadSingle(), cz = r.ReadSingle(), cyaw = r.ReadSingle();
                     int anim = r.ReadByte();
                     var young = r.ReadBoolean();
-                    if (species >= (int)Species.Veilleur || anim > (int)Anim.Curieux ||
+                    if (!Enum.IsDefined((Species)species) || species == (int)Species.Veilleur || anim > (int)Anim.Vol ||
                         !float.IsFinite(cx + cy + cz + cyaw))
                         throw new InvalidDataException("Créature invalide.");
                     wild.Add(new Creature { Id = cid, Species = (Species)species, X = cx, Y = cy, Z = cz, Yaw = cyaw, Anim = (Anim)anim, Young = young });
@@ -250,7 +250,7 @@ public sealed class ClientSession : Session
         _link.Send(Protocol.Build(Msg.Take, w => { w.Write(p); w.Write(slot); }));
 
     public override void LocalMove(double x, double y, double z, float yaw) =>
-        _link.Send(MoveMessage(_id, x, y, z, yaw, Held));
+        _link.Send(MoveMessage(_id, x, y, z, yaw, Held, Mounting));
 
     private void End(string reason)
     {

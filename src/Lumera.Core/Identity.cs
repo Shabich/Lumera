@@ -133,6 +133,9 @@ public static class IdentityArchive
         {
             var identity = Path.Combine(dataFolder, "identity.key");
             archive.CreateEntryFromFile(identity, "identity.key");
+            foreach (var name in (string[])["companion.json", "companion.json.souvenirs"])
+                if (File.Exists(Path.Combine(dataFolder, name)))
+                    archive.CreateEntryFromFile(Path.Combine(dataFolder, name), name);
             var worlds = Path.Combine(dataFolder, "worlds");
             if (Directory.Exists(worlds))
                 foreach (var path in Directory.EnumerateFiles(worlds, "*", SearchOption.AllDirectories))
@@ -193,7 +196,7 @@ public static class IdentityArchive
 
         var saved = Path.Combine(dataFolder, "avant-import-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));
         Directory.CreateDirectory(saved);
-        foreach (var name in (string[])["identity.key", "worlds"])
+        foreach (var name in (string[])["identity.key", "companion.json", "companion.json.souvenirs", "worlds"])
         {
             var current = Path.Combine(dataFolder, name);
             if (File.Exists(current)) File.Move(current, Path.Combine(saved, name));

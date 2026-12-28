@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.9.0 : l'élevage.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.10.0 : les premiers compagnons.**
 
 ## Lancer le jeu
 
@@ -98,6 +98,18 @@ jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 - **Élevage** : clic droit sur un pelotin avec du blé-lune en main pour l'apprivoiser ; il reste près
   de là. Nourris-en deux, proches l'un de l'autre : un petit naît. Clic droit sans blé sur un adulte
   apprivoisé : **duvet de lune**, qui repousse en quelques minutes. Le lit demande du duvet.
+
+## Compagnon
+
+Rare dans les clairières : la **fée-dragon** (vole) et le **drake** (grimpe les parois, plane).
+
+1. Approche **en marchant**, sa nourriture en main : baies pour la fée-dragon, galette pour le drake.
+2. Clic droit : **épreuve**. Garde le repère au milieu avec Q et D pendant 7 secondes.
+3. Réussi : il est à toi. **X** descendre, clic droit monter, **G** siffler, **V** changer de vue.
+   En selle, Espace monte (fée-dragon) ou plane (drake) ; C descend.
+
+Un seul compagnon à la fois. Au menu, **Mon compagnon** : le voir, le nommer, le libérer. Il te suit
+dans tous les mondes et dans l'export d'identité.
 
 ## Commandes
 

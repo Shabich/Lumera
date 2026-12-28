@@ -123,6 +123,22 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task ChacunVoitLaMontureEtLeCompagnonDeLAutre()
+    {
+        var client = await ClientSession.ConnectAsync("127.0.0.1", _host.Port, "ABCD2345", "Brume");
+        _clients.Add(client);
+        Until(() => client.Welcome is not null);
+        client.Attach(new World(Seed));
+        var riding = new Mounting(Species.Drake, null, 0, 0, 0, 0, Anim.Repos);
+        client.Mounting = riding;
+        client.LocalMove(1, 300, 1, 0);
+        Until(() => _host.Others.Values.Any(v => v.Mounting == riding));
+        _host.Mounting = new Mounting(null, Species.FeeDragon, 4, 300, 5, 1, Anim.Sommeil);
+        _host.LocalMove(0, 300, 0, 0);
+        Until(() => client.Others.Values.Any(v => v.Mounting == _host.Mounting));
+    }
+
+    [Fact]
     public async Task LInviteRecoitLaGraineEtCeQuiAEteConstruit()
     {
         var p = new BlockPos(2, 300, 2);

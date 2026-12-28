@@ -1,0 +1,169 @@
+using System.Text.Json;
+
+namespace Lumera.Core;
+
+/// <summary>Le compagnon lié : un seul par joueur, rangé avec son identité et non avec un monde.</summary>
+public sealed record CompanionData(Species Species, string Name, long BondedMs, int Rides = 0)
+{
+    public const int MaxName = 16;
+
+    public static bool IsMount(Species s) => s is Species.FeeDragon or Species.Drake;
+
+    public static int FavoriteFood(Species s) => s == Species.FeeDragon ? Items.Baie : Items.Galette;
+
+    public static CompanionData? Load(string path)
+    {
+        try
+        {
+            if (File.Exists(path) && JsonSerializer.Deserialize<CompanionData>(File.ReadAllText(path)) is { } c &&
+                IsMount(c.Species) && c.Name is { Length: > 0 and <= MaxName })
+                return c;
+        }
+        catch (Exception e) when (e is IOException or JsonException) { }
+        return null;
+    }
+
+    public void Save(string path) => File.WriteAllText(path, JsonSerializer.Serialize(this));
+
+    /// <summary>Libérer le compagnon. Son souvenir reste dans le profil.</summary>
+    public static void Release(string path)
+    {
+        if (Load(path) is not { } c) return;
+        File.AppendAllText(path + ".souvenirs", $"{c.Name} ({Creatures.Get(c.Species).Name})\n");
+        File.Delete(path);
+    }
+}
+
+/// <summary>L'épreuve du lien : garder l'équilibre quelques secondes pendant que la bête se débat.</summary>
+public sealed class Trial(Random random)
+{
+    public const double Duration = 7;
+    private double _push, _nextPush;
+
+    /// <summary>De -1 à 1 ; au-delà, on tombe.</summary>
+    public double Balance { get; private set; }
+    public double Elapsed { get; private set; }
+    public bool Won => Elapsed >= Duration && !Lost;
+    public bool Lost { get; private set; }
+
+    /// <param name="steer">-1 pour se pencher à gauche, 1 à droite, 0 sinon.</param>
+    public void Update(double dt, double steer)
+    {
+        if (Won || Lost) return;
+        Elapsed += dt;
+        _nextPush -= dt;
+        if (_nextPush <= 0)
+        {
+            _nextPush = 0.6 + random.NextDouble() * 0.7;
+            _push = (random.Next(2) == 0 ? -1 : 1) * (0.45 + random.NextDouble() * 0.45);
+        }
+        // La secousse entraîne ; se pencher de l'autre côté compense.
+        Balance += (_push + steer * 1.3 + Balance * 0.35) * dt;
+        if (Math.Abs(Balance) >= 1) Lost = true;
+    }
+}
+
+/// <summary>Le compagnon quand on ne le monte pas : il vit sa vie, et revient au sifflement.</summary>
+public sealed class CompanionWalker(Random random)
+{
+    private double _timer, _coming, _homeX, _homeZ;
+
+    public Creature Body { get; } = new() { Id = -1, Species = Species.Drake };
+    public bool Present { get; private set; }
+    public bool Coming { get; private set; }
+
+    public void Leave(Species species, double x, double y, double z, float yaw)
+    {
+        Body.Species = species;
+        (Body.X, Body.Y, Body.Z, Body.Yaw) = (x, y, z, yaw);
+        (_homeX, _homeZ, Present, Coming, _timer) = (x, z, true, false, 3);
+    }
+
+    public void Hide() => Present = false;
+
+    /// <summary>Siffle : de loin, il réapparaît à une trentaine de blocs et on le voit arriver.</summary>
+    public void Whistle(Species species, double px, double py, double pz)
+    {
+        var dx = Body.X - px;
+        var dz = Body.Z - pz;
+        var distance = Math.Sqrt(dx * dx + dz * dz);
+        if (!Present || distance > 40 || Body.Species != species)
+        {
+            var angle = !Present || distance < 1 ? random.NextDouble() * Math.Tau : Math.Atan2(dz, dx);
+            Body.Species = species;
+            (Body.X, Body.Y, Body.Z) = (px + Math.Cos(angle) * 30, py + (species == Species.FeeDragon ? 8 : 2), pz + Math.Sin(angle) * 30);
+        }
+        (Present, Coming, _coming) = (true, true, 0);
+    }
+
+    /// <summary>Renvoie un message quand il ne peut pas venir.</summary>
+    public string? Update(World world, double px, double py, double pz, double dt)
+    {
+        if (!Present || dt <= 0) return null;
+        dt = Math.Min(dt, 0.1);
+        var flying = Body.Species == Species.FeeDragon;
+        var model = Creatures.Get(Body.Species);
+        if (Coming)
+        {
+            _coming += dt;
+            double dx = px - Body.X, dy = py - Body.Y, dz = pz - Body.Z, flat = Math.Sqrt(dx * dx + dz * dz);
+            if (flat < 2.6 && Math.Abs(dy) < 2.5)
+            {
+                (Coming, _homeX, _homeZ, _timer, Body.Anim) = (false, Body.X, Body.Z, 6, Anim.Curieux);
+                return null;
+            }
+            Body.Yaw = (float)Math.Atan2(-dx, -dz);
+            var speed = model.Run * dt;
+            if (flying)
+            {
+                // En vol, droit vers le joueur, un peu au-dessus tant qu'il est loin.
+                var up = dy + Math.Min(6, flat * 0.3);
+                var length = Math.Max(0.01, Math.Sqrt(flat * flat + up * up));
+                Body.X += dx / length * speed;
+                Body.Y += up / length * speed;
+                Body.Z += dz / length * speed;
+                Body.Anim = Anim.Vol;
+            }
+            else
+            {
+                Body.Anim = Anim.Fuite;
+                if (!Wildlife.Step(world, Body, dx / flat * speed, dz / flat * speed, climb: 6) || _coming > 8)
+                {
+                    Coming = false;
+                    Body.Anim = Anim.Repos;
+                    _timer = 4;
+                    return "Ton compagnon ne peut pas venir jusqu'à toi d'ici.";
+                }
+            }
+            return null;
+        }
+
+        _timer -= dt;
+        if (_timer <= 0)
+        {
+            Body.Anim = random.Next(4) switch { 0 => Anim.Marche, 1 => Anim.Sommeil, 2 => Anim.Curieux, _ => Anim.Repos };
+            _timer = Body.Anim == Anim.Sommeil ? 12 : 2 + random.NextDouble() * 4;
+            if (Body.Anim == Anim.Marche)
+            {
+                var back = (Body.X - _homeX) * (Body.X - _homeX) + (Body.Z - _homeZ) * (Body.Z - _homeZ) > 36;
+                Body.Yaw = back
+                    ? (float)Math.Atan2(-(_homeX - Body.X), -(_homeZ - Body.Z))
+                    : random.NextSingle() * MathF.Tau;
+            }
+        }
+        // Une fée-dragon restée en l'air redescend se poser.
+        if (flying && world.Peek(new BlockPos((int)Math.Floor(Body.X), (int)Math.Floor(Body.Y - 0.05), (int)Math.Floor(Body.Z))) is { } below &&
+            !Blocks.IsSolid(below) && below != Block.Eau)
+        {
+            Body.Y -= 3 * dt;
+            Body.Anim = Anim.Vol;
+        }
+        else if (Body.Anim == Anim.Vol) Body.Anim = Anim.Repos;
+        else if (Body.Anim == Anim.Marche)
+        {
+            var speed = model.Walk * dt;
+            if (!Wildlife.Step(world, Body, -Math.Sin(Body.Yaw) * speed, -Math.Cos(Body.Yaw) * speed)) Body.Yaw += 2;
+        }
+        return null;
+    }
+}

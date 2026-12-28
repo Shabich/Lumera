@@ -104,7 +104,7 @@ app.MapGet("/api/items", () =>
             limbs = m.Pivots.Keys.ToDictionary(l => l.ToString(), l =>
             {
                 var pose = Creatures.Pose(m.Species, l, a, i / 20.0);
-                return new[] { pose.Pitch, pose.Yaw };
+                return new[] { pose.Pitch, pose.Yaw, pose.Roll };
             }),
         }).ToArray()),
     });

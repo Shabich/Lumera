@@ -7,6 +7,34 @@ public sealed class Veilleur
     public double X, Y, Z;
     public float Yaw;
     public int Held;
+    public Mounting Mounting;
+}
+
+/// <summary>Ce qu'un joueur monte, et où est son compagnon resté à pied. Chacun gère le sien.</summary>
+public readonly record struct Mounting(Species? Ride, Species? Companion, float X, float Y, float Z, float Yaw, Anim Anim)
+{
+    public void Write(BinaryWriter w)
+    {
+        w.Write((byte)(Ride is { } r ? (int)r : 255));
+        w.Write((byte)(Companion is { } c ? (int)c : 255));
+        w.Write(X);
+        w.Write(Y);
+        w.Write(Z);
+        w.Write(Yaw);
+        w.Write((byte)Anim);
+    }
+
+    public static Mounting Read(BinaryReader r)
+    {
+        static Species? Kind(byte b) => b == 255 ? null
+            : CompanionData.IsMount((Species)b) ? (Species)b
+            : throw new InvalidDataException("Monture invalide.");
+        var m = new Mounting(Kind(r.ReadByte()), Kind(r.ReadByte()),
+            r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), (Anim)r.ReadByte());
+        if (!float.IsFinite(m.X + m.Y + m.Z + m.Yaw) || !Enum.IsDefined(m.Anim))
+            throw new InvalidDataException("Compagnon invalide.");
+        return m;
+    }
 }
 
 /// <summary>Une partie à plusieurs, vue par le jeu. Toutes les méthodes s'appellent depuis le fil principal.</summary>
@@ -17,6 +45,7 @@ public abstract class Session : IDisposable
 
     /// <summary>L'objet que le joueur local tient (les animaux le remarquent).</summary>
     public int Held { get; set; }
+    public Mounting Mounting { get; set; }
 
     /// <summary>Chez un invité : les animaux envoyés par l'hôte.</summary>
     public IReadOnlyList<Creature> Wild { get; protected set; } = [];
@@ -57,6 +86,10 @@ public abstract class Session : IDisposable
     /// <summary>Vrai si les changements faits maintenant sont transmis à quelqu'un.</summary>
     public abstract bool Connected { get; }
 
-    protected static byte[] MoveMessage(int id, double x, double y, double z, float yaw, int held) =>
-        Protocol.Build(Msg.Move, w => { w.Write(id); w.Write(x); w.Write(y); w.Write(z); w.Write(yaw); w.Write(held); });
+    protected static byte[] MoveMessage(int id, double x, double y, double z, float yaw, int held, Mounting mounting) =>
+        Protocol.Build(Msg.Move, w =>
+        {
+            w.Write(id); w.Write(x); w.Write(y); w.Write(z); w.Write(yaw); w.Write(held);
+            mounting.Write(w);
+        });
 }

@@ -59,9 +59,9 @@ function creature(item) {
     const pose = item.anims[choice.value][frame = (frame + 1) % 80];
     body.style.transform = `translateY(${-pose.lift * scale}px)`;
     for (const [name, group] of Object.entries(limbs)) {
-      const [pitch, yaw] = pose.limbs[name];
+      const [pitch, yaw, roll] = pose.limbs[name];
       // En CSS l'axe vertical pointe vers le bas : le signe du tangage et du lacet s'inverse.
-      group.style.transform = `${place(item.pivots[name])} rotateY(${-yaw}rad) rotateX(${-pitch}rad)`;
+      group.style.transform = `${place(item.pivots[name])} rotateY(${-yaw}rad) rotateX(${-pitch}rad) rotateZ(${-roll}rad)`;
     }
   }, 50);
   return el("div", { style: "text-align:center" }, el("div", { className: "view" }, model), choice);

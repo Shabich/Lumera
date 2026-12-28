@@ -97,6 +97,7 @@ public sealed partial class Game : Node3D
             var spawn = _world.Generator.FindSpawn();
             (_body.X, _body.Y, _body.Z) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5);
         }
+        _companion = CompanionData.Load(CompanionFile);
         _hud.Select(_slot);
     }
 
@@ -368,6 +369,7 @@ public sealed partial class Game : Node3D
         {
             _avatars[id].QueueFree();
             _avatars.Remove(id);
+            ForgetOther(id);
         }
         foreach (var (id, other) in Session.Others)
         {
@@ -383,6 +385,9 @@ public sealed partial class Game : Node3D
             // Lisse le mouvement entre deux messages.
             avatar.Position = avatar.Position.Lerp(target, (float)Math.Min(1, delta * 12));
             avatar.Rotation = new Vector3(0, other.Yaw, 0);
+            ShowOthersMounts(id, other, avatar.Position, delta);
+            // En selle : assis au-dessus de sa monture.
+            if (other.Mounting.Ride is not null) avatar.Position = avatar.Position with { Y = avatar.Position.Y + SaddleHeight * 0.3f };
         }
     }
 
@@ -449,9 +454,13 @@ public sealed partial class Game : Node3D
         if (Target() is { } block)
             best = eye.DistanceTo(new Vector3(block.Block.X + 0.5f, block.Block.Y + 0.5f, block.Block.Z + 0.5f));
         Creature? found = null;
-        foreach (var c in Session is ClientSession client ? client.Wild : _wildlife.All)
+        IEnumerable<Creature> all = Session is ClientSession client ? client.Wild : _wildlife.All;
+        // En selle, on ne vise pas d'autre animal ; à pied, son compagnon compte aussi.
+        if (_body.Mount is not null) return null;
+        if (_walker.Present) all = all.Append(_walker.Body);
+        foreach (var c in all)
         {
-            var height = c.Species == Species.CerfLanterne ? 1.8f : 0.9f;
+            var height = c.Species == Species.Pelotin ? 0.9f : 1.8f;
             var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
             if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
             if (distance < best) (best, found) = (distance, c);
@@ -563,12 +572,13 @@ public sealed partial class Game : Node3D
         else StopMining();
         UpdateSession(delta);
         UpdateCreatures(delta);
+        UpdateCompanion(delta);
+        DrawTrial();
         Grow(delta);
         _hud.SetVitals(_vitals);
         DrawMaps(delta);
 
-        _camera.Position = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
-        _camera.Rotation = new Vector3(_pitch, _yaw, 0);
+        PlaceCamera();
         UpdateSky();
 
         var hit = Target();
@@ -590,6 +600,11 @@ public sealed partial class Game : Node3D
         // Touches lues par leur position : ZQSD sur un clavier français, WASD ailleurs.
         var side = Axis(Key.A, Key.D);
         var forward = Axis(Key.S, Key.W);
+        if (_trial is not null)
+        {
+            RideTrial(side, delta);
+            return;
+        }
         var sin = MathF.Sin(_yaw);
         var cos = MathF.Cos(_yaw);
         _body.Step(_world.Peek, new MoveInput(
@@ -700,7 +715,9 @@ public sealed partial class Game : Node3D
         if (TargetCreature() is { } animal)
         {
             _actionCooldown = 0.6;
-            Touch(animal);
+            if (animal == _walker.Body) Mount();
+            else if (CompanionData.IsMount(animal.Species)) Offer(animal);
+            else Touch(animal);
             return;
         }
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } target) return;
@@ -812,6 +829,9 @@ public sealed partial class Game : Node3D
             if (code is >= Key.Key1 and <= Key.Key9) Select((int)(code - Key.Key1));
             else if (code == Key.F) _body.Flying = !_body.Flying;
             else if (code == Key.F3) _hud.ToggleDebug();
+            else if (code == Key.X) Dismount();
+            else if (code == Key.G) Whistle();
+            else if (code == Key.V) _behind = !_behind;
         }
     }
 

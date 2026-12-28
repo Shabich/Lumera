@@ -79,3 +79,13 @@
 - Non testé : clic droit à la main sur un animal ; élevage à deux dans le vrai jeu.
 - Limite connue : deux copies séparées peuvent chacune récolter le duvet du même animal.
 - Suite : étape 9 (montures, lien, sifflet), puis biomes complets.
+
+## 2026-12-28, suite (0.10.0)
+- Fée-dragon et drake : épreuve, monte, sifflet, profil 3D, libération, visibles par les amis.
+- Testé : tests automatiques (grimpe, plané, vol, épreuve, sifflet, réseau) ; captures en selle,
+  compagnon sifflé, épreuve, profil.
+- Non testé : la prise en main au clavier (sensations de vol, difficulté de l'épreuve) ; deux joueurs
+  en selle dans le vrai jeu.
+- Trouvé : le « décor incomplet » vu une fois était très probablement une capture d'une image ancienne
+  (fenêtre cachée), pas un défaut du jeu. L'outil de capture force maintenant le dessin.
+- Manque pour l'étape 9 : basilic, orque, dons (magie), créatures hostiles et légendaires.

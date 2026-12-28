@@ -23,6 +23,10 @@ public sealed partial class Hud : CanvasLayer
     private readonly PanelContainer _mapPanel = new() { Visible = false };
     private readonly byte[] _miniPixels = new byte[MiniSize * MiniSize * 4], _bigPixels = new byte[BigSize * BigSize * 4];
     private double _zoom = 1;
+    private readonly VBoxContainer _trialBox = new() { Visible = false };
+    private readonly ProgressBar _balance = new() { ShowPercentage = false, MaxValue = 1, CustomMinimumSize = new Vector2(320, 16) };
+    private readonly Label _trialTime = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly ColorRect _marker = new() { Size = new Vector2(8, 24), Color = new Color("38e8d0") };
 
     public Action<int>? ChestClicked, BagClicked;
     private int _selected, _picked = -1;
@@ -77,6 +81,22 @@ public sealed partial class Hud : CanvasLayer
 
         BuildPanel(root);
         BuildMaps(root);
+
+        _trialBox.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
+        _trialBox.GrowHorizontal = Control.GrowDirection.Both;
+        _trialBox.OffsetTop = 90;
+        _trialBox.AddChild(_trialTime);
+        _trialBox.AddChild(_balance);
+        _balance.AddChild(_marker);
+        root.AddChild(_trialBox);
+    }
+
+    public void ShowTrial(Trial? trial)
+    {
+        _trialBox.Visible = trial is not null;
+        if (trial is null) return;
+        _trialTime.Text = $"Équilibre · Q / D · encore {Math.Ceiling(Trial.Duration - trial.Elapsed)} s";
+        _marker.Position = new Vector2((float)((trial.Balance + 1) / 2 * 312), -4);
     }
 
     private static TextureRect MapRect(int pixels, int shown) => new()

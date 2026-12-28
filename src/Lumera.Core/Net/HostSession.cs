@@ -151,12 +151,13 @@ public sealed class HostSession : Session
                 double x = r.ReadDouble(), y = r.ReadDouble(), z = r.ReadDouble();
                 var yaw = r.ReadSingle();
                 var held = r.ReadInt32();
+                var mounting = Mounting.Read(r);
                 const double limit = WorldConst.MaxChunkCoord * 16.0;
                 if (!(Math.Abs(x) < limit && Math.Abs(z) < limit && y > -64 && y < 1024 && float.IsFinite(yaw)))
                     throw new InvalidDataException("Position invalide.");
                 var p = guest.Player;
-                (p.X, p.Y, p.Z, p.Yaw, p.Held) = (x, y, z, yaw, held);
-                Broadcast(MoveMessage(p.Id, x, y, z, yaw, held), except: guest);
+                (p.X, p.Y, p.Z, p.Yaw, p.Held, p.Mounting) = (x, y, z, yaw, held, mounting);
+                Broadcast(MoveMessage(p.Id, x, y, z, yaw, held, mounting), except: guest);
                 break;
             default:
                 Drop(guest);
@@ -464,7 +465,7 @@ public sealed class HostSession : Session
     public override void LocalMove(double x, double y, double z, float yaw)
     {
         (_self.X, _self.Y, _self.Z, _self.Yaw) = (x, y, z, yaw);
-        Broadcast(MoveMessage(0, x, y, z, yaw, Held));
+        Broadcast(MoveMessage(0, x, y, z, yaw, Held, Mounting));
     }
 
     /// <summary>Envoie à chacun les animaux qui l'entourent.</summary>

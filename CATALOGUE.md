@@ -1,4 +1,4 @@
-# Catalogue (version 0.9.0)
+# Catalogue (version 0.10.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -68,3 +68,5 @@
 |---|---|---|---|
 | Cerf-lanterne | clairières, en petits groupes | paisible, craintif, dort la nuit | trajets occasionnels |
 | Pelotin | clairières, en petits groupes | curieux, suit le blé-lune ; élevage, donne le duvet | — |
+| Fée-dragon | clairières, rare | compagnon volant ; aime les baies-lanternes | habitat : îles flottantes |
+| Drake des parois | clairières, rare | compagnon grimpeur et planeur ; aime la galette | habitat : canyons |

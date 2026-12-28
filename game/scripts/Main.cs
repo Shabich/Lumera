@@ -40,6 +40,7 @@ public sealed partial class Main : Node
         {
             ShowMenu();
             if (args.Settings) ShowOptions();
+            if (args.Profile) ShowCompanion();
             if (args.Friends)
             {
                 SelfTestArchive(args.Capture);
@@ -200,6 +201,8 @@ public sealed partial class Main : Node
     private async void CaptureMenu(string path)
     {
         await ToSignal(GetTree().CreateTimer(1.5), SceneTreeTimer.SignalName.Timeout);
+        // Fenêtre cachée : sans ceci, on enregistrerait une image ancienne.
+        RenderingServer.ForceDraw();
         var error = GetViewport().GetTexture().GetImage().SavePng(path);
         GD.Print($"RESULTAT menu={error}");
         GetTree().Quit(error == Error.Ok ? 0 : 1);
@@ -322,12 +325,13 @@ public sealed partial class Main : Node
             }
         }
 
+        AddButton(box, "Mon compagnon", () => ShowCompanion());
         AddButton(box, "Options graphiques", () => ShowOptions());
 
         AddButton(box, _game?.Session is ClientSession ? "Quitter la partie" : inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
         box.AddChild(new Label
         {
-            Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche maintenu : casser · Clic droit : poser, semer, ouvrir, manger\nMolette ou 1-9 : objet · E : sac · M : carte · F : voler (C : descendre) · Échap : menu",
+            Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche maintenu : casser · Clic droit : poser, semer, ouvrir, manger\nMolette ou 1-9 : objet · E : sac · M : carte · G : siffler · X : descendre · F : voler (C : descendre) · Échap : menu",
             HorizontalAlignment = HorizontalAlignment.Center,
         });
     }
@@ -395,6 +399,79 @@ public sealed partial class Main : Node
         box.AddChild(label);
         box.AddChild(slider);
         AddButton(box, "Retour", () => ShowMenu());
+    }
+
+    /// <summary>Le profil du compagnon : en 3D, son nom, et la libération.</summary>
+    private void ShowCompanion(bool confirm = false)
+    {
+        ClearMenu();
+        var background = new ColorRect { Color = new Color("10132b") };
+        background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _menu.AddChild(background);
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
+        box.AddThemeConstantOverride("separation", 8);
+        box.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        box.GrowHorizontal = box.GrowVertical = Control.GrowDirection.Both;
+        _menu.AddChild(box);
+
+        var path = Path.Combine(DataFolder, "companion.json");
+        var memories = File.Exists(path + ".souvenirs") ? File.ReadAllText(path + ".souvenirs").Trim() : "";
+        if (CompanionData.Load(path) is not { } companion)
+        {
+            box.AddChild(new Label
+            {
+                Text = "Tu n'as pas encore de compagnon.\nCherche une fée-dragon (offre des baies)\nou un drake (offre une galette).",
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+        }
+        else
+        {
+            box.AddChild(Preview(companion.Species));
+            var model = Creatures.Get(companion.Species);
+            box.AddChild(new Label { Text = model.Name, HorizontalAlignment = HorizontalAlignment.Center });
+            var name = new LineEdit { Text = companion.Name, MaxLength = CompanionData.MaxName };
+            name.TextChanged += text =>
+            {
+                if (text.Trim().Length > 0) (companion with { Name = text.Trim() }).Save(path);
+            };
+            box.AddChild(name);
+            if (!confirm) AddButton(box, "Libérer…", () => ShowCompanion(true));
+            else
+            {
+                box.AddChild(new Label
+                {
+                    Text = $"Libérer {companion.Name} ? Il retournera à la nature\net ne reviendra plus au sifflet.",
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                });
+                AddButton(box, "Oui, le libérer", () =>
+                {
+                    CompanionData.Release(path);
+                    _game?.ForgetCompanion();
+                    ShowCompanion();
+                });
+                AddButton(box, "Non, le garder", () => ShowCompanion());
+            }
+        }
+        if (memories.Length > 0)
+            box.AddChild(new Label { Text = "Souvenirs : " + memories.Replace("\n", ", "), AutowrapMode = TextServer.AutowrapMode.WordSmart });
+        AddButton(box, "Retour", () =>
+        {
+            _game?.ReloadCompanion();
+            ShowMenu();
+        });
+    }
+
+    private static Control Preview(Species species)
+    {
+        var container = new SubViewportContainer { CustomMinimumSize = new Vector2(420, 250), Stretch = true };
+        var viewport = new SubViewport { OwnWorld3D = true, TransparentBg = true };
+        container.AddChild(viewport);
+        var pivot = new Turntable();
+        pivot.AddChild(new CreatureView(species));
+        viewport.AddChild(pivot);
+        var camera = new Camera3D { Position = new Vector3(0, 2.2f, 4.6f), RotationDegrees = new Vector3(-15, 0, 0), Fov = 45 };
+        viewport.AddChild(camera);
+        return container;
     }
 
     /// <summary>Les membres des mondes, et le changement d'ordinateur.</summary>

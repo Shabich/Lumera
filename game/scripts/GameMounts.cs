@@ -1,0 +1,217 @@
+using Godot;
+using Lumera.Core;
+
+namespace Lumera.Game;
+
+/// <summary>Le compagnon : épreuve du lien, monte, sifflet et affichage.</summary>
+public sealed partial class Game
+{
+    private const float SaddleHeight = 0.9f;
+
+    private readonly CompanionWalker _walker = new(new Random());
+    private CompanionData? _companion;
+    private CreatureView? _mountView, _walkerView;
+    private Trial? _trial;
+    private Species _trialSpecies;
+    private Vector3 _trialStart;
+    private bool _behind = true;
+
+    private static string CompanionFile => ProjectSettings.GlobalizePath("user://companion.json");
+
+    private void DrawTrial() => _hud.ShowTrial(_trial);
+
+    /// <summary>Offrir sa nourriture à une monture sauvage commence l'épreuve.</summary>
+    private void Offer(Creature wild)
+    {
+        var model = Creatures.Get(wild.Species);
+        var food = CompanionData.FavoriteFood(wild.Species);
+        if (Held != food)
+        {
+            _hud.Announce($"{model.Name} : offre-lui « {Items.Get(food).Name} ».");
+            return;
+        }
+        if (_companion is not null)
+        {
+            _hud.Announce($"Tu as déjà un compagnon, {_companion.Name}. Libère-le d'abord (menu).");
+            return;
+        }
+        TakeOne();
+        _trialStart = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
+        (_trialSpecies, _trial) = (wild.Species, new Trial(new Random()));
+        _body.Mount = wild.Species;
+        (_body.X, _body.Y, _body.Z) = (wild.X, wild.Y + 0.1, wild.Z);
+        _hud.Announce("Tiens bon ! Penche-toi avec Q et D pour garder l'équilibre.");
+    }
+
+    /// <summary>Pendant l'épreuve, la bête décide où elle va ; on ne fait que se tenir.</summary>
+    private void RideTrial(float side, double delta)
+    {
+        if (_trial is not { } trial) return;
+        trial.Update(delta, side);
+        var turn = (float)(trial.Elapsed * 1.3);
+        _yaw += (float)(trial.Balance * delta * 0.8);
+        var flying = _trialSpecies == Species.FeeDragon;
+        _body.Step(_world.Peek, new MoveInput(MathF.Cos(turn) * 0.5f, MathF.Sin(turn) * 0.5f,
+            flying ? trial.Elapsed < 2.5 : (int)(trial.Elapsed * 2) % 3 == 0, false, false), delta);
+        if (trial.Lost) FailTrial();
+        else if (trial.Won) Bond();
+    }
+
+    private void FailTrial()
+    {
+        _trial = null;
+        _body.Mount = null;
+        (_body.X, _body.Y, _body.Z, _body.VelocityY) = (_trialStart.X, _trialStart.Y, _trialStart.Z, 0);
+        _hud.Announce("Tu es tombé, sans mal. Offre-lui de nouveau sa nourriture pour réessayer.");
+    }
+
+    private void Bond()
+    {
+        _trial = null;
+        var name = _trialSpecies == Species.FeeDragon ? "Sylphe" : "Braise";
+        _companion = new CompanionData(_trialSpecies, name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        _companion.Save(CompanionFile);
+        _merge.Play(new Vector3((float)_body.X, (float)_body.Y + 1, (float)_body.Z));
+        _hud.Announce($"Le lien est créé ! {name} est ton compagnon. X : descendre · G : siffler · V : vue.");
+    }
+
+    private void Mount()
+    {
+        if (_companion is not { } c) return;
+        _body.Mount = c.Species;
+        (_body.X, _body.Y, _body.Z) = (_walker.Body.X, _walker.Body.Y + 0.1, _walker.Body.Z);
+        _walker.Hide();
+    }
+
+    private void Dismount()
+    {
+        if (_body.Mount is not { } species || _trial is not null) return;
+        _walker.Leave(species, _body.X, _body.Y, _body.Z, _yaw);
+        _body.Mount = null;
+    }
+
+    public void Whistle()
+    {
+        if (_companion is not { } c)
+        {
+            _hud.Announce("Tu n'as pas encore de compagnon.");
+            return;
+        }
+        if (_body.Mount is null) _walker.Whistle(c.Species, _body.X, _body.Y, _body.Z);
+    }
+
+    private void UpdateCompanion(double delta)
+    {
+        // Libéré ou renommé depuis le menu.
+        if (_companion is null || _walker.Body.Species != _companion.Species)
+            _walker.Hide();
+        if (!Paused && _walker.Update(_world, _body.X, _body.Y, _body.Z, delta) is { } message) _hud.Announce(message);
+
+        var riding = _body.Mount;
+        Show(ref _mountView, riding, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z), _yaw,
+            _body.Flying || riding == Species.FeeDragon || _body.Gliding ? Anim.Vol
+            : _body.Climbing ? Anim.Marche
+            : MovingKeys ? Anim.Fuite : Anim.Repos, delta);
+        var walking = _walker.Body;
+        Show(ref _walkerView, _walker.Present ? walking.Species : null,
+            new Vector3((float)walking.X, (float)walking.Y, (float)walking.Z), walking.Yaw, walking.Anim, delta);
+
+        if (Session is not null)
+            Session.Mounting = new(riding, _walker.Present ? walking.Species : null,
+                (float)walking.X, (float)walking.Y, (float)walking.Z, walking.Yaw, walking.Anim);
+    }
+
+    private static bool MovingKeys => Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.A) ||
+                                      Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.D);
+
+    /// <summary>Crée, déplace ou retire l'affichage d'une créature.</summary>
+    private void Show(ref CreatureView? view, Species? species, Vector3 at, float yaw, Anim anim, double delta)
+    {
+        if (view is not null && view.Species != species)
+        {
+            view.QueueFree();
+            view = null;
+        }
+        if (species is not { } kind) return;
+        if (view is null)
+        {
+            view = new CreatureView(kind);
+            AddChild(view);
+        }
+        view.Position = at;
+        view.Rotation = new Vector3(0, yaw, 0);
+        view.Animate(anim, delta);
+    }
+
+    /// <summary>La monture et le compagnon d'un autre joueur.</summary>
+    private void ShowOthersMounts(int id, Lumera.Core.Net.Veilleur other, Vector3 at, double delta)
+    {
+        _others.TryGetValue(id, out var views);
+        var m = other.Mounting;
+        Show(ref views.Ride, m.Ride, at, other.Yaw, m.Ride == Species.FeeDragon ? Anim.Vol : Anim.Marche, delta);
+        Show(ref views.Companion, m.Companion, new Vector3(m.X, m.Y, m.Z), m.Yaw, m.Anim, delta);
+        _others[id] = views;
+    }
+
+    private readonly Dictionary<int, (CreatureView? Ride, CreatureView? Companion)> _others = [];
+
+    private void ForgetOther(int id)
+    {
+        if (!_others.Remove(id, out var views)) return;
+        views.Ride?.QueueFree();
+        views.Companion?.QueueFree();
+    }
+
+    private void PlaceCamera()
+    {
+        var eye = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
+        _camera.Rotation = new Vector3(_pitch, _yaw, 0);
+        if (_body.Mount is null)
+        {
+            _camera.Position = eye;
+            return;
+        }
+        eye.Y += SaddleHeight;
+        if (_behind)
+        {
+            // Recule tant qu'aucun bloc ne gêne.
+            var back = new Basis(Quaternion.FromEuler(_camera.Rotation)).Z;
+            var free = 0f;
+            while (free < 6 && _world.Peek(Cell(eye + back * (free + 0.4f))) is { } b && !Blocks.IsOpaque(b)) free += 0.2f;
+            eye += back * free;
+        }
+        _camera.Position = eye;
+    }
+
+    private static BlockPos Cell(Vector3 v) => new(Mathf.FloorToInt(v.X), Mathf.FloorToInt(v.Y), Mathf.FloorToInt(v.Z));
+
+    public void ReloadCompanion() => _companion = CompanionData.Load(CompanionFile);
+
+    public void ForgetCompanion()
+    {
+        _companion = null;
+        _body.Mount = null;
+    }
+
+    /// <summary>Test : offre sa nourriture à une monture sauvage, comme un clic droit.</summary>
+    public void TestTrial(Species species)
+    {
+        _companion = null;
+        _bag.Add(CompanionData.FavoriteFood(species), 3);
+        Offer(_wildlife.Add(species, _body.X, _body.Y, _body.Z - 3));
+    }
+
+    /// <summary>Test : lie un compagnon et le monte, ou le siffle.</summary>
+    public void TestCompanion(Species species, bool ride)
+    {
+        _companion = new CompanionData(species, "Essai", 1);
+        if (ride)
+        {
+            _body.Mount = species;
+            return;
+        }
+        // Posé devant, à une douzaine de blocs, pour qu'on le voie venir.
+        _walker.Leave(species, _body.X + 1, _body.Y, _body.Z - 12, 0);
+        _walker.Whistle(species, _body.X, _body.Y, _body.Z);
+    }
+}
