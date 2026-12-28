@@ -23,8 +23,8 @@ public sealed record CreatureModel(
     /// <summary>Le côté d'un cube du modèle : plus fin pour les petites bêtes, plus gros pour le géant.</summary>
     public float Voxel => Species switch
     {
-        Species.Dragon => 0.125f, Species.Drake or Species.Basilic or Species.Orque => 0.0625f,
-        Species.Carpe => 0.03125f, Species.FeeDragon => 0, _ => 0.05f,
+        Species.Dragon => 0.125f, Species.Basilic or Species.Orque => 0.0625f,
+        Species.Carpe => 0.03125f, Species.FeeDragon or Species.Drake => 0, _ => 0.05f,
     };
 
     /// <summary>Tout le modèle, fait de cubes, en triangles.</summary>
@@ -68,8 +68,8 @@ public static partial class Creatures
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
             Anim.Marche when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 6)) * 0.14f,
             Anim.Fuite when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 10)) * 0.3f,
-            // La fée-dragon s'abaisse un peu et suit le rythme de ses pas.
-            Anim.Marche when s == Species.FeeDragon => -0.035f + MathF.Sin(f * Step * 2) * 0.014f,
+            // Les dragons articulés s'abaissent un peu et suit le rythme de ses pas.
+            Anim.Marche when Jointed(s) => -0.035f + MathF.Sin(f * Step * 2) * 0.014f,
             Anim.Marche => MathF.Abs(MathF.Sin(f * 6)) * 0.03f,
             Anim.Fuite => MathF.Abs(MathF.Sin(f * 11)) * 0.18f,
             _ => MathF.Sin(f * 2) * 0.012f,
@@ -103,29 +103,30 @@ public static partial class Creatures
         >= Limb.PawFL and <= Limb.PawBR => limb - 4, _ => null,
     };
 
+    /// <summary>Les dragons dont le cou, la queue et les pattes sont articulés.</summary>
+    public static bool Jointed(Species s) => s is Species.FeeDragon or Species.Drake;
+
     /// <summary>
-    /// La cadence des pas de la fée-dragon (radians par seconde) : un cycle et demi par seconde,
+    /// La cadence des pas des dragons articulés (radians par seconde) : un cycle et demi par seconde,
     /// pour que l'animation de 4 secondes de la galerie boucle sans saut.
     /// </summary>
     private const float Step = MathF.Tau * 1.5f;
 
-    /// <summary>La longueur d'un pas : le pied posé recule à la vitesse à laquelle le corps avance (1,4).</summary>
-    private const float Stride = 1.4f * Gait.Stance / 1.5f;
-
     /// <summary>
-    /// Ses quatre appuis : épaule, coude et poignet des ailes repliées, hanche, genou et cheville
-    /// des pattes, vus de profil (z, y).
+    /// Les appuis d'un dragon, vus de profil (z, y) : épaule, coude et poignet devant ; hanche, genou
+    /// et cheville derrière. Speed est sa vitesse de marche, Lift la hauteur gardée par le pied levé.
     /// </summary>
+    internal sealed record Rig(System.Numerics.Vector2 Shoulder, System.Numerics.Vector2 Elbow, System.Numerics.Vector2 Wrist,
+        System.Numerics.Vector2 Hip, System.Numerics.Vector2 Knee, System.Numerics.Vector2 Ankle, float Speed);
+
     // Des propriétés : la liste des modèles est construite avant les champs déclarés plus bas.
-    internal static System.Numerics.Vector2 Shoulder => new(-0.24f, 1.08f);
-    internal static System.Numerics.Vector2 Elbow => new(0.03f, 0.82f);
-    internal static System.Numerics.Vector2 Wrist => new(-0.45f, 0.11f);
-    internal static System.Numerics.Vector2 Hip => new(0.34f, 0.93f);
-    internal static System.Numerics.Vector2 Knee => new(0.16f, 0.6f);
-    internal static System.Numerics.Vector2 Ankle => new(0.455f, 0.3f);
+    /// <summary>La fée-dragon s'appuie sur ses ailes repliées.</summary>
+    internal static Rig FairyRig => new(new(-0.24f, 1.08f), new(0.03f, 0.82f), new(-0.45f, 0.11f), new(0.34f, 0.93f), new(0.16f, 0.6f), new(0.455f, 0.3f), 1.4f);
+
+    internal static Rig DrakeRig => new(new(-0.36f, 0.92f), new(-0.2f, 0.56f), new(-0.4f, 0.15f), new(0.44f, 0.92f), new(0.24f, 0.57f), new(0.52f, 0.28f), 1.3f);
 
     /// <summary>La marche : arrière gauche, avant gauche, arrière droit, avant droit, à un quart de pas d'écart.</summary>
-    private static LimbPose? FairyLegs(Limb limb, Anim anim, float f)
+    private static LimbPose? DragonLegs(Species s, Limb limb, Anim anim, float f)
     {
         var (index, part) = limb switch
         {
@@ -135,14 +136,22 @@ public static partial class Creatures
             _ => (-1, 0),
         };
         if (index < 0) return null;
-        // Ailes devant (avant gauche, avant droite), pattes derrière.
+        var rig = s == Species.FeeDragon ? FairyRig : DrakeRig;
+        // Avant gauche et avant droit d'abord, puis les deux pattes arrière.
         var front = index < 2;
-        if (anim != Anim.Marche) return part == 0 ? null : default(LimbPose);
-        var phase = f * Step / MathF.Tau + index switch { 0 => 0.75f, 1 => 0.25f, 2 => 0f, _ => 0.5f };
-        var (back, up) = Gait.Foot(phase, Stride, front ? 0.17f : 0.14f);
-        var (root, joint, end) = front ? (Shoulder, Elbow, Wrist) : (Hip, Knee, Ankle);
+        var (root, joint, end) = front ? (rig.Shoulder, rig.Elbow, rig.Wrist) : (rig.Hip, rig.Knee, rig.Ankle);
+        // Couché, le drake garde les pieds au sol et plie les pattes. La fée-dragon a sa propre pose.
+        var folding = anim == Anim.Sommeil && s != Species.FeeDragon;
+        if (anim != Anim.Marche && !folding) return part == 0 ? null : default(LimbPose);
+        var (back, up) = (0f, 0f);
+        if (anim == Anim.Marche)
+        {
+            var phase = f * Step / MathF.Tau + index switch { 0 => 0.75f, 1 => 0.25f, 2 => 0f, _ => 0.5f };
+            // Le pied posé recule à la vitesse à laquelle le corps avance.
+            (back, up) = Gait.Foot(phase, rig.Speed * Gait.Stance / 1.5f, front ? 0.17f : 0.14f);
+        }
         // Le corps monte et descend : la cible compense pour que le pied reste au sol.
-        var target = end + new System.Numerics.Vector2(back, up - Lift(Species.FeeDragon, anim, f));
+        var target = end + new System.Numerics.Vector2(back, up - Lift(s, anim, f));
         var (upper, lower) = Gait.Reach(root, joint, end, target);
         if (part == 0) return new(upper, 0);
         if (part == 1) return new(lower, 0);
@@ -150,8 +159,8 @@ public static partial class Creatures
         return new(-(upper + lower) - up * (front ? 1.2f : 2.6f), 0);
     }
 
-    /// <summary>Le cou et la queue de la fée-dragon, articulation par articulation.</summary>
-    private static LimbPose? FairySpine(Limb limb, Anim anim, float f)
+    /// <summary>Le cou et la queue des dragons articulés, articulation par articulation.</summary>
+    private static LimbPose? DragonSpine(Limb limb, Anim anim, float f)
     {
         var flying = anim is Anim.Vol or Anim.Fuite;
         var neck = limb switch { Limb.Head => 0, Limb.Neck2 => 1, Limb.Neck3 => 2, Limb.Skull => 3, _ => -1 };
@@ -189,7 +198,7 @@ public static partial class Creatures
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
     {
         var f = (float)t;
-        if (s == Species.FeeDragon && (FairySpine(limb, anim, f) ?? FairyLegs(limb, anim, f)) is { } own) return own;
+        if (Jointed(s) && (DragonSpine(limb, anim, f) ?? DragonLegs(s, limb, anim, f)) is { } own) return own;
         var leg = limb is Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR;
         var front = limb is Limb.LegFL or Limb.LegFR;
         // Les pattes en diagonale avancent ensemble.
@@ -210,6 +219,14 @@ public static partial class Creatures
             if (wing != 0) return new(0, 0, wing * (-0.25f + MathF.Sin(f * beat * 0.5f) * 0.2f));
             return limb == Limb.Head ? new(MathF.Sin(f * beat * 0.5f) * (anim == Anim.Curieux ? 0.2f : 0.05f), 0) : default;
         }
+        // Les voiles de feuilles du drake : étendues pour planer, rabattues le long des flancs au sol.
+        if (wing != 0 && s == Species.Drake)
+            return anim switch
+            {
+                Anim.Vol or Anim.Fuite => new(0, 0, wing * (0.12f + MathF.Sin(f * 3) * 0.2f)),
+                Anim.Curieux => new(0, wing * -0.35f, wing * (-0.25f + MathF.Sin(f * 4) * 0.12f)),
+                _ => new(0, wing * -0.6f, wing * (-0.42f + MathF.Sin(f * 1.6f) * 0.04f)),
+            };
         // Les grandes ailes battent lentement.
         if (wing != 0 && s == Species.Dragon && anim is Anim.Vol or Anim.Fuite)
             return new(0, 0, wing * (0.1f + MathF.Sin(f * 3) * 0.55f));
