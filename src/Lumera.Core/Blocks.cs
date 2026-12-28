@@ -51,7 +51,7 @@ public static class Blocks
         new(Block.CoeurDuMonde, "Cœur du monde", "Fond du monde, incassable.",
             Shape.Cube, true, true, false, Tile.CoeurDuMonde, Tile.CoeurDuMonde, Tile.CoeurDuMonde),
         Cube(Block.PierrePlume, "Pierre-plume", "Roche claire des îles flottantes.", Tile.PierrePlume),
-        Cube(Block.Lanterne, "Lanterne de veilleur", "Lumière pour sa base.", Tile.Lanterne),
+        Cube(Block.Lanterne, "Lanterne de veilleur", "Brille la nuit. N'éclaire pas encore les alentours.", Tile.Lanterne),
     ];
 
     private static BlockInfo Cube(Block id, string name, string role, Tile all) => Cube(id, name, role, all, all, all);

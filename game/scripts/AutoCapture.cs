@@ -1,0 +1,76 @@
+using Godot;
+
+namespace Lumera.Game;
+
+/// <summary>
+/// Test automatique : charge un monde, attend que tout soit affiché, mesure les images par seconde,
+/// enregistre une capture d'écran et quitte.
+/// Exemple : godot --path game -- --capture=/chemin/image.png --seed=1 --time=0.3
+/// </summary>
+public sealed partial class AutoCapture : Node
+{
+    public sealed record Options(
+        string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build);
+
+    public static Options? Parse(string[] args)
+    {
+        var map = args.Select(a => a.TrimStart('-').Split('=', 2)).Where(p => p.Length == 2)
+            .ToDictionary(p => p[0], p => p[1]);
+        if (!map.TryGetValue("capture", out var capture)) return null;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        double Number(string key, double fallback) => map.TryGetValue(key, out var v) ? double.Parse(v, inv) : fallback;
+        return new Options(capture, map.GetValueOrDefault("world", "test"), (long)Number("seed", 1),
+            (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
+            map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"));
+    }
+
+    private readonly Game _game;
+    private readonly Options _options;
+    private readonly List<double> _frames = [];
+    private double _elapsed, _ready = -1;
+
+    public AutoCapture(Game game, Options options) => (_game, _options) = (game, options);
+
+    public override void _Ready()
+    {
+        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        _game.Look(_options.Yaw, _options.Pitch, _options.Height);
+        _game.Paused = true;
+    }
+
+    public override void _Process(double delta)
+    {
+        _elapsed += delta;
+        _game.Time = _options.Time;
+        if (_ready < 0)
+        {
+            if (_elapsed > 1 && _game.WorldReady)
+            {
+                _ready = _elapsed;
+                if (_options.Build) _game.BuildTestPillar();
+            }
+            else if (_elapsed > 90) Fail("le monde n'est pas affiché après 90 s");
+            return;
+        }
+        if (_elapsed - _ready < 1) return;
+        _frames.Add(delta);
+        if (_elapsed - _ready < 4) return;
+
+        var error = GetViewport().GetTexture().GetImage().SavePng(_options.Capture);
+        if (error != Error.Ok) Fail($"capture impossible : {error}");
+        var sorted = _frames.OrderByDescending(f => f).ToList();
+        var worst = sorted.Take(Math.Max(1, sorted.Count / 100)).Average();
+        GD.Print($"RESULTAT chargement={_ready:F1}s sections={_game.SectionCount} " +
+                 $"fps_moyen={_frames.Count / _frames.Sum():F0} fps_1pourcent={1 / worst:F0} " +
+                 $"appels_dessin={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} rayon={_game.Radius}");
+        SetProcess(false);
+        GetTree().Quit();
+    }
+
+    private void Fail(string message)
+    {
+        GD.PushError(message);
+        SetProcess(false);
+        GetTree().Quit(1);
+    }
+}

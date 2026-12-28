@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galerie de Lumera</title>
+<style>
+  body { margin: 0; padding: 24px; background: #10132b; color: #f5ecd9; font: 15px system-ui, sans-serif; }
+  h1, h2 { color: #38e8d0; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .card { background: #191d3d; border: 2px solid #ffffff1f; border-radius: 8px; padding: 14px; }
+  .card.validé { border-color: #38e8d0; }
+  .card.revoir { border-color: #e8a838; }
+  .stage { height: 130px; display: flex; align-items: center; justify-content: center; perspective: 500px; }
+  img { image-rendering: pixelated; }
+  .cube { width: 64px; height: 64px; position: relative; transform-style: preserve-3d; animation: turn 12s linear infinite; }
+  .cube img { position: absolute; width: 64px; height: 64px; }
+  @keyframes turn { from { transform: rotateX(-25deg) rotateY(0); } to { transform: rotateX(-25deg) rotateY(360deg); } }
+  h3 { margin: 4px 0; font-size: 16px; }
+  small { opacity: .65; }
+  textarea { width: 100%; box-sizing: border-box; margin: 8px 0; background: #10132b; color: inherit; border: 1px solid #ffffff33; border-radius: 4px; padding: 6px; }
+  button, select { background: #10132b; color: inherit; border: 1px solid #38e8d0; border-radius: 4px; padding: 5px 10px; }
+  .reply { margin-top: 8px; border-left: 3px solid #9b6cff; padding-left: 8px; white-space: pre-wrap; }
+</style>
+<h1>Galerie de Lumera</h1>
+<p>Écris une note, choisis « validé » ou « à revoir », puis « Publier ».</p>
+<main id="main"></main>
+<script>
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+function preview(item) {
+  const image = (src, transform = "") => el("img", { src, alt: item.name, style: transform && `transform:${transform}` });
+  if (item.shape === "Flat") return Object.assign(image(item.side), { width: 96, height: 96 });
+  const cube = el("div", { className: "cube" });
+  if (item.shape === "Cross") cube.append(image(item.side, "rotateY(45deg)"), image(item.side, "rotateY(-45deg)"));
+  else cube.append(
+    image(item.side, "translateZ(32px)"), image(item.side, "rotateY(90deg) translateZ(32px)"),
+    image(item.side, "rotateY(180deg) translateZ(32px)"), image(item.side, "rotateY(-90deg) translateZ(32px)"),
+    image(item.top, "rotateX(90deg) translateZ(32px)"), image(item.bottom, "rotateX(-90deg) translateZ(32px)"));
+  return cube;
+}
+
+function card(item, note = { text: "", status: "", reply: "" }) {
+  const box = el("div", { className: "card" });
+  const paint = status => box.className = "card " + (status === "validé" ? "validé" : status ? "revoir" : "");
+  const text = el("textarea", { rows: 3, value: note.text, placeholder: "Ta note…" });
+  const status = el("select", {}, ...["", "validé", "à revoir"].map(v => el("option", { value: v, textContent: v || "sans avis" })));
+  status.value = note.status;
+  const info = el("small");
+  const publish = el("button", { textContent: "Publier" });
+  publish.onclick = async () => {
+    const response = await fetch("/api/notes", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: item.id, text: text.value, status: status.value })
+    });
+    info.textContent = response.ok ? " enregistré" : " échec";
+    if (response.ok) paint(status.value);
+  };
+  paint(note.status);
+  box.append(el("div", { className: "stage" }, preview(item)),
+    el("h3", { textContent: item.name }), el("small", { textContent: `${item.role} · version ${item.version}` }));
+  for (const old of item.older)
+    box.append(el("div", {}, el("small", { textContent: `avant (${old.version}) ` }), el("img", { src: old.url, width: 48, height: 48 })));
+  box.append(text, status, " ", publish, info);
+  if (note.reply) box.append(el("div", { className: "reply", textContent: note.reply }));
+  return box;
+}
+
+fetch("/api/items").then(r => r.json()).then(({ items, notes }) => {
+  const main = document.getElementById("main");
+  for (const kind of [...new Set(items.map(i => i.kind))])
+    main.append(el("h2", { textContent: kind }),
+      el("div", { className: "grid" }, ...items.filter(i => i.kind === kind).map(i => card(i, notes[i.id]))));
+});
+</script>
+</html>

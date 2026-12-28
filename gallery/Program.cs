@@ -1,0 +1,123 @@
+using System.Text.Json;
+using Lumera.Core;
+
+// Galerie locale : tout ce que le jeu contient, avec les notes du joueur.
+// « --archive » garde une copie des textures de la version actuelle, pour comparer plus tard.
+var root = FindRoot();
+var history = Path.Combine(root, "gallery", "history");
+
+if (args.Contains("--archive"))
+{
+    var folder = Path.Combine(history, GameInfo.Version);
+    Directory.CreateDirectory(folder);
+    foreach (var tile in Enum.GetValues<Tile>())
+        File.WriteAllBytes(Path.Combine(folder, $"{tile}.png"), Png.Encode(Textures.Draw(tile).Color));
+    Console.WriteLine($"Textures archivées dans {folder}");
+    return;
+}
+
+const string Address = "http://127.0.0.1:5080";
+var notesPath = Path.Combine(root, "notes", "notes.json");
+var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true };
+var gate = new object();
+
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args });
+builder.WebHost.UseUrls(Address); // uniquement cet ordinateur
+builder.Logging.SetMinimumLevel(LogLevel.Warning);
+var app = builder.Build();
+
+// Refuse les requêtes qui ne visent pas cette adresse (protège contre un site web piégé).
+app.Use(async (context, next) =>
+{
+    var request = context.Request;
+    var origin = request.Headers.Origin.ToString();
+    var local = request.Host.Host is "127.0.0.1" or "localhost";
+    var sameOrigin = origin == "" || origin == $"http://{request.Host}";
+    if (!local || !sameOrigin)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    await next();
+});
+
+Dictionary<string, Note> ReadNotes() => File.Exists(notesPath)
+    ? JsonSerializer.Deserialize<Dictionary<string, Note>>(File.ReadAllText(notesPath), json) ?? []
+    : [];
+
+app.MapGet("/", () => Results.File(Path.Combine(root, "gallery", "index.html"), "text/html; charset=utf-8"));
+
+app.MapGet("/api/items", () =>
+{
+    var versions = Directory.Exists(history)
+        ? Directory.GetDirectories(history).Select(d => Path.GetFileName(d)!).Order().ToArray()
+        : [];
+    object[] Older(Tile tile)
+    {
+        var current = Png.Encode(Textures.Draw(tile).Color);
+        return versions
+            .Select(v => (v, path: Path.Combine(history, v, $"{tile}.png")))
+            .Where(x => File.Exists(x.path) && !File.ReadAllBytes(x.path).SequenceEqual(current))
+            .Select(x => (object)new { version = x.v, url = $"/history/{x.v}/{tile}.png" })
+            .ToArray();
+    }
+
+    var blocks = Blocks.List.Where(b => b.Id != Block.Air).Select(b => new
+    {
+        id = $"bloc:{b.Id}", kind = "Blocs", name = b.Name, role = b.Role, version = GameInfo.Version,
+        shape = b.Shape.ToString(),
+        top = $"/texture/{b.Top}.png", side = $"/texture/{b.Side}.png", bottom = $"/texture/{b.Bottom}.png",
+        older = Older(b.Side),
+    });
+    var textures = Enum.GetValues<Tile>().Select(t => new
+    {
+        id = $"texture:{t}", kind = "Textures", name = t.ToString(), role = "Texture 32×32.", version = GameInfo.Version,
+        shape = "Flat", top = $"/texture/{t}.png", side = $"/texture/{t}.png", bottom = $"/texture/{t}.png",
+        older = Older(t),
+    });
+    lock (gate) return Results.Json(new { items = blocks.Concat(textures), notes = ReadNotes() }, json);
+});
+
+app.MapGet("/texture/{name}.png", (string name) =>
+    Enum.TryParse<Tile>(name, out var tile) && Enum.IsDefined(tile)
+        ? Results.File(Png.Encode(Textures.Draw(tile).Color), "image/png")
+        : Results.NotFound());
+
+app.MapGet("/history/{version}/{name}.png", (string version, string name) =>
+{
+    if (!System.Version.TryParse(version, out var v) || !Enum.TryParse<Tile>(name, out var tile) || !Enum.IsDefined(tile))
+        return Results.NotFound();
+    var path = Path.Combine(history, v.ToString(), $"{tile}.png");
+    return File.Exists(path) ? Results.File(path, "image/png") : Results.NotFound();
+});
+
+// Le corps doit être du JSON : un formulaire d'un autre site ne peut pas l'envoyer.
+app.MapPost("/api/notes", (NoteRequest request) =>
+{
+    if (request.Id is not { Length: > 0 and < 100 } || request.Text is null or { Length: > 4000 } ||
+        request.Status is not ("" or "validé" or "à revoir"))
+        return Results.BadRequest();
+    lock (gate)
+    {
+        var notes = ReadNotes();
+        var reply = notes.TryGetValue(request.Id, out var old) ? old.Reply : "";
+        notes[request.Id] = new Note(request.Text, request.Status, DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm"), reply);
+        Directory.CreateDirectory(Path.GetDirectoryName(notesPath)!);
+        File.WriteAllText(notesPath, JsonSerializer.Serialize(notes, json));
+    }
+    return Results.Ok();
+});
+
+Console.WriteLine($"Galerie ouverte : {Address}   (Ctrl+C pour arrêter)");
+app.Run();
+
+static string FindRoot()
+{
+    var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
+    while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "UNIVERS.md"))) dir = dir.Parent;
+    return dir?.FullName ?? throw new InvalidOperationException("Lance la galerie depuis le dossier du projet.");
+}
+
+public sealed record Note(string Text, string Status, string Date, string Reply);
+
+public sealed record NoteRequest(string Id, string Text, string Status);

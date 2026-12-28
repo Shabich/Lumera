@@ -1,0 +1,248 @@
+using System.Collections.Concurrent;
+using Godot;
+using Lumera.Core;
+
+namespace Lumera.Game;
+
+/// <summary>
+/// Charge les chunks autour du joueur et les affiche. La génération et le calcul des triangles
+/// se font sur d'autres fils ; le fil principal ne fait qu'insérer les résultats, par petites doses.
+/// </summary>
+public sealed partial class WorldView : Node3D
+{
+    private readonly record struct SectionKey(ChunkPos Pos, int Index);
+
+    private sealed class SectionView
+    {
+        public int Version;
+        public MeshInstance3D? Solid, Water;
+    }
+
+    private const int MaxJobs = 6;
+
+    private readonly World _world;
+    private readonly BlockMaterials _materials;
+    private readonly ConcurrentQueue<Chunk> _generated = new();
+    private readonly ConcurrentQueue<(SectionKey Key, int Version, MeshData Solid, MeshData Water)> _meshed = new();
+    private readonly HashSet<ChunkPos> _generating = [];
+    private readonly HashSet<ChunkPos> _displayed = [];
+    private readonly Dictionary<SectionKey, SectionView> _sections = [];
+    private readonly Queue<SectionKey> _toMesh = new();
+    private List<ChunkPos> _ring = [];
+    private int _radius;
+    private int _meshJobs;
+    private ChunkPos? _center;
+    private string? _error;
+
+    public int Radius
+    {
+        get => _radius;
+        set
+        {
+            _radius = Math.Clamp(value, 3, 16);
+            // Les plus proches d'abord.
+            _ring = [];
+            for (var z = -_radius; z <= _radius; z++)
+            for (var x = -_radius; x <= _radius; x++)
+                if (x * x + z * z <= _radius * _radius)
+                    _ring.Add(new ChunkPos(x, z));
+            _ring.Sort((a, b) => (a.X * a.X + a.Z * a.Z).CompareTo(b.X * b.X + b.Z * b.Z));
+        }
+    }
+
+    public WorldView(World world, BlockMaterials materials, int radius)
+    {
+        _world = world;
+        _materials = materials;
+        Radius = radius;
+    }
+
+    /// <summary>Vrai quand tout ce qui est à portée est généré et affiché.</summary>
+    public bool IsIdle => _generating.Count == 0 && _toMesh.Count == 0 && _meshJobs == 0 &&
+                          _meshed.IsEmpty && _ring.All(o => _center is { } c && _displayed.Contains(new(c.X + o.X, c.Z + o.Z)));
+
+    public int SectionCount => _sections.Count;
+
+    public void Update(Vector3 player)
+    {
+        if (_error is { } error)
+        {
+            _error = null;
+            GD.PushError(error);
+        }
+        var center = ChunkPos.Of(Mathf.FloorToInt(player.X), Mathf.FloorToInt(player.Z));
+        if (center != _center) Recenter(center);
+
+        for (var i = 0; i < 6 && _generated.TryDequeue(out var chunk); i++)
+        {
+            _generating.Remove(chunk.Pos);
+            _world.Insert(chunk);
+        }
+        RequestChunks(center);
+        QueueReadyChunks(center);
+        StartMeshJobs();
+        for (var i = 0; i < 12 && _meshed.TryDequeue(out var done); i++)
+            if (_sections.TryGetValue(done.Key, out var view) && view.Version == done.Version)
+                Show(done.Key, view, done.Solid, done.Water);
+    }
+
+    private void RequestChunks(ChunkPos center)
+    {
+        // Un anneau de plus que l'affichage : le maillage a besoin des voisins.
+        foreach (var o in _ring)
+        {
+            for (var dz = -1; dz <= 1; dz++)
+            for (var dx = -1; dx <= 1; dx++)
+            {
+                if (_generating.Count >= MaxJobs) return;
+                var pos = new ChunkPos(center.X + o.X + dx, center.Z + o.Z + dz);
+                if (_world.TryGet(pos, out _) || !_generating.Add(pos)) continue;
+                Task.Run(() =>
+                {
+                    try { _generated.Enqueue(_world.Create(pos)); }
+                    // Un fichier abîmé n'est pas écrasé : le chunk reste vide et l'erreur est signalée.
+                    catch (Exception e) { _error = $"Chunk {pos} : {e.Message}"; }
+                });
+            }
+        }
+    }
+
+    private void QueueReadyChunks(ChunkPos center)
+    {
+        if (_toMesh.Count > 0) return;
+        foreach (var o in _ring)
+        {
+            var pos = new ChunkPos(center.X + o.X, center.Z + o.Z);
+            if (_displayed.Contains(pos) || !NeighborsLoaded(pos)) continue;
+            _displayed.Add(pos);
+            for (var i = 0; i < WorldConst.SectionCount; i++) _toMesh.Enqueue(new SectionKey(pos, i));
+            return;
+        }
+    }
+
+    private bool NeighborsLoaded(ChunkPos pos)
+    {
+        for (var dz = -1; dz <= 1; dz++)
+        for (var dx = -1; dx <= 1; dx++)
+            if (!_world.TryGet(new ChunkPos(pos.X + dx, pos.Z + dz), out _))
+                return false;
+        return true;
+    }
+
+    private void StartMeshJobs()
+    {
+        var copies = 0;
+        while (_meshJobs < MaxJobs && copies < 4 && _toMesh.TryDequeue(out var key))
+        {
+            var snapshot = SectionSnapshot.Capture(_world, key.Pos, key.Index);
+            if (snapshot is null) continue;
+            copies++;
+            var view = ViewOf(key);
+            var version = ++view.Version;
+            Interlocked.Increment(ref _meshJobs);
+            Task.Run(() =>
+            {
+                try
+                {
+                    var (solid, water) = Mesher.Build(snapshot);
+                    _meshed.Enqueue((key, version, solid, water));
+                }
+                catch (Exception e) { _error = $"Affichage {key} : {e.Message}"; }
+                finally { Interlocked.Decrement(ref _meshJobs); }
+            });
+        }
+    }
+
+    /// <summary>Après un bloc cassé ou posé : recalcule tout de suite les sections touchées.</summary>
+    public void Refresh(BlockPos p)
+    {
+        var done = new HashSet<SectionKey>();
+        for (var dy = -2; dy <= 2; dy++)
+        for (var dz = -1; dz <= 1; dz++)
+        for (var dx = -1; dx <= 1; dx++)
+        {
+            var y = p.Y + dy;
+            if ((uint)y >= WorldConst.Height) continue;
+            var key = new SectionKey(ChunkPos.Of(p.X + dx, p.Z + dz), y >> 4);
+            if (!_displayed.Contains(key.Pos) || !done.Add(key)) continue;
+            var view = ViewOf(key);
+            view.Version++;
+            var snapshot = SectionSnapshot.Capture(_world, key.Pos, key.Index);
+            var (solid, water) = snapshot is null ? (new MeshData(), new MeshData()) : Mesher.Build(snapshot);
+            Show(key, view, solid, water);
+        }
+    }
+
+    private SectionView ViewOf(SectionKey key)
+    {
+        if (!_sections.TryGetValue(key, out var view)) _sections[key] = view = new SectionView();
+        return view;
+    }
+
+    private void Show(SectionKey key, SectionView view, MeshData solid, MeshData water)
+    {
+        view.Solid = Apply(view.Solid, solid, _materials.Solid, key);
+        view.Water = Apply(view.Water, water, _materials.Water, key);
+    }
+
+    private MeshInstance3D? Apply(MeshInstance3D? node, MeshData data, Material material, SectionKey key)
+    {
+        if (data.IsEmpty)
+        {
+            node?.QueueFree();
+            return null;
+        }
+        var count = data.Positions.Count;
+        var positions = new Vector3[count];
+        var normals = new Vector3[count];
+        var uvs = new Vector2[count];
+        var extra = new Vector2[count];
+        for (var i = 0; i < count; i++)
+        {
+            var p = data.Positions[i];
+            var n = data.Normals[i];
+            positions[i] = new Vector3(p.X, p.Y, p.Z);
+            normals[i] = new Vector3(n.X, n.Y, n.Z);
+            uvs[i] = new Vector2(data.Uvs[i].X, data.Uvs[i].Y);
+            extra[i] = new Vector2(data.Layers[i], data.Shade[i]);
+        }
+        var arrays = new Godot.Collections.Array();
+        arrays.Resize((int)Mesh.ArrayType.Max);
+        arrays[(int)Mesh.ArrayType.Vertex] = positions;
+        arrays[(int)Mesh.ArrayType.Normal] = normals;
+        arrays[(int)Mesh.ArrayType.TexUV] = uvs;
+        arrays[(int)Mesh.ArrayType.TexUV2] = extra;
+        arrays[(int)Mesh.ArrayType.Index] = data.Indices.ToArray();
+        var mesh = new ArrayMesh();
+        mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        mesh.SurfaceSetMaterial(0, material);
+
+        if (node is null)
+        {
+            node = new MeshInstance3D { Position = new Vector3(key.Pos.X * 16, key.Index * 16, key.Pos.Z * 16) };
+            AddChild(node);
+        }
+        node.Mesh = mesh;
+        return node;
+    }
+
+    private void Recenter(ChunkPos center)
+    {
+        _center = center;
+        var limit = (_radius + 2) * (_radius + 2);
+        bool Far(ChunkPos p) => (p.X - center.X) * (p.X - center.X) + (p.Z - center.Z) * (p.Z - center.Z) > limit;
+
+        // Les colonnes dont le calcul était encore en attente seront remises dans la file.
+        foreach (var key in _toMesh) _displayed.Remove(key.Pos);
+        _toMesh.Clear();
+        _displayed.RemoveWhere(Far);
+        foreach (var key in _sections.Keys.Where(k => Far(k.Pos)).ToArray())
+        {
+            var view = _sections[key];
+            view.Solid?.QueueFree();
+            view.Water?.QueueFree();
+            _sections.Remove(key);
+        }
+        foreach (var pos in _world.Loaded.Where(p => Far(p)).ToArray()) _world.Unload(pos);
+    }
+}

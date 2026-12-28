@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\src\Lumera.Core\Lumera.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Remove="history\**" />
+  </ItemGroup>
+</Project>

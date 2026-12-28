@@ -1,0 +1,23 @@
+config_version=5
+
+[application]
+
+config/name="Lumera"
+config/version="0.0.1"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.7", "C#")
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Lumera"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[dotnet]
+
+project/assembly_name="Lumera"
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true

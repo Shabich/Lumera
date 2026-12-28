@@ -1,0 +1,26 @@
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+
+uniform sampler2DArray albedo : source_color, filter_nearest_mipmap, repeat_enable;
+uniform vec3 lumiere : source_color;
+uniform vec3 brume : source_color;
+uniform float brume_debut;
+uniform float brume_fin;
+
+varying flat float couche;
+varying float ombre;
+varying vec3 monde;
+
+void vertex() {
+	couche = UV2.x;
+	ombre = UV2.y;
+	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 glisse = vec2(sin(TIME * 0.5 + monde.z * 0.4), TIME * 0.35) * 0.15;
+	vec4 c = texture(albedo, vec3(UV + glisse, couche));
+	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));
+	ALBEDO = mix(c.rgb * lumiere * ombre, brume, voile);
+	ALPHA = mix(c.a, 1.0, voile);
+}

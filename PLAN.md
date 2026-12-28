@@ -12,9 +12,10 @@
 
 ## Étapes
 
-- [ ] 1. Projet qui se lance, avec tests automatiques → version 0.0.1
+- [x] 1. Projet qui se lance, avec tests automatiques → version 0.0.1
 - [ ] 2. Chunks, génération par graine identique sur les trois systèmes, déplacement, casser et poser
-- [ ] 3. Sauvegarde et rechargement (seuls les chunks modifiés)
+      (fait ; reste à essayer au clavier et à la souris)
+- [x] 3. Sauvegarde et rechargement (seuls les chunks modifiés)
 - [ ] 4. Multijoueur local puis par adresse IP → version 0.1.0
 - [ ] 5. Fusion des mondes
 - [ ] 6. Récolte, inventaire, établi, construction, culture

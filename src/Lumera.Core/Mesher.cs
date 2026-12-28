@@ -169,7 +169,8 @@ public static class Mesher
                 m.Layers.Add(tile);
                 m.Shade.Add(1);
             }
-            foreach (var i in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3]) m.Indices.Add(first + i);
+            // Les deux sens : la plante se voit des deux côtés.
+            foreach (var i in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) m.Indices.Add(first + i);
         }
     }
 }
