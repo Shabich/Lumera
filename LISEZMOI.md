@@ -209,28 +209,22 @@ nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et c
 |---|---|
 | Z Q S D | avancer |
 | Espace / Maj | sauter / courir |
-| Clic gauche maintenu | casser |
-| Clic droit | poser, labourer, arroser, semer, ouvrir une porte ou un coffre, choisir son lit, manger |
+| Clic gauche maintenu | casser, frapper |
+| Clic droit | poser, utiliser, ouvrir, manger, parler à un habitant, apprivoiser |
 | Molette ou 1-9 | choisir l'objet |
 | E | sac et livre de recettes |
-| F (puis C pour descendre) | voler : provisoire, en attendant les montures |
+| M | grande carte |
+| G / X / V | siffler son compagnon / descendre / changer de vue |
+| R / T | lancer un don / changer de don |
+| C | descendre (liane, vol, orque sous l'eau) |
+| F | voler (provisoire, pratique pour essayer) |
 | F3 / F11 | informations / plein écran |
 | Échap | menu |
 
-## Ce qui marche
-- Un monde généré à partir d'une graine : collines, mer, arbres, grottes, îles flottantes.
-- Casser, poser, cycle jour et nuit, plantes qui brillent.
-- Sauvegarde automatique et à la fermeture.
-- Jouer à plusieurs par réseau local ou adresse IP, avec un code d'invitation.
-- Fusion des mondes joués séparément.
-- Récolte, sac, outils, établi, recettes.
-- Culture, faim et vie, four, vitres, portes.
-- Coffres, dalles, escaliers, table, chaise, lit.
-
-## Ce qui ne marche pas encore
+## Ce qui n'est pas encore là
 - Liste d'amis, changement d'hôte automatique.
-- Créatures hostiles et légendaires, basilic et orque, villages, les Pics de Brume, les Lacs Miroirs et la vie de l'océan.
-- Un « décor incomplet » vu une fois venait très probablement de l'outil de capture, pas du jeu.
+- Villages orunes et aïrans, ruines, boss, cinématiques.
+- Vie de l'océan.
 
 ## Pour développer
 - Il faut Godot 4.7 version **.NET** et le SDK .NET.
