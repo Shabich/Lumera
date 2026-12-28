@@ -19,7 +19,7 @@ public static class Items
         var items = Blocks.List
             .Where(b => b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
                 Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
-                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest))
+                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.Lueur))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch
             {
                 Block.Dalle => Tile.IconeDalle,
@@ -96,6 +96,7 @@ public static class Items
             Block.BleMur => [(Ble, 1), (Graines, 2)],
             Block.BuissonBaies => [(Baie, 2)],
             Block.PorteOuverte => [((int)Block.PorteFermee, 1)],
+            Block.Lueur => [],
             >= Block.EscalierEst and <= Block.EscalierOuest => [((int)Block.EscalierNord, 1)],
             _ => IsKnown((int)block) ? [((int)block, 1)] : [],
         };

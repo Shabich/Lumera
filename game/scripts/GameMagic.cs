@@ -1,0 +1,144 @@
+using Godot;
+using Lumera.Core;
+
+namespace Lumera.Game;
+
+/// <summary>Les trois dons : apprendre à un autel, puis les lancer en dépensant de la sève.</summary>
+public sealed partial class Game
+{
+    private const double WeightlessSeconds = 12, RevealSeconds = 8;
+
+    private Magic _magic = new();
+    private double _weightless, _reveal;
+    private readonly Node3D _revealed = new();
+
+    private void LoadMagic()
+    {
+        _magic = new Magic(ProjectSettings.GlobalizePath("user://gifts.json"));
+        AddChild(_revealed);
+    }
+
+    private void Learn(BlockPos altar)
+    {
+        var gift = _world.Generator.GiftOf(altar);
+        if (!_magic.Learn(gift))
+        {
+            _hud.Announce($"Cet autel enseigne {Magic.Name(gift)} : tu le connais déjà.");
+            return;
+        }
+        _merge.Play(new Vector3(altar.X + 0.5f, altar.Y + 1.5f, altar.Z + 0.5f));
+        _hud.Announce($"Tu apprends le don de {Magic.Name(gift)}. R : l'utiliser · T : changer de don.");
+    }
+
+    public void Cast()
+    {
+        if (!_magic.Any)
+        {
+            _hud.Announce("Tu ne connais aucun don. Cherche les autels des veilleurs.");
+            return;
+        }
+        var gift = _magic.Selected;
+        var hit = Target();
+        if (gift == Gift.Pousse && hit is null) return;
+        if (!_magic.Spend(gift))
+        {
+            _hud.Announce("Pas assez de sève. Repose-toi ou mange.");
+            return;
+        }
+        switch (gift)
+        {
+            case Gift.Pousse:
+                Grow(hit!.Value.Block);
+                break;
+            case Gift.Apesanteur:
+                _weightless = WeightlessSeconds;
+                _hud.Announce("Tu deviens léger.");
+                break;
+            default:
+                if (hit is { } h && _world.Peek(h.Previous) == Block.Air && !_body.Overlaps(h.Previous))
+                    Edit(h.Previous, Block.Lueur);
+                Reveal();
+                break;
+        }
+    }
+
+    /// <summary>Mûrit les cultures visées et autour ; fait lever l'herbe-lueur sur l'herbe.</summary>
+    private void Grow(BlockPos target)
+    {
+        for (var dy = -1; dy <= 1; dy++)
+        for (var dz = -2; dz <= 2; dz++)
+        for (var dx = -2; dx <= 2; dx++)
+        {
+            var p = target.Offset(dx, dy, dz);
+            if (_world.Peek(p) is not { } block) continue;
+            if (Farming.IsGrowing(block)) Edit(p, Block.BleMur);
+            else if (block == Block.Herbe && (dx * 7 + dz * 3 + p.X + p.Z) % 4 == 0 && _world.Peek(p.Offset(0, 1, 0)) == Block.Air)
+                Edit(p.Offset(0, 1, 0), Block.HerbeLueur);
+        }
+    }
+
+    /// <summary>Montre un instant les minerais proches, à travers la roche.</summary>
+    private void Reveal()
+    {
+        ClearReveal();
+        _reveal = RevealSeconds;
+        var material = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            NoDepthTest = true,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        };
+        var mesh = new BoxMesh { Size = Vector3.One * 0.25f };
+        int x = (int)Math.Floor(_body.X), y = (int)Math.Floor(_body.Y), z = (int)Math.Floor(_body.Z), found = 0;
+        for (var dy = -10; dy <= 6; dy++)
+        for (var dz = -10; dz <= 10; dz++)
+        for (var dx = -10; dx <= 10; dx++)
+        {
+            var block = _world.Peek(new BlockPos(x + dx, y + dy, z + dz));
+            if (block is not (Block.Lunargent or Block.AmbreBraise) || ++found > 200) continue;
+            var copy = (StandardMaterial3D)material.Duplicate();
+            copy.AlbedoColor = block == Block.Lunargent ? new Color(0.7f, 0.85f, 1, 0.8f) : new Color(1, 0.65f, 0.2f, 0.8f);
+            _revealed.AddChild(new MeshInstance3D
+            {
+                Mesh = mesh,
+                MaterialOverride = copy,
+                Position = new Vector3(x + dx + 0.5f, y + dy + 0.5f, z + dz + 0.5f),
+            });
+        }
+    }
+
+    private void ClearReveal()
+    {
+        foreach (var child in _revealed.GetChildren()) child.QueueFree();
+    }
+
+    private void UpdateMagic(double delta)
+    {
+        _magic.Update(delta, _vitals.Food);
+        _body.Weightless = (_weightless -= delta) > 0;
+        if (_reveal > 0 && (_reveal -= delta) <= 0) ClearReveal();
+        _hud.SetSap(_magic);
+    }
+
+    /// <summary>Test : se place devant l'autel le plus proche du départ.</summary>
+    public void GoToAltar()
+    {
+        for (var r = 0; r < 8; r++)
+        for (var rz = -r; rz <= r; rz++)
+        for (var rx = -r; rx <= r; rx++)
+        {
+            if (_world.Generator.AltarIn(rx, rz) is not { } p) continue;
+            (_body.X, _body.Y, _body.Z) = (p.X + 0.5, p.Y + 0.5, p.Z + 4.5);
+            _body.Flying = true;
+            return;
+        }
+    }
+
+    /// <summary>Test : apprend un don et le lance sur ce qui est visé.</summary>
+    public void TestMagic(Gift gift)
+    {
+        _magic = new Magic();
+        _magic.Learn(gift);
+        Cast();
+    }
+}

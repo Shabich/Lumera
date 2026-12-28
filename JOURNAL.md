@@ -89,3 +89,9 @@
 - Trouvé : le « décor incomplet » vu une fois était très probablement une capture d'une image ancienne
   (fenêtre cachée), pas un défaut du jeu. L'outil de capture force maintenant le dessin.
 - Manque pour l'étape 9 : basilic, orque, dons (magie), créatures hostiles et légendaires.
+
+## 2026-12-28, suite (0.11.0)
+- Autels, sève, dons de Pousse, Apesanteur et Clarté.
+- Testé : 78 tests ; captures d'un autel et de la flamme avec les minerais révélés.
+- Non testé : R, T et le clic sur un autel à la main ; magie chez un invité dans le vrai jeu.
+- Suite : créatures hostiles et légendaires, basilic et orque, puis biomes et villages.

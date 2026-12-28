@@ -14,7 +14,10 @@ public sealed class Section
     /// <summary>Vrai s'il y a ici une lampe (recherche rapide).</summary>
     public bool HasLamp => _blocks is null
         ? LightField.Emission((Block)_uniform) > 0
-        : _blocks.AsSpan().IndexOfAny((ushort)Block.Lanterne, (ushort)Block.Four) >= 0;
+        : _blocks.AsSpan().IndexOfAny(Lamps) >= 0;
+
+    private static readonly ushort[] Lamps =
+        [.. Enum.GetValues<Block>().Where(b => LightField.Emission(b) > 0).Select(b => (ushort)b)];
 
     private static int Index(int x, int y, int z) => (y << 8) | (z << 4) | x;
 

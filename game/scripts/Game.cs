@@ -98,6 +98,7 @@ public sealed partial class Game : Node3D
             (_body.X, _body.Y, _body.Z) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5);
         }
         _companion = CompanionData.Load(CompanionFile);
+        LoadMagic();
         _hud.Select(_slot);
     }
 
@@ -573,6 +574,7 @@ public sealed partial class Game : Node3D
         UpdateSession(delta);
         UpdateCreatures(delta);
         UpdateCompanion(delta);
+        UpdateMagic(delta);
         DrawTrial();
         Grow(delta);
         _hud.SetVitals(_vitals);
@@ -706,6 +708,7 @@ public sealed partial class Game : Node3D
         if (_vitals.Eat(Held))
         {
             var item = Held;
+            _magic.Eat();
             _bag.Slots[_slot] = _bag.Slots[_slot]!.Count > 1 ? _bag.Slots[_slot]! with { Count = _bag.Slots[_slot]!.Count - 1 } : null;
             _hud.Announce($"Tu manges : {Items.Get(item).Name}.");
             _hud.Refresh();
@@ -723,6 +726,11 @@ public sealed partial class Game : Node3D
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } target) return;
         var above = hit.Block.Offset(0, 1, 0);
 
+        if (target == Block.Autel)
+        {
+            Learn(hit.Block);
+            return;
+        }
         if (target == Block.Coffre)
         {
             OpenChest(hit.Block);
@@ -832,6 +840,8 @@ public sealed partial class Game : Node3D
             else if (code == Key.X) Dismount();
             else if (code == Key.G) Whistle();
             else if (code == Key.V) _behind = !_behind;
+            else if (code == Key.R) Cast();
+            else if (code == Key.T) _magic.Next();
         }
     }
 

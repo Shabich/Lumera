@@ -40,6 +40,8 @@ public enum Block : ushort
     Table = 34,
     Chaise = 35,
     Lit = 36,
+    Autel = 37,
+    Lueur = 38,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -57,7 +59,7 @@ public enum Tile
     Baton, PiocheBois, PiochePierre, PiocheLunargent, HacheBois, HachePierre,
     Labour, LabourHumide, BleSauvage, Pousse, BleJeune, BleMur, FourCote, FourDessus, Verre, Porte, BuissonBaies,
     Houe, Arrosoir, Graines, Ble, Baie, Galette,
-    CoffreCote, CoffreDessus, LitDessus, IconeDalle, IconeEscalier, IconeTable, IconeChaise, Duvet,
+    CoffreCote, CoffreDessus, LitDessus, IconeDalle, IconeEscalier, IconeTable, IconeChaise, Duvet, Autel, Lueur,
 }
 
 public sealed record BlockInfo(
@@ -109,6 +111,10 @@ public static class Blocks
         Shaped(Block.Table, "Table", "Meuble.", Tile.Planches),
         Shaped(Block.Chaise, "Chaise", "Meuble.", Tile.Planches),
         Shaped(Block.Lit, "Lit de veilleur", "Clic droit : ton rêve te ramènera ici.", Tile.LitDessus),
+        new(Block.Autel, "Autel des veilleurs", "Clic droit : il enseigne un don. Incassable.",
+            Shape.Boxes, true, false, false, Tile.Autel, Tile.Autel, Tile.Autel),
+        new(Block.Lueur, "Flamme de clarté", "Née du don de Clarté ; éclaire la nuit.",
+            Shape.Boxes, false, false, true, Tile.Lueur, Tile.Lueur, Tile.Lueur),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>
@@ -129,6 +135,10 @@ public static class Blocks
          new(0.18f, 0.52f, 0.72f, 0.82f, 1, 0.82f)];
     private static readonly Box[] BedBoxes = [new(0, 0.15f, 0, 1, 0.5f, 1)];
 
+    private static readonly Box[] AltarBoxes =
+        [new(0.1f, 0, 0.1f, 0.9f, 0.3f, 0.9f), new(0.3f, 0.3f, 0.3f, 0.7f, 0.8f, 0.7f), new(0.15f, 0.8f, 0.15f, 0.85f, 1, 0.85f)];
+    private static readonly Box[] GlowBoxes = [new(0.35f, 0.35f, 0.35f, 0.65f, 0.65f, 0.65f)];
+
     /// <summary>La forme d'un bloc, pour le dessin et les collisions.</summary>
     public static Box[] BoxesOf(Block id) => id switch
     {
@@ -140,6 +150,8 @@ public static class Blocks
         Block.Table => TableBoxes,
         Block.Chaise => ChairBoxes,
         Block.Lit => BedBoxes,
+        Block.Autel => AltarBoxes,
+        Block.Lueur => GlowBoxes,
         _ => Full,
     };
 

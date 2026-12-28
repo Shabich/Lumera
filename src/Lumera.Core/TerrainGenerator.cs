@@ -58,6 +58,7 @@ public sealed class TerrainGenerator(long seed)
         }
 
         PlaceTrees(chunk, ox, oz);
+        PlaceAltar(chunk);
         chunk.Compact();
         return chunk;
     }
@@ -121,6 +122,30 @@ public sealed class TerrainGenerator(long seed)
     {
         if ((uint)x < 16 && (uint)z < 16 && chunk.Get(x, y, z) is Block.Air or Block.HerbeLueur or Block.BleSauvage or Block.BuissonBaies)
             chunk.Set(x, y, z, Block.Feuillage);
+    }
+
+    private const int AltarCell = 160;
+
+    /// <summary>L'autel de cette grande case de 160×160, s'il tombe sur la terre ferme.</summary>
+    public BlockPos? AltarIn(int rx, int rz)
+    {
+        var r = Noise.Hash(Seed + 20, rx, 0, rz);
+        var x = rx * AltarCell + 16 + (int)(r % 128);
+        var z = rz * AltarCell + 16 + (int)((r >> 12) % 128);
+        var h = HeightAt(x, z);
+        return h > WorldConst.SeaLevel + 2 ? new BlockPos(x, h + 1, z) : null;
+    }
+
+    public Gift GiftOf(BlockPos altar) => (Gift)(Noise.Hash(Seed + 21, altar.X, 0, altar.Z) % 3);
+
+    private void PlaceAltar(Chunk chunk)
+    {
+        static int Cell(int a) => (int)Math.Floor(a / (double)AltarCell);
+        // Un autel est toujours à plus de 16 blocs du bord de sa case : son chunk n'est pas à cheval.
+        if (AltarIn(Cell(chunk.Pos.X * 16), Cell(chunk.Pos.Z * 16)) is not { } p || p.Chunk != chunk.Pos) return;
+        int x = p.X & 15, z = p.Z & 15;
+        chunk.Set(x, p.Y, z, Block.Autel);
+        for (var y = p.Y + 1; y < p.Y + 6 && y < WorldConst.Height; y++) chunk.Set(x, y, z, Block.Air);
     }
 
     /// <summary>Point d'apparition : la terre ferme la plus proche de l'origine.</summary>

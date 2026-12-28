@@ -1,4 +1,4 @@
-# Catalogue (version 0.10.0)
+# Catalogue (version 0.11.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -70,3 +70,12 @@
 | Pelotin | clairières, en petits groupes | curieux, suit le blé-lune ; élevage, donne le duvet | — |
 | Fée-dragon | clairières, rare | compagnon volant ; aime les baies-lanternes | habitat : îles flottantes |
 | Drake des parois | clairières, rare | compagnon grimpeur et planeur ; aime la galette | habitat : canyons |
+
+## Dons et lieux
+| Élément | Où | À quoi il sert |
+|---|---|---|
+| Autel des veilleurs | terre ferme, un par case de 160×160 | enseigne un des trois dons |
+| Flamme de clarté | née du don de Clarté | éclaire la nuit |
+| Pousse | autel | mûrir, faire lever |
+| Apesanteur | autel | sauter haut, tomber sans mal |
+| Clarté | autel | éclairer, révéler les minerais |

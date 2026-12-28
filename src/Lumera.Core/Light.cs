@@ -18,6 +18,8 @@ public sealed class LightField
     {
         Block.Lanterne => Max,
         Block.Four => 9,
+        Block.Lueur => 12,
+        Block.Autel => 8,
         _ => 0,
     };
 

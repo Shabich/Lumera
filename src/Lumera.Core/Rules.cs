@@ -8,7 +8,7 @@ public static class Rules
         Block.Herbe or Block.Terre or Block.Pierre or Block.Ardoise or Block.Sable or Block.Tronc or
         Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
         Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or
-        Block.PorteFermee or Block.BuissonBaies or (>= Block.Coffre and <= Block.Lit);
+        Block.PorteFermee or Block.BuissonBaies or (>= Block.Coffre and <= Block.Lit) or Block.Lueur;
 
     public static bool IsDoor(Block b) => b is Block.PorteFermee or Block.PorteOuverte;
 
@@ -23,6 +23,7 @@ public static class Rules
             (Block.Air or Block.Eau, _) => Placeable(wanted),
             (Block.Herbe or Block.Terre, Block.Labour) => true,
             (Block.Labour, Block.LabourHumide) => true,
+            (Block.Pousse or Block.BleJeune, Block.BleMur) => true, // don de Pousse
             (Block.PorteFermee, Block.PorteOuverte) or (Block.PorteOuverte, Block.PorteFermee) => true,
             _ => false,
         };

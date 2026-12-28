@@ -331,7 +331,7 @@ public sealed partial class Main : Node
         AddButton(box, _game?.Session is ClientSession ? "Quitter la partie" : inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
         box.AddChild(new Label
         {
-            Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche maintenu : casser · Clic droit : poser, semer, ouvrir, manger\nMolette ou 1-9 : objet · E : sac · M : carte · G : siffler · X : descendre · F : voler (C : descendre) · Échap : menu",
+            Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche maintenu : casser · Clic droit : poser, semer, ouvrir, manger\nMolette ou 1-9 : objet · E : sac · M : carte · R : magie · G : siffler · X : descendre · F : voler (C : descendre) · Échap : menu",
             HorizontalAlignment = HorizontalAlignment.Center,
         });
     }

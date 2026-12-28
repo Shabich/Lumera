@@ -13,6 +13,8 @@ public sealed class PlayerBody
     public bool Flying;
     /// <summary>La monture, ou null à pied.</summary>
     public Species? Mount;
+    /// <summary>Don d'Apesanteur : sauts hauts, chute lente et sans mal.</summary>
+    public bool Weightless;
     public bool Gliding { get; private set; }
     public bool Climbing { get; private set; }
     /// <summary>Vitesse de chute au dernier atterrissage de cette image (0 sinon).</summary>
@@ -42,7 +44,8 @@ public sealed class PlayerBody
         else
         {
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
-            if (input.Jump && OnGround) VelocityY = drake ? 11 : 8.6;
+            if (input.Jump && OnGround) VelocityY = drake ? 11 : Weightless ? 14 : 8.6;
+            if (Weightless) VelocityY = Math.Max(VelocityY, -4);
         }
         // Le drake étend ses voiles : il plane tant qu'on tient Espace, sans jamais remonter.
         Gliding = drake && !OnGround && !inWater && input.Jump && VelocityY < -3.5;
@@ -59,7 +62,7 @@ public sealed class PlayerBody
         {
             OnGround = VelocityY < 0;
             // Une monture amortit la chute.
-            if (OnGround && !inWater && Mount is null) LandingSpeed = -VelocityY;
+            if (OnGround && !inWater && Mount is null && !Weightless) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
     }

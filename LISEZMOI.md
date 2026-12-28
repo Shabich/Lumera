@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.10.0 : les premiers compagnons.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.11.0 : les dons.**
 
 ## Lancer le jeu
 
@@ -111,6 +111,16 @@ Rare dans les clairières : la **fée-dragon** (vole) et le **drake** (grimpe le
 Un seul compagnon à la fois. Au menu, **Mon compagnon** : le voir, le nommer, le libérer. Il te suit
 dans tous les mondes et dans l'export d'identité.
 
+## Magie
+
+Cherche les **autels des veilleurs** dans les clairières (environ un tous les 160 blocs) ; clic droit
+pour apprendre leur don. **R** lance le don, **T** change de don. Ils consomment la sève (barre
+violette), qui revient avec le repos et la nourriture.
+
+- **Pousse** : mûrit les cultures visées, fait lever l'herbe-lueur.
+- **Apesanteur** : pendant 12 s, sauts hauts et chutes sans mal.
+- **Clarté** : pose une flamme qui éclaire et montre un instant les minerais proches.
+
 ## Commandes
 
 | Touche | Action |
@@ -137,7 +147,7 @@ dans tous les mondes et dans l'export d'identité.
 
 ## Ce qui ne marche pas encore
 - Liste d'amis, changement d'hôte automatique.
-- Élevage, créatures, magie, montures, villages, sons.
+- Créatures hostiles et légendaires, basilic et orque, villages, biomes, sons.
 - Mise à jour automatique : pour l'instant, télécharge la nouvelle version à la main.
 - Les grottes ne sont pas sombres.
 - Un « décor incomplet » vu une fois venait très probablement de l'outil de capture, pas du jeu.

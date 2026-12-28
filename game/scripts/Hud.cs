@@ -23,6 +23,9 @@ public sealed partial class Hud : CanvasLayer
     private readonly PanelContainer _mapPanel = new() { Visible = false };
     private readonly byte[] _miniPixels = new byte[MiniSize * MiniSize * 4], _bigPixels = new byte[BigSize * BigSize * 4];
     private double _zoom = 1;
+    private readonly ProgressBar _sap = Bar(new Color("9b6cff"));
+    private readonly Label _gift = new();
+    private readonly HBoxContainer _sapRow = new() { Visible = false, Alignment = BoxContainer.AlignmentMode.Center };
     private readonly VBoxContainer _trialBox = new() { Visible = false };
     private readonly ProgressBar _balance = new() { ShowPercentage = false, MaxValue = 1, CustomMinimumSize = new Vector2(320, 16) };
     private readonly Label _trialTime = new() { HorizontalAlignment = HorizontalAlignment.Center };
@@ -74,6 +77,11 @@ public sealed partial class Hud : CanvasLayer
             pair.AddChild(gauge);
             vitals.AddChild(pair);
         }
+        _sap.MaxValue = Magic.MaxSap;
+        _gift.AddThemeFontSizeOverride("font_size", 12);
+        _sapRow.AddChild(_gift);
+        _sapRow.AddChild(_sap);
+        bottom.AddChild(_sapRow);
         bottom.AddChild(vitals);
         var bar = new HBoxContainer();
         bottom.AddChild(bar);
@@ -89,6 +97,14 @@ public sealed partial class Hud : CanvasLayer
         _trialBox.AddChild(_balance);
         _balance.AddChild(_marker);
         root.AddChild(_trialBox);
+    }
+
+    public void SetSap(Magic magic)
+    {
+        _sapRow.Visible = magic.Any;
+        if (!magic.Any) return;
+        _sap.Value = magic.Sap;
+        _gift.Text = $"Don : {Magic.Name(magic.Selected)} (R)";
     }
 
     public void ShowTrial(Trial? trial)

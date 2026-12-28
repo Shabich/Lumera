@@ -405,6 +405,30 @@ public static class Textures
                 Plank(14, 21, 18, 30);
                 Plank(20, 3, 24, 17);
                 break;
+            case Tile.Autel:
+                Grain(color, tile, 0xC9C3DA, 0xBDB6D0, 0xD6D1E6, 0xAFA8C4);
+                for (var i = 0; i < 32; i++)
+                {
+                    var (x, y) = ((int)(15.5 + 9 * Math.Cos(i * Math.Tau / 32)), (int)(15.5 + 9 * Math.Sin(i * Math.Tau / 32)));
+                    color.Set(x, y, 0x38E8D0);
+                    glow.Set(x, y, 0x38E8D0);
+                }
+                for (var y = 13; y < 19; y++)
+                for (var x = 13; x < 19; x++)
+                {
+                    color.Set(x, y, 0x9B6CFF);
+                    glow.Set(x, y, 0x9B6CFF);
+                }
+                break;
+            case Tile.Lueur:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var c = (x + y) % 4 < 2 ? 0xDFFFF8 : 0xA8F5E8;
+                    color.Set(x, y, c);
+                    glow.Set(x, y, c);
+                }
+                break;
             case Tile.Duvet:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)
