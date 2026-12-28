@@ -95,3 +95,10 @@
 - Testé : 78 tests ; captures d'un autel et de la flamme avec les minerais révélés.
 - Non testé : R, T et le clic sur un autel à la main ; magie chez un invité dans le vrai jeu.
 - Suite : créatures hostiles et légendaires, basilic et orque, puis biomes et villages.
+
+## 2026-12-28, suite (0.12.0)
+- Mise à jour automatique signée ; clé créée dans ~/.lumera (voir A_FAIRE.md).
+- Testé sur Mac : mise à jour complète de l'application exportée depuis une fausse page locale,
+  avec la vraie clé ; script de remplacement dans les tests (aussi Linux par la vérification GitHub).
+- Non testé : installation sous Windows et Linux réels ; première vraie mise à jour depuis GitHub
+  (ce sera de la 0.12.0 à la suivante).

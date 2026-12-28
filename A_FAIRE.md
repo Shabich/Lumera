@@ -19,3 +19,9 @@ Les libellés du portail peuvent avoir un peu changé.
 
 ## À décider quand tu veux
 - Ajouter une licence au dépôt (voir `DECISIONS.md`).
+
+## Sauvegarder la clé de signature (important)
+
+Les mises à jour sont signées avec le fichier `~/.lumera/release-key.pem`, qui n'est **que sur ce Mac**.
+Copie-le en lieu sûr (clé USB, gestionnaire de mots de passe). Ne l'envoie à personne et ne le mets pas
+dans le dépôt. S'il est perdu, il faudra réinstaller le jeu à la main chez tout le monde.

@@ -46,6 +46,9 @@
 - **Montures sauvages** provisoirement dans les clairières, en attendant leurs biomes.
 - **Dons** rangés avec l'identité, comme le compagnon. La sève n'est pas enregistrée.
 - **Autels** placés par la génération : ils apparaissent dans le terrain pas encore modifié.
+- **Mises à jour** : liste des fichiers signée (ECDSA P-256), clé publique dans le jeu, clé privée
+  dans `~/.lumera`. Une version n'est installée que si elle est signée, plus récente, et que le numéro
+  signé est celui annoncé.
 - **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».

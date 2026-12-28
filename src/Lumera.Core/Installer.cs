@@ -1,0 +1,121 @@
+using System.Diagnostics;
+using System.IO.Compression;
+
+namespace Lumera.Core;
+
+/// <summary>
+/// Remplace le jeu une fois fermé, grâce à un petit script. L'ancienne version est gardée à côté
+/// (« .ancienne »). Les mondes, l'identité et les réglages sont ailleurs : ils ne bougent pas.
+/// </summary>
+public static class Installer
+{
+    // Chemins reçus en arguments, jamais insérés dans le texte du script.
+    // « ${x:?} » arrête tout si une variable est vide : rm ne peut pas viser autre chose que prévu.
+    private const string MacScript = """
+        #!/bin/sh
+        while kill -0 "${1:?}" 2>/dev/null; do sleep 1; done
+        new="${2:?}"; app="${3:?}"
+        case "$app" in /*.app) ;; *) exit 1 ;; esac
+        [ -d "$new" ] || exit 1
+        rm -rf "${app:?}.ancienne"
+        mv "$app" "$app.ancienne" || exit 1
+        mv "$new" "$app" || { mv "$app.ancienne" "$app"; exit 1; }
+        [ "$4" = "relancer" ] && open "$app"
+        exit 0
+        """;
+
+    private const string LinuxScript = """
+        #!/bin/sh
+        while kill -0 "${1:?}" 2>/dev/null; do sleep 1; done
+        new="${2:?}"; dir="${3:?}"
+        [ -d "$new" ] && [ -d "$dir" ] || exit 1
+        for path in "$new"/*; do
+          name=$(basename "${path:?}")
+          rm -rf "${dir:?}/${name:?}.ancienne"
+          [ -e "$dir/$name" ] && mv "$dir/$name" "$dir/$name.ancienne"
+          mv "$path" "$dir/$name"
+        done
+        chmod +x "$dir/Lumera.x86_64"
+        [ "$4" = "relancer" ] && "$dir/Lumera.x86_64" &
+        exit 0
+        """;
+
+    private const string WindowsScript = """
+        @echo off
+        if "%~1"=="" exit /b 1
+        if "%~2"=="" exit /b 1
+        if "%~3"=="" exit /b 1
+        if not exist "%~3\Lumera.exe" exit /b 1
+        :wait
+        tasklist /fi "PID eq %~1" | find "%~1" >nul && (timeout /t 1 >nul & goto wait)
+        for /f "delims=" %%e in ('dir /b /a "%~2"') do (
+          if exist "%~3\%%e.ancienne\" rmdir /s /q "%~3\%%e.ancienne"
+          if exist "%~3\%%e.ancienne" del /q "%~3\%%e.ancienne"
+          if exist "%~3\%%e" move /y "%~3\%%e" "%~3\%%e.ancienne" >nul
+          move /y "%~2\%%e" "%~3\%%e" >nul
+        )
+        if "%~4"=="relancer" start "" "%~3\Lumera.exe"
+        """;
+
+    /// <summary>Ce qu'il faut remplacer : l'application sur Mac, le dossier du jeu ailleurs.</summary>
+    public static string Target(string executable)
+    {
+        var folder = Path.GetDirectoryName(executable)!;
+        return OperatingSystem.IsMacOS() ? Path.GetFullPath(Path.Combine(folder, "..", "..")) : folder;
+    }
+
+    /// <summary>Null si on peut installer ; sinon la raison, à afficher.</summary>
+    public static string? Problem(string target)
+    {
+        if (OperatingSystem.IsMacOS() && !target.EndsWith(".app", StringComparison.Ordinal))
+            return "Cette copie du jeu ne peut pas se mettre à jour.";
+        if (target.Contains("/AppTranslocation/"))
+            return "Déplace d'abord Lumera dans le dossier Applications, puis relance-le.";
+        try
+        {
+            var parent = OperatingSystem.IsMacOS() ? Path.GetDirectoryName(target)! : target;
+            var probe = Path.Combine(parent, ".lumera-essai-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllText(probe, "");
+            File.Delete(probe);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return "Le dossier du jeu n'est pas modifiable. Déplace le jeu ailleurs.";
+        }
+    }
+
+    /// <summary>Décompresse l'archive déjà vérifiée. Renvoie ce qui remplacera la cible.</summary>
+    public static string Unpack(string archive, string work)
+    {
+        var staging = Path.Combine(work, "nouveau");
+        if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+        Directory.CreateDirectory(staging);
+        if (!OperatingSystem.IsMacOS())
+        {
+            ZipFile.ExtractToDirectory(archive, staging);
+            return staging;
+        }
+        // ditto garde les droits et la signature de l'application.
+        using var ditto = Process.Start(new ProcessStartInfo("/usr/bin/ditto", ["-x", "-k", archive, staging]))!;
+        ditto.WaitForExit();
+        var app = Path.Combine(staging, "Lumera.app");
+        return ditto.ExitCode == 0 && Directory.Exists(app) ? app : throw new InvalidDataException("Archive illisible.");
+    }
+
+    /// <summary>Lance le script qui attend la fin du processus puis remplace le jeu.</summary>
+    public static Process Start(string work, int waitFor, string unpacked, string target, bool relaunch)
+    {
+        var windows = OperatingSystem.IsWindows();
+        var script = Path.Combine(work, windows ? "installer.bat" : "installer.sh");
+        File.WriteAllText(script, windows ? WindowsScript.ReplaceLineEndings("\r\n")
+            : (OperatingSystem.IsMacOS() ? MacScript : LinuxScript).ReplaceLineEndings("\n"));
+        List<string> arguments = [waitFor.ToString(), unpacked, target, relaunch ? "relancer" : "non"];
+        var start = windows
+            ? new ProcessStartInfo("cmd.exe", ["/c", script, .. arguments]) { CreateNoWindow = true }
+            : new ProcessStartInfo("/bin/sh", [script, .. arguments]);
+        start.UseShellExecute = false;
+        start.WorkingDirectory = work;
+        return Process.Start(start)!;
+    }
+}

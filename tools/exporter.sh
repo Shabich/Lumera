@@ -22,4 +22,10 @@ for z in build/dist/*.zip; do
   if LC_ALL=C grep -rlaF -e "$HOME" "$d"; then echo "ERREUR : chemin personnel dans $z"; exit 1; fi
   rm -rf "$d"
 done
+# liste signée des archives : le jeu n'installe que ce qui vient de la clé de l'auteur
+if [ -f "$HOME/.lumera/release-key.pem" ]; then
+  dotnet run --project tools/Signer -- sign build/dist
+else
+  echo "Pas de clé de signature : ces versions ne seront pas proposées en mise à jour."
+fi
 ls -l build/dist

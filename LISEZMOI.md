@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.11.0 : les dons.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.12.0 : mise à jour automatique.**
 
 ## Lancer le jeu
 
@@ -121,6 +121,16 @@ violette), qui revient avec le repos et la nourriture.
 - **Apesanteur** : pendant 12 s, sauts hauts et chutes sans mal.
 - **Clarté** : pose une flamme qui éclaire et montre un instant les minerais proches.
 
+## Mises à jour
+
+À partir de la 0.12.0, le menu propose **Mettre à jour** quand une nouvelle version existe. Le jeu
+vérifie qu'elle est signée par l'auteur, la télécharge, se remplace et redémarre. L'ancienne version
+reste à côté (« .ancienne »), les mondes ne bougent pas. Sans Internet, le jeu démarre normalement.
+Au lancement, il interroge seulement la page des versions sur GitHub.
+
+Sur Mac, mets d'abord `Lumera.app` dans **Applications**. Une version plus ancienne que la 0.12.0 se
+remplace à la main une dernière fois.
+
 ## Commandes
 
 | Touche | Action |
@@ -148,7 +158,6 @@ violette), qui revient avec le repos et la nourriture.
 ## Ce qui ne marche pas encore
 - Liste d'amis, changement d'hôte automatique.
 - Créatures hostiles et légendaires, basilic et orque, villages, biomes, sons.
-- Mise à jour automatique : pour l'instant, télécharge la nouvelle version à la main.
 - Les grottes ne sont pas sombres.
 - Un « décor incomplet » vu une fois venait très probablement de l'outil de capture, pas du jeu.
 

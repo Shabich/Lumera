@@ -23,6 +23,11 @@ public sealed partial class Main : Node
     private AutoCapture.Options? _auto;
     private Identity _identity = null!;
     private string _password = "";
+    private readonly System.Net.Http.HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(5) };
+    private Task<AvailableUpdate?>? _checking;
+    private Task<string>? _installing;
+    private AvailableUpdate? _update;
+    private bool _autoUpdate;
 
     public override void _Ready()
     {
@@ -35,6 +40,8 @@ public sealed partial class Main : Node
         _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
 
         var args = AutoCapture.Parse(OS.GetCmdlineUserArgs());
+        _autoUpdate = OS.GetCmdlineUserArgs().Contains("--update=1");
+        if (args is null) CheckForUpdate();
         if (args is null) ShowMenu();
         else if (args.Menu)
         {
@@ -96,8 +103,71 @@ public sealed partial class Main : Node
         ShowMenu("Connexion…");
     }
 
+    /// <summary>Demande à GitHub s'il existe une version plus récente. Sans Internet, rien ne se passe.</summary>
+    private void CheckForUpdate()
+    {
+        // Depuis l'éditeur, il n'y a rien à remplacer.
+        if (OS.HasFeature("editor")) return;
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Lumera");
+        // Une autre page peut servir aux essais : la signature reste exigée.
+        var feed = OS.GetEnvironment("LUMERA_UPDATE_FEED") is { Length: > 0 } other ? other : Updates.Feed;
+        _checking = Task.Run(() => Updates.Find(_http, feed, Updates.PublicKey, GameInfo.Version, Updates.AssetName));
+    }
+
+    /// <summary>Télécharge, vérifie et décompresse.</summary>
+    private void InstallUpdate()
+    {
+        if (_update is not { } update || _installing is not null) return;
+        var target = Installer.Target(OS.GetExecutablePath());
+        if (Installer.Problem(target) is { } problem)
+        {
+            ShowMenu(problem);
+            return;
+        }
+        var work = Path.Combine(DataFolder, "maj");
+        _installing = Task.Run(async () =>
+        {
+            var archive = Path.Combine(work, Updates.AssetName);
+            await Updates.Download(_http, update, archive);
+            return Installer.Unpack(archive, work);
+        });
+        ShowMenu($"Téléchargement de la version {update.Version}…");
+    }
+
+    private void UpdateStep()
+    {
+        if (_checking is { IsCompleted: true } check)
+        {
+            _checking = null;
+            if (!check.IsCompletedSuccessfully)
+            {
+                _ = check.Exception;
+                return;
+            }
+            _update = check.Result;
+            if (_update is null) return;
+            if (_autoUpdate) InstallUpdate();
+            else if (_game is null && _connecting is null && _joining is null) ShowMenu();
+        }
+        if (_installing is { IsCompleted: true } install)
+        {
+            _installing = null;
+            if (!install.IsCompletedSuccessfully)
+            {
+                ShowMenu($"Mise à jour impossible : {install.Exception?.InnerException?.Message}");
+                return;
+            }
+            _game?.Save();
+            using var script = Installer.Start(Path.Combine(DataFolder, "maj"), System.Environment.ProcessId,
+                install.Result, Installer.Target(OS.GetExecutablePath()), relaunch: true);
+            GD.Print("RESULTAT mise à jour prête");
+            GetTree().Quit();
+        }
+    }
+
     public override void _Process(double delta)
     {
+        UpdateStep();
         if (_connecting is { IsCompleted: true } task)
         {
             _connecting = null;
@@ -267,6 +337,9 @@ public sealed partial class Main : Node
         box.AddChild(title);
         if (message is not null)
             box.AddChild(new Label { Text = message, AutowrapMode = TextServer.AutowrapMode.WordSmart });
+
+        if (_update is { } update && _installing is null && !inGame)
+            AddButton(box, $"Mettre à jour (version {update.Version}) et redémarrer", InstallUpdate);
 
         AddButton(box, inGame ? "Reprendre" : "Jouer", () =>
         {
