@@ -72,7 +72,7 @@ public static partial class Textures
         for (var y = 0; y < 32; y++)
         for (var x = 0; x < 32; x++) glow.Set(x, y, 0);
 
-        if (!DrawIcon(tile, color, glow) && !DrawRich(tile, color, glow)) DrawBlock(tile, color, glow);
+        if (!DrawFlora(tile, color, glow) && !DrawIcon(tile, color, glow) && !DrawRich(tile, color, glow)) DrawBlock(tile, color, glow);
         return (color, glow);
     }
 

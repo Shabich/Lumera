@@ -17,6 +17,8 @@ public sealed class BlockMaterials
         // Les icônes du sac gardent tous leurs détails.
         foreach (var tile in tiles) Icons[(int)tile] = ImageTexture.CreateFromImage(ToImage(Textures.Draw(tile).Color));
         Solid.SetShaderParameter("couche_plante", (float)Tile.HerbeLueur);
+        // Les huit premières plantes de décor ondulent aussi.
+        Solid.SetShaderParameter("couche_flore", (float)Tile.Fougere);
         Load(textureSize);
     }
 

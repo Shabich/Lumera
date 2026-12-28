@@ -101,14 +101,14 @@ public sealed class CompanionTests
         // Un sol sous ses pattes, pour ceux qui courent.
         for (var x = -3; x <= 3; x++)
         for (var z = -90; z <= 0; z++)
-            world.Place(new BlockPos(x, 399, z), Block.Pierre);
-        var scene = new Farewell(species, 0, 400, -4, 0, 0);
+            world.Place(new BlockPos(x, 479, z), Block.Pierre);
+        var scene = new Farewell(species, 0, 480, -4, 0, 0);
         for (var i = 0; i < 60; i++) scene.Update(world, 1.0 / 60);
         Assert.Equal(-4, scene.Body.Z, 3);
         Assert.Equal(Anim.Curieux, scene.Body.Anim);
         while (!scene.Done) scene.Update(world, 1.0 / 60);
         Assert.True(scene.Body.Z < -10, $"{species} : {scene.Body.Z}");
-        if (species == Species.FeeDragon) Assert.True(scene.Body.Y > 404);
+        if (species == Species.FeeDragon) Assert.True(scene.Body.Y > 484);
     }
 
     [Theory]

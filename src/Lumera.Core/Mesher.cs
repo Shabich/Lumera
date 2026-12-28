@@ -120,7 +120,7 @@ public static class Mesher
             var own = (s.Light?.At(x, y, z) ?? 0) / (float)LightField.Max;
             if (info.Shape == Shape.Cross)
             {
-                Cross(solid, at, (int)info.Side);
+                Cross(solid, at, (int)info.Side, block, x, y, z);
                 Fill(solid, own, s.Sky(x, y, z));
                 continue;
             }
@@ -247,9 +247,31 @@ public static class Mesher
     private static bool Opaque(SectionSnapshot s, int x, int y, int z, Vector3 o) =>
         Blocks.IsOpaque(s[x + (int)o.X, y + (int)o.Y, z + (int)o.Z]);
 
+    /// <summary>Écarte un coin du centre de la case.</summary>
+    private static Vector3 Spread(Vector3 corner, float wide) =>
+        new(0.5f + (corner.X - 0.5f) * wide, corner.Y, 0.5f + (corner.Z - 0.5f) * wide);
+
     /// <summary>Deux plans croisés, pour les plantes.</summary>
-    private static void Cross(MeshData m, Vector3 at, int tile)
+    private static void Cross(MeshData m, Vector3 at, int tile, Block block, int x, int y, int z)
     {
+        // Certaines plantes débordent largement de leur case ; toutes varient un peu de place et de taille.
+        var (wide, tall) = block switch
+        {
+            Block.Corolle => (1.9f, 2.3f),
+            Block.GrandeFeuille => (1.7f, 1.4f),
+            Block.Fougere => (1.45f, 1.1f),
+            Block.Anemone => (1.25f, 1.2f),
+            Block.Clochette => (1.15f, 1.35f),
+            _ => (1f, 1f),
+        };
+        var free = block is Block.Fougere or Block.FleurEtoile or Block.Anemone or Block.Clochette or
+            Block.GrandeFeuille or Block.Corolle or Block.Mycene or Block.HerbeHaute;
+        if (free)
+        {
+            var h = (x * 73 ^ y * 19 ^ z * 151) & 255;
+            tall *= 0.8f + (h >> 4) % 5 * 0.1f;
+            at += new Vector3((h % 5 - 2) * 0.07f, 0, (h / 5 % 5 - 2) * 0.07f);
+        }
         ReadOnlySpan<(Vector3, Vector3)> diagonals =
         [
             (new(0.15f, 0, 0.15f), new(0.85f, 0, 0.85f)),
@@ -258,7 +280,8 @@ public static class Mesher
         foreach (var (a, b) in diagonals)
         {
             var first = m.Positions.Count;
-            ReadOnlySpan<Vector3> corners = [a + Vector3.UnitY, b + Vector3.UnitY, b, a];
+            var (low, high) = (Spread(a, wide), Spread(b, wide));
+            ReadOnlySpan<Vector3> corners = [low + Vector3.UnitY * tall, high + Vector3.UnitY * tall, high, low];
             ReadOnlySpan<Vector2> uvs = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
             for (var i = 0; i < 4; i++)
             {

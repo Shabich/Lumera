@@ -62,6 +62,17 @@ public enum Block : ushort
     Vase = 56,
     Nenuphar = 57,
     Roseau = 58,
+    Fougere = 59,
+    FleurEtoile = 60,
+    Anemone = 61,
+    Clochette = 62,
+    GrandeFeuille = 63,
+    Corolle = 64,
+    Mycene = 65,
+    HerbeHaute = 66,
+    Racines = 67,
+    FeuillageRose = 68,
+    RocheCeleste = 69,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -85,6 +96,8 @@ public enum Tile
     Cristal, ChampignonPhare, Lave, Rappel, Ragout, LanternePerdue,
     HerbeBrume, BrumeCote, RocheBrume, AiguillesPin, Ecaille, Talisman,
     Vase, Nenuphar, Roseau, Poisson, PoissonGrille, Filet,
+    // Plantes de décor puis roche des îles (dessinées dans FloraTextures).
+    Fougere, FleurEtoile, Anemone, Clochette, GrandeFeuille, Corolle, Mycene, HerbeHaute, Racines, FeuillageRose, RocheCeleste,
 }
 
 public sealed record BlockInfo(
@@ -163,6 +176,17 @@ public static class Blocks
         new(Block.Nenuphar, "Nénuphar-lampe", "Flotte sur les lacs et luit la nuit.",
             Shape.Boxes, false, false, true, Tile.Nenuphar, Tile.Nenuphar, Tile.Nenuphar),
         Plant(Block.Roseau, "Roseau des lacs", "Se tresse en filet.", Tile.Roseau),
+        Plant(Block.Fougere, "Fougère-plume", "Sous-bois des clairières et de la jungle.", Tile.Fougere),
+        Plant(Block.FleurEtoile, "Fleur-étoile", "Constellations de fleurs ; luit la nuit.", Tile.FleurEtoile),
+        Plant(Block.Anemone, "Anémone de terre", "Bouquet de filaments lumineux.", Tile.Anemone),
+        Plant(Block.Clochette, "Clochette-veilleuse", "Lampions violets des prés.", Tile.Clochette),
+        Plant(Block.GrandeFeuille, "Grande feuille", "Large feuillage de la jungle.", Tile.GrandeFeuille),
+        Plant(Block.Corolle, "Corolle pourpre", "Haute fleur-palme au cœur de braise.", Tile.Corolle),
+        Plant(Block.Mycene, "Mycène bleue", "Petits champignons qui éclairent le sol.", Tile.Mycene),
+        Plant(Block.HerbeHaute, "Herbe haute", "Ondule au vent.", Tile.HerbeHaute),
+        Plant(Block.Racines, "Racines pendantes", "Pendent sous les îles flottantes.", Tile.Racines),
+        Cube(Block.FeuillageRose, "Feuillage rose", "Arbres de certaines îles flottantes.", Tile.FeuillageRose),
+        Cube(Block.RocheCeleste, "Roche céleste", "Falaises des îles flottantes ; pierre à bâtir.", Tile.RocheCeleste),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>

@@ -82,13 +82,14 @@ public sealed partial class TerrainGenerator(long seed)
                 else if (r == 3) chunk.Set(x, h + 1, z, Block.BuissonBaies);
             }
             PlaceCavern(chunk, x, z, wx, wz, h);
-            PlaceIsland(chunk, x, z, wx, wz);
         }
 
         PlaceTrees(chunk, ox, oz);
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);
         PlaceMist(chunk, ox, oz);
+        PlaceIslands(chunk, ox, oz);
+        PlaceFlora(chunk, ox, oz);
         PlaceVillage(chunk, ox, oz);
         PlaceAltar(chunk);
         chunk.Compact();
@@ -106,17 +107,6 @@ public sealed partial class TerrainGenerator(long seed)
     private bool IsCave(int x, int y, int z) =>
         Math.Abs(Noise.Value3(Seed + 7, x, y, z, 28) - 32768) < 3500 &&
         Math.Abs(Noise.Value3(Seed + 8, x, y, z, 28) - 32768) < 3500;
-
-    private void PlaceIsland(Chunk chunk, int x, int z, int wx, int wz)
-    {
-        var mask = Noise.Fractal2(Seed + 9, wx, wz, 110, 3) - 46000;
-        if (mask <= 0) return;
-        var center = 340 + Noise.Value2(Seed + 10, wx, wz, 500) * 70 / 65536;
-        var top = center + Math.Min(mask / 1500, 4);
-        var bottom = center - mask * (8 + Noise.Value2(Seed + 11, wx, wz, 13) / 5000) / 6000;
-        for (var y = bottom; y <= top; y++)
-            chunk.Set(x, y, z, y == top ? Block.Herbe : y > top - 3 ? Block.Terre : Block.PierrePlume);
-    }
 
     /// <summary>Au plus un arbre par case de 9×9 : les arbres à cheval sur deux chunks restent entiers.</summary>
     private void PlaceTrees(Chunk chunk, int ox, int oz)

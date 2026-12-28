@@ -9,6 +9,7 @@ uniform float nuit;
 uniform float brume_debut;
 uniform float brume_fin;
 uniform float couche_plante;
+uniform float couche_flore = 1000.0;
 uniform float mouvement = 1.0;
 
 varying flat float couche;
@@ -22,7 +23,7 @@ void vertex() {
 	float paquet = floor(UV2.y / 2.0);
 	ombre = UV2.y - 2.0 * paquet;
 	lampe = paquet / 100.0;
-	if (couche == couche_plante && UV.y < 0.5) {
+	if ((couche == couche_plante || (couche >= couche_flore && couche < couche_flore + 8.0)) && UV.y < 0.5) {
 		vec3 monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		VERTEX.x += sin(TIME * 1.6 + monde.x + monde.z) * 0.06 * mouvement;
 	}

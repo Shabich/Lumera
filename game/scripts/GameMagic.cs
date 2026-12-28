@@ -133,6 +133,18 @@ public sealed partial class Game
         _body.Flying = true;
     }
 
+    /// <summary>Test : regarde la grande île flottante la plus proche du départ.</summary>
+    public void GoToIsland(double distance)
+    {
+        var spawn = _world.Generator.FindSpawn();
+        var best = Enumerable.Range(-20, 41).SelectMany(cz => Enumerable.Range(-20, 41)
+                .Select(cx => _world.Generator.IslandIn(cx + spawn.X / 80, cz + spawn.Z / 80)))
+            .Where(i => i is { Radius: >= 27 }).Select(i => i!.Value)
+            .MinBy(i => Math.Pow(i.X - spawn.X, 2) + Math.Pow(i.Z - spawn.Z, 2));
+        (_body.X, _body.Y, _body.Z) = (best.X + 0.5, best.Top - best.Depth / 3, best.Z + distance);
+        _body.Flying = true;
+    }
+
     /// <summary>Test : survole l'arche la plus proche du départ.</summary>
     public void GoToCanyon(double distance)
     {
