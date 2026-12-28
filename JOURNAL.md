@@ -215,3 +215,6 @@
   prochaine version (les zones pas encore modifiées par le joueur se régénèrent avec le nouveau sous-sol).
 - Testé : 129 tests ; captures des grottes. Non testé : les explorer à la main, images par seconde en
   marchant sous terre.
+
+## 2026-12-28, version 0.23.0
+- Publiée après tests, export et réouverture d'un ancien monde avec l'application macOS.

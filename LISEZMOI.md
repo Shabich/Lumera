@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.22.0 : une nouvelle allure.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.23.0 : sous la mer et sous la terre.**
 
 ## Lancer le jeu
 
