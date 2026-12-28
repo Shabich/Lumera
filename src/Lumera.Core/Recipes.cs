@@ -9,6 +9,8 @@ public static class Recipes
     public static readonly IReadOnlyList<Recipe> List =
     [
         new((int)Block.Planches, 4, [((int)Block.Tronc, 1)], Station.Hand),
+        new((int)Block.Planches, 4, [((int)Block.TroncVoute, 1)], Station.Hand),
+        new(Items.Cape, 1, [((int)Block.Liane, 6), (Items.Duvet, 3), ((int)Block.TroncVoute, 2)], Station.Workbench),
         new(Items.Baton, 4, [((int)Block.Planches, 2)], Station.Hand),
         new((int)Block.Etabli, 1, [((int)Block.Planches, 4)], Station.Hand),
         new(Items.PiocheBois, 1, [((int)Block.Planches, 3), (Items.Baton, 2)], Station.Workbench),

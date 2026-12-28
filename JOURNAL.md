@@ -107,3 +107,10 @@
 - Sons et musique synthétisés, réglages de volume, sons dans la galerie.
 - Testé : chaque son est audible, sans saturation ni claquement aux bords (test) ; le jeu tourne sans erreur.
 - Non testé : PERSONNE n'a encore écouté ces sons (je ne peux pas). À juger dans la galerie.
+
+## 2026-12-28, suite (0.14.0)
+- Premier biome complet : Jungle-Cathédrale (relief, plantes, ressource, créature, ambiance), lianes
+  escaladables, cape de veilleur.
+- Testé : 86 tests ; captures jour, nuit et animations du balancin ; environ 90 à 120 images par
+  seconde dans la jungle sur ce Mac.
+- Non testé : escalade et planeur à la main ; ambiance sonore jamais écoutée.

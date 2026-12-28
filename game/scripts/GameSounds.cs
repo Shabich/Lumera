@@ -20,7 +20,7 @@ public sealed partial class Game
     {
         Block.Pierre or Block.Ardoise or Block.PierrePlume or Block.Four or Block.Verre or Block.Autel => Sound.PasPierre,
         Block.Sable => Sound.PasSable,
-        Block.Tronc or Block.Planches or Block.Etabli or Block.Coffre or
+        Block.Tronc or Block.TroncVoute or Block.Planches or Block.Etabli or Block.Coffre or
             (>= Block.Dalle and <= Block.Lit) => Sound.PasBois,
         _ => Sound.PasHerbe,
     };
@@ -42,7 +42,8 @@ public sealed partial class Game
 
         var night = Math.Sin((Time - 0.25) * Math.Tau) < -0.1;
         var deep = _body.Y < _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 6;
-        _sounds.Update(delta, deep ? Sound.AmbianceGrotte : night ? Sound.AmbianceNuit : Sound.AmbianceJour, night);
+        var jungle = _world.Generator.IsJungle((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z));
+        _sounds.Update(delta, deep ? Sound.AmbianceGrotte : jungle ? Sound.AmbianceJungle : night ? Sound.AmbianceNuit : Sound.AmbianceJour, night);
 
         // De temps en temps, un animal proche se fait entendre.
         if ((_untilCall -= delta) > 0) return;

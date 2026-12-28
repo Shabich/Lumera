@@ -31,7 +31,7 @@ public sealed class Vitals
     /// <summary>Mange si on a assez faim.</summary>
     public bool Eat(int item)
     {
-        var value = item switch { Items.Baie => 3, Items.Galette => 9, _ => 0 };
+        var value = item switch { Items.Baie => 3, Items.Galette => 9, Items.Nectar => 2, _ => 0 };
         if (value == 0 || Food > Max - 1) return false;
         Food = Math.Min(Max, Food + value);
         return true;

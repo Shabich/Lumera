@@ -1,4 +1,4 @@
-# Catalogue (version 0.13.0)
+# Catalogue (version 0.14.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -83,3 +83,15 @@
 ## Sons (tous fabriqués par le code, voir `Sounds.cs`)
 Carillon des rêves ; bloc cassé et posé ; pas (herbe, pierre, bois, sable) ; plongeon ; repas ; sifflet ;
 don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous terre ; thème de jour et de nuit.
+
+## Biome : Jungle-Cathédrale
+| Élément | Où | À quoi il sert |
+|---|---|---|
+| Mousse de voûte | sol | reconnaître le biome ; se laboure |
+| Bois de voûte | troncs colossaux | planches ; cape de veilleur |
+| Feuillage de voûte | couronnes | décor, plate-forme en hauteur |
+| Liane | sous les couronnes | escalade ; cape |
+| Lanterne pendante | au bout des lianes | donne le nectar |
+| Nectar de lanterne | lanterne ou balancin | rend 12 de sève |
+| Cape de veilleur | établi | planer |
+| Balancin | au sol de la jungle | échange une baie contre du nectar |

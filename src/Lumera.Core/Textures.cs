@@ -76,7 +76,7 @@ public static class Textures
         {
             case Tile.HerbeDessus:
                 Grain(color, tile, 0x3F8F4E, 0x57A95A, 0x6FBF63, 0x2F7A4A);
-                Sparks(color, glow, tile, 9, 0x38E8D0);
+                Sparks(color, glow, tile, 34, 0x38E8D0);
                 break;
             case Tile.HerbeCote:
                 Grain(color, tile, 0x6B4A39, 0x7A5542, 0x5C3F33, 0x8A634A);
@@ -427,6 +427,85 @@ public static class Textures
                     var c = (x + y) % 4 < 2 ? 0xDFFFF8 : 0xA8F5E8;
                     color.Set(x, y, c);
                     glow.Set(x, y, c);
+                }
+                break;
+            case Tile.Mousse:
+                Grain(color, tile, 0x1F7A78, 0x268A86, 0x1A6A6C, 0x3A9C92);
+                Sparks(color, glow, tile, 34, 0x38E8D0);
+                break;
+            case Tile.MousseCote:
+                Grain(color, tile, 0x5C4036, 0x6A4A3E, 0x4E362E, 0x785546);
+                for (var x = 0; x < 32; x++)
+                for (var y = 0; y < 5 + (int)(Noise.Hash(30, x / 2, 0, 0) % 7); y++)
+                    color.Set(x, y, Noise.Hash(31, x, y, 0) % 3 == 0 ? 0x3A9C92 : 0x1F7A78);
+                break;
+            case Tile.VouteCote:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var stripe = Noise.Hash(32, x / 3, y / 11, 0) % 3;
+                    color.Set(x, y, stripe == 0 ? 0x4E3E52 : stripe == 1 ? 0x5C4A60 : 0x443648);
+                    if (x != 9 || Noise.Hash(33, x, y / 2, 0) % 3 == 0) continue;
+                    color.Set(x, y, 0x9B6CFF);
+                    glow.Set(x, y, 0x9B6CFF);
+                }
+                break;
+            case Tile.VouteBout:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var ring = Math.Max(Math.Abs(x * 2 - 31), Math.Abs(y * 2 - 31)) / 2;
+                    color.Set(x, y, ring >= 13 ? 0x4E3E52 : ring % 4 < 2 ? 0x9C7E9A : 0x866A86);
+                }
+                break;
+            case Tile.FeuillageVoute:
+                Grain(color, tile, 0x26606E, 0x31757E, 0x1E4E62, 0x44518C);
+                Sparks(color, glow, tile, 26, 0x38E8D0);
+                break;
+            case Tile.Liane:
+                for (var y = 0; y < 32; y++)
+                {
+                    var x = 15 + (int)Math.Round(3 * Math.Sin(y * Math.Tau / 32));
+                    color.Set(x, y, 0x2F7F68);
+                    color.Set(x + 1, y, 0x3E9E7A);
+                    if (y % 8 != 3) continue;
+                    var side = y % 16 == 3 ? -1 : 1;
+                    for (var k = 1; k <= 5; k++) color.Set(x + side * k, y + k / 3, 0x47A873);
+                }
+                break;
+            case Tile.LanternePendante:
+                for (var y = 0; y < 32; y++)
+                {
+                    if (y < 12) color.Set(16, y, 0x3E9E7A);
+                    for (var x = 0; x < 32; x++)
+                    {
+                        var d = (x - 16) * (x - 16) + (y - 20) * (y - 20) * 2 / 3;
+                        if (d > 56) continue;
+                        var c = d < 18 ? 0xFFF2B8 : 0xC79BFF;
+                        color.Set(x, y, c);
+                        glow.Set(x, y, c);
+                    }
+                }
+                break;
+            case Tile.Nectar:
+                for (var y = 6; y < 29; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var half = y < 12 ? 3 : Math.Min(9, y - 8);
+                    if (Math.Abs(x - 16) > half || (y > 26 && Math.Abs(x - 16) > half - 2)) continue;
+                    color.Set(x, y, y < 9 ? 0x8A634A : y > 15 ? 0xC79BFF : 0xD6D3EA);
+                    if (y > 15) glow.Set(x, y, 0xC79BFF);
+                }
+                break;
+            case Tile.Cape:
+                for (var y = 4; y < 30; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var half = 4 + (y - 4) / 2;
+                    if (Math.Abs(x - 16) > half || (y > 25 && x % 5 < 2)) continue;
+                    var edge = Math.Abs(x - 16) == half || y == 4;
+                    color.Set(x, y, edge ? 0x38E8D0 : x % 6 == 0 ? 0x1E4E62 : 0x2B6A7A);
+                    if (edge) glow.Set(x, y, 0x38E8D0);
                 }
                 break;
             case Tile.Duvet:

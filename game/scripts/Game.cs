@@ -467,7 +467,7 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
-            var height = c.Species == Species.Pelotin ? 0.9f : 1.8f;
+            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : 1.8f;
             var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
             if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
             if (distance < best) (best, found) = (distance, c);
@@ -497,7 +497,7 @@ public sealed partial class Game : Node3D
     {
         var held = Held;
         // Le blé part du sac tout de suite ; il revient si l'animal n'en a pas voulu.
-        var wheat = held == Items.Ble;
+        var wheat = held == Items.Ble || (held == Items.Baie && creature.Species == Species.Balancin);
         if (Session is ClientSession client)
         {
             if (wheat) TakeOne();
@@ -529,7 +529,9 @@ public sealed partial class Game : Node3D
         {
             var view = new CreatureView(model.Species, id: i * 3)
             {
-                Position = new Vector3((float)_body.X - 4 + (int)model.Species * 3.2f + i * 1.5f, y - i * 0.2f, (float)_body.Z - 6),
+                // Trois espèces par rangée.
+                Position = new Vector3((float)_body.X - 6 + (int)model.Species % 3 * 4.6f + i * 2f,
+                    y - (int)model.Species / 3 * 2.8f, (float)_body.Z - 8),
                 // De profil, puis de trois quarts face.
                 Rotation = new Vector3(0, i == 0 ? Mathf.Pi / 2 : Mathf.Pi * 0.82f, 0),
             };
@@ -581,6 +583,7 @@ public sealed partial class Game : Node3D
         UpdateCreatures(delta);
         UpdateCompanion(delta);
         UpdateMagic(delta);
+        _body.Cape = _bag.Slots.Any(s => s?.Item == Items.Cape);
         UpdateSounds(delta);
         DrawTrial();
         Grow(delta);
@@ -714,10 +717,13 @@ public sealed partial class Game : Node3D
     private void Use()
     {
         _actionCooldown = 0.22;
-        if (_vitals.Eat(Held))
+        // Le nectar se boit aussi quand on n'a pas faim, pour la sève.
+        var sap = Held == Items.Nectar && _magic.Any && _magic.Sap < Magic.MaxSap - 1;
+        if (_vitals.Eat(Held) || sap)
         {
             var item = Held;
-            _magic.Eat();
+            if (item == Items.Nectar) _magic.Drink();
+            else _magic.Eat();
             _sounds.Play(Sound.Manger);
             _bag.Slots[_slot] = _bag.Slots[_slot]!.Count > 1 ? _bag.Slots[_slot]! with { Count = _bag.Slots[_slot]!.Count - 1 } : null;
             _hud.Announce($"Tu manges : {Items.Get(item).Name}.");
@@ -765,7 +771,7 @@ public sealed partial class Game : Node3D
                     break;
                 }
         }
-        else if (Held == Items.Houe && target is Block.Herbe or Block.Terre)
+        else if (Held == Items.Houe && target is Block.Herbe or Block.Terre or Block.Mousse)
         {
             if (_world.Peek(above) is { } plant && Blocks.Get(plant).Shape == Shape.Cross) BreakBlock(above, 0);
             if (_world.Peek(above) == Block.Air) Edit(hit.Block, Block.Labour);

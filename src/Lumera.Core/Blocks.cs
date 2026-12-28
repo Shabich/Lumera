@@ -42,6 +42,11 @@ public enum Block : ushort
     Lit = 36,
     Autel = 37,
     Lueur = 38,
+    TroncVoute = 39,
+    FeuillageVoute = 40,
+    Liane = 41,
+    LanternePendante = 42,
+    Mousse = 43,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -60,6 +65,7 @@ public enum Tile
     Labour, LabourHumide, BleSauvage, Pousse, BleJeune, BleMur, FourCote, FourDessus, Verre, Porte, BuissonBaies,
     Houe, Arrosoir, Graines, Ble, Baie, Galette,
     CoffreCote, CoffreDessus, LitDessus, IconeDalle, IconeEscalier, IconeTable, IconeChaise, Duvet, Autel, Lueur,
+    Mousse, MousseCote, VouteCote, VouteBout, FeuillageVoute, Liane, LanternePendante, Nectar, Cape,
 }
 
 public sealed record BlockInfo(
@@ -115,6 +121,12 @@ public static class Blocks
             Shape.Boxes, true, false, false, Tile.Autel, Tile.Autel, Tile.Autel),
         new(Block.Lueur, "Flamme de clarté", "Née du don de Clarté ; éclaire la nuit.",
             Shape.Boxes, false, false, true, Tile.Lueur, Tile.Lueur, Tile.Lueur),
+        Cube(Block.TroncVoute, "Bois de voûte", "Arbres colossaux de la jungle ; arme la cape de veilleur.",
+            Tile.VouteBout, Tile.VouteCote, Tile.VouteBout),
+        Cube(Block.FeuillageVoute, "Feuillage de voûte", "Couronne des arbres colossaux.", Tile.FeuillageVoute),
+        Plant(Block.Liane, "Liane", "S'escalade : Espace pour monter, Ctrl pour descendre.", Tile.Liane),
+        Plant(Block.LanternePendante, "Lanterne pendante", "Fruit lumineux de la jungle ; donne du nectar.", Tile.LanternePendante),
+        Cube(Block.Mousse, "Mousse de voûte", "Sol de la Jungle-Cathédrale.", Tile.Mousse, Tile.MousseCote, Tile.Terre),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>

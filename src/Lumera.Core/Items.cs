@@ -10,7 +10,7 @@ public static class Items
 {
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
-        Baie = 1010, Galette = 1011, Duvet = 1012;
+        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -19,7 +19,7 @@ public static class Items
         var items = Blocks.List
             .Where(b => b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
                 Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
-                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.Lueur))
+                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.Lueur or Block.LanternePendante))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch
             {
                 Block.Dalle => Tile.IconeDalle,
@@ -43,7 +43,9 @@ public static class Items
             new(Ble, "Blé-lune", "Se cuit en galette.", Tile.Ble),
             new(Baie, "Baie-lanterne", "Se mange (clic droit).", Tile.Baie),
             new(Galette, "Galette de lune", "Repas nourrissant (clic droit).", Tile.Galette),
-            new(Duvet, "Duvet de lune", "Laine douce des pelotins ; sert au lit.", Tile.Duvet),
+            new(Duvet, "Duvet de lune", "Laine douce des pelotins ; sert au lit et à la cape.", Tile.Duvet),
+            new(Nectar, "Nectar de lanterne", "Se boit (clic droit) : rend la sève des dons.", Tile.Nectar),
+            new(Cape, "Cape de veilleur", "Dans ton sac, tiens Espace en tombant pour planer.", Tile.Cape, 1),
         ]);
         return items.ToDictionary(i => i.Id);
     }
@@ -63,12 +65,12 @@ public static class Items
         Block.AmbreBraise => (3, ToolKind.Pickaxe, 1),
         Block.Lunargent => (4, ToolKind.Pickaxe, 2),
         Block.Four => (3, ToolKind.Pickaxe, 1),
-        Block.Tronc or Block.Planches or Block.Etabli or Block.PorteFermee or Block.PorteOuverte => (1.8, ToolKind.Axe, 0),
+        Block.Tronc or Block.TroncVoute or Block.Planches or Block.Etabli or Block.PorteFermee or Block.PorteOuverte => (1.8, ToolKind.Axe, 0),
         Block.Labour or Block.LabourHumide => (0.6, ToolKind.None, 0),
         >= Block.Coffre and <= Block.Lit => (1.5, ToolKind.Axe, 0),
         Block.Verre => (0.4, ToolKind.None, 0),
-        Block.Herbe or Block.Terre or Block.Sable => (0.6, ToolKind.None, 0),
-        Block.Feuillage => (0.3, ToolKind.None, 0),
+        Block.Herbe or Block.Mousse or Block.Terre or Block.Sable => (0.6, ToolKind.None, 0),
+        Block.Feuillage or Block.FeuillageVoute => (0.3, ToolKind.None, 0),
         Block.Lanterne => (0.5, ToolKind.None, 0),
         _ => (0.05, ToolKind.None, 0),
     };
@@ -97,6 +99,7 @@ public static class Items
             Block.BuissonBaies => [(Baie, 2)],
             Block.PorteOuverte => [((int)Block.PorteFermee, 1)],
             Block.Lueur => [],
+            Block.LanternePendante => [(Nectar, 1)],
             >= Block.EscalierEst and <= Block.EscalierOuest => [((int)Block.EscalierNord, 1)],
             _ => IsKnown((int)block) ? [((int)block, 1)] : [],
         };

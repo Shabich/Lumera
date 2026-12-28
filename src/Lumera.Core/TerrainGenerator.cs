@@ -1,7 +1,7 @@
 namespace Lumera.Core;
 
 /// <summary>Génère le terrain à partir de la graine. Sans état : utilisable depuis plusieurs fils d'exécution.</summary>
-public sealed class TerrainGenerator(long seed)
+public sealed partial class TerrainGenerator(long seed)
 {
     public long Seed { get; } = seed;
 
@@ -33,11 +33,12 @@ public sealed class TerrainGenerator(long seed)
             int wx = ox + x, wz = oz + z;
             var h = HeightAt(wx, wz);
             var beach = h <= WorldConst.SeaLevel + 1;
+            var jungle = IsJungle(wx, wz, h);
             for (var y = 0; y <= h; y++)
             {
                 Block b;
                 if (y == 0) b = Block.CoeurDuMonde;
-                else if (y > h - 1) b = beach ? Block.Sable : Block.Herbe;
+                else if (y > h - 1) b = beach ? Block.Sable : jungle ? Block.Mousse : Block.Herbe;
                 else if (y > h - 4) b = beach ? Block.Sable : Block.Terre;
                 else if (y < 80 + Noise.Value2(Seed + 5, wx, wz, 24) / 4096) b = Block.Ardoise;
                 else b = Block.Pierre;
@@ -48,7 +49,7 @@ public sealed class TerrainGenerator(long seed)
             for (var y = h + 1; y <= WorldConst.SeaLevel; y++) chunk.Set(x, y, z, Block.Eau);
             if (!beach && h > WorldConst.SeaLevel + 1 && Noise.Hash(Seed + 6, wx, 0, wz) % 23 == 0)
                 chunk.Set(x, h + 1, z, Block.HerbeLueur);
-            else if (!beach && h > WorldConst.SeaLevel + 1)
+            else if (!beach && !jungle && h > WorldConst.SeaLevel + 1)
             {
                 var r = Noise.Hash(Seed + 16, wx, 0, wz) % 400;
                 if (r < 3) chunk.Set(x, h + 1, z, Block.BleSauvage);
@@ -58,6 +59,7 @@ public sealed class TerrainGenerator(long seed)
         }
 
         PlaceTrees(chunk, ox, oz);
+        PlaceGiantTrees(chunk, ox, oz);
         PlaceAltar(chunk);
         chunk.Compact();
         return chunk;
@@ -98,7 +100,7 @@ public sealed class TerrainGenerator(long seed)
             var tx = cx * TreeCell + 2 + (int)((r >> 16) % 5);
             var tz = cz * TreeCell + 2 + (int)((r >> 19) % 5);
             var ground = HeightAt(tx, tz);
-            if (ground <= WorldConst.SeaLevel + 1 || ground > 250) continue;
+            if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || IsJungle(tx, tz, ground)) continue;
             var trunk = 4 + (int)((r >> 22) % 4);
 
             for (var dy = -2; dy <= 2; dy++)

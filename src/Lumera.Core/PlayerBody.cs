@@ -15,6 +15,8 @@ public sealed class PlayerBody
     public Species? Mount;
     /// <summary>Don d'Apesanteur : sauts hauts, chute lente et sans mal.</summary>
     public bool Weightless;
+    /// <summary>La cape de veilleur est dans le sac.</summary>
+    public bool Cape;
     public bool Gliding { get; private set; }
     public bool Climbing { get; private set; }
     /// <summary>Vitesse de chute au dernier atterrissage de cette image (0 sinon).</summary>
@@ -47,8 +49,14 @@ public sealed class PlayerBody
             if (input.Jump && OnGround) VelocityY = drake ? 11 : Weightless ? 14 : 8.6;
             if (Weightless) VelocityY = Math.Max(VelocityY, -4);
         }
-        // Le drake étend ses voiles : il plane tant qu'on tient Espace, sans jamais remonter.
-        Gliding = drake && !OnGround && !inWater && input.Jump && VelocityY < -3.5;
+        // Sur une liane : on monte, on descend, ou on glisse lentement.
+        var liana = !flying && Mount is null && (Liana(0.2) || Liana(1.2));
+        if (liana) VelocityY = input.Jump ? 4 : input.Down ? -4 : Math.Max(VelocityY, -1);
+        bool Liana(double dy) =>
+            blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + dy), (int)Math.Floor(Z))) == Block.Liane;
+
+        // Voiles du drake ou cape : on plane tant qu'on tient Espace, sans jamais remonter.
+        Gliding = (drake || (Cape && Mount is null)) && !OnGround && !inWater && !liana && input.Jump && VelocityY < -3.5;
         if (Gliding) VelocityY = -3.5;
 
         var grounded = OnGround && !flying;
@@ -57,6 +65,7 @@ public sealed class PlayerBody
         // Pousser contre une paroi la fait grimper au drake, même à la verticale.
         Climbing = drake && wall && length > 0.1 && !input.Down;
         if (Climbing) VelocityY = 6.5;
+        Climbing |= liana;
         OnGround = false;
         if (Move(blockAt, 1, VelocityY * dt))
         {

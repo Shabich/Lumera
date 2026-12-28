@@ -51,6 +51,7 @@ public sealed class Magic
     public void Update(double dt, double food) => Sap = Math.Min(MaxSap, Sap + dt * (food > 6 ? 0.5 : 0.08));
 
     public void Eat() => Sap = Math.Min(MaxSap, Sap + 5);
+    public void Drink() => Sap = Math.Min(MaxSap, Sap + 12);
 
     public bool Spend(Gift g)
     {

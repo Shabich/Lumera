@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
@@ -21,7 +21,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -200,6 +200,38 @@ public static class Creatures
             "Compagnon sans ailes : grimpe les falaises et plane des hauteurs. Aime la galette de lune.", 1.3f, 10f, pivots, parts);
     }
 
+    private static CreatureModel Swinger()
+    {
+        const int Fur = 0x4C5AA8, Dark = 0x2F3670, Face = 0xD9C7E8, Eye = 0x141830, Turquoise = 0x38E8D0, Violet = 0x9B6CFF;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.55f, 0), V(0.34f, 0.34f, 0.46f), Fur),
+            new(Limb.Body, V(0, 0.73f, 0.04f), V(0.06f, 0.04f, 0.32f), Violet, true),
+            new(Limb.Head, V(0, 0.82f, -0.28f), V(0.38f, 0.32f, 0.3f), Fur),
+            new(Limb.Head, V(0, 0.8f, -0.44f), V(0.26f, 0.22f, 0.04f), Face),
+            new(Limb.Head, V(0.07f, 0.84f, -0.47f), V(0.08f, 0.09f, 0.02f), Eye),
+            new(Limb.Head, V(-0.07f, 0.84f, -0.47f), V(0.08f, 0.09f, 0.02f), Eye),
+            new(Limb.Head, V(0.25f, 0.98f, -0.24f), V(0.14f, 0.18f, 0.05f), Dark),
+            new(Limb.Head, V(-0.25f, 0.98f, -0.24f), V(0.14f, 0.18f, 0.05f), Dark),
+            // La longue queue remonte et finit en lanterne.
+            new(Limb.Tail, V(0, 0.62f, 0.38f), V(0.09f, 0.09f, 0.36f), Dark),
+            new(Limb.Tail, V(0, 0.86f, 0.56f), V(0.09f, 0.42f, 0.09f), Dark),
+            new(Limb.Tail, V(0, 1.14f, 0.5f), V(0.16f, 0.16f, 0.16f), Turquoise, true),
+        };
+        var pivots = new Dictionary<Limb, Vector3>
+        {
+            [Limb.Body] = V(0, 0.55f, 0), [Limb.Head] = V(0, 0.7f, -0.2f), [Limb.Tail] = V(0, 0.62f, 0.22f),
+        };
+        foreach (var (limb, x, z) in ((Limb, float, float)[])
+                 [(Limb.LegFL, -0.16f, -0.16f), (Limb.LegFR, 0.16f, -0.16f), (Limb.LegBL, -0.16f, 0.16f), (Limb.LegBR, 0.16f, 0.16f)])
+        {
+            parts.Add(new(limb, V(x, 0.2f, z), V(0.09f, 0.4f, 0.09f), Dark));
+            pivots[limb] = V(x, 0.4f, z);
+        }
+        return new(Species.Balancin, "Balancin",
+            "Acrobate de la jungle. Offre-lui une baie : il te rapporte du nectar.", 1.2f, 5f, pivots, parts);
+    }
+
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
@@ -209,7 +241,7 @@ public static class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -280,6 +312,7 @@ public sealed class Creature
     /// <summary>Identifiant d'élevage ; null pour un animal sauvage.</summary>
     public string? FarmId;
     internal double Timer;
+    internal long NextGiftMs;
 }
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
@@ -367,6 +400,13 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     public Interaction Interact(int creatureId, int held)
     {
         if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
+        if (c.Species == Species.Balancin)
+        {
+            if (held != Items.Baie) return new(false, 0, 0, "Il lorgne les baies-lanternes.");
+            if (_clock() < c.NextGiftMs) return new(false, 0, 0, "Il n'a plus de nectar pour le moment.");
+            c.NextGiftMs = _clock() + DownMs;
+            return new(true, Items.Nectar, 1, "Le balancin te rapporte du nectar.");
+        }
         if (c.Species != Species.Pelotin)
             return new(false, 0, 0, "Il ne se laisse pas apprivoiser.");
         var now = _clock();
@@ -424,8 +464,9 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         {
             double x = cx + random.NextDouble() * 6 - 3, z = cz + random.NextDouble() * 6 - 3;
             int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z), y = world.Generator.HeightAt(bx, bz);
-            if (world.Peek(new BlockPos(bx, y, bz)) == Block.Herbe && Free(world, bx, y + 1, bz))
-                Add(species, x, y + 1, z);
+            var ground = world.Peek(new BlockPos(bx, y, bz));
+            if (ground is Block.Herbe or Block.Mousse && Free(world, bx, y + 1, bz))
+                Add(ground == Block.Mousse ? Species.Balancin : species, x, y + 1, z);
         }
     }
 
@@ -438,7 +479,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         var x = (int)Math.Floor(near.X + Math.Cos(angle) * 36);
         var z = (int)Math.Floor(near.Z + Math.Sin(angle) * 36);
         var y = world.Generator.HeightAt(x, z);
-        if (world.Peek(new BlockPos(x, y, z)) != Block.Herbe || !Free(world, x, y + 1, z)) return false;
+        if (world.Peek(new BlockPos(x, y, z)) is not (Block.Herbe or Block.Mousse) || !Free(world, x, y + 1, z)) return false;
         Add(species, x + 0.5, y + 1, z + 0.5);
         return true;
     }
@@ -457,6 +498,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
 
         var mount = CompanionData.IsMount(c.Species);
         var tempted = (c.Species == Species.Pelotin && nearest.Held is Items.Ble or Items.Graines && distance < 10) ||
+                      (c.Species == Species.Balancin && nearest.Held == Items.Baie && distance < 10) ||
                       (mount && nearest.Held == CompanionData.FavoriteFood(c.Species) && !running && distance < 8);
         // Le cerf et les montures se méfient de qui court ; le cerf, aussi de qui s'approche trop.
         var scared = !tempted && ((c.Species == Species.CerfLanterne && distance < 2.5) ||

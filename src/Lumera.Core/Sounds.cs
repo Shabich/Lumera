@@ -5,7 +5,7 @@ public enum Sound
 {
     Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
     Cerf, Pelotin, Veilleur, FeeDragon, Drake,
-    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit,
+    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -13,7 +13,7 @@ public static class Sounds
 {
     public const int Rate = 22050;
 
-    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte;
+    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle;
 
     public static string Name(Sound s) => s switch
     {
@@ -25,6 +25,7 @@ public static class Sounds
         Sound.Veilleur => "Veilleur sauvage", Sound.FeeDragon => "Fée-dragon", Sound.Drake => "Drake grimpeur",
         Sound.AmbianceJour => "Clairières le jour", Sound.AmbianceNuit => "Clairières la nuit",
         Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
+        Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
         _ => "Thème de Lumera, nuit",
     };
 
@@ -32,7 +33,7 @@ public static class Sounds
     public static Sound Voice(Species s) => s switch
     {
         Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
-        Species.FeeDragon => Sound.FeeDragon, _ => Sound.Drake,
+        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, _ => Sound.Drake,
     };
 
     public static short[] Make(Sound s) => s switch
@@ -99,7 +100,30 @@ public static class Sounds
             }
         }),
         Sound.MusiqueJour => Music(night: false),
-        _ => Music(night: true),
+        Sound.Balancin => Mix(0.7, 6500, (m, _) =>
+        {
+            for (var i = 0; i < 4; i++) m.Tone(i * 0.13, 0.1, 500 + i * 140, 900 + i * 140, 1, 14);
+        }),
+        Sound.AmbianceJungle => Loop(14, 3200, (m, r) =>
+        {
+            m.Wind(r, 700, 0.3);
+            // Gouttes dans la voûte, appels lointains, grillons.
+            for (var i = 0; i < 22; i++)
+            {
+                var (at, f) = (r.Next(14000) / 1000.0, 900 + r.Next(900));
+                m.Tone(at, 0.06, f, f * 1.7, 0.3, 40);
+            }
+            for (var i = 0; i < 4; i++)
+            {
+                var at = r.Next(14000) / 1000.0;
+                m.Flute(at, 392, 0.45, 0.3);
+                m.Flute(at + 0.4, 587.33, 0.6, 0.25);
+            }
+            for (var t = 0.0; t < 14; t += 0.5)
+            for (var k = 0; k < 3; k++) m.Tone(t + k * 0.04, 0.025, 3300, 3300, 0.1, 20);
+        }),
+        Sound.MusiqueNuit => Music(night: true),
+        _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 
     /// <summary>Carillon de la fusion des rêves : un motif de quatre notes (ré, la, si, fa dièse).</summary>

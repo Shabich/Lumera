@@ -121,6 +121,18 @@ public sealed partial class Game
         _hud.SetSap(_magic);
     }
 
+    /// <summary>Test : se place devant l'arbre colossal le plus proche du départ.</summary>
+    public void GoToJungle(double distance)
+    {
+        var spawn = _world.Generator.FindSpawn();
+        var best = Enumerable.Range(-40, 81).SelectMany(cz => Enumerable.Range(-40, 81)
+                .Select(cx => _world.Generator.GiantTreeIn(cx + spawn.X / 24, cz + spawn.Z / 24)))
+            .Where(t => t is not null).Select(t => t!.Value)
+            .MinBy(t => Math.Pow(t.X - spawn.X, 2) + Math.Pow(t.Z - spawn.Z, 2));
+        (_body.X, _body.Y, _body.Z) = (best.X + 2.5, best.Ground + 6, best.Z + distance);
+        _body.Flying = true;
+    }
+
     /// <summary>Test : se place devant l'autel le plus proche du départ.</summary>
     public void GoToAltar()
     {
