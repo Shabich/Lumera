@@ -1,0 +1,99 @@
+namespace Lumera.Core;
+
+/// <summary>
+/// Les chunks chargés. Non protégé contre les accès simultanés : seul le fil principal le modifie.
+/// Les chunks modifiés restent en mémoire tant qu'ils ne sont pas sauvegardés.
+/// </summary>
+public sealed class World
+{
+    private readonly Dictionary<ChunkPos, Chunk> _chunks = [];
+    private readonly HashSet<ChunkPos> _unsaved = [];
+    private readonly Func<long> _clock;
+
+    public TerrainGenerator Generator { get; }
+    public WorldStorage? Storage { get; }
+    public long Seed => Generator.Seed;
+
+    public World(long seed, WorldStorage? storage = null, Func<long>? utcNowMs = null)
+    {
+        Generator = new TerrainGenerator(seed);
+        Storage = storage;
+        _clock = utcNowMs ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+    }
+
+    public bool TryGet(ChunkPos pos, out Chunk chunk) => _chunks.TryGetValue(pos, out chunk!);
+
+    public IEnumerable<ChunkPos> Loaded => _chunks.Keys;
+
+    /// <summary>Lit la version sauvegardée, sinon génère. Peut être appelé depuis un fil secondaire.</summary>
+    public Chunk Create(ChunkPos pos) => Storage?.Load(pos) ?? Generator.Generate(pos);
+
+    public void Insert(Chunk chunk) => _chunks.TryAdd(chunk.Pos, chunk);
+
+    public Chunk GetOrCreate(ChunkPos pos)
+    {
+        if (_chunks.TryGetValue(pos, out var c)) return c;
+        c = Create(pos);
+        _chunks[pos] = c;
+        return c;
+    }
+
+    public void Unload(ChunkPos pos)
+    {
+        if (_unsaved.Contains(pos)) SaveChunk(pos);
+        _chunks.Remove(pos);
+    }
+
+    /// <summary>Bloc à cette position, ou null si le chunk n'est pas chargé.</summary>
+    public Block? Peek(BlockPos p) =>
+        _chunks.TryGetValue(p.Chunk, out var c) ? c.Get(p.X & 15, p.Y, p.Z & 15) : null;
+
+    public Block GetBlock(BlockPos p) => GetOrCreate(p.Chunk).Get(p.X & 15, p.Y, p.Z & 15);
+
+    /// <summary>Modification faite par un joueur : date le chunk.</summary>
+    public bool SetBlock(BlockPos p, Block block)
+    {
+        if ((uint)p.Y >= WorldConst.Height || !p.Chunk.InRange) return false;
+        var chunk = GetOrCreate(p.Chunk);
+        if (chunk.Get(p.X & 15, p.Y, p.Z & 15) == block) return false;
+        chunk.Set(p.X & 15, p.Y, p.Z & 15, block);
+        // La date ne recule jamais, même si l'horloge de l'ordinateur est corrigée.
+        chunk.ModifiedUtcMs = Math.Max(_clock(), chunk.ModifiedUtcMs + 1);
+        _unsaved.Add(p.Chunk);
+        return true;
+    }
+
+    public bool Break(BlockPos p)
+    {
+        var b = GetBlock(p);
+        if (!Blocks.Get(b).Breakable) return false;
+        if (!SetBlock(p, Block.Air)) return false;
+        var above = p.Offset(0, 1, 0);
+        if (above.Y < WorldConst.Height && Blocks.Get(GetBlock(above)).Shape == Shape.Cross) SetBlock(above, Block.Air);
+        return true;
+    }
+
+    public bool Place(BlockPos p, Block block)
+    {
+        if ((uint)p.Y >= WorldConst.Height) return false;
+        var current = GetBlock(p);
+        if (current is not (Block.Air or Block.Eau)) return false;
+        return SetBlock(p, block);
+    }
+
+    public int UnsavedCount => _unsaved.Count;
+
+    public void Save()
+    {
+        foreach (var pos in _unsaved.ToArray()) SaveChunk(pos);
+    }
+
+    private void SaveChunk(ChunkPos pos)
+    {
+        if (Storage is null) return;
+        var chunk = _chunks[pos];
+        chunk.Compact();
+        Storage.Save(chunk);
+        _unsaved.Remove(pos);
+    }
+}

@@ -1,0 +1,99 @@
+namespace Lumera.Core;
+
+/// <summary>Cube de 16×16×16 blocs. Tant qu'il est uniforme (tout air, toute pierre), il ne coûte presque rien.</summary>
+public sealed class Section
+{
+    public const int Volume = 16 * 16 * 16;
+    private ushort _uniform;
+    private ushort[]? _blocks;
+
+    public bool IsUniform => _blocks is null;
+    public bool IsEmpty => _blocks is null && _uniform == 0;
+    public Block UniformBlock => (Block)_uniform;
+
+    private static int Index(int x, int y, int z) => (y << 8) | (z << 4) | x;
+
+    public Block Get(int x, int y, int z) => (Block)(_blocks is null ? _uniform : _blocks[Index(x, y, z)]);
+
+    public void Set(int x, int y, int z, Block block)
+    {
+        if (_blocks is null)
+        {
+            if (_uniform == (ushort)block) return;
+            _blocks = new ushort[Volume];
+            Array.Fill(_blocks, _uniform);
+        }
+        _blocks[Index(x, y, z)] = (ushort)block;
+    }
+
+    /// <summary>Revient à la forme compacte si tous les blocs sont identiques.</summary>
+    public void Compact()
+    {
+        if (_blocks is null) return;
+        var first = _blocks[0];
+        if (_blocks.AsSpan().IndexOfAnyExcept(first) >= 0) return;
+        _uniform = first;
+        _blocks = null;
+    }
+
+    public void Write(BinaryWriter w)
+    {
+        w.Write(IsUniform);
+        if (_blocks is null) { w.Write(_uniform); return; }
+        foreach (var b in _blocks) w.Write(b);
+    }
+
+    public static Section Read(BinaryReader r)
+    {
+        var s = new Section();
+        if (r.ReadBoolean()) { s._uniform = Check(r.ReadUInt16()); return s; }
+        s._blocks = new ushort[Volume];
+        for (var i = 0; i < Volume; i++) s._blocks[i] = Check(r.ReadUInt16());
+        return s;
+    }
+
+    private static ushort Check(ushort id) =>
+        Blocks.IsKnown(id) ? id : throw new InvalidDataException($"Bloc inconnu : {id}");
+}
+
+public sealed class Chunk
+{
+    private readonly Section[] _sections;
+
+    public ChunkPos Pos { get; }
+
+    /// <summary>Date UTC (ms) de la dernière modification par un joueur ; 0 = terrain tel que généré.</summary>
+    public long ModifiedUtcMs { get; set; }
+
+    public bool IsModified => ModifiedUtcMs != 0;
+
+    public Chunk(ChunkPos pos)
+    {
+        Pos = pos;
+        _sections = new Section[WorldConst.SectionCount];
+        for (var i = 0; i < _sections.Length; i++) _sections[i] = new Section();
+    }
+
+    internal Chunk(ChunkPos pos, Section[] sections)
+    {
+        Pos = pos;
+        _sections = sections;
+    }
+
+    public Section Section(int index) => _sections[index];
+
+    /// <summary>x et z sont locaux (0 à 15), y est la hauteur dans le monde.</summary>
+    public Block Get(int x, int y, int z) =>
+        (uint)y >= WorldConst.Height ? Block.Air : _sections[y >> 4].Get(x, y & 15, z);
+
+    public void Set(int x, int y, int z, Block block)
+    {
+        if ((uint)y >= WorldConst.Height) return;
+        _sections[y >> 4].Set(x, y & 15, z, block);
+    }
+
+    public void Compact()
+    {
+        foreach (var s in _sections) s.Compact();
+    }
+}

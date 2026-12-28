@@ -1,0 +1,28 @@
+# Plan de Lumera
+
+## Organisation du code
+
+| Dossier | Contenu |
+|---|---|
+| `src/Lumera.Core/` | Toute la logique du jeu en C# pur, sans Godot : monde, génération, sauvegarde, puis fusion et réseau. Testable seul. |
+| `tests/Lumera.Tests/` | Tests automatiques de `Lumera.Core`. |
+| `game/` | Projet Godot 4.7 : affichage, commandes, interface. Il utilise `Lumera.Core`. |
+| `gallery/` | Galerie web locale (http://localhost) pour voir et commenter ce qui est créé. |
+| `tools/` | Scripts : lancer, tester, exporter, publier. |
+
+## Étapes
+
+- [ ] 1. Projet qui se lance, avec tests automatiques → version 0.0.1
+- [ ] 2. Chunks, génération par graine identique sur les trois systèmes, déplacement, casser et poser
+- [ ] 3. Sauvegarde et rechargement (seuls les chunks modifiés)
+- [ ] 4. Multijoueur local puis par adresse IP → version 0.1.0
+- [ ] 5. Fusion des mondes
+- [ ] 6. Récolte, inventaire, établi, construction, culture
+- [ ] 7. Amis et invitations avec Epic (attend les clés, voir `A_FAIRE.md`)
+- [ ] 8. Reliefs, îles, lumières, effets, carte
+- [ ] 9. Montures, magie, créatures, survie
+- [ ] 10. Villages, coopération, boss
+- [ ] 11. Sons, finitions, mises à jour, exports
+
+Une étape n'est cochée que si ses tests passent et que le jeu se lance sans erreur.
+La galerie commence dès l'étape 1 et grandit avec le jeu.

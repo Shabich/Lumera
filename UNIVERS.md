@@ -1,0 +1,81 @@
+# L'univers de Lumera
+
+Ce document fait foi. Tout ce qui est ajouté au jeu (bloc, créature, objet, son, texte) doit y trouver sa place.
+
+## Histoire
+
+Au commencement il n'y avait qu'une terre et qu'une lumière, et la lumière avait un nom : **Lumera**.
+Elle était l'eau, la pierre, la sève et le souffle. Puis elle s'est endormie. Sans son attention,
+le monde s'est brisé en **rêves** : chacun flotte à part, intact mais seul.
+
+Les **veilleurs** sont ceux qui se sont réveillés à l'intérieur d'un rêve. Chacun entretient le sien.
+Quand deux veilleurs se retrouvent, leurs rêves se mêlent : ce que chacun a bâti rejoint le monde de l'autre,
+dans une pluie de particules et un carillon.
+
+En retrouvant des **souvenirs** (éclats de ce que Lumera a vu), les veilleurs la réveillent peu à peu.
+À chaque palier, le réseau de lumière s'illumine davantage. Au dernier, à l'**Arbre-monde**, elle ouvre les yeux.
+L'Arbre-monde n'est pas Lumera : c'est l'endroit où le lien est le plus fort.
+
+### Le visage
+
+Lumera se montre parfois comme un visage de femme immense aux yeux clos. Règles strictes :
+jamais nommé par le jeu, jamais deux fois de suite, jamais assez longtemps pour être certain de l'avoir vu.
+Elle ne regarde le joueur qu'une fois : au grand final.
+
+## La magie
+
+Toute magie est un **fil** tiré du réseau de Lumera. Le veilleur ne crée rien : il demande.
+
+- **Fil de lien** : se lier à une créature, l'appeler, la retrouver.
+- **Vision du veilleur** : voir les humeurs, les traces, les souvenirs.
+- **Trois dons**, appris aux autels des veilleurs :
+  - *Pousse* (plantes) : faire germer, tisser des lianes, mûrir une culture.
+  - *Apesanteur* (pesanteur) : soulever des blocs, alléger sa chute, bâtir en hauteur.
+  - *Clarté* (lumière) : éclairer, repousser les ombres, révéler les minerais cachés.
+
+Règles : un don fatigue (il consomme la **sève** du veilleur, rendue par le repos et la nourriture) ;
+il ne tue pas ; il ne remplace pas la récolte, il l'accompagne.
+
+## Peuples
+
+| Peuple | Où | Architecture | Métier | Ce qu'ils demandent |
+|---|---|---|---|---|
+| **Kitsas**, esprits-renards | arbres colossaux de la jungle | nids tressés, passerelles de liane | tisserands, cuisiniers | retrouver des lanternes perdues |
+| **Orunes**, géants paisibles | hautes vallées | halles de pierre aux portes immenses | maçons, jardiniers | des matériaux en grande quantité |
+| **Nélis**, cueilleurs des lacs | lacs et deltas | maisons sur pilotis, barques | pêcheurs, herboristes | des plantes rares, des filets |
+| **Aïrans**, peuple du ciel | îles flottantes | tours à voiles, ports aériens | cartographes, éleveurs de montures | de la pierre-plume, des nouvelles du sol |
+
+## Biomes
+
+Chaque biome a sa couleur dominante, sa forme de relief, sa plante signature, sa créature, son son et sa ressource.
+Un biome n'est ajouté au jeu que complet. État : voir `CATALOGUE.md`.
+
+| Biome | Couleurs de nuit | Relief | Signature | Ressource |
+|---|---|---|---|---|
+| Clairières des Veilleurs (départ) | vert doux, turquoise | collines rondes | herbe-lueur | bois clair |
+| Jungle-Cathédrale | turquoise, violet | arbres colossaux, lianes | lanternes suspendues | bois de voûte |
+| Canyons d'Ambre | orange sombre, rose | gorges, arches | ronce-braise | ambre de braise |
+| Pics de Brume | bleu pâle | aiguilles, cascades | pin penché | lunargent |
+| Lacs Miroirs | bleu profond | plaines d'eau | nénuphars-lampes | roseaux, poissons |
+| Océan | indigo | fonds jusqu'à 100 blocs | forêts de varech lumineux | nacre |
+| Îles Flottantes (300–450) | blanc, lavande | îlots, racines pendantes | fleurs-voiles | pierre-plume |
+| Profondeurs | cyan, magenta | grottes de cristal, lacs de lave | champignons-phares | cristal de mémoire |
+
+## Style visuel
+
+- Cubes, textures pixel art **32×32** originales, sans contour noir.
+- De jour : couleurs franches et chaudes. De nuit : fond bleu-violet, et la lumière vient des êtres vivants.
+- Palette du réseau de Lumera : turquoise `#38E8D0`, violet `#9B6CFF`, bleu `#4AA8FF`.
+  Ces trois couleurs sont réservées au vivant et à la magie ; la pierre et la terre restent mates.
+- Interface : panneaux sombres translucides, liseré turquoise, texte crème.
+
+## Style sonore
+
+Musique lente et clairsemée : carillons, flûte, cordes pincées, nappes de voix sans paroles.
+Chaque biome a son fond sonore. Le carillon de fusion des rêves est un motif de quatre notes,
+repris dans le thème de Lumera.
+
+## Noms
+
+Français, courts, imagés (« cerf-lanterne », « herbe-lueur »). Les peuples et les lieux ont des noms
+inventés aux sonorités douces. Aucun nom emprunté à un autre jeu ou film.

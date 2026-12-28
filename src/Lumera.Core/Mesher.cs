@@ -1,0 +1,175 @@
+using System.Numerics;
+
+namespace Lumera.Core;
+
+/// <summary>Triangles prêts à envoyer à la carte graphique.</summary>
+public sealed class MeshData
+{
+    public readonly List<Vector3> Positions = [];
+    public readonly List<Vector3> Normals = [];
+    public readonly List<Vector2> Uvs = [];
+    /// <summary>Couche de texture de chaque sommet.</summary>
+    public readonly List<float> Layers = [];
+    /// <summary>Ombrage des coins (1 = plein jour).</summary>
+    public readonly List<float> Shade = [];
+    public readonly List<int> Indices = [];
+    public bool IsEmpty => Indices.Count == 0;
+}
+
+/// <summary>
+/// Copie d'une section et d'une bordure d'un bloc autour d'elle : le maillage peut alors
+/// être calculé sur un autre fil pendant que le monde continue de changer.
+/// </summary>
+public sealed class SectionSnapshot
+{
+    private const int Size = 18;
+    private readonly Block[] _blocks = new Block[Size * Size * Size];
+
+    public Block this[int x, int y, int z]
+    {
+        get => _blocks[((y + 1) * Size + z + 1) * Size + x + 1];
+        set => _blocks[((y + 1) * Size + z + 1) * Size + x + 1] = value;
+    }
+
+    /// <summary>Null s'il n'y a rien à dessiner. Les huit chunks voisins doivent être chargés.</summary>
+    public static SectionSnapshot? Capture(World world, ChunkPos pos, int section)
+    {
+        if (!world.TryGet(pos, out var center) || center.Section(section).IsEmpty) return null;
+        var around = new Chunk[9];
+        for (var dz = -1; dz <= 1; dz++)
+        for (var dx = -1; dx <= 1; dx++)
+            if (!world.TryGet(new ChunkPos(pos.X + dx, pos.Z + dz), out around[(dz + 1) * 3 + dx + 1]))
+                return null;
+        if (IsBuried(around, section)) return null;
+
+        var snapshot = new SectionSnapshot();
+        var y0 = section * 16;
+        for (var y = -1; y <= 16; y++)
+        for (var z = -1; z <= 16; z++)
+        for (var x = -1; x <= 16; x++)
+        {
+            var chunk = around[((z >> 4) + 1) * 3 + (x >> 4) + 1];
+            snapshot[x, y, z] = chunk.Get(x & 15, y0 + y, z & 15);
+        }
+        return snapshot;
+    }
+
+    /// <summary>Section pleine entourée de sections pleines : aucune face visible.</summary>
+    private static bool IsBuried(Chunk[] around, int section)
+    {
+        static bool Full(Section s) => s.IsUniform && Blocks.IsOpaque(s.UniformBlock);
+        var c = around[4];
+        return section > 0 && section < WorldConst.SectionCount - 1 &&
+               Full(c.Section(section)) && Full(c.Section(section - 1)) && Full(c.Section(section + 1)) &&
+               Full(around[1].Section(section)) && Full(around[3].Section(section)) &&
+               Full(around[5].Section(section)) && Full(around[7].Section(section));
+    }
+}
+
+public static class Mesher
+{
+    private readonly record struct Face(Vector3 Normal, Vector3 Origin, Vector3 U, Vector3 V, float Light);
+
+    // Origin = coin haut gauche de la texture, U vers la droite, V vers le bas, vus de face.
+    private static readonly Face[] Faces =
+    [
+        new(Vector3.UnitY, new(0, 1, 0), Vector3.UnitX, Vector3.UnitZ, 1.0f),
+        new(-Vector3.UnitY, new(0, 0, 1), Vector3.UnitX, -Vector3.UnitZ, 0.55f),
+        new(Vector3.UnitX, new(1, 1, 1), -Vector3.UnitZ, -Vector3.UnitY, 0.75f),
+        new(-Vector3.UnitX, new(0, 1, 0), Vector3.UnitZ, -Vector3.UnitY, 0.75f),
+        new(Vector3.UnitZ, new(0, 1, 1), Vector3.UnitX, -Vector3.UnitY, 0.85f),
+        new(-Vector3.UnitZ, new(1, 1, 0), -Vector3.UnitX, -Vector3.UnitY, 0.85f),
+    ];
+
+    public static (MeshData Solid, MeshData Liquid) Build(SectionSnapshot s)
+    {
+        var solid = new MeshData();
+        var liquid = new MeshData();
+        for (var y = 0; y < 16; y++)
+        for (var z = 0; z < 16; z++)
+        for (var x = 0; x < 16; x++)
+        {
+            var block = s[x, y, z];
+            if (block == Block.Air) continue;
+            var info = Blocks.Get(block);
+            var at = new Vector3(x, y, z);
+            if (info.Shape == Shape.Cross)
+            {
+                Cross(solid, at, (int)info.Side);
+                continue;
+            }
+            for (var f = 0; f < 6; f++)
+            {
+                var face = Faces[f];
+                var neighbor = s[x + (int)face.Normal.X, y + (int)face.Normal.Y, z + (int)face.Normal.Z];
+                if (Blocks.IsOpaque(neighbor)) continue;
+                if (info.Shape == Shape.Liquid && neighbor == block) continue;
+                var tile = (int)(f == 0 ? info.Top : f == 1 ? info.Bottom : info.Side);
+                Quad(info.Shape == Shape.Liquid ? liquid : solid, s, at, x, y, z, face, tile,
+                    occlude: info.Shape != Shape.Liquid);
+            }
+        }
+        return (solid, liquid);
+    }
+
+    private static void Quad(MeshData m, SectionSnapshot s, Vector3 at, int x, int y, int z, Face face, int tile, bool occlude)
+    {
+        Span<float> shade = stackalloc float[4];
+        var first = m.Positions.Count;
+        for (var i = 0; i < 4; i++)
+        {
+            int u = i is 1 or 2 ? 1 : 0, v = i >= 2 ? 1 : 0;
+            var corner = face.Origin + face.U * u + face.V * v;
+            shade[i] = face.Light;
+            if (occlude)
+            {
+                // Les blocs voisins qui touchent ce coin l'assombrissent.
+                var su = face.U * (u * 2 - 1);
+                var sv = face.V * (v * 2 - 1);
+                var a = Opaque(s, x, y, z, face.Normal + su);
+                var b = Opaque(s, x, y, z, face.Normal + sv);
+                var c = Opaque(s, x, y, z, face.Normal + su + sv);
+                var level = a && b ? 3 : (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0);
+                shade[i] *= 1f - level * 0.16f;
+            }
+            m.Positions.Add(at + corner);
+            m.Normals.Add(face.Normal);
+            m.Uvs.Add(new Vector2(u, v));
+            m.Layers.Add(tile);
+            m.Shade.Add(shade[i]);
+        }
+        // La diagonale suit l'ombrage, pour éviter un effet de pli.
+        ReadOnlySpan<int> order = shade[0] + shade[2] >= shade[1] + shade[3]
+            ? [0, 1, 2, 0, 2, 3]
+            : [1, 2, 3, 1, 3, 0];
+        foreach (var i in order) m.Indices.Add(first + i);
+    }
+
+    private static bool Opaque(SectionSnapshot s, int x, int y, int z, Vector3 o) =>
+        Blocks.IsOpaque(s[x + (int)o.X, y + (int)o.Y, z + (int)o.Z]);
+
+    /// <summary>Deux plans croisés, pour les plantes.</summary>
+    private static void Cross(MeshData m, Vector3 at, int tile)
+    {
+        ReadOnlySpan<(Vector3, Vector3)> diagonals =
+        [
+            (new(0.15f, 0, 0.15f), new(0.85f, 0, 0.85f)),
+            (new(0.15f, 0, 0.85f), new(0.85f, 0, 0.15f)),
+        ];
+        foreach (var (a, b) in diagonals)
+        {
+            var first = m.Positions.Count;
+            ReadOnlySpan<Vector3> corners = [a + Vector3.UnitY, b + Vector3.UnitY, b, a];
+            ReadOnlySpan<Vector2> uvs = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
+            for (var i = 0; i < 4; i++)
+            {
+                m.Positions.Add(at + corners[i]);
+                m.Normals.Add(Vector3.UnitY);
+                m.Uvs.Add(uvs[i]);
+                m.Layers.Add(tile);
+                m.Shade.Add(1);
+            }
+            foreach (var i in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3]) m.Indices.Add(first + i);
+        }
+    }
+}

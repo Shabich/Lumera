@@ -1,0 +1,129 @@
+using System.IO.Compression;
+using System.Text.Json;
+
+namespace Lumera.Core;
+
+public sealed record WorldMeta(int Format, long Seed, string GameVersion);
+
+public sealed record PlayerState(double X, double Y, double Z, float Yaw, float Pitch);
+
+/// <summary>Dossier d'un monde : world.json, player.json et un fichier par chunk modifié.</summary>
+public sealed class WorldStorage
+{
+    public const int Format = 1;
+    private const uint Magic = 0x4B434D4C; // "LMCK"
+
+    private readonly string _root;
+
+    public WorldMeta Meta { get; }
+
+    private WorldStorage(string root, WorldMeta meta)
+    {
+        _root = root;
+        Meta = meta;
+    }
+
+    public static WorldStorage OpenOrCreate(string root, long newSeed)
+    {
+        Directory.CreateDirectory(Path.Combine(root, "chunks"));
+        var path = Path.Combine(root, "world.json");
+        WorldMeta meta;
+        if (File.Exists(path))
+        {
+            meta = JsonSerializer.Deserialize<WorldMeta>(File.ReadAllText(path))
+                   ?? throw new InvalidDataException("world.json illisible");
+            if (meta.Format > Format)
+                throw new InvalidDataException("Ce monde vient d'une version plus récente du jeu. Mets le jeu à jour.");
+        }
+        else
+        {
+            meta = new WorldMeta(Format, newSeed, GameInfo.Version);
+            WriteAtomic(path, JsonSerializer.SerializeToUtf8Bytes(meta));
+        }
+        return new WorldStorage(root, meta);
+    }
+
+    private string ChunkPath(ChunkPos p) => Path.Combine(_root, "chunks", $"c.{p.X}.{p.Z}.lmc");
+
+    public void Save(Chunk chunk) => WriteAtomic(ChunkPath(chunk.Pos), ChunkCodec.Encode(chunk));
+
+    public Chunk? Load(ChunkPos pos)
+    {
+        var path = ChunkPath(pos);
+        if (!File.Exists(path)) return null;
+        var chunk = ChunkCodec.Decode(File.ReadAllBytes(path));
+        if (chunk.Pos != pos) throw new InvalidDataException($"Le fichier {path} contient un autre chunk.");
+        return chunk;
+    }
+
+    public PlayerState? LoadPlayer()
+    {
+        var path = Path.Combine(_root, "player.json");
+        return File.Exists(path) ? JsonSerializer.Deserialize<PlayerState>(File.ReadAllText(path)) : null;
+    }
+
+    public void SavePlayer(PlayerState state) =>
+        WriteAtomic(Path.Combine(_root, "player.json"), JsonSerializer.SerializeToUtf8Bytes(state));
+
+    /// <summary>Écrit à côté puis renomme : une coupure de courant ne laisse pas un fichier à moitié écrit.</summary>
+    private static void WriteAtomic(string path, byte[] data)
+    {
+        var tmp = path + ".tmp";
+        using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write))
+        {
+            f.Write(data);
+            f.Flush(flushToDisk: true);
+        }
+        File.Move(tmp, path, overwrite: true);
+    }
+
+    internal static uint ChunkMagic => Magic;
+}
+
+/// <summary>Format binaire d'un chunk, commun à la sauvegarde et (plus tard) au réseau.</summary>
+public static class ChunkCodec
+{
+    private const byte Version = 1;
+
+    public static byte[] Encode(Chunk chunk)
+    {
+        var output = new MemoryStream();
+        using (var w = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true))
+        {
+            w.Write(WorldStorage.ChunkMagic);
+            w.Write(Version);
+            w.Write(chunk.Pos.X);
+            w.Write(chunk.Pos.Z);
+            w.Write(chunk.ModifiedUtcMs);
+            w.Flush();
+            using var deflate = new DeflateStream(output, CompressionLevel.Fastest, leaveOpen: true);
+            using var body = new BinaryWriter(deflate);
+            for (var i = 0; i < WorldConst.SectionCount; i++) chunk.Section(i).Write(body);
+        }
+        return output.ToArray();
+    }
+
+    /// <summary>Lève <see cref="InvalidDataException"/> si les données sont abîmées ou invalides.</summary>
+    public static Chunk Decode(byte[] data)
+    {
+        try
+        {
+            var input = new MemoryStream(data);
+            using var r = new BinaryReader(input);
+            if (r.ReadUInt32() != WorldStorage.ChunkMagic) throw new InvalidDataException("Ce n'est pas un chunk.");
+            if (r.ReadByte() != Version) throw new InvalidDataException("Version de chunk inconnue.");
+            var pos = new ChunkPos(r.ReadInt32(), r.ReadInt32());
+            var modified = r.ReadInt64();
+            if (!pos.InRange || modified < 0) throw new InvalidDataException("Position ou date invalide.");
+
+            using var body = new BinaryReader(new DeflateStream(input, CompressionMode.Decompress));
+            var sections = new Section[WorldConst.SectionCount];
+            for (var i = 0; i < sections.Length; i++) sections[i] = Section.Read(body);
+            return new Chunk(pos, sections) { ModifiedUtcMs = modified };
+        }
+        catch (EndOfStreamException e)
+        {
+            throw new InvalidDataException("Chunk tronqué.", e);
+        }
+    }
+}

@@ -1,0 +1,85 @@
+namespace Lumera.Core;
+
+public readonly record struct MoveInput(float X, float Z, bool Jump, bool Sprint, bool Down);
+
+/// <summary>Déplacement et collisions d'un joueur contre les blocs. La position est celle des pieds.</summary>
+public sealed class PlayerBody
+{
+    public const double HalfWidth = 0.3, BodyHeight = 1.8, EyeHeight = 1.62;
+
+    public double X, Y, Z;
+    public double VelocityY;
+    public bool OnGround { get; private set; }
+    public bool Flying;
+
+    /// <summary>X et Z de l'entrée sont la direction voulue dans le monde.</summary>
+    public void Step(Func<BlockPos, Block?> blockAt, MoveInput input, double dt)
+    {
+        dt = Math.Min(dt, 0.05);
+        // Sur un chunk pas encore chargé, on attend au lieu de tomber dans le vide.
+        if (blockAt(new BlockPos((int)Math.Floor(X), 0, (int)Math.Floor(Z))) is null) return;
+
+        var inWater = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z))) == Block.Eau;
+        var speed = Flying ? 14.0 : inWater ? 3.0 : 4.6;
+        if (input.Sprint) speed *= Flying ? 2.5 : 1.45;
+
+        double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
+        double scale = length > 1 ? speed / length : speed;
+
+        if (Flying)
+            VelocityY = input.Jump ? speed : input.Down ? -speed : 0;
+        else if (inWater)
+            VelocityY = input.Jump ? 3.2 : Math.Max(VelocityY - 8 * dt, -2.5);
+        else
+        {
+            VelocityY = Math.Max(VelocityY - 28 * dt, -55);
+            if (input.Jump && OnGround) VelocityY = 8.6;
+        }
+
+        Move(blockAt, 0, input.X * scale * dt);
+        Move(blockAt, 2, input.Z * scale * dt);
+        OnGround = false;
+        if (Move(blockAt, 1, VelocityY * dt))
+        {
+            OnGround = VelocityY < 0;
+            VelocityY = 0;
+        }
+    }
+
+    /// <summary>Avance sur un axe par petits pas ; renvoie vrai si un bloc arrête le mouvement.</summary>
+    private bool Move(Func<BlockPos, Block?> blockAt, int axis, double delta)
+    {
+        var steps = (int)Math.Ceiling(Math.Abs(delta) / 0.4);
+        for (var i = 0; i < steps; i++)
+        {
+            var part = delta / steps;
+            ref var coord = ref axis == 0 ? ref X : ref axis == 1 ? ref Y : ref Z;
+            var before = coord;
+            coord += part;
+            if (!Collides(blockAt)) continue;
+            // Colle le corps contre la face du bloc.
+            var low = axis == 1 ? 0 : -HalfWidth;
+            var high = axis == 1 ? BodyHeight : HalfWidth;
+            coord = part > 0 ? Math.Floor(coord + high) - high - 1e-6 : Math.Floor(coord + low) + 1 - low + 1e-6;
+            if (Collides(blockAt)) coord = before;
+            return true;
+        }
+        return false;
+    }
+
+    private bool Collides(Func<BlockPos, Block?> blockAt)
+    {
+        for (var y = (int)Math.Floor(Y); y <= (int)Math.Floor(Y + BodyHeight); y++)
+        for (var z = (int)Math.Floor(Z - HalfWidth); z <= (int)Math.Floor(Z + HalfWidth); z++)
+        for (var x = (int)Math.Floor(X - HalfWidth); x <= (int)Math.Floor(X + HalfWidth); x++)
+            if (blockAt(new BlockPos(x, y, z)) is { } b && Blocks.IsSolid(b))
+                return true;
+        return false;
+    }
+
+    /// <summary>Vrai si un bloc posé à cet endroit enfermerait le joueur.</summary>
+    public bool Overlaps(BlockPos p) =>
+        p.X + 1 > X - HalfWidth && p.X < X + HalfWidth &&
+        p.Y + 1 > Y && p.Y < Y + BodyHeight &&
+        p.Z + 1 > Z - HalfWidth && p.Z < Z + HalfWidth;
+}

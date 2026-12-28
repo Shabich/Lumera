@@ -1,0 +1,33 @@
+# Demande d'origine et notes de la galerie : restent sur ce Mac
+PROMPT.md
+/notes/
+
+# Secrets : jamais dans Git
+*.pem
+*.key
+*.pfx
+*.p12
+*.lumid
+.env
+/config/*.json
+!/config/*.example.json
+/secrets/
+
+# Mondes, sauvegardes, identités
+/saves/
+/worlds/
+*.lmw
+*.lmchunk
+
+# Construction
+bin/
+obj/
+.godot/
+*.import
+/build/
+/captures/
+/.outils/
+/gallery/public/assets/
+.DS_Store
+.claude/
+.codegraph/
