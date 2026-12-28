@@ -149,3 +149,26 @@ public sealed class SkyTests
         Assert.Contains(Block.CristalAzur, found);
     }
 }
+
+public sealed class OruneTests
+{
+    [Fact]
+    public void LesGeantsOntUnVillageEtSInstallent()
+    {
+        var world = new World(1);
+        var village = (from z in Enumerable.Range(-12, 25)
+                       from x in Enumerable.Range(-12, 25)
+                       let v = world.Generator.VillageIn(x, z)
+                       where v?.People == People.Orune
+                       select v).First();
+        for (var cz = -2; cz <= 2; cz++)
+        for (var cx = -2; cx <= 2; cx++)
+            world.GetBlock(new BlockPos(village.X + cx * 16, 1, village.Z + cz * 16));
+        var wild = new Wildlife(new Random(3));
+        for (var i = 0; i < 100; i++) wild.Update(world, [new Presence(0, village.X, village.Ground + 2, village.Z, 0)], false, 0.05);
+        Assert.Equal(4, wild.All.Count(c => c.Species == Species.Orune));
+        Assert.All(Enum.GetValues<Job>(), job => Assert.NotEmpty(Village.Offers(job, People.Orune)));
+        // La porte de la halle du nord : trois cases de large, six de haut, ouverte.
+        for (var y = 1; y <= 6; y++) Assert.Equal(Block.Air, world.GetBlock(new BlockPos(village.X, village.Ground + y, village.Z - 9)));
+    }
+}

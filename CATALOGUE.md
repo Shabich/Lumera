@@ -132,6 +132,15 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Étincelle des récifs | mers de 4 blocs et plus | nage en banc tournoyant, s'écarte d'un plongeur |
 | Hippocampe de verre | au fond, près des bancs | se balance sur place |
 
+## Village orune (géants)
+Quatre halles de pierre aux portes immenses et quatre potagers, dans les hautes vallées.
+| Habitant | Échanges |
+|---|---|
+| Cantinière | blé → ragoût ; graines → baies |
+| Jardinier | blé → graines |
+| Ancien | 48 pierres → 4 pierres à glyphe |
+| Maçon | pierre → pierre sculptée ; ardoise → pierre moussue |
+
 ## Ciel et îles seulement
 | Quoi | Rôle |
 |---|---|

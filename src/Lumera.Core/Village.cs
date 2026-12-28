@@ -2,7 +2,7 @@ namespace Lumera.Core;
 
 public enum Job { Cuisine, Tissage, Memoire, Maison }
 
-public enum People { Kitsa, Neli }
+public enum People { Kitsa, Neli, Orune }
 
 /// <summary>Un nid : le centre de son plancher et le métier de son Kitsa.</summary>
 public readonly record struct Nest(int X, int Y, int Z, Job Job);
@@ -15,7 +15,7 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
     public Nest NestAt(double x, double z) => Nests.MinBy(n => (n.X - x) * (n.X - x) + (n.Z - z) * (n.Z - z));
 
     /// <summary>Ce que propose chaque métier : les mêmes règles que la fabrication.</summary>
-    public static IReadOnlyList<Recipe> Offers(Job job, People people = People.Kitsa) => people == People.Neli ? Lake(job) : job switch
+    public static IReadOnlyList<Recipe> Offers(Job job, People people = People.Kitsa) => people == People.Neli ? Lake(job) : people == People.Orune ? Valley(job) : job switch
     {
         Job.Cuisine =>
         [
@@ -30,6 +30,25 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
         // La conteuse demande qu'on lui rapporte les lanternes perdues.
         Job.Memoire => [new(Items.Rappel, 2, [((int)Block.LanternePerdue, 3)], Station.Hand)],
         _ => [new((int)Block.Lanterne, 1, [((int)Block.TroncVoute, 4)], Station.Hand)],
+    };
+
+    /// <summary>Les géants demandent beaucoup, et rendent ce qui est long à obtenir.</summary>
+    private static IReadOnlyList<Recipe> Valley(Job job) => job switch
+    {
+        // Jardiniers : la grande table et les semis.
+        Job.Cuisine =>
+        [
+            new(Items.Ragout, 4, [(Items.Ble, 10)], Station.Hand),
+            new(Items.Baie, 12, [(Items.Graines, 8)], Station.Hand),
+        ],
+        Job.Tissage => [new(Items.Graines, 12, [(Items.Ble, 4)], Station.Hand)],
+        // L'ancien fait bâtir : de la pierre brute en quantité contre des blocs des anciens.
+        Job.Memoire => [new((int)Block.Glyphe, 4, [((int)Block.Pierre, 48)], Station.Hand)],
+        _ =>
+        [
+            new((int)Block.PierreSculptee, 16, [((int)Block.Pierre, 32)], Station.Hand),
+            new((int)Block.PierreMoussue, 16, [((int)Block.Ardoise, 32)], Station.Hand),
+        ],
     };
 
     private static IReadOnlyList<Recipe> Lake(Job job) => job switch
@@ -63,6 +82,7 @@ public sealed partial class TerrainGenerator
         var z = vz * VillageCell + 44 + (int)((r >> 12) % 168);
         var ground = HeightAt(x, z);
         if (LakeVillageAt(x, z, r) is { } lake) return lake;
+        if (HighVillageAt(x, z, r) is { } high) return high;
         if (!IsJungle(x, z, ground) || !IsJungle(x + 18, z) || !IsJungle(x - 18, z) ||
             !IsJungle(x, z + 18) || !IsJungle(x, z - 18))
             return null;
@@ -103,6 +123,11 @@ public sealed partial class TerrainGenerator
     {
         // Lanternes comprises, un village tient dans sa case.
         if (VillageIn(VillageIndex(ox), VillageIndex(oz)) is not { } v) return;
+        if (v.People == People.Orune)
+        {
+            PlaceHalls(chunk, ox, oz, v);
+            return;
+        }
         if (v.People == People.Neli)
         {
             PlaceStilts(chunk, ox, oz, v);

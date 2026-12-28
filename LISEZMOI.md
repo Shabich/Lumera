@@ -202,6 +202,11 @@ ramasses (algues, coraux, étoiles de mer) ne se repose que dans l'eau.
 Des bancs de petits poissons tournoient sous la surface et s'écartent quand tu approches ; des
 hippocampes se tiennent près du fond.
 
+## Les géants
+
+Dans les hautes vallées vivent les Orunes, des géants paisibles. Ils demandent des matériaux en grande
+quantité et rendent des blocs des anciens, des semis ou des repas. Clic droit sur eux pour échanger.
+
 ## Là-haut
 
 Les îles flottantes ont leur herbe-nuage, leurs fleurs d'azur, des volées de plumets et, pendus dessous, des

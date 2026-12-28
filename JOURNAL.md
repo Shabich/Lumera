@@ -223,3 +223,9 @@
 - Herbe-nuage, fleur d'azur, cristal d'azur (lampe), plumet des nuages. Empreinte du monde réenregistrée.
 - Testé : 130 tests ; captures du sommet (volée, fleurs) et du dessous de nuit (cristaux). Non testé : récolte à la main.
 - L'utilisateur veut une boucle qui enchaîne les étapes : /loop sans intervalle (l'ancien réveil de 30 minutes est supprimé).
+
+## 2026-12-29, orque et géants
+- Commentaire traité : ailes de l'orque en volume plein. Le drake est validé par l'utilisateur.
+- Troisième peuple : les Orunes (deux métiers d'apparence), village de halles dans les hautes vallées.
+- Contrôle automatique toutes les 15 minutes (CronCreate), testé à 3 minutes avec succès.
+- Testé : 131 tests ; captures des géants et du village. Non testé : échanger avec un géant à la main.

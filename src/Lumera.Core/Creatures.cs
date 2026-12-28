@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine, Colosse, Etincelle, Hippocampe, Plumet }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine, Colosse, Etincelle, Hippocampe, Plumet, Orune }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR }
 
@@ -23,12 +23,12 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static partial class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
     /// <summary>Combien d'apparences a cette espèce. Elles bougent toutes de la même façon.</summary>
-    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, _ => 1 };
+    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, Species.Orune => 2, _ => 1 };
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Species, int), CreatureModel> Others = new();
 
@@ -38,7 +38,7 @@ public static partial class Creatures
         if (v == 0) return Get(s);
         return Others.GetOrAdd((s, v), key => key.Item1 switch
         {
-            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), _ => Fisher(key.Item2),
+            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), Species.Orune => Giant(key.Item2), _ => Fisher(key.Item2),
         });
     }
 
@@ -53,7 +53,7 @@ public static partial class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine or Species.Etincelle or Species.Hippocampe or Species.Plumet => 0, Species.Colosse => -0.96f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Orune => -0.8f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine or Species.Etincelle or Species.Hippocampe or Species.Plumet => 0, Species.Colosse => -0.96f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             _ when s == Species.Meduse => MathF.Sin(f * 1.3f) * 0.16f,
@@ -319,7 +319,7 @@ public static partial class Creatures
                 return limb == Limb.Tail ? new(0.6f, 0) : default;
             case Anim.Sommeil:
                 if (s == Species.FeeDragon && leg && front) return new(0.55f, 0);
-                if (leg) return new(front || s is Species.Veilleur or Species.Kitsa or Species.Neli ? 1.45f : -1.45f, 0);
+                if (leg) return new(front || s is Species.Veilleur or Species.Kitsa or Species.Neli or Species.Orune ? 1.45f : -1.45f, 0);
                 return limb == Limb.Head ? new(-0.75f + MathF.Sin(f * 1.2f) * 0.03f, 0.25f) : default;
             case Anim.Curieux:
                 if (limb == Limb.Head) return new(0.12f + MathF.Sin(f * 3) * 0.14f, MathF.Sin(f * 1.7f) * 0.12f);
@@ -493,7 +493,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             _creatures.Remove(c);
             return new(false, Items.Poisson, 1, "Une carpe-lune dans le filet !");
         }
-        if (c.Species is Species.Kitsa or Species.Neli) return new(false, 0, 0, "Un salut de la main.");
+        if (c.Species is Species.Kitsa or Species.Neli or Species.Orune) return new(false, 0, 0, "Un salut de la main.");
         if (c.Species is Species.Rodeur or Species.Colosse)
         {
             var colossus = c.Species == Species.Colosse;
@@ -667,7 +667,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             if ((nest.X - near.X) * (nest.X - near.X) + (nest.Z - near.Z) * (nest.Z - near.Z) > 60 * 60 ||
                 _creatures.Any(c => c.Home == nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
                 continue;
-            Add(village.People == People.Neli ? Species.Neli : Species.Kitsa, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
+            Add(village.People switch { People.Neli => Species.Neli, People.Orune => Species.Orune, _ => Species.Kitsa }, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
         }
     }
 

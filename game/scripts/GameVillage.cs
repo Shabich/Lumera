@@ -11,7 +11,15 @@ public sealed partial class Game
         var (vx, vz) = ((int)Math.Floor(kitsa.X / 256), (int)Math.Floor(kitsa.Z / 256));
         if (_world.Generator.VillageIn(vx, vz) is not { } village) return;
         var job = village.NestAt(kitsa.X, kitsa.Z).Job;
-        var (title, words) = village.People == People.Neli
+        var (title, words) = village.People == People.Orune
+            ? job switch
+            {
+                Job.Cuisine => ("Orune cantinière", "Ici, une assiette se compte par marmites."),
+                Job.Tissage => ("Orune jardinier", "Un peu de blé, et je te rends des semis pour un champ."),
+                Job.Memoire => ("Ancien orune", "Apporte la montagne, je t'apprendrai à la graver."),
+                _ => ("Orune maçon", "Beaucoup de pierre, petit veilleur. Beaucoup !"),
+            }
+            : village.People == People.Neli
             ? job switch
             {
                 Job.Cuisine => ("Pêcheur nélis", "Belle prise aujourd'hui ?"),
@@ -53,13 +61,13 @@ public sealed partial class Game
                 .Select(x => _world.Generator.VillageIn(x + spawn.X / 256, z + spawn.Z / 256)))
             .Where(v => v?.People == people)
             .MinBy(v => Math.Pow(v!.X - spawn.X, 2) + Math.Pow(v!.Z - spawn.Z, 2))!;
-        (_body.X, _body.Y, _body.Z) = (v.X + 0.5, v.Ground + (people == People.Neli ? distance * 0.45 : 18), v.Z + distance);
+        (_body.X, _body.Y, _body.Z) = (v.X + 0.5, v.Ground + (people == People.Kitsa ? 18 : distance * 0.45), v.Z + distance);
         _body.Flying = true;
     }
 
     /// <summary>Test : ouvre les échanges d'un habitant.</summary>
     public void TestTalk()
     {
-        if (_wildlife.All.FirstOrDefault(c => c.Species is Species.Kitsa or Species.Neli) is { } kitsa) Talk(kitsa);
+        if (_wildlife.All.FirstOrDefault(c => c.Species is Species.Kitsa or Species.Neli or Species.Orune) is { } kitsa) Talk(kitsa);
     }
 }
