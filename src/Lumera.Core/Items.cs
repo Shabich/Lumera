@@ -68,7 +68,7 @@ public static class Items
     /// <summary>Dureté (secondes à la main), outil efficace, et niveau de pioche exigé pour récupérer le bloc.</summary>
     private static (double Hardness, ToolKind Tool, int Required) Mining(Block block) => block switch
     {
-        Block.Pierre or Block.PierrePlume or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte => (2.5, ToolKind.Pickaxe, 1),
+        Block.Pierre or Block.PierrePlume or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte or Block.CristalAzur => (2.5, ToolKind.Pickaxe, 1),
         Block.GresAmbre or Block.GresRose or Block.GresSombre => (2, ToolKind.Pickaxe, 1),
         Block.Cristal => (2.5, ToolKind.Pickaxe, 1),
         Block.Ardoise => (3.5, ToolKind.Pickaxe, 1),

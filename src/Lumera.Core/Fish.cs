@@ -96,7 +96,7 @@ public sealed partial class Wildlife
         double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ, radius = Math.Max(0.1, Math.Sqrt(dx * dx + dz * dz));
         var pull = Math.Clamp(radius - (1.6 + c.Id % 4 * 0.55), -1, 1);
         double vx = -dz / radius - dx / radius * pull, vz = dx / radius - dz / radius * pull;
-        c.Anim = Anim.Marche;
+        c.Anim = c.Species == Species.Plumet ? Anim.Vol : Anim.Marche;
         // Une présence vide a un identifiant nul et se trouve à l'origine : on vérifie qu'elle existe.
         if (players.Contains(scared))
             (vx, vz, c.Anim) = (c.X - scared.X, c.Z - scared.Z, Anim.Fuite);
@@ -105,7 +105,8 @@ public sealed partial class Wildlife
         var speed = (c.Anim == Anim.Fuite ? model.Run : model.Walk) * dt;
         double x = c.X + vx / length * speed, z = c.Z + vz / length * speed;
         c.Yaw = (float)Math.Atan2(-vx, -vz);
-        if (Water(world, x, c.Y, z)) (c.X, c.Z) = (x, z);
+        // Le même vol sert au banc (dans l'eau) et à la volée (dans l'air).
+        if (c.Species == Species.Plumet ? world.Peek(Cell(x, c.Y, z)) == Block.Air : Water(world, x, c.Y, z)) (c.X, c.Z) = (x, z);
     }
 
     /// <summary>L'hippocampe reste sur place, monte et descend à peine.</summary>

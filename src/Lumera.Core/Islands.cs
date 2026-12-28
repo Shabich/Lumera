@@ -66,6 +66,7 @@ public sealed partial class TerrainGenerator
                 Rock(chunk, ox, oz, island);
                 Satellites(chunk, ox, oz, island);
                 Grove(chunk, ox, oz, island);
+                SkyFlora(chunk, ox, oz, island);
                 Ledges(chunk, ox, oz, island);
                 Cascade(chunk, ox, oz, island);
             }
@@ -126,6 +127,8 @@ public sealed partial class TerrainGenerator
                 if ((h >> 24) % 7 == 0) Hang(chunk, x, lowest - length - 1, z, Block.LanternePendante);
             }
             else if (h % 97 == 1) chunk.Set(x, lowest, z, Block.Cristal);
+            else if (h % 61 == 2)
+                for (var k = 0; k <= (int)((h >> 9) % 3); k++) Hang(chunk, x, lowest - 1 - k, z, Block.CristalAzur);
         }
     }
 
@@ -226,6 +229,23 @@ public sealed partial class TerrainGenerator
             var wood = kind == Block.FeuillageVoute ? Block.TroncVoute : Block.Tronc;
             for (var y = -1; y <= trunk; y++)
                 Put(chunk, tx - ox, ground + y, tz - oz, wood);
+        }
+    }
+
+    /// <summary>La flore qu'on ne trouve que là-haut, sur l'herbe du sommet restée libre.</summary>
+    private void SkyFlora(Chunk chunk, int ox, int oz, in Island island)
+    {
+        for (var z = 0; z < 16; z++)
+        for (var x = 0; x < 16; x++)
+        {
+            int wx = ox + x, wz = oz + z;
+            var top = IslandTopAt(island, wx, wz);
+            if (chunk.Get(x, top, z) is not (Block.Herbe or Block.Mousse) || !InIsland(island, wx, top, wz) ||
+                chunk.Get(x, top + 1, z) != Block.Air) continue;
+            var r = Noise.Hash(Seed + 56, wx, 5, wz) % 100;
+            // Les fleurs viennent en petites taches, l'herbe partout.
+            if (r < 30 && Noise.Value2(Seed + 57, wx, wz, 7) > 40000) chunk.Set(x, top + 1, z, Block.FleurAzur);
+            else if (r < 34) chunk.Set(x, top + 1, z, Block.HerbeNuage);
         }
     }
 

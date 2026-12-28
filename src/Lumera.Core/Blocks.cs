@@ -90,6 +90,9 @@ public enum Block : ushort
     RacineAncienne = 84,
     MousseLueur = 85,
     ChapeauLueur = 86,
+    HerbeNuage = 87,
+    FleurAzur = 88,
+    CristalAzur = 89,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -121,6 +124,8 @@ public enum Tile
     PierreSculptee, PierreMoussue, Glyphe,
     // Le sous-sol.
     Calcaire, Basalte, OsFossile, RacineAncienne, MousseLueur, ChapeauLueur,
+    // Le ciel.
+    HerbeNuage, FleurAzur, CristalAzur,
 }
 
 public sealed record BlockInfo(
@@ -227,6 +232,9 @@ public static class Blocks
         Cube(Block.RacineAncienne, "Racine ancienne", "Descend des vieux arbres jusqu'au fond du monde.", Tile.RacineAncienne),
         Cube(Block.MousseLueur, "Mousse-lueur", "Tapisse les grottes à champignons et les éclaire doucement.", Tile.MousseLueur),
         Cube(Block.ChapeauLueur, "Chapeau-lueur", "Chair d'un champignon géant ; elle éclaire.", Tile.ChapeauLueur),
+        Plant(Block.HerbeNuage, "Herbe-nuage", "Duveteuse et pâle ; ne pousse que sur les îles flottantes.", Tile.HerbeNuage),
+        Plant(Block.FleurAzur, "Fleur d'azur", "Ses pétales bleus luisent, tout là-haut.", Tile.FleurAzur),
+        Cube(Block.CristalAzur, "Cristal d'azur", "Pend sous les îles ; une belle lampe bleue pour la maison.", Tile.CristalAzur),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>

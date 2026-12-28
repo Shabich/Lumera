@@ -400,6 +400,37 @@ public static partial class Textures
                     Put(x, y, Tone(0x7A58C0, (Rnd(x / 3, y / 3) % 5) switch { 0 => 0.85f, 1 => 1.15f, _ => 1 }), Rnd(x, y) % 3 == 0);
                 for (var i = 0; i < 9; i++) Dot(Rnd(i, 13) % 32, Rnd(i, 14) % 32, 1.5f + Rnd(i, 15) % 2, 0xE8D8FF, true);
                 break;
+            case Tile.HerbeNuage:
+                for (var b = 0; b < 12; b++)
+                {
+                    var x = 4 + (int)(Rnd(b) % 24);
+                    var top = 14 + (int)(Rnd(b, 1) % 12);
+                    var way = (int)(Rnd(b, 2) % 11) - 5;
+                    Stem(x, 31, x + way, top, -way * 0.3f, b % 2 == 0 ? 0x7FB8C8 : 0xA8D8DC);
+                    Dot(x + way, top, 1.8f + Rnd(b, 3) % 2, 0xF0F8FF, b % 3 == 0);
+                }
+                break;
+            case Tile.FleurAzur:
+                for (var f = 0; f < 3; f++)
+                {
+                    int x = 7 + f * 9, y = f == 1 ? 8 : 15 + f;
+                    Stem(16, 31, x, y + 3, (f - 1) * 2, 0x3E8A72);
+                    // Quatre pétales en croix, un cœur clair.
+                    foreach (var (dx, dy) in ((int, int)[])[(0, -1), (1, 0), (0, 1), (-1, 0)])
+                        for (var k = 1; k <= 4; k++) Dot(x + dx * k, y + dy * k, k is 2 or 3 ? 1.5f : 0.8f, k == 4 ? 0xC8F0FF : 0x4A9AF0, true);
+                    Dot(x, y, 1.4f, 0xFFF4B0, true);
+                }
+                break;
+            case Tile.CristalAzur:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    // Des facettes en losanges.
+                    int u = (x + y) % 16, v = (x - y + 32) % 16;
+                    var edge = u == 0 || v == 0;
+                    Put(x, y, edge ? 0xE0F8FF : Tone(((x + y) / 16 + (x - y + 32) / 16) % 2 == 0 ? 0x4AA8F0 : 0x2E78D0, u < 4 ? 1.2f : v > 12 ? 0.8f : 1), edge || Rnd(x, y) % 3 == 0);
+                }
+                break;
         }
         return true;
     }

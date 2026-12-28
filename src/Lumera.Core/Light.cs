@@ -22,6 +22,7 @@ public sealed class LightField
         Block.Autel => 8,
         Block.MousseLueur => 6,
         Block.ChapeauLueur => 9,
+        Block.CristalAzur => 11,
         _ => 0,
     };
 

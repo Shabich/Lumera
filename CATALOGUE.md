@@ -132,6 +132,14 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Étincelle des récifs | mers de 4 blocs et plus | nage en banc tournoyant, s'écarte d'un plongeur |
 | Hippocampe de verre | au fond, près des bancs | se balance sur place |
 
+## Ciel et îles seulement
+| Quoi | Rôle |
+|---|---|
+| Herbe-nuage | décor des sommets |
+| Fleur d'azur | fleur bleue qui luit |
+| Cristal d'azur | pend sous les îles ; se récolte, sert de lampe |
+| Plumet des nuages | petit oiseau qui vole en troupe |
+
 ## Sous terre
 | Quoi | Où |
 |---|---|

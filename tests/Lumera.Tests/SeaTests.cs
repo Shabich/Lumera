@@ -124,3 +124,28 @@ public sealed class GrottoTests
         }
     }
 }
+
+public sealed class SkyTests
+{
+    [Fact]
+    public void LesIlesOntLeurFloreEtLeursCristaux()
+    {
+        var generator = new TerrainGenerator(1);
+        var island = (from cz in Enumerable.Range(-20, 41)
+                      from cx in Enumerable.Range(-20, 41)
+                      let i = generator.IslandIn(cx, cz)
+                      where i is { Radius: >= 27 }
+                      select i!.Value).First();
+        var found = new HashSet<Block>();
+        for (var cz = (island.Z - island.Radius) >> 4; cz <= (island.Z + island.Radius) >> 4; cz++)
+        for (var cx = (island.X - island.Radius) >> 4; cx <= (island.X + island.Radius) >> 4; cx++)
+        {
+            var chunk = generator.Generate(new ChunkPos(cx, cz));
+            for (var y = 300; y < WorldConst.Height; y++)
+            for (var i = 0; i < 256; i++) found.Add(chunk.Get(i % 16, y, i / 16));
+        }
+        Assert.Contains(Block.HerbeNuage, found);
+        Assert.Contains(Block.FleurAzur, found);
+        Assert.Contains(Block.CristalAzur, found);
+    }
+}

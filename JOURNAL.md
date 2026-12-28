@@ -218,3 +218,8 @@
 
 ## 2026-12-28, version 0.23.0
 - Publiée après tests, export et réouverture d'un ancien monde avec l'application macOS.
+
+## 2026-12-29, le ciel des îles
+- Herbe-nuage, fleur d'azur, cristal d'azur (lampe), plumet des nuages. Empreinte du monde réenregistrée.
+- Testé : 130 tests ; captures du sommet (volée, fleurs) et du dessous de nuit (cristaux). Non testé : récolte à la main.
+- L'utilisateur veut une boucle qui enchaîne les étapes : /loop sans intervalle (l'ancien réveil de 30 minutes est supprimé).

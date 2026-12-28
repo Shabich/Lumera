@@ -202,6 +202,11 @@ ramasses (algues, coraux, étoiles de mer) ne se repose que dans l'eau.
 Des bancs de petits poissons tournoient sous la surface et s'écartent quand tu approches ; des
 hippocampes se tiennent près du fond.
 
+## Là-haut
+
+Les îles flottantes ont leur herbe-nuage, leurs fleurs d'azur, des volées de plumets et, pendus dessous, des
+cristaux d'azur qui font de belles lampes.
+
 ## Sous terre
 
 La roche change avec la profondeur, et les grandes cavernes ne se ressemblent pas : cristaux, champignons géants,
