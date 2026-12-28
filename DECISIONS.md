@@ -38,6 +38,8 @@
 - **Animaux sauvages** : ils apparaissent autour des joueurs et ne sont pas enregistrés ; à plusieurs,
   seul l'hôte les fait vivre. Les animaux d'élevage, eux, devront être enregistrés.
 - **Modèles et animations** décrits une seule fois (Lumera.Core), lus par le jeu et par la galerie.
+- **Élevage** : animals.json, un identifiant par animal ; à la fusion, la nouvelle la plus récente
+  gagne. Le lit demande du duvet (et non plus du blé).
 - **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».

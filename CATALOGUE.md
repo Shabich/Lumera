@@ -1,4 +1,4 @@
-# Catalogue (version 0.8.0)
+# Catalogue (version 0.9.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -35,7 +35,7 @@
 | Escalier | établi : 4 planches → 4 | toits, monter |
 | Table | établi : 3 planches, 2 bâtons | meubler |
 | Chaise | établi : 2 planches, 2 bâtons | meubler |
-| Lit de veilleur | établi : 3 planches, 6 blés | point de retour après un évanouissement |
+| Lit de veilleur | établi : 3 planches, 3 duvets | point de retour après un évanouissement |
 
 ## Objets
 | Objet | Recette | À quoi il sert |
@@ -60,7 +60,6 @@
 
 ## Ce qui manque
 - Pierre-plume : pas encore de recette. Cristal de mémoire : pas encore dans le jeu.
-- Élevage : pas encore.
 - Biomes : seules les Clairières sont ébauchées ; elles ne sont pas encore complètes
   (pas de créature ni de son).
 
@@ -68,4 +67,4 @@
 | Créature | Où | Comportement | Plus tard |
 |---|---|---|---|
 | Cerf-lanterne | clairières, en petits groupes | paisible, craintif, dort la nuit | trajets occasionnels |
-| Pelotin | clairières, en petits groupes | curieux, suit le blé-lune | élevage (duvet) |
+| Pelotin | clairières, en petits groupes | curieux, suit le blé-lune ; élevage, donne le duvet | — |

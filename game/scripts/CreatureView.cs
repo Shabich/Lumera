@@ -49,8 +49,9 @@ public sealed partial class CreatureView : Node3D
             });
     }
 
-    public void Animate(Anim anim, double delta)
+    public void Animate(Anim anim, double delta, bool young = false)
     {
+        Scale = Vector3.One * (young ? 0.6f : 1);
         _time += delta;
         var blend = (float)Math.Min(1, delta * 10); // transitions douces entre deux animations
         _body.Position = _body.Position.Lerp(new Vector3(0, Creatures.Lift(_model.Species, anim, _time), 0), blend);

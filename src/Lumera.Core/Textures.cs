@@ -405,6 +405,16 @@ public static class Textures
                 Plank(14, 21, 18, 30);
                 Plank(20, 3, 24, 17);
                 break;
+            case Tile.Duvet:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    double dx = x - 15.5, dy = y - 17;
+                    var edge = 11 + 2.2 * Math.Sin(Math.Atan2(dy, dx) * 7);
+                    var d = Math.Sqrt(dx * dx + dy * dy);
+                    color.Set(x, y, (x + y) % 5 == 0 ? 0xCBBBDD : 0xEDE3F2, d < edge ? 255 : 0);
+                }
+                break;
             case Tile.Galette:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)

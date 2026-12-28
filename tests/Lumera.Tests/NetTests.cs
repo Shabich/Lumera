@@ -101,6 +101,28 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task LInviteRecupereSonBleSiLAnimalNEnVeutPasEtPartageLElevage()
+    {
+        _host.Farm = new Livestock();
+        _host.Interact = (_, _, _) => new Interaction(false, 0, 0, "Non.");
+        var client = await ClientSession.ConnectAsync("127.0.0.1", _host.Port, "ABCD2345", "Brume");
+        _clients.Add(client);
+        var given = new List<(int, int)>();
+        string? said = null;
+        client.Received += (item, count) => given.Add((item, count));
+        client.Notice += text => said = text;
+        client.Farm = new Livestock();
+        client.Farm.Put(new FarmAnimal("a1", Species.Pelotin, 1, 300, 1, 0, 0, 0, 0, 10));
+        Until(() => client.Welcome is not null);
+        client.Attach(new World(Seed));
+        client.SendFarm();
+        Until(() => _host.Farm.All.Count == 1);
+        client.Interact(1, Items.Ble);
+        Until(() => given.Count == 1 && said == "Non.");
+        Assert.Equal((Items.Ble, 1), given[0]);
+    }
+
+    [Fact]
     public async Task LInviteRecoitLaGraineEtCeQuiAEteConstruit()
     {
         var p = new BlockPos(2, 300, 2);

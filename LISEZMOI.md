@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.8.0 : les premiers animaux.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.9.0 : l'élevage.**
 
 ## Lancer le jeu
 
@@ -94,7 +94,10 @@ jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 
 - **Cerf-lanterne** : craintif. Approche-le en marchant ; si tu cours, il s'enfuit.
 - **Pelotin** : tiens du blé-lune ou des graines en main, il vient vers toi.
-- La nuit, les animaux dorment souvent. L'élevage n'est pas encore fait.
+- La nuit, les animaux dorment souvent.
+- **Élevage** : clic droit sur un pelotin avec du blé-lune en main pour l'apprivoiser ; il reste près
+  de là. Nourris-en deux, proches l'un de l'autre : un petit naît. Clic droit sans blé sur un adulte
+  apprivoisé : **duvet de lune**, qui repousse en quelques minutes. Le lit demande du duvet.
 
 ## Commandes
 

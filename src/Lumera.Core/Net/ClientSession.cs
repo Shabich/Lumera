@@ -185,6 +185,13 @@ public sealed class ClientSession : Session
                 if (_world.ChestAt(at) is { } mineSlots) content.CopyTo(mineSlots, 0);
                 OnChest(at);
                 break;
+            case Msg.Farm:
+                Farm?.Merge(r.ReadFarm());
+                break;
+            case Msg.Say:
+                var said = r.ReadString();
+                if (said.Length <= 200) OnNotice(said);
+                break;
             case Msg.Joined:
                 var joined = new Veilleur { Id = r.ReadInt32(), Name = Protocol.CleanName(r.ReadString()) };
                 (joined.X, joined.Y, joined.Z) = (r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
@@ -207,10 +214,11 @@ public sealed class ClientSession : Session
                     int cid = r.ReadInt32(), species = r.ReadByte();
                     float cx = r.ReadSingle(), cy = r.ReadSingle(), cz = r.ReadSingle(), cyaw = r.ReadSingle();
                     int anim = r.ReadByte();
+                    var young = r.ReadBoolean();
                     if (species >= (int)Species.Veilleur || anim > (int)Anim.Curieux ||
                         !float.IsFinite(cx + cy + cz + cyaw))
                         throw new InvalidDataException("Créature invalide.");
-                    wild.Add(new Creature { Id = cid, Species = (Species)species, X = cx, Y = cy, Z = cz, Yaw = cyaw, Anim = (Anim)anim });
+                    wild.Add(new Creature { Id = cid, Species = (Species)species, X = cx, Y = cy, Z = cz, Yaw = cyaw, Anim = (Anim)anim, Young = young });
                 }
                 Wild = wild;
                 break;
@@ -223,6 +231,15 @@ public sealed class ClientSession : Session
 
     public override void LocalEdit(BlockPos p, Block block) =>
         _link.Send(Protocol.Build(Msg.Edit, w => { w.Write(p); w.Write((ushort)block); }));
+
+    public void Interact(int creatureId, int held) =>
+        _link.Send(Protocol.Build(Msg.Interact, w => { w.Write(creatureId); w.Write(held); }));
+
+    /// <summary>Partage notre élevage avec l'hôte ; il renvoie le mélange des deux.</summary>
+    public void SendFarm()
+    {
+        if (Farm is { } farm) _link.Send(Protocol.Build(Msg.Farm, w => w.WriteFarm(farm.All)));
+    }
 
     public void OpenChest(BlockPos p) => _link.Send(Protocol.Build(Msg.Open, w => w.Write(p)));
 

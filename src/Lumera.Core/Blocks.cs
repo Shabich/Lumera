@@ -57,7 +57,7 @@ public enum Tile
     Baton, PiocheBois, PiochePierre, PiocheLunargent, HacheBois, HachePierre,
     Labour, LabourHumide, BleSauvage, Pousse, BleJeune, BleMur, FourCote, FourDessus, Verre, Porte, BuissonBaies,
     Houe, Arrosoir, Graines, Ble, Baie, Galette,
-    CoffreCote, CoffreDessus, LitDessus, IconeDalle, IconeEscalier, IconeTable, IconeChaise,
+    CoffreCote, CoffreDessus, LitDessus, IconeDalle, IconeEscalier, IconeTable, IconeChaise, Duvet,
 }
 
 public sealed record BlockInfo(

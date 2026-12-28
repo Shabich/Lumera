@@ -72,3 +72,10 @@
 - Non testé : comportement face à un vrai joueur au clavier ; animaux vus depuis un invité dans le
   vrai jeu (seulement par les tests réseau).
 - Suite : élevage (enregistrement et fusion des animaux), puis biomes complets.
+
+## 2026-12-28, suite (0.9.0)
+- Élevage des pelotins : apprivoiser, naissance, duvet, enregistrement et partage entre joueurs.
+- Testé : 66 tests ; scène jouée dans le jeu (deux pelotins nourris, un petit enregistré).
+- Non testé : clic droit à la main sur un animal ; élevage à deux dans le vrai jeu.
+- Limite connue : deux copies séparées peuvent chacune récolter le duvet du même animal.
+- Suite : étape 9 (montures, lien, sifflet), puis biomes complets.

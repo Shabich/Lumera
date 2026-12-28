@@ -127,6 +127,19 @@ public sealed class HostSession : Session
             case Msg.Open or Msg.Deposit or Msg.Take:
                 ChestRequest(guest, type, r);
                 break;
+            case Msg.Farm:
+                Farm?.Merge(r.ReadFarm());
+                ShareFarm();
+                break;
+            case Msg.Interact:
+                int creature = r.ReadInt32(), offered = r.ReadInt32();
+                var result = Interact?.Invoke(guest.Player!, creature, offered) ?? default;
+                // L'invité a déjà sorti son blé : on le lui rend s'il n'a pas servi.
+                if (!result.Consumed && offered == Items.Ble) guest.Link.Send(GiveMessage(Items.Ble, 1));
+                if (result.Count > 0) guest.Link.Send(GiveMessage(result.Item, result.Count));
+                if (result.Message is { } text) guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write(text)));
+                ShareFarm();
+                break;
             case Msg.Manifest:
                 ReadManifest(guest, r);
                 break;
@@ -245,6 +258,16 @@ public sealed class HostSession : Session
         Members.Remove(key);
         foreach (var guest in _guests.Where(g => g.Key == key).ToArray()) Drop(guest);
     }
+
+    /// <summary>Le jeu de l'hôte décide de l'effet d'un geste envers un animal.</summary>
+    public Func<Veilleur, int, int, Interaction>? Interact;
+
+    public void ShareFarm()
+    {
+        if (Farm is { } farm) Broadcast(FarmMessage(farm));
+    }
+
+    private static byte[] FarmMessage(Livestock farm) => Protocol.Build(Msg.Farm, w => w.WriteFarm(farm.All));
 
     private static byte[] GiveMessage(int item, int count) =>
         Protocol.Build(Msg.Give, w => { w.Write(item); w.Write(count); });
@@ -464,6 +487,7 @@ public sealed class HostSession : Session
                     w.Write((float)c.Z);
                     w.Write(c.Yaw);
                     w.Write((byte)c.Anim);
+                    w.Write(c.Young);
                 }
             }));
         }

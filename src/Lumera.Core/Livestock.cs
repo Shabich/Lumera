@@ -1,0 +1,56 @@
+using System.Text.Json;
+
+namespace Lumera.Core;
+
+/// <summary>Un animal apprivoisé. Son identifiant empêche qu'une fusion de mondes le copie.</summary>
+public sealed record FarmAnimal(
+    string Id, Species Species, double X, double Y, double Z,
+    long BornMs, long FedMs, long NextDownMs, long NextBreedMs, long UpdatedUtcMs);
+
+/// <summary>Les animaux d'élevage d'un monde (animals.json).</summary>
+public sealed class Livestock
+{
+    public const int Max = 48;
+    private readonly string? _path;
+    private readonly Dictionary<string, FarmAnimal> _all = [];
+
+    public Livestock(string? path = null)
+    {
+        _path = path;
+        if (path is null || !File.Exists(path)) return;
+        foreach (var a in JsonSerializer.Deserialize<List<FarmAnimal>>(File.ReadAllText(path)) ?? [])
+            if (IsValid(a) && _all.Count < Max) _all[a.Id] = a;
+    }
+
+    public IReadOnlyCollection<FarmAnimal> All => _all.Values;
+    public FarmAnimal? Find(string id) => _all.GetValueOrDefault(id);
+    public bool Full => _all.Count >= Max;
+
+    public static bool IsValid(FarmAnimal a) =>
+        a.Id is { Length: > 0 and <= 40 } && a.Species == Species.Pelotin &&
+        double.IsFinite(a.X + a.Y + a.Z) && Math.Abs(a.X) < 1e7 && Math.Abs(a.Z) < 1e7 && a.Y is > 0 and < WorldConst.Height;
+
+    public bool Put(FarmAnimal animal)
+    {
+        if (!IsValid(animal) || (Full && !_all.ContainsKey(animal.Id))) return false;
+        _all[animal.Id] = animal;
+        Save();
+        return true;
+    }
+
+    /// <summary>Pour chaque animal, la nouvelle la plus récente gagne.</summary>
+    public void Merge(IEnumerable<FarmAnimal> others)
+    {
+        var limit = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 4 * 60 * 1000;
+        foreach (var a in others)
+            if (a.UpdatedUtcMs <= limit && (Find(a.Id) is not { } mine || a.UpdatedUtcMs > mine.UpdatedUtcMs))
+                Put(a);
+    }
+
+    private void Save()
+    {
+        if (_path is null) return;
+        File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_all.Values.ToList()));
+        File.Move(_path + ".tmp", _path, overwrite: true);
+    }
+}

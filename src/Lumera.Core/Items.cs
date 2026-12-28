@@ -10,7 +10,7 @@ public static class Items
 {
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
-        Baie = 1010, Galette = 1011;
+        Baie = 1010, Galette = 1011, Duvet = 1012;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -43,6 +43,7 @@ public static class Items
             new(Ble, "Blé-lune", "Se cuit en galette.", Tile.Ble),
             new(Baie, "Baie-lanterne", "Se mange (clic droit).", Tile.Baie),
             new(Galette, "Galette de lune", "Repas nourrissant (clic droit).", Tile.Galette),
+            new(Duvet, "Duvet de lune", "Laine douce des pelotins ; sert au lit.", Tile.Duvet),
         ]);
         return items.ToDictionary(i => i.Id);
     }

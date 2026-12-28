@@ -21,6 +21,9 @@ public abstract class Session : IDisposable
     /// <summary>Chez un invité : les animaux envoyés par l'hôte.</summary>
     public IReadOnlyList<Creature> Wild { get; protected set; } = [];
 
+    /// <summary>L'élevage de ce monde, à tenir à jour avec les autres.</summary>
+    public Livestock? Farm { get; set; }
+
     /// <summary>Un bloc a changé à cause d'un autre joueur ou d'une correction de l'hôte.</summary>
     public event Action<BlockPos>? BlockChanged;
     public event Action<ChunkPos>? ChunkReplaced;

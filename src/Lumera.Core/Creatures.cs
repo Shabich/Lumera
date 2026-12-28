@@ -181,8 +181,14 @@ public sealed class Creature
     public double X, Y, Z;
     public float Yaw;
     public Anim Anim;
+    public bool Young;
+    /// <summary>Identifiant d'élevage ; null pour un animal sauvage.</summary>
+    public string? FarmId;
     internal double Timer;
 }
+
+/// <summary>Ce que donne un geste envers un animal.</summary>
+public readonly record struct Interaction(bool Consumed, int Item, int Count, string Message);
 
 /// <summary>Ce qu'une créature sait d'un joueur.</summary>
 public readonly record struct Presence(int Id, double X, double Y, double Z, int Held);
@@ -191,9 +197,13 @@ public readonly record struct Presence(int Id, double X, double Y, double Z, int
 /// Les animaux sauvages autour des joueurs. Ils apparaissent et disparaissent avec la distance ;
 /// ils ne sont pas enregistrés. En partie à plusieurs, seul l'hôte les fait vivre.
 /// </summary>
-public sealed class Wildlife(Random random)
+public sealed class Wildlife(Random random, Livestock? livestock = null, Func<long>? clock = null)
 {
     public const int PerPlayer = 7;
+    public const long GrowUpMs = 10 * 60_000, DownMs = 8 * 60_000, BreedMs = 5 * 60_000, FedMs = 2 * 60_000;
+
+    private readonly Func<long> _clock = clock ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+    public Livestock Farm { get; } = livestock ?? new Livestock();
     private readonly List<Creature> _creatures = [];
     private readonly Dictionary<int, (double X, double Z, double Speed)> _players = [];
     private int _nextId = 1;
@@ -227,14 +237,81 @@ public sealed class Wildlife(Random random)
 
         _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > 72 * 72) ||
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
+        Settle(world, players);
         foreach (var c in _creatures) Live(world, c, players, night, dt);
 
         _sinceSpawn += dt;
         if (_sinceSpawn < 2) return;
         _sinceSpawn = 0;
         foreach (var p in players)
-            if (_creatures.Count(c => Distance2(c, p) < 56 * 56) < PerPlayer)
+            if (_creatures.Count(c => c.FarmId is null && Distance2(c, p) < 56 * 56) < PerPlayer)
                 Spawn(world, p);
+    }
+
+    /// <summary>Fait apparaître les animaux d'élevage proches, et retire ceux qui n'existent plus.</summary>
+    private void Settle(World world, IReadOnlyList<Presence> players)
+    {
+        var now = _clock();
+        _creatures.RemoveAll(c => c.FarmId is { } id && Farm.Find(id) is null);
+        foreach (var a in Farm.All)
+        {
+            var live = _creatures.FirstOrDefault(c => c.FarmId == a.Id);
+            if (live is null)
+            {
+                if (!players.Any(p => (a.X - p.X) * (a.X - p.X) + (a.Z - p.Z) * (a.Z - p.Z) < 60 * 60) ||
+                    world.Peek(Cell(a.X, a.Y, a.Z)) is null)
+                    continue;
+                live = Add(a.Species, a.X, a.Y, a.Z);
+                live.FarmId = a.Id;
+            }
+            live.Young = now - a.BornMs < GrowUpMs;
+        }
+    }
+
+    /// <summary>Un geste envers un animal : le nourrir avec du blé, ou ramasser son duvet.</summary>
+    public Interaction Interact(int creatureId, int held)
+    {
+        if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
+        if (c.Species != Species.Pelotin)
+            return new(false, 0, 0, "Il ne se laisse pas apprivoiser.");
+        var now = _clock();
+        var known = c.FarmId is { } id ? Farm.Find(id) : null;
+
+        if (held != Items.Ble)
+        {
+            if (known is null) return new(false, 0, 0, "Donne-lui du blé-lune pour l'apprivoiser.");
+            if (c.Young) return new(false, 0, 0, "Ce petit n'a pas encore de duvet.");
+            if (now < known.NextDownMs) return new(false, 0, 0, "Son duvet n'a pas encore repoussé.");
+            Farm.Put(known with { NextDownMs = now + DownMs, UpdatedUtcMs = now });
+            return new(false, Items.Duvet, 1 + random.Next(2), "Tu récoltes un duvet de lune.");
+        }
+
+        if (known is null)
+        {
+            if (Farm.Full) return new(false, 0, 0, "Ton élevage est complet.");
+            var tamed = new FarmAnimal(Guid.NewGuid().ToString("N"), c.Species, c.X, c.Y, c.Z,
+                now - GrowUpMs, now, now + DownMs, now, now);
+            if (!Farm.Put(tamed)) return default;
+            c.FarmId = tamed.Id;
+            return new(true, 0, 0, "Le pelotin reste près d'ici désormais.");
+        }
+
+        known = known with { X = c.X, Y = c.Y, Z = c.Z, FedMs = now, UpdatedUtcMs = now };
+        var message = "Il se régale.";
+        var mate = c.Young || now < known.NextBreedMs ? null : _creatures
+            .Where(o => o != c && !o.Young && o.FarmId is not null && (o.X - c.X) * (o.X - c.X) + (o.Z - c.Z) * (o.Z - c.Z) < 36)
+            .Select(o => Farm.Find(o.FarmId!))
+            .FirstOrDefault(a => a is not null && now - a.FedMs < FedMs && now >= a.NextBreedMs);
+        if (mate is not null && !Farm.Full)
+        {
+            known = known with { NextBreedMs = now + BreedMs };
+            Farm.Put(mate with { NextBreedMs = now + BreedMs, UpdatedUtcMs = now });
+            Farm.Put(new FarmAnimal(Guid.NewGuid().ToString("N"), c.Species, c.X, c.Y, c.Z,
+                now, 0, now + GrowUpMs, now + GrowUpMs, now));
+            message = "Un petit pelotin est né !";
+        }
+        Farm.Put(known);
+        return new(true, 0, 0, message);
     }
 
     private static BlockPos Cell(double x, double y, double z) =>
@@ -272,7 +349,12 @@ public sealed class Wildlife(Random random)
         var tempted = c.Species == Species.Pelotin && nearest.Held is Items.Ble or Items.Graines && distance < 10;
 
         c.Timer -= dt;
-        if (scared)
+        var home = c.FarmId is { } farm ? Farm.Find(farm) : null;
+        if (!tempted && home is not null && (c.X - home.X) * (c.X - home.X) + (c.Z - home.Z) * (c.Z - home.Z) > 16)
+        {
+            (c.Anim, c.Yaw, c.Timer) = (Anim.Marche, (float)Math.Atan2(-(home.X - c.X), -(home.Z - c.Z)), 1);
+        }
+        else if (scared)
         {
             (c.Anim, c.Yaw, c.Timer) = (Anim.Fuite, towards + MathF.PI, 2.5);
         }

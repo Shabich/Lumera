@@ -64,6 +64,54 @@ public sealed class CreatureTests
     }
 
     [Fact]
+    public void NourrirApprivoiseEtDeuxBienNourrisOntUnPetit()
+    {
+        var world = Meadow();
+        long now = 1_000_000_000;
+        var path = Path.Combine(Path.GetTempPath(), "lumera-farm-" + Guid.NewGuid().ToString("N"));
+        var life = new Wildlife(new Random(4), new Livestock(path), () => now);
+        var a = life.Add(Species.Pelotin, 8.5, 300, 8.5);
+        var b = life.Add(Species.Pelotin, 10.5, 300, 8.5);
+        Assert.False(life.Interact(a.Id, 0).Consumed);
+        Assert.True(life.Interact(a.Id, Items.Ble).Consumed);
+        Assert.Single(life.Farm.All);
+        now += Wildlife.BreedMs + 1;
+        life.Interact(a.Id, Items.Ble);
+        life.Interact(b.Id, Items.Ble);
+        Assert.Equal(2, life.Farm.All.Count);
+        life.Interact(b.Id, Items.Ble);
+        Assert.Equal(3, life.Farm.All.Count);
+
+        // Le duvet repousse : une récolte, puis il faut attendre.
+        now += Wildlife.DownMs;
+        Assert.True(life.Interact(a.Id, 0).Count > 0);
+        Assert.Equal(0, life.Interact(a.Id, 0).Count);
+
+        // Rechargé depuis le fichier : les mêmes animaux, sans doublon après une fusion.
+        var loaded = new Livestock(path);
+        Assert.Equal(3, loaded.All.Count);
+        loaded.Merge(life.Farm.All);
+        Assert.Equal(3, loaded.All.Count);
+        File.Delete(path);
+
+        // Une nouvelle partie les fait réapparaître, sans les multiplier.
+        var again = new Wildlife(new Random(5), loaded, () => now);
+        Run(again, world, _ => new Presence(0, 8.5, 300, 12, 0), 10);
+        Assert.Equal(3, again.All.Count(c => c.FarmId is not null));
+    }
+
+    [Fact]
+    public void UnAnimalApprivoiseResteChezLui()
+    {
+        var world = Meadow();
+        var life = new Wildlife(new Random(6));
+        var c = life.Add(Species.Pelotin, 8.5, 300, 8.5);
+        life.Interact(c.Id, Items.Ble);
+        Run(life, world, _ => new Presence(0, 30, 300, 30, 0), 3000);
+        Assert.True(Math.Abs(c.X - 8.5) < 8 && Math.Abs(c.Z - 8.5) < 8, $"{c.X} {c.Z}");
+    }
+
+    [Fact]
     public void TousLesMembresOntUnPivot()
     {
         foreach (var model in Creatures.Models)

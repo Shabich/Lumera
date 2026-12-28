@@ -25,7 +25,7 @@ public sealed partial class Game : Node3D
 
     private readonly Dictionary<int, CreatureView> _avatars = [];
     private readonly Dictionary<int, CreatureView> _animals = [];
-    private readonly Wildlife _wildlife = new(new Random());
+    private readonly Wildlife _wildlife;
     private double _sinceShare;
     private double _sinceMove;
     private readonly DreamMerge _merge = new();
@@ -59,6 +59,8 @@ public sealed partial class Game : Node3D
         _materials = materials;
         _view = new WorldView(world, materials, radius);
         _outline = BuildOutline();
+        _wildlife = new Wildlife(new Random(),
+            new Livestock(world.Storage is { } s ? System.IO.Path.Combine(s.Folder, "animals.json") : null));
     }
 
     public override void _Ready()
@@ -155,6 +157,16 @@ public sealed partial class Game : Node3D
         Edit(new BlockPos(x0 - 2, y + 1, z0 + 1), Block.Lanterne);
         Edit(new BlockPos(x0 + 3, y + 2, z0 - 1), Block.Lanterne);
         Edit(new BlockPos(x0 + 2, y + 1, z0 + 1), Block.Etabli);
+    }
+
+    /// <summary>Test : deux pelotins devant le joueur, nourris jusqu'à la naissance d'un petit.</summary>
+    public void TestFarm()
+    {
+        _bag.Add(Items.Ble, 10);
+        var y = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z) - 4) + 1;
+        var a = _wildlife.Add(Species.Pelotin, _body.X - 1, y, _body.Z - 4);
+        var b = _wildlife.Add(Species.Pelotin, _body.X + 1, y, _body.Z - 4);
+        foreach (var c in (Creature[])[a, b, a, b]) Touch(c);
     }
 
     /// <summary>Test : pose un coffre garni et l'ouvre.</summary>
@@ -305,6 +317,9 @@ public sealed partial class Game : Node3D
     public void Join(Session session)
     {
         Session = session;
+        session.Farm = _wildlife.Farm;
+        if (session is HostSession host) host.Interact = InteractFor;
+        (session as ClientSession)?.SendFarm();
         session.BlockChanged += p =>
         {
             _view.Refresh(p);
@@ -405,7 +420,7 @@ public sealed partial class Game : Node3D
             var smooth = (float)Math.Min(1, delta * 10);
             view.Position = view.Position.Lerp(target, smooth);
             view.Rotation = new Vector3(0, Mathf.LerpAngle(view.Rotation.Y, c.Yaw, smooth), 0);
-            view.Animate(c.Anim, delta);
+            view.Animate(c.Anim, delta, c.Young);
         }
         foreach (var id in _animals.Keys.Where(id => !seen.Contains(id)).ToArray())
         {
@@ -416,6 +431,76 @@ public sealed partial class Game : Node3D
     }
 
     public int AnimalCount => _animals.Count;
+
+    /// <summary>Le geste d'un invité, vérifié par l'hôte.</summary>
+    private Interaction InteractFor(Veilleur player, int creatureId, int held)
+    {
+        var c = _wildlife.All.FirstOrDefault(c => c.Id == creatureId);
+        if (c is null || Math.Abs(c.X - player.X) > 8 || Math.Abs(c.Z - player.Z) > 8) return default;
+        return _wildlife.Interact(creatureId, held);
+    }
+
+    /// <summary>L'animal visé, s'il est devant le bloc visé.</summary>
+    private Creature? TargetCreature()
+    {
+        var eye = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
+        var direction = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
+        var best = Reach;
+        if (Target() is { } block)
+            best = eye.DistanceTo(new Vector3(block.Block.X + 0.5f, block.Block.Y + 0.5f, block.Block.Z + 0.5f));
+        Creature? found = null;
+        foreach (var c in Session is ClientSession client ? client.Wild : _wildlife.All)
+        {
+            var height = c.Species == Species.CerfLanterne ? 1.8f : 0.9f;
+            var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
+            if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
+            if (distance < best) (best, found) = (distance, c);
+        }
+        return found;
+    }
+
+    /// <summary>Distance à laquelle le regard entre dans la boîte, ou null.</summary>
+    private static float? RayBox(Vector3 from, Vector3 direction, Vector3 min, Vector3 max)
+    {
+        float near = 0, far = float.MaxValue;
+        for (var axis = 0; axis < 3; axis++)
+        {
+            if (Math.Abs(direction[axis]) < 1e-6f)
+            {
+                if (from[axis] < min[axis] || from[axis] > max[axis]) return null;
+                continue;
+            }
+            float a = (min[axis] - from[axis]) / direction[axis], b = (max[axis] - from[axis]) / direction[axis];
+            near = Math.Max(near, Math.Min(a, b));
+            far = Math.Min(far, Math.Max(a, b));
+        }
+        return near <= far ? near : null;
+    }
+
+    private void Touch(Creature creature)
+    {
+        var held = Held;
+        // Le blé part du sac tout de suite ; il revient si l'animal n'en a pas voulu.
+        var wheat = held == Items.Ble;
+        if (Session is ClientSession client)
+        {
+            if (wheat) TakeOne();
+            client.Interact(creature.Id, held);
+            return;
+        }
+        var result = _wildlife.Interact(creature.Id, held);
+        if (result.Consumed) TakeOne();
+        if (result.Count > 0) Receive(result.Item, result.Count);
+        if (result.Message is { } text) _hud.Announce(text);
+        (Session as HostSession)?.ShareFarm();
+    }
+
+    private void TakeOne()
+    {
+        if (_bag.Slots[_slot] is not { } stack) return;
+        _bag.Slots[_slot] = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
+        _hud.Refresh();
+    }
 
     private readonly List<(CreatureView, Anim)> _zoo = [];
 
@@ -610,6 +695,12 @@ public sealed partial class Game : Node3D
             _hud.Announce($"Tu manges : {Items.Get(item).Name}.");
             _hud.Refresh();
             _actionCooldown = 0.8;
+            return;
+        }
+        if (TargetCreature() is { } animal)
+        {
+            _actionCooldown = 0.6;
+            Touch(animal);
             return;
         }
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } target) return;

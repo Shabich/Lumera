@@ -26,7 +26,7 @@ public static class Recipes
         new((int)Block.EscalierNord, 4, [((int)Block.Planches, 4)], Station.Workbench),
         new((int)Block.Table, 1, [((int)Block.Planches, 3), (Items.Baton, 2)], Station.Workbench),
         new((int)Block.Chaise, 1, [((int)Block.Planches, 2), (Items.Baton, 2)], Station.Workbench),
-        new((int)Block.Lit, 1, [((int)Block.Planches, 3), (Items.Ble, 6)], Station.Workbench),
+        new((int)Block.Lit, 1, [((int)Block.Planches, 3), (Items.Duvet, 3)], Station.Workbench),
         new(Items.Galette, 1, [(Items.Ble, 3), ((int)Block.Tronc, 1)], Station.Furnace),
         new((int)Block.Verre, 2, [((int)Block.Sable, 2), ((int)Block.Tronc, 1)], Station.Furnace),
     ];

@@ -26,6 +26,9 @@ public enum Msg : byte
     Chest,       // hôte → invité : contenu d'un coffre
     Challenge,   // hôte → invité, à l'ouverture : nombre à signer
     Creatures,   // hôte → invité : les animaux proches
+    Farm,        // dans les deux sens : les animaux d'élevage connus
+    Interact,    // invité → hôte : nourrir ou récolter un animal
+    Say,         // hôte → invité : un message à afficher
 }
 
 public static class Protocol
@@ -34,7 +37,7 @@ public static class Protocol
     public const int MaxPlayers = 8;
     public const int MaxMessage = 2 * 1024 * 1024;
     /// <summary>Un invité n'envoie que de petits messages : inutile d'accepter davantage de sa part.</summary>
-    public const int MaxFromGuest = 1024;
+    public const int MaxFromGuest = 8192;
     public const long MaxClockGapMs = 2 * 60 * 1000;
     public const int ManifestBatch = 4000;
     public const int MaxManifest = 200_000;
@@ -82,6 +85,39 @@ public static class Protocol
             var key = r.ReadString();
             if (key.Length > 200) throw new InvalidDataException("Clé invalide.");
             list.Add(new Member(key, CleanName(r.ReadString()), r.ReadInt64(), r.ReadBoolean()));
+        }
+        return list;
+    }
+
+    public static void WriteFarm(this BinaryWriter w, IReadOnlyCollection<FarmAnimal> animals)
+    {
+        w.Write(animals.Count);
+        foreach (var a in animals)
+        {
+            w.Write(a.Id);
+            w.Write((byte)a.Species);
+            w.Write(a.X);
+            w.Write(a.Y);
+            w.Write(a.Z);
+            w.Write(a.BornMs);
+            w.Write(a.FedMs);
+            w.Write(a.NextDownMs);
+            w.Write(a.NextBreedMs);
+            w.Write(a.UpdatedUtcMs);
+        }
+    }
+
+    public static List<FarmAnimal> ReadFarm(this BinaryReader r)
+    {
+        var count = r.ReadInt32();
+        if (count < 0 || count > Livestock.Max) throw new InvalidDataException("Trop d'animaux.");
+        var list = new List<FarmAnimal>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var a = new FarmAnimal(r.ReadString(), (Species)r.ReadByte(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(),
+                r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64());
+            if (!Livestock.IsValid(a)) throw new InvalidDataException("Animal invalide.");
+            list.Add(a);
         }
         return list;
     }
