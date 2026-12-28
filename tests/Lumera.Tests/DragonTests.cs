@@ -1,0 +1,38 @@
+using Lumera.Core;
+using Xunit;
+
+namespace Lumera.Tests;
+
+public sealed class DragonTests
+{
+    [Fact]
+    public void LeDragonVoleSePosePuisOffreUneEcaille()
+    {
+        var world = new World(1);
+        var n = Enumerable.Range(-40, 81).SelectMany(cz => Enumerable.Range(-40, 81).Select(cx => world.Generator.NeedleIn(cx, cz)))
+            .First(n => n is { } v && world.Generator.IsMist(v.X, v.Z))!.Value;
+        for (var cz = (n.Z - 144) >> 4; cz <= (n.Z + 144) >> 4; cz++)
+        for (var cx = (n.X - 144) >> 4; cx <= (n.X + 144) >> 4; cx++)
+            world.Insert(new Chunk(new ChunkPos(cx, cz)));
+        var wild = new Wildlife(new Random(3));
+        var player = new Presence(0, n.X, 250, n.Z, 0);
+        Creature? dragon = null;
+        bool flew = false, landed = false;
+        for (var i = 0; i < 20_000 && !landed; i++)
+        {
+            wild.Update(world, [player], false, 0.1);
+            dragon ??= wild.All.FirstOrDefault(c => c.Species == Species.Dragon);
+            if (dragon is null) continue;
+            flew |= dragon.Anim == Anim.Vol && dragon.Y > 270;
+            landed = flew && dragon.Anim != Anim.Vol;
+        }
+        Assert.True(flew && landed, $"vol {flew}, posé {landed}");
+        Assert.Equal(Items.Ecaille, wild.Interact(dragon!.Id, Items.Ragout).Item);
+        Assert.Equal(0, wild.Interact(dragon.Id, Items.Ragout).Count);
+        Assert.Contains(Recipes.List, r => r.Result == Items.Talisman);
+    }
+
+    [Fact]
+    public void ChaquePieceAUnMembreQuiPivote() =>
+        Assert.All(Creatures.Models, m => Assert.All(m.Parts, p => Assert.True(m.Pivots.ContainsKey(p.Limb), m.Name)));
+}

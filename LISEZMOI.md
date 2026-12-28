@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.19.0 : la pluie et les profondeurs marines.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.20.0 : les Pics de Brume et les dragons.**
 
 ## Lancer le jeu
 
@@ -190,6 +190,12 @@ Elles s'arrêtent aux toits, et ne tombent pas sur les Canyons d'Ambre. Sous l'e
 
 Des aiguilles de pierre pâle noyées de brume, des cascades et des pins penchés. On y trouve du lunargent à
 même la roche, et le **cabri de brume** : une baie, et il en déterre un éclat.
+
+## Les dragons
+
+La fée-dragon, le drake, le basilic et l'orque des mers ont une nouvelle apparence. Dans les Pics de Brume
+vit un **dragon carmin**, rare et immense : quand il se pose, offre-lui un ragoût, il te laisse une écaille.
+Une écaille et deux lunargents à l'établi donnent le **talisman de braise**, qui protège de la lave.
 
 ## Commandes
 

@@ -95,7 +95,7 @@ app.MapGet("/api/items", () =>
         parts = m.Parts.Select(p => new
         {
             limb = p.Limb.ToString(), c = new[] { p.Center.X, p.Center.Y, p.Center.Z },
-            s = new[] { p.Size.X, p.Size.Y, p.Size.Z }, color = Hex(p.Color), glow = p.Glow,
+            s = new[] { p.Size.X, p.Size.Y, p.Size.Z }, color = Hex(p.Color), glow = p.Glow, tilt = new[] { p.Tilt.X, p.Tilt.Y, p.Tilt.Z },
         }),
         // 4 secondes de chaque animation, 20 images par seconde.
         anims = Enum.GetValues<Anim>().ToDictionary(a => a.ToString(), a => Enumerable.Range(0, 80).Select(i => new

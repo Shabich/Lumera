@@ -80,7 +80,7 @@ public enum Tile
     Mousse, MousseCote, VouteCote, VouteBout, FeuillageVoute, Liane, LanternePendante, Nectar, Cape,
     GresAmbre, GresRose, GresSombre, SableAmbre, RonceBraise, Baume,
     Cristal, ChampignonPhare, Lave, Rappel, Ragout, LanternePerdue,
-    HerbeBrume, BrumeCote, RocheBrume, AiguillesPin,
+    HerbeBrume, BrumeCote, RocheBrume, AiguillesPin, Ecaille, Talisman,
 }
 
 public sealed record BlockInfo(

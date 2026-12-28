@@ -12,7 +12,7 @@ public sealed partial class AutoCapture : Node
 {
     public sealed record Options(
         string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
-        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest, bool Friends, bool Map, bool Settings, string? Zoo, bool Alive, bool Farm, string? Ride, string? Whistle, bool Profile, string? Trial, string? Magic, bool Altar, int Jungle, int Canyon, string? At, int Village, bool Talk, bool Rain, int Mist);
+        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest, bool Friends, bool Map, bool Settings, string? Zoo, bool Alive, bool Farm, string? Ride, string? Whistle, bool Profile, string? Trial, string? Magic, bool Altar, int Jungle, int Canyon, string? At, int Village, bool Talk, bool Rain, int Mist, string? Model);
 
     public static Options? Parse(string[] args)
     {
@@ -25,7 +25,7 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0));
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"));
     }
 
     private readonly Game _game;
@@ -63,7 +63,9 @@ public sealed partial class AutoCapture : Node
                 _ready = _elapsed;
                 if (_options.Build) _game.BuildTestPillar();
                 if (_options.Garden) _game.BuildTestGarden();
-                if (_options.Zoo is { } anim) _game.ShowZoo(Enum.Parse<Lumera.Core.Anim>(anim));
+                if (_options.Model is { } model)
+                    _game.ShowModel(Enum.Parse<Lumera.Core.Species>(model), Enum.Parse<Lumera.Core.Anim>(_options.Zoo ?? "Repos"));
+                else if (_options.Zoo is { } anim) _game.ShowZoo(Enum.Parse<Lumera.Core.Anim>(anim));
                 if (_options.Ride is { } ride) _game.TestCompanion(Enum.Parse<Lumera.Core.Species>(ride), true);
                 if (_options.Whistle is { } call) _game.TestCompanion(Enum.Parse<Lumera.Core.Species>(call), false);
                 if (_options.Trial is { } wild) _game.TestTrial(Enum.Parse<Lumera.Core.Species>(wild));

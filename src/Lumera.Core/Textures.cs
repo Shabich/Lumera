@@ -642,6 +642,28 @@ public static class Textures
                     if (!frame) glow.Set(x, y, c);
                 }
                 break;
+            case Tile.Ecaille:
+                for (var y = 4; y < 29; y++)
+                {
+                    var half = y < 16 ? y - 3 : (29 - y) * 3 / 4 + 1;
+                    for (var x = 16 - half; x <= 16 + half; x++)
+                    {
+                        var edge = Math.Abs(x - 16) >= half - 1;
+                        color.Set(x, y, edge ? 0x6E101C : (x + y) % 7 < 2 ? 0xD8505A : 0xB02230);
+                        if (!edge && (x + y) % 7 < 2) glow.Set(x, y, 0xD8505A);
+                    }
+                }
+                break;
+            case Tile.Talisman:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var d = Math.Sqrt((x - 16) * (x - 16) + (y - 19) * (y - 19));
+                    if (d < 10) color.Set(x, y, d > 7 ? 0x9FB4C8 : d > 3 ? 0xB02230 : 0xFFB648);
+                    if (d < 3) glow.Set(x, y, 0xFFB648);
+                    if (y < 10 && Math.Abs(Math.Abs(x - 16) - (10 - y) / 2 - 1) < 1) color.Set(x, y, 0x9FB4C8);
+                }
+                break;
             case Tile.Duvet:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)

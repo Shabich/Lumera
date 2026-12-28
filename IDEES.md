@@ -1,4 +1,6 @@
 # Idées
+- Autres familles de l'affiche à venir : vouivre (nids souterrains), hydre (boss à plusieurs têtes), ver des
+  profondeurs, serpent à plumes (légende de la jungle), dragon des neiges (Pics), dragon serpentin.
 
 Idées ajoutées en plus de la demande. Elles passent après les bases.
 

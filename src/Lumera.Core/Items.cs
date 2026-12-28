@@ -10,7 +10,7 @@ public static class Items
 {
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
-        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017;
+        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -48,6 +48,8 @@ public static class Items
             new(Baume, "Baume de braise", "Suc de ronce : rend de la vie (clic droit).", Tile.Baume),
             new(Rappel, "Pierre de rappel", "Clic droit : te ramène chez toi, et se brise.", Tile.Rappel),
             new(Ragout, "Ragoût des profondeurs", "Plat chaud : faim et vie (clic droit).", Tile.Ragout),
+            new(Ecaille, "Écaille carmine", "Présent du dragon des Pics ; encore tiède.", Tile.Ecaille),
+            new(Talisman, "Talisman de braise", "Porté dans le sac, il protège de la lave.", Tile.Talisman),
             new(Cape, "Cape de veilleur", "Dans ton sac, tiens Espace en tombant pour planer.", Tile.Cape, 1),
         ]);
         return items.ToDictionary(i => i.Id);

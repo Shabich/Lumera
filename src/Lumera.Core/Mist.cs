@@ -60,6 +60,8 @@ public sealed partial class TerrainGenerator
             if (NeedleIn(cx, cz) is not { Fall: >= 0 } n) continue;
             var (dx, dz) = n.Fall switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) };
             var pool = (X: n.X + dx * (n.Radius + 4), Z: n.Z + dz * (n.Radius + 4));
+            // Pas de cascade au-dessus de la mer : il n'y a pas d'aiguille.
+            if (HeightAt(n.X, n.Z) <= WorldConst.SeaLevel + 12) continue;
             if (pool.X + 4 >= ox && pool.X - 4 <= ox + 15 && pool.Z + 4 >= oz && pool.Z - 4 <= oz + 15)
             {
                 var level = HeightAt(n.X + dx * (n.Radius + 2), n.Z + dz * (n.Radius + 2));

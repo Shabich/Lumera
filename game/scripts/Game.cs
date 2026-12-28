@@ -312,7 +312,7 @@ public sealed partial class Game : Node3D
         }
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
         var running = Input.IsPhysicalKeyPressed(Key.Shift) && !_body.Flying;
-        if (Under(0.3) == Block.Lave) _vitals.Hurt(delta * 7);
+        if (Under(0.3) == Block.Lave && !_bag.Slots.Any(s => s?.Item == Items.Talisman)) _vitals.Hurt(delta * 7);
         // Les rôdeurs qui nous touchent blessent ; chacun le calcule chez soi.
         foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
             if (animal.Species == Species.Rodeur && animal.Anim == Anim.Curieux &&
@@ -475,7 +475,7 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
-            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : c.Species == Species.Rodeur ? 1.2f : c.Species == Species.Kitsa ? 1.4f : 1.8f;
+            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : c.Species == Species.Rodeur ? 1.2f : c.Species == Species.Kitsa ? 1.4f : c.Species == Species.Dragon ? 4f : 1.8f;
             var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
             if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
             if (distance < best) (best, found) = (distance, c);
@@ -530,6 +530,22 @@ public sealed partial class Game : Node3D
     private readonly List<(CreatureView, Anim)> _zoo = [];
 
     /// <summary>Test : aligne chaque modèle devant le joueur, deux fois, dans la même animation.</summary>
+    /// <summary>Test : un modèle de profil et de trois quarts face.</summary>
+    public void ShowModel(Species species, Anim anim)
+    {
+        var big = species == Species.Dragon ? 2.6f : 1;
+        for (var i = 0; i < 2; i++)
+        {
+            var view = new CreatureView(species)
+            {
+                Position = new Vector3((float)_body.X + (i == 0 ? -2.4f : 2.2f) * big, (float)_body.Y + 2.4f - big * 0.9f, (float)_body.Z - 4.6f * big),
+                Rotation = new Vector3(0, i == 0 ? Mathf.Pi / 2 : Mathf.Pi * 0.8f, 0),
+            };
+            _zoo.Add((view, anim));
+            AddChild(view);
+        }
+    }
+
     public void ShowZoo(Anim anim)
     {
         var y = (float)_body.Y + 3;

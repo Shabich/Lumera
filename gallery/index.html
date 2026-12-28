@@ -38,13 +38,16 @@ const el = (tag, props = {}, ...children) => {
 
 // Un animal : des pavés groupés par membre, qui tournent autour de leur articulation.
 function creature(item) {
-  const scale = 52, place = ([x, y, z]) => `translate3d(${x * scale}px,${-y * scale}px,${z * scale}px)`;
+  // Les grands modèles sont réduits pour tenir dans leur case.
+  const reach = Math.max(...item.parts.map(p => Math.max(Math.abs(p.c[0]) + p.s[0] / 2, Math.abs(p.c[2]) + p.s[2] / 2, p.c[1] + p.s[1] / 2)));
+  const scale = Math.min(52, 100 / reach), place = ([x, y, z]) => `translate3d(${x * scale}px,${-y * scale}px,${z * scale}px)`;
   const model = el("div", { className: "model" });
   const body = el("div", { className: "group" }), limbs = {};
   for (const [name, pivot] of Object.entries(item.pivots)) body.append(limbs[name] = el("div", { className: "group" }));
   for (const part of item.parts) {
     const [w, h, d] = part.s.map(v => v * scale), pivot = item.pivots[part.limb];
-    const at = place(part.c.map((v, i) => v - pivot[i]));
+    const [tx, ty, tz] = part.tilt;
+    const at = `${place(part.c.map((v, i) => v - pivot[i]))} rotateY(${-ty}rad) rotateX(${-tx}rad) rotateZ(${-tz}rad)`;
     const face = (fw, fh, turn, depth, shade) => el("div", { className: "face", style:
       `width:${fw}px;height:${fh}px;left:${-fw / 2}px;top:${-fh / 2}px;background:${part.color};` +
       `filter:brightness(${part.glow ? 1 : shade});transform:${at} ${turn} translateZ(${depth / 2}px)` });

@@ -147,3 +147,10 @@
 - Pluie (gouttes arrêtées par les toits, ciel gris, son), même temps pour tous ; vue sous l'eau bleutée.
 - Testé : 101 tests ; captures sous la pluie, sous une plateforme, sous l'eau (118 images/s sous la pluie).
 - Non testé : son de la pluie jamais écouté ; pluie chez un invité.
+
+## 2026-12-28, suite (0.20.0)
+- Pics de Brume : aiguilles, cascades, pins penchés, cabri, brume, son.
+- Dragons refaits d'après une affiche fournie ; dragon carmin, écaille et talisman. Modèles à pièces
+  inclinées, fondus en une forme par membre, avec faces ombrées.
+- Testé : 105 tests (biome, dragon qui se pose, cabri) ; captures des dragons de près et en vol, des pics.
+- Non testé : monter les nouveaux modèles à la main ; rencontre du dragon en jeu ; sons jamais écoutés.

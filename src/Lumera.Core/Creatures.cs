@@ -2,14 +2,14 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
 public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol }
 
 /// <summary>Un pavé d'un modèle. Le modèle regarde vers -Z, les pieds à la hauteur 0.</summary>
-public readonly record struct ModelPart(Limb Limb, Vector3 Center, Vector3 Size, int Color, bool Glow = false);
+public readonly record struct ModelPart(Limb Limb, Vector3 Center, Vector3 Size, int Color, bool Glow = false, Vector3 Tilt = default);
 
 public sealed record CreatureModel(
     Species Species, string Name, string Role, float Walk, float Run,
@@ -19,9 +19,9 @@ public sealed record CreatureModel(
 public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
-public static class Creatures
+public static partial class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -120,84 +120,6 @@ public static class Creatures
                 [Limb.ArmL] = V(-0.36f, 1.32f, 0), [Limb.ArmR] = V(0.36f, 1.32f, 0),
                 [Limb.LegFL] = V(-0.13f, 0.7f, 0), [Limb.LegFR] = V(0.13f, 0.7f, 0),
             }, parts);
-    }
-
-    private static CreatureModel FairyDragon()
-    {
-        const int Skin = 0x3F6E8C, Light = 0xA9D9D4, Violet = 0x9B6CFF, Turquoise = 0x38E8D0, Eye = 0x141830;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.9f, 0), V(0.5f, 0.44f, 1.1f), Skin),
-            new(Limb.Body, V(0, 0.68f, 0), V(0.36f, 0.08f, 0.9f), Light),
-            new(Limb.Body, V(0, 1.16f, -0.1f), V(0.08f, 0.1f, 0.6f), Violet, true),
-            new(Limb.Head, V(0, 1.14f, -0.66f), V(0.22f, 0.3f, 0.34f), Skin),
-            new(Limb.Head, V(0, 1.34f, -0.92f), V(0.32f, 0.28f, 0.4f), Skin),
-            new(Limb.Head, V(0.17f, 1.38f, -0.98f), V(0.02f, 0.08f, 0.09f), Eye),
-            new(Limb.Head, V(-0.17f, 1.38f, -0.98f), V(0.02f, 0.08f, 0.09f), Eye),
-            new(Limb.Head, V(0.12f, 1.56f, -0.76f), V(0.05f, 0.05f, 0.36f), Turquoise, true),
-            new(Limb.Head, V(-0.12f, 1.56f, -0.76f), V(0.05f, 0.05f, 0.36f), Turquoise, true),
-            new(Limb.Tail, V(0, 0.92f, 0.82f), V(0.24f, 0.2f, 0.6f), Skin),
-            new(Limb.Tail, V(0, 0.95f, 1.34f), V(0.12f, 0.1f, 0.5f), Skin),
-            new(Limb.Tail, V(0, 0.97f, 1.66f), V(0.34f, 0.03f, 0.22f), Violet, true),
-        };
-        // Deux paires d'ailes en voile, comme une libellule.
-        foreach (var (limb, side) in ((Limb, float)[])[(Limb.WingL, -1), (Limb.WingR, 1)])
-        {
-            parts.Add(new(limb, V(0.85f * side, 1.12f, -0.24f), V(1.2f, 0.04f, 0.34f), Light));
-            parts.Add(new(limb, V(1.62f * side, 1.12f, -0.24f), V(0.36f, 0.03f, 0.22f), Turquoise, true));
-            parts.Add(new(limb, V(0.72f * side, 1.1f, 0.2f), V(0.95f, 0.03f, 0.26f), Light));
-            parts.Add(new(limb, V(1.3f * side, 1.1f, 0.2f), V(0.24f, 0.03f, 0.16f), Violet, true));
-        }
-        var pivots = new Dictionary<Limb, Vector3>
-        {
-            [Limb.Body] = V(0, 0.9f, 0), [Limb.Head] = V(0, 1.02f, -0.52f), [Limb.Tail] = V(0, 0.92f, 0.54f),
-            [Limb.WingL] = V(-0.25f, 1.12f, 0), [Limb.WingR] = V(0.25f, 1.12f, 0),
-        };
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.18f, -0.34f), (Limb.LegFR, 0.18f, -0.34f), (Limb.LegBL, -0.18f, 0.34f), (Limb.LegBR, 0.18f, 0.34f)])
-        {
-            parts.Add(new(limb, V(x, 0.34f, z), V(0.11f, 0.68f, 0.11f), Skin));
-            pivots[limb] = V(x, 0.68f, z);
-        }
-        return new(Species.FeeDragon, "Fée-dragon",
-            "Compagnon volant, très agile. Aime les baies-lanternes.", 1.4f, 14f, pivots, parts);
-    }
-
-    private static CreatureModel Drake()
-    {
-        const int Hide = 0x7A5A44, Back = 0x4E3A30, Belly = 0xC7A57E, Amber = 0xF2A446;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.82f, 0), V(0.72f, 0.5f, 1.3f), Hide),
-            new(Limb.Body, V(0, 0.55f, 0), V(0.56f, 0.08f, 1.1f), Belly),
-            new(Limb.Body, V(0, 1.12f, 0.05f), V(0.3f, 0.12f, 1.0f), Back),
-            new(Limb.Body, V(0, 1.22f, -0.25f), V(0.08f, 0.14f, 0.16f), Amber, true),
-            new(Limb.Body, V(0, 1.22f, 0.15f), V(0.08f, 0.14f, 0.16f), Amber, true),
-            new(Limb.Body, V(0, 1.22f, 0.5f), V(0.08f, 0.14f, 0.16f), Amber, true),
-            new(Limb.Head, V(0, 1.0f, -0.82f), V(0.4f, 0.36f, 0.4f), Hide),
-            new(Limb.Head, V(0, 1.06f, -1.18f), V(0.46f, 0.34f, 0.42f), Hide),
-            new(Limb.Head, V(0, 0.96f, -1.46f), V(0.34f, 0.18f, 0.18f), Back),
-            new(Limb.Head, V(0.24f, 1.14f, -1.24f), V(0.02f, 0.08f, 0.1f), Amber, true),
-            new(Limb.Head, V(-0.24f, 1.14f, -1.24f), V(0.02f, 0.08f, 0.1f), Amber, true),
-            new(Limb.Head, V(0.16f, 1.3f, -1.0f), V(0.1f, 0.18f, 0.1f), Back),
-            new(Limb.Head, V(-0.16f, 1.3f, -1.0f), V(0.1f, 0.18f, 0.1f), Back),
-            new(Limb.Tail, V(0, 0.82f, 0.92f), V(0.4f, 0.3f, 0.6f), Hide),
-            new(Limb.Tail, V(0, 0.76f, 1.42f), V(0.22f, 0.18f, 0.5f), Back),
-        };
-        var pivots = new Dictionary<Limb, Vector3>
-        {
-            [Limb.Body] = V(0, 0.82f, 0), [Limb.Head] = V(0, 0.95f, -0.66f), [Limb.Tail] = V(0, 0.82f, 0.64f),
-        };
-        // Pattes écartées, faites pour s'agripper aux parois.
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.46f, -0.44f), (Limb.LegFR, 0.46f, -0.44f), (Limb.LegBL, -0.46f, 0.44f), (Limb.LegBR, 0.46f, 0.44f)])
-        {
-            parts.Add(new(limb, V(x, 0.36f, z), V(0.2f, 0.62f, 0.22f), Hide));
-            parts.Add(new(limb, V(x, 0.06f, z - 0.08f), V(0.26f, 0.12f, 0.34f), Back));
-            pivots[limb] = V(x, 0.68f, z);
-        }
-        return new(Species.Drake, "Drake des parois",
-            "Compagnon sans ailes : grimpe les falaises et plane des hauteurs. Aime la galette de lune.", 1.3f, 10f, pivots, parts);
     }
 
     private static CreatureModel Swinger()
@@ -358,71 +280,6 @@ public static class Creatures
             }, parts);
     }
 
-    private static CreatureModel Orca()
-    {
-        const int Back = 0x17213F, Belly = 0xE6ECF5, Eye = 0x0A0E1C, Turquoise = 0x38E8D0, Blue = 0x4AA8FF;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.7f, 0), V(0.8f, 0.66f, 1.6f), Back),
-            new(Limb.Body, V(0, 0.36f, -0.1f), V(0.6f, 0.08f, 1.3f), Belly),
-            new(Limb.Body, V(0, 1.24f, 0.1f), V(0.1f, 0.46f, 0.36f), Back),
-            new(Limb.Body, V(0.41f, 0.72f, 0.1f), V(0.02f, 0.08f, 0.9f), Turquoise, true),
-            new(Limb.Body, V(-0.41f, 0.72f, 0.1f), V(0.02f, 0.08f, 0.9f), Turquoise, true),
-            new(Limb.Head, V(0, 0.68f, -1.08f), V(0.66f, 0.54f, 0.6f), Back),
-            new(Limb.Head, V(0, 0.48f, -1.16f), V(0.5f, 0.14f, 0.5f), Belly),
-            new(Limb.Head, V(0.34f, 0.8f, -1.14f), V(0.02f, 0.14f, 0.2f), Belly),
-            new(Limb.Head, V(-0.34f, 0.8f, -1.14f), V(0.02f, 0.14f, 0.2f), Belly),
-            new(Limb.Head, V(0.34f, 0.66f, -1.28f), V(0.02f, 0.08f, 0.08f), Eye),
-            new(Limb.Head, V(-0.34f, 0.66f, -1.28f), V(0.02f, 0.08f, 0.08f), Eye),
-            new(Limb.Tail, V(0, 0.7f, 1.06f), V(0.42f, 0.36f, 0.56f), Back),
-            new(Limb.Tail, V(0, 0.7f, 1.48f), V(0.2f, 0.18f, 0.34f), Back),
-            new(Limb.Tail, V(0, 0.7f, 1.74f), V(0.9f, 0.07f, 0.3f), Blue, true),
-            new(Limb.WingL, V(-0.66f, 0.5f, -0.4f), V(0.56f, 0.08f, 0.34f), Back),
-            new(Limb.WingR, V(0.66f, 0.5f, -0.4f), V(0.56f, 0.08f, 0.34f), Back),
-        };
-        return new(Species.Orque, "Orque des mers",
-            "Compagnon des eaux : nage vite et partage son air. Aime le nectar de lanterne.", 1.6f, 11f,
-            new Dictionary<Limb, Vector3>
-            {
-                [Limb.Body] = V(0, 0.7f, 0), [Limb.Head] = V(0, 0.68f, -0.8f), [Limb.Tail] = V(0, 0.7f, 0.8f),
-                [Limb.WingL] = V(-0.4f, 0.5f, -0.4f), [Limb.WingR] = V(0.4f, 0.5f, -0.4f),
-            }, parts);
-    }
-
-    private static CreatureModel Basilisk()
-    {
-        const int Hide = 0x6A6F86, Plate = 0x4A4E66, Belly = 0x9A9EB4, Eye = 0x4AA8FF, Crest = 0x9B6CFF;
-        var parts = new List<ModelPart>
-        {
-            new(Limb.Body, V(0, 0.9f, 0), V(1.05f, 0.78f, 1.6f), Hide),
-            new(Limb.Body, V(0, 0.48f, 0), V(0.8f, 0.08f, 1.3f), Belly),
-            new(Limb.Body, V(0, 1.36f, -0.4f), V(0.5f, 0.16f, 0.36f), Plate),
-            new(Limb.Body, V(0, 1.38f, 0.1f), V(0.6f, 0.2f, 0.4f), Plate),
-            new(Limb.Body, V(0, 1.34f, 0.56f), V(0.44f, 0.14f, 0.32f), Plate),
-            new(Limb.Head, V(0, 1.0f, -1.12f), V(0.72f, 0.6f, 0.66f), Hide),
-            new(Limb.Head, V(0, 0.78f, -1.48f), V(0.56f, 0.22f, 0.2f), Plate),
-            new(Limb.Head, V(0.37f, 1.1f, -1.24f), V(0.02f, 0.12f, 0.16f), Eye, true),
-            new(Limb.Head, V(-0.37f, 1.1f, -1.24f), V(0.02f, 0.12f, 0.16f), Eye, true),
-            new(Limb.Head, V(0, 1.42f, -1.1f), V(0.08f, 0.26f, 0.4f), Crest, true),
-            new(Limb.Tail, V(0, 0.82f, 1.14f), V(0.6f, 0.44f, 0.7f), Hide),
-            new(Limb.Tail, V(0, 0.7f, 1.74f), V(0.36f, 0.28f, 0.56f), Plate),
-            new(Limb.Tail, V(0, 0.68f, 2.12f), V(0.5f, 0.42f, 0.28f), Plate),
-        };
-        var pivots = new Dictionary<Limb, Vector3>
-        {
-            [Limb.Body] = V(0, 0.9f, 0), [Limb.Head] = V(0, 0.98f, -0.8f), [Limb.Tail] = V(0, 0.82f, 0.8f),
-        };
-        foreach (var (limb, x, z) in ((Limb, float, float)[])
-                 [(Limb.LegFL, -0.55f, -0.52f), (Limb.LegFR, 0.55f, -0.52f), (Limb.LegBL, -0.55f, 0.52f), (Limb.LegBR, 0.55f, 0.52f)])
-        {
-            parts.Add(new(limb, V(x, 0.34f, z), V(0.32f, 0.68f, 0.36f), Hide));
-            parts.Add(new(limb, V(x, 0.05f, z - 0.06f), V(0.38f, 0.1f, 0.46f), Plate));
-            pivots[limb] = V(x, 0.68f, z);
-        }
-        return new(Species.Basilic, "Basilic",
-            "Compagnon massif : pétrifie les rôdeurs. Aime le ragoût des profondeurs.", 1f, 6f, pivots, parts);
-    }
-
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
@@ -432,7 +289,7 @@ public static class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -461,6 +318,9 @@ public static class Creatures
             if (wing != 0) return new(0, 0, wing * (-0.25f + MathF.Sin(f * beat * 0.5f) * 0.2f));
             return limb == Limb.Head ? new(MathF.Sin(f * beat * 0.5f) * (anim == Anim.Curieux ? 0.2f : 0.05f), 0) : default;
         }
+        // Les grandes ailes battent lentement.
+        if (wing != 0 && s == Species.Dragon && anim is Anim.Vol or Anim.Fuite)
+            return new(0, 0, wing * (0.1f + MathF.Sin(f * 3) * 0.55f));
         if (wing != 0)
             return anim switch
             {
@@ -515,6 +375,8 @@ public sealed class Creature
     internal int Wounds;
     internal bool Lit;
     internal Nest? Home;
+    /// <summary>Le centre du vol d'un dragon.</summary>
+    internal double AnchorX, AnchorZ;
 }
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
@@ -567,11 +429,12 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             _players[p.Id] = (p.X, p.Z, speed);
         }
 
-        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > 72 * 72) ||
+        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > (c.Species == Species.Dragon ? 130 * 130 : 72 * 72)) ||
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
             if (c.Species == Species.Rodeur) Prowl(world, c, players, dt);
+            else if (c.Species == Species.Dragon) Soar(world, c, dt);
             else if (c.Species == Species.Orque) Swim(world, c, players, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
@@ -582,6 +445,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         foreach (var p in players)
         {
             SettleVillage(world, p);
+            SummonDragon(world, p);
             if (IsDeep(world, p))
             {
                 if (_creatures.Count(c => c.Species == Species.Rodeur && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
@@ -620,6 +484,14 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             if (c.Species != Species.Rodeur) return default;
             _creatures.Remove(c);
             return new(false, (int)Block.Cristal, 2, "Le rôdeur est changé en pierre et se brise.");
+        }
+        if (c.Species == Species.Dragon)
+        {
+            if (c.Anim == Anim.Vol) return new(false, 0, 0, "Il file trop haut.");
+            if (held != Items.Ragout) return new(false, 0, 0, "Il te toise. Une odeur de ragoût, peut-être ?");
+            if (_clock() < c.NextGiftMs) return new(false, 0, 0, "Il t'a déjà fait ce présent.");
+            c.NextGiftMs = _clock() + DownMs;
+            return new(true, Items.Ecaille, 1, "Le dragon carmin te laisse une écaille.");
         }
         if (c.Species == Species.Kitsa) return new(false, 0, 0, "Il te salue.");
         if (c.Species == Species.Rodeur)
@@ -731,6 +603,44 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         // Le museau reste dans l'eau.
         if (Water(world, x - Math.Sin(c.Yaw) * 1.5, c.Y + 0.5, z - Math.Cos(c.Yaw) * 1.5)) (c.X, c.Z) = (x, z);
         else c.Yaw += 2.4f;
+    }
+
+    /// <summary>Rare : un seul dragon carmin à la ronde, au-dessus des Pics de Brume.</summary>
+    private void SummonDragon(World world, Presence near)
+    {
+        if (random.Next(40) != 0 || !world.Generator.IsMist((int)Math.Floor(near.X), (int)Math.Floor(near.Z)) ||
+            _creatures.Any(c => c.Species == Species.Dragon))
+            return;
+        var angle = random.NextDouble() * Math.Tau;
+        var dragon = Add(Species.Dragon, near.X + Math.Cos(angle) * 56, 300, near.Z + Math.Sin(angle) * 56);
+        (dragon.AnchorX, dragon.AnchorZ, dragon.Anim, dragon.Timer) = (near.X, near.Z, Anim.Vol, 30);
+    }
+
+    /// <summary>Il tourne en rond dans le ciel, puis se pose un moment sur un sommet.</summary>
+    private void Soar(World world, Creature c, double dt)
+    {
+        c.Timer -= dt;
+        var model = Creatures.Get(c.Species);
+        var ground = world.Generator.HeightAt((int)Math.Floor(c.X), (int)Math.Floor(c.Z)) + 1.0;
+        if (c.Anim != Anim.Vol)
+        {
+            if (c.Timer <= 0) (c.Anim, c.Timer) = (Anim.Vol, 35 + random.NextDouble() * 20);
+            return;
+        }
+        double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ, radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
+        // La tangente du cercle, ramenée vers un rayon de 40 blocs.
+        var pull = Math.Clamp((radius - 40) / 30, -1, 1);
+        double vx = -dz / radius - dx / radius * pull, vz = dx / radius - dz / radius * pull;
+        var length = Math.Sqrt(vx * vx + vz * vz);
+        c.Yaw = (float)Math.Atan2(-vx, -vz);
+        var landing = c.Timer <= 0;
+        var speed = model.Run * dt * (landing ? 0.35 : 1);
+        c.X += vx / length * speed;
+        c.Z += vz / length * speed;
+        var wanted = landing ? ground : Math.Min(330, Math.Max(ground + 25, 285));
+        c.Y += Math.Clamp(wanted - c.Y, -10 * dt, 10 * dt);
+        if (landing && Math.Abs(c.Y - ground) < 0.5)
+            (c.Y, c.Anim, c.Timer) = (ground, random.Next(2) == 0 ? Anim.Repos : Anim.Sommeil, 25);
     }
 
     /// <summary>Chaque nid d'un village proche a son Kitsa.</summary>

@@ -1,4 +1,4 @@
-# Catalogue (version 0.19.0)
+# Catalogue (version 0.20.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -123,6 +123,11 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Pin penché | tronc coudé, couronne plate d'aiguilles |
 | Cascade | nappe d'eau le long d'une aiguille, bassin au pied |
 | Cabri de brume | contre une baie, déterre du lunargent |
+
+## Créature légendaire
+| Créature | Comportement | Récompense |
+|---|---|---|
+| Dragon carmin | tourne au-dessus des Pics de Brume, se pose sur un sommet | ragoût → écaille carmine → talisman de braise |
 
 ## Village kitsa (jungle)
 | Élément | À quoi il sert |
