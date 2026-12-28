@@ -207,6 +207,9 @@ hippocampes se tiennent près du fond.
 Dans les hautes vallées vivent les Orunes, des géants paisibles. Ils demandent des matériaux en grande
 quantité et rendent des blocs des anciens, des semis ou des repas. Clic droit sur eux pour échanger.
 
+Sur certaines grandes îles vivent les Aïrans, le peuple du ciel : tours à voiles, port pour les montures,
+et des échanges contre de la pierre-plume ou des nouvelles d'en bas.
+
 ## Là-haut
 
 Les îles flottantes ont leur herbe-nuage, leurs fleurs d'azur, des volées de plumets et, pendus dessous, des

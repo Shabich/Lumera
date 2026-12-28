@@ -229,3 +229,8 @@
 - Troisième peuple : les Orunes (deux métiers d'apparence), village de halles dans les hautes vallées.
 - Contrôle automatique toutes les 15 minutes (CronCreate), testé à 3 minutes avec succès.
 - Testé : 131 tests ; captures des géants et du village. Non testé : échanger avec un géant à la main.
+
+## 2026-12-29, le peuple du ciel
+- Les Aïrans (cartographe, éleveur) et leur village sur les grandes îles.
+- L'utilisateur veut une vraie autonomie : ne pas terminer le tour après une étape, enchaîner.
+- Testé : 132 tests ; captures des habitants et du village. Non testé : échanger à la main.

@@ -11,7 +11,15 @@ public sealed partial class Game
         var (vx, vz) = ((int)Math.Floor(kitsa.X / 256), (int)Math.Floor(kitsa.Z / 256));
         if (_world.Generator.VillageIn(vx, vz) is not { } village) return;
         var job = village.NestAt(kitsa.X, kitsa.Z).Job;
-        var (title, words) = village.People == People.Orune
+        var (title, words) = village.People == People.Airan
+            ? job switch
+            {
+                Job.Memoire => ("Cartographe aïrane", "Quelles nouvelles d'en bas ? Rapporte-m'en le goût."),
+                Job.Cuisine => ("Éleveur de montures", "Une monture bien nourrie ne te lâche pas en plein ciel."),
+                Job.Tissage => ("Voilière aïrane", "Nos voiles se recousent à la liane."),
+                _ => ("Bâtisseur aïran", "De la pierre-plume, et nos tours tiendront une saison de plus."),
+            }
+            : village.People == People.Orune
             ? job switch
             {
                 Job.Cuisine => ("Orune cantinière", "Ici, une assiette se compte par marmites."),
@@ -68,6 +76,6 @@ public sealed partial class Game
     /// <summary>Test : ouvre les échanges d'un habitant.</summary>
     public void TestTalk()
     {
-        if (_wildlife.All.FirstOrDefault(c => c.Species is Species.Kitsa or Species.Neli or Species.Orune) is { } kitsa) Talk(kitsa);
+        if (_wildlife.All.FirstOrDefault(c => c.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan) is { } kitsa) Talk(kitsa);
     }
 }

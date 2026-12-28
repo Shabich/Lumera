@@ -141,6 +141,15 @@ Quatre halles de pierre aux portes immenses et quatre potagers, dans les hautes 
 | Ancien | 48 pierres → 4 pierres à glyphe |
 | Maçon | pierre → pierre sculptée ; ardoise → pierre moussue |
 
+## Village aïran (peuple du ciel)
+Sur certaines grandes îles : terrasse, quatre tours à voiles, port des montures.
+| Habitant | Échanges |
+|---|---|
+| Cartographe | baies et blé → pierres de rappel |
+| Éleveur de montures | blé → nectar ; poisson → ragoût |
+| Voilière | lianes → duvet |
+| Bâtisseur | pierre-plume → cristal d'azur |
+
 ## Ciel et îles seulement
 | Quoi | Rôle |
 |---|---|

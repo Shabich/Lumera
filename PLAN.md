@@ -29,7 +29,7 @@
       (fait : fée-dragon, drake, basilic, orque, dragon carmin, 3 dons ; reste : cerf et baleines du ciel,
       scène d'adieu, motifs du lien, profil complet, rattrapage en chute)
 - [ ] 10. Villages, coopération, boss
-      (fait : village kitsa ; fait : Nélis, Orunes, ruines ; reste : Aïrans, lieux rares, boss)
+      (fait : village kitsa ; fait : Nélis, Orunes, Aïrans, ruines ; reste : lieux rares, boss)
 - [ ] 11. Sons, finitions, mises à jour, exports
       (fait : sons, mises à jour signées, exports ; reste : visage de Lumera, cinématiques, finitions)
 

@@ -800,7 +800,7 @@ public sealed partial class Game : Node3D
         {
             _actionCooldown = 0.6;
             if (animal == _walker.Body) Mount();
-            else if (animal.Species is Species.Kitsa or Species.Neli or Species.Orune) Talk(animal);
+            else if (animal.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan) Talk(animal);
             else if (CompanionData.IsMount(animal.Species)) Offer(animal);
             else Touch(animal);
             return;

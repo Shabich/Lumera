@@ -28,7 +28,7 @@ public sealed partial class TerrainGenerator
 
     /// <summary>L'observatoire d'une grande île, ou null.</summary>
     public Ruin? ObservatoryOn(in Island island) =>
-        island.Radius >= 18 && island.Seed % 5 < 2
+        island.Radius >= 18 && island.Seed % 5 < 2 && !HasSkyVillage(island)
             ? new(RuinKind.Observatoire, island.X, island.Top + 4, island.Z, island.Seed)
             : null;
 

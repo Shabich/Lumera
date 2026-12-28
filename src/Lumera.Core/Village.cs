@@ -2,7 +2,7 @@ namespace Lumera.Core;
 
 public enum Job { Cuisine, Tissage, Memoire, Maison }
 
-public enum People { Kitsa, Neli, Orune }
+public enum People { Kitsa, Neli, Orune, Airan }
 
 /// <summary>Un nid : le centre de son plancher et le métier de son Kitsa.</summary>
 public readonly record struct Nest(int X, int Y, int Z, Job Job);
@@ -15,7 +15,7 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
     public Nest NestAt(double x, double z) => Nests.MinBy(n => (n.X - x) * (n.X - x) + (n.Z - z) * (n.Z - z));
 
     /// <summary>Ce que propose chaque métier : les mêmes règles que la fabrication.</summary>
-    public static IReadOnlyList<Recipe> Offers(Job job, People people = People.Kitsa) => people == People.Neli ? Lake(job) : people == People.Orune ? Valley(job) : job switch
+    public static IReadOnlyList<Recipe> Offers(Job job, People people = People.Kitsa) => people == People.Neli ? Lake(job) : people == People.Orune ? Valley(job) : people == People.Airan ? Heights(job) : job switch
     {
         Job.Cuisine =>
         [
@@ -30,6 +30,21 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
         // La conteuse demande qu'on lui rapporte les lanternes perdues.
         Job.Memoire => [new(Items.Rappel, 2, [((int)Block.LanternePerdue, 3)], Station.Hand)],
         _ => [new((int)Block.Lanterne, 1, [((int)Block.TroncVoute, 4)], Station.Hand)],
+    };
+
+    /// <summary>Le peuple du ciel manque de pierre-plume et de nouvelles d'en bas.</summary>
+    private static IReadOnlyList<Recipe> Heights(Job job) => job switch
+    {
+        // La cartographe veut des nouvelles du sol : des baies et du blé qui en viennent.
+        Job.Memoire => [new(Items.Rappel, 3, [(Items.Baie, 12), (Items.Ble, 6)], Station.Hand)],
+        // L'éleveur de montures.
+        Job.Cuisine =>
+        [
+            new(Items.Nectar, 3, [(Items.Ble, 6)], Station.Hand),
+            new(Items.Ragout, 2, [(Items.Poisson, 4)], Station.Hand),
+        ],
+        Job.Tissage => [new(Items.Duvet, 4, [((int)Block.Liane, 16)], Station.Hand)],
+        _ => [new((int)Block.CristalAzur, 4, [((int)Block.PierrePlume, 8)], Station.Hand)],
     };
 
     /// <summary>Les géants demandent beaucoup, et rendent ce qui est long à obtenir.</summary>
@@ -85,7 +100,7 @@ public sealed partial class TerrainGenerator
         if (HighVillageAt(x, z, r) is { } high) return high;
         if (!IsJungle(x, z, ground) || !IsJungle(x + 18, z) || !IsJungle(x - 18, z) ||
             !IsJungle(x, z + 18) || !IsJungle(x, z - 18))
-            return null;
+            return SkyVillageIn(vx, vz);
 
         var count = 4 + (int)((r >> 24) % 3);
         var turn = (r >> 27) % 16 / 16.0 * Math.Tau;
@@ -112,17 +127,23 @@ public sealed partial class TerrainGenerator
         return new Village(x, ground, z, nests, lanterns);
     }
 
+
     private static int VillageIndex(int a) => (int)Math.Floor(a / (double)VillageCell);
 
     /// <summary>Vrai si un arbre colossal gênerait le village.</summary>
     private bool InVillage(int x, int z) =>
-        VillageIn(VillageIndex(x), VillageIndex(z)) is { } v &&
+        VillageIn(VillageIndex(x), VillageIndex(z)) is { People: not People.Airan } v &&
         Math.Abs(x - v.X) < VillageRadius + 8 && Math.Abs(z - v.Z) < VillageRadius + 8;
 
     private void PlaceVillage(Chunk chunk, int ox, int oz)
     {
         // Lanternes comprises, un village tient dans sa case.
         if (VillageIn(VillageIndex(ox), VillageIndex(oz)) is not { } v) return;
+        if (v.People == People.Airan)
+        {
+            PlaceSkyTowers(chunk, ox, oz, v);
+            return;
+        }
         if (v.People == People.Orune)
         {
             PlaceHalls(chunk, ox, oz, v);
