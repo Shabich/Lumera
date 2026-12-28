@@ -16,6 +16,14 @@ internal sealed record Pelt(int Main, int Light, int Dark, int Night, int Belly,
         return at == 0 ? shade : Grain(x / 4, row, 1, 6) == 0 ? shade : main;
     }
 
+    /// <summary>Un mélange de deux couleurs : 0 donne la première, 1 la seconde.</summary>
+    public static int Mix(int a, int b, float t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        int C(int shift) => (int)float.Lerp((a >> shift) & 255, (b >> shift) & 255, t) << shift;
+        return C(16) | C(8) | C(0);
+    }
+
     public static int Tone(int rgb, float by) =>
         Math.Min(255, (int)((rgb >> 16 & 255) * by)) << 16 | Math.Min(255, (int)((rgb >> 8 & 255) * by)) << 8 | Math.Min(255, (int)((rgb & 255) * by));
 

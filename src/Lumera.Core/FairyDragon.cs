@@ -229,7 +229,7 @@ public static partial class Creatures
                 (p, edge) =>
                 {
                     var paint = Sail(p, edge, W, eyes, [T1, T2, T3, Big(0.4f, 0.55f)], 0.42f);
-                    return paint.Glow ? paint : Shapes.Mix(Pelt.Tone(paint.Color, 1.3f), Gold, 0.08f);
+                    return paint.Glow ? paint : Pelt.Mix(Pelt.Tone(paint.Color, 1.3f), Gold, 0.08f);
                 });
         }
 
@@ -269,6 +269,6 @@ public static partial class Creatures
 
         return new(Species.FeeDragon, "Fée-dragon",
             "Vouivre fine et vive : elle marche sur ses ailes repliées et les déploie pour voler. Aime les baies-lanternes.",
-            1.4f, 14f, m.Pivots, []) { Shapes = m.Tris };
+            1.4f, 14f, m.Pivots) { Triangles = m.Tris };
     }
 }

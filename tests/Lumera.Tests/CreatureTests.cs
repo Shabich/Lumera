@@ -115,7 +115,7 @@ public sealed class CreatureTests
     public void TousLesMembresOntUnPivot()
     {
         foreach (var model in Creatures.Models)
-        foreach (var part in model.Parts)
-            Assert.True(model.Pivots.ContainsKey(part.Limb), $"{model.Name} {part.Limb}");
+        foreach (var limb in model.Triangles.Select(t => t.Limb).Distinct())
+            Assert.True(model.Pivots.ContainsKey(limb), $"{model.Name} {limb}");
     }
 }

@@ -94,7 +94,7 @@ public sealed partial class CreatureView : Node3D
             if (tri.Limb != limb || tri.Glow != glow) continue;
             Vector3 a = Vec(tri.A), b = Vec(tri.B), c = Vec(tri.C);
             // Ombre fixe selon l'orientation, comme pour les blocs ; ce qui luit reste uni.
-            var shade = glow ? 1f : Voxels.Shade(System.Numerics.Vector3.Cross(tri.B - tri.A, tri.C - tri.A));
+            var shade = glow ? 1f : Shading.Shade(System.Numerics.Vector3.Cross(tri.B - tri.A, tri.C - tri.A));
             var color = Rgb(tri.Glow && thread is { } t ? t : tri.Color);
             var shaded = new Color(Math.Min(1, color.R * shade), Math.Min(1, color.G * shade), Math.Min(1, color.B * shade));
             foreach (var point in (ReadOnlySpan<Vector3>)[a, b, c])

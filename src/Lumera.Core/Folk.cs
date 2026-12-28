@@ -118,7 +118,7 @@ public static partial class Creatures
         m.Tuft(Limb.Head, At(0.04f, 1.81f, 0.08f), At(0.12f, 1.94f, 0.2f), Vector3.UnitX, 0.11f, Hair, HairLight);
 
         Limbs(m, 0.7f, 1.3f, 0.3f, Cloth(Trousers, 0x161830, Cloak, 49), Boot, Sole, Leather, tunic, Skin, Thread, true);
-        return new(Species.Veilleur, "Veilleur", "Toi et tes amis, vus par les autres.", 4.3f, 6.8f, m.Pivots, []) { Shapes = m.Tris };
+        return new(Species.Veilleur, "Veilleur", "Toi et tes amis, vus par les autres.", 4.3f, 6.8f, m.Pivots) { Triangles = m.Tris };
     }
 
     private static CreatureModel Kitsune()
@@ -196,7 +196,7 @@ public static partial class Creatures
         m.Box(Limb.Tail, At(0, 1.17f, 0.52f), At(0.11f, 0.13f, 0.11f), px => new Paint(px.X == 1 && px.Y == 2 ? 0xFFFFFF : Mark, true));
 
         Limbs(m, 0.42f, 0.88f, 0.22f, Cloth(Hem, 0x2C1E48, Fold, 55), Hem, Wood, Sash, (px) => px.Along > 0.72f ? Sash : robe(px), Fur, Tip, false);
-        return new(Species.Kitsa, "Kitsa", "Esprit-renard des grands arbres. Tisse, cuisine et raconte.", 0.8f, 2f, m.Pivots, []) { Shapes = m.Tris };
+        return new(Species.Kitsa, "Kitsa", "Esprit-renard des grands arbres. Tisse, cuisine et raconte.", 0.8f, 2f, m.Pivots) { Triangles = m.Tris };
     }
 
     private static CreatureModel Fisher()
@@ -256,6 +256,6 @@ public static partial class Creatures
         }
 
         Limbs(m, 0.55f, 1.12f, 0.27f, Cloth(Dark, 0x1C2648, Wave, 60), Wood, Dark, Sash, px => px.Along > 0.72f ? Sash : blue(px), Skin, Glow, true);
-        return new(Species.Neli, "Nélis", "Peuple des lacs : pêche, herborise et vit sur pilotis.", 0.8f, 2f, m.Pivots, []) { Shapes = m.Tris };
+        return new(Species.Neli, "Nélis", "Peuple des lacs : pêche, herborise et vit sur pilotis.", 0.8f, 2f, m.Pivots) { Triangles = m.Tris };
     }
 }

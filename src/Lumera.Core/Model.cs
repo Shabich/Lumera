@@ -2,6 +2,17 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
+/// <summary>Un triangle d'un modèle, dans le repère de la créature, avec sa couleur.</summary>
+public readonly record struct Tri(Limb Limb, Vector3 A, Vector3 B, Vector3 C, int Color, bool Glow);
+
+/// <summary>Ombre fixe d'une face, comme pour les blocs : dessus clair, côtés plus sombres, dessous sombre.</summary>
+public static class Shading
+{
+    public static float Shade(Vector3 normal) =>
+        MathF.Abs(normal.Y) > MathF.Abs(normal.X) && MathF.Abs(normal.Y) > MathF.Abs(normal.Z) ? (normal.Y > 0 ? 1f : 0.58f)
+        : MathF.Abs(normal.Z) > MathF.Abs(normal.X) ? 0.86f : 0.73f;
+}
+
 /// <summary>La face d'un volume, dans son propre repère (le dessus reste le dessus même s'il penche).</summary>
 public enum Face { Top, Bottom, Left, Right, Far, Near }
 
@@ -29,6 +40,13 @@ internal sealed class Model
 
     public readonly List<Tri> Tris = [];
     public readonly Dictionary<Limb, Vector3> Pivots = [];
+
+    /// <summary>Agrandit tout le modèle, pour les géants : leurs pixels grandissent avec eux.</summary>
+    public void Scale(float by)
+    {
+        for (var i = 0; i < Tris.Count; i++) Tris[i] = Tris[i] with { A = Tris[i].A * by, B = Tris[i].B * by, C = Tris[i].C * by };
+        foreach (var limb in Pivots.Keys.ToList()) Pivots[limb] *= by;
+    }
 
     /// <summary>Un rectangle découpé en pixels, réunis par plages de même couleur.</summary>
     private void Grid(Limb limb, Vector3 origin, Vector3 right, Vector3 up, int columns, int rows, Func<int, int, Paint> paint)

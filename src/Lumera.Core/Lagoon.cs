@@ -169,6 +169,6 @@ public static partial class Creatures
 
         return new(Species.Orque, "Dragon des lagons",
             "Grand serpent des mers aux voiles de corail, doux avec qui l'apprivoise : nage vite et partage son air. Aime le nectar.",
-            1.6f, 11f, m.Pivots, []) { Shapes = m.Tris };
+            1.6f, 11f, m.Pivots) { Triangles = m.Tris };
     }
 }

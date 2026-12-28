@@ -71,7 +71,7 @@ public static partial class Creatures
 
         m.Legs(DeerRig, 0.15f, 0.16f, 0.66f, legs, Hoof, Hoof, true);
         return new(Species.CerfLanterne, "Cerf-lanterne",
-            "Paisible et craintif. Approche-le en marchant. Ses bois éclairent les clairières.", 1.1f, 6.5f, m.Pivots, []) { Shapes = m.Tris };
+            "Paisible et craintif. Approche-le en marchant. Ses bois éclairent les clairières.", 1.1f, 6.5f, m.Pivots) { Triangles = m.Tris };
     }
 
     private static CreatureModel Pelotin()
@@ -129,7 +129,7 @@ public static partial class Creatures
             m.Box(limb, At(x, 0.18f, z), At(0.1f, 0.2f, 0.1f), Pelt.Solid(Feet, 0x4A3B55, 5));
             m.Box(limb, At(x, 0.04f, z - 0.03f), At(0.13f, 0.08f, 0.17f), px => px.Face == Face.Near && px.X % 2 == 0 ? 0x4A3B55 : Nose);
         }
-        return new(Species.Pelotin, "Pelotin", "Boule de duvet curieuse. Vient vers qui tient du blé-lune.", 0.9f, 3.5f, m.Pivots, []) { Shapes = m.Tris };
+        return new(Species.Pelotin, "Pelotin", "Boule de duvet curieuse. Vient vers qui tient du blé-lune.", 0.9f, 3.5f, m.Pivots) { Triangles = m.Tris };
     }
 
     private static CreatureModel Swinger()
@@ -189,7 +189,7 @@ public static partial class Creatures
             m.Beam(limb, At(x * 1.12f, 0.31f, z + bend), At(x * 1.1f, 0.06f, z), 0.075f, 0.075f, paint);
             m.Box(limb, At(x * 1.1f, 0.035f, z - 0.035f), At(0.1f, 0.07f, 0.16f), px => px.Face == Face.Near && px.X == 1 ? Face_ : Hand);
         }
-        return new(Species.Balancin, "Balancin", "Acrobate de la jungle. Offre-lui une baie : il te rapporte du nectar.", 1.2f, 5f, m.Pivots, []) { Shapes = m.Tris };
+        return new(Species.Balancin, "Balancin", "Acrobate de la jungle. Offre-lui une baie : il te rapporte du nectar.", 1.2f, 5f, m.Pivots) { Triangles = m.Tris };
     }
 
     private static CreatureModel Digger()
@@ -254,7 +254,7 @@ public static partial class Creatures
                 m.Beam(limb, At(x + toe * 0.045f * fat, 0.06f, z - 0.06f), At(x + toe * 0.055f * fat, 0.012f, z - (front ? 0.21f : 0.15f)), 0.036f, 0.036f, _ => Claw);
         }
         return new(Species.Fouisseur, "Fouisseur d'ambre",
-            "Creuseur des canyons. Offre-lui des graines : il déterre de l'ambre de braise.", 0.7f, 4f, m.Pivots, []) { Shapes = m.Tris };
+            "Creuseur des canyons. Offre-lui des graines : il déterre de l'ambre de braise.", 0.7f, 4f, m.Pivots) { Triangles = m.Tris };
     }
 
     private static CreatureModel Goat()
@@ -299,7 +299,7 @@ public static partial class Creatures
 
         m.Legs(GoatRig, 0.15f, 0.16f, 0.7f, legs, Hoof, Hoof, true);
         return new(Species.Cabri, "Cabri de brume",
-            "Bouquetin des pics. Offre-lui une baie : il gratte la roche et trouve du lunargent.", 0.9f, 5.5f, m.Pivots, []) { Shapes = m.Tris };
+            "Bouquetin des pics. Offre-lui une baie : il gratte la roche et trouve du lunargent.", 0.9f, 5.5f, m.Pivots) { Triangles = m.Tris };
     }
 
     private static CreatureModel Koi()
@@ -344,7 +344,7 @@ public static partial class Creatures
             m.Flap(Limb.Tail, At(0, 0.2f, 0.25f), At(0, 0.2f + up * 0.27f, 0.68f), At(0, 1, -up * 0.6f), 0.22f, Veil);
             m.Flap(Limb.Tail, At(0, 0.2f, 0.25f), At(0, 0.2f + up * 0.05f, 0.56f), At(0, 1, 0), 0.13f, Veil);
         }
-        return new(Species.Carpe, "Carpe-lune", "Poisson des Lacs Miroirs. S'attrape avec un filet de roseaux.", 0.8f, 3f, m.Pivots, []) { Shapes = m.Tris };
+        return new(Species.Carpe, "Carpe-lune", "Poisson des Lacs Miroirs. S'attrape avec un filet de roseaux.", 0.8f, 3f, m.Pivots) { Triangles = m.Tris };
     }
 
     private static CreatureModel Prowler()
@@ -400,6 +400,6 @@ public static partial class Creatures
         m.Box(Limb.Tail, At(0, 0.95f, 1.23f), At(0.08f, 0.09f, 0.08f), _ => new Paint(Core, true));
 
         m.Legs(ProwlerRig, 0.16f, 0.25f, 0.55f, legs, Claw, Edge);
-        return new(Species.Rodeur, "Rôdeur d'ombre", "Hante les profondeurs. Craint la lumière ; frappe-le pour le disperser.", 1.2f, 3.6f, m.Pivots, []) { Shapes = m.Tris };
+        return new(Species.Rodeur, "Rôdeur d'ombre", "Hante les profondeurs. Craint la lumière ; frappe-le pour le disperser.", 1.2f, 3.6f, m.Pivots) { Triangles = m.Tris };
     }
 }

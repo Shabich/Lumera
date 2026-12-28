@@ -8,36 +8,13 @@ public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, Win
 
 public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol }
 
-/// <summary>Un pavé d'un modèle. Le modèle regarde vers -Z, les pieds à la hauteur 0.</summary>
-public readonly record struct ModelPart(Limb Limb, Vector3 Center, Vector3 Size, int Color, bool Glow = false, Vector3 Tilt = default);
-
+/// <summary>Un animal ou un personnage. Le modèle regarde vers -Z, les pieds à la hauteur 0.</summary>
 public sealed record CreatureModel(
     Species Species, string Name, string Role, float Walk, float Run,
-    IReadOnlyDictionary<Limb, Vector3> Pivots, IReadOnlyList<ModelPart> Parts)
+    IReadOnlyDictionary<Limb, Vector3> Pivots)
 {
-    /// <summary>Les gabarits courbes (corps, voiles, cornes), que l'on remplira de cubes.</summary>
-    public IReadOnlyList<Tri> Shapes { get; init; } = [];
-
-    private IReadOnlyList<Tri>? _triangles;
-
-    /// <summary>Le côté d'un cube du modèle : plus fin pour les petites bêtes, plus gros pour le géant.</summary>
-    public float Voxel => Species switch
-    {
-        Species.Dragon => 0.125f, _ => 0,
-    };
-
-    /// <summary>Tout le modèle, fait de cubes, en triangles.</summary>
-    public IReadOnlyList<Tri> Triangles
-    {
-        get
-        {
-            if (_triangles is not null) return _triangles;
-            var all = new List<Tri>(Shapes);
-            foreach (var part in Parts) Lumera.Core.Shapes.Box(all, part);
-            // Un modèle à textures est déjà prêt ; les autres sont encore faits de petits cubes.
-            return _triangles = Voxel == 0 ? all : Voxels.Build(all, Voxel);
-        }
-    }
+    /// <summary>Tout le modèle : des volumes et des voiles aux textures en pixels, en triangles.</summary>
+    public IReadOnlyList<Tri> Triangles { get; init; } = [];
 }
 
 /// <summary>Rotation d'un membre : Pitch positif lève la tête ou avance un pied ; Roll bat des ailes.</summary>
@@ -103,7 +80,7 @@ public static partial class Creatures
     };
 
     /// <summary>Les dragons dont le cou, la queue et les pattes sont articulés.</summary>
-    public static bool Jointed(Species s) => s is Species.FeeDragon or Species.Drake or Species.Basilic or Species.Orque;
+    public static bool Jointed(Species s) => s is Species.FeeDragon or Species.Drake or Species.Basilic or Species.Orque or Species.Dragon;
 
     /// <summary>Les bêtes dont les pattes ont des genoux et des pieds qui se posent.</summary>
     public static bool Walks(Species s) => (Jointed(s) && s != Species.Orque) || s is Species.CerfLanterne or Species.Cabri or Species.Rodeur;
@@ -134,6 +111,15 @@ public static partial class Creatures
     internal static Rig GoatRig => new(new(-0.27f, 0.68f), new(-0.22f, 0.39f), new(-0.29f, 0.13f), new(0.27f, 0.7f), new(0.17f, 0.45f), new(0.36f, 0.24f), 0.9f);
     internal static Rig ProwlerRig => new(new(-0.26f, 0.74f), new(-0.18f, 0.42f), new(-0.33f, 0.14f), new(0.3f, 0.74f), new(0.14f, 0.46f), new(0.43f, 0.24f), 1.2f);
 
+    /// <summary>La taille du grand dragon par rapport à son dessin.</summary>
+    private const float GreatSize = 2.2f;
+
+    internal static Rig GreatDesign => new(new(-0.42f, 1.1f), new(-0.24f, 0.68f), new(-0.5f, 0.22f), new(0.52f, 1.1f), new(0.3f, 0.7f), new(0.66f, 0.32f), 3f);
+
+    private static Rig GreatRig => GreatDesign is var d
+        ? new(d.Shoulder * GreatSize, d.Elbow * GreatSize, d.Wrist * GreatSize, d.Hip * GreatSize, d.Knee * GreatSize, d.Ankle * GreatSize, d.Speed)
+        : d;
+
     /// <summary>La marche : arrière gauche, avant gauche, arrière droit, avant droit, à un quart de pas d'écart.</summary>
     private static LimbPose? DragonLegs(Species s, Limb limb, Anim anim, float f)
     {
@@ -148,20 +134,22 @@ public static partial class Creatures
         var rig = s switch
         {
             Species.FeeDragon => FairyRig, Species.Basilic => BasiliskRig, Species.CerfLanterne => DeerRig,
-            Species.Cabri => GoatRig, Species.Rodeur => ProwlerRig, _ => DrakeRig,
+            Species.Cabri => GoatRig, Species.Rodeur => ProwlerRig, Species.Dragon => GreatRig, _ => DrakeRig,
         };
         // Avant gauche et avant droit d'abord, puis les deux pattes arrière.
         var front = index < 2;
         var (root, joint, end) = front ? (rig.Shoulder, rig.Elbow, rig.Wrist) : (rig.Hip, rig.Knee, rig.Ankle);
         // Couché, le drake garde les pieds au sol et plie les pattes. La fée-dragon a sa propre pose.
-        var folding = anim == Anim.Sommeil && s is Species.Drake or Species.Basilic;
+        var folding = anim == Anim.Sommeil && s is Species.Drake or Species.Basilic or Species.Dragon;
         if (anim != Anim.Marche && !folding) return part == 0 ? null : default(LimbPose);
         var (back, up) = (0f, 0f);
+        // Un géant lève les pattes à la mesure de sa taille.
+        var size = s == Species.Dragon ? GreatSize : 1;
         if (anim == Anim.Marche)
         {
             var phase = f * Step / MathF.Tau + index switch { 0 => 0.75f, 1 => 0.25f, 2 => 0f, _ => 0.5f };
             // Le pied posé recule à la vitesse à laquelle le corps avance.
-            (back, up) = Gait.Foot(phase, rig.Speed * Gait.Stance / 1.5f, front ? 0.17f : 0.14f);
+            (back, up) = Gait.Foot(phase, rig.Speed * Gait.Stance / 1.5f, (front ? 0.17f : 0.14f) * size);
         }
         // Le corps monte et descend : la cible compense pour que le pied reste au sol.
         var target = end + new System.Numerics.Vector2(back, up - Lift(s, anim, f));
@@ -169,7 +157,7 @@ public static partial class Creatures
         if (part == 0) return new(upper, 0);
         if (part == 1) return new(lower, 0);
         // La main et le pied restent à plat ; ils se laissent pendre un peu quand ils sont en l'air.
-        return new(-(upper + lower) - up * (front ? 1.2f : 2.6f), 0);
+        return new(-(upper + lower) - up / size * (front ? 1.2f : 2.6f), 0);
     }
 
     /// <summary>Le cou et la queue des dragons articulés, articulation par articulation.</summary>

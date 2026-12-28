@@ -38,7 +38,7 @@ public static partial class Creatures
                 if (MathF.Abs(MathF.IEEERemainder(p.X - MathF.Abs(p.Y) * 0.9f, 0.13f)) < 0.017f) return green ? Jade : Amber;
                 var t = p.X / length;
                 if (green) return t < 0.35f ? Deep : t < 0.7f ? Jade : Leaf;
-                return t < 0.25f ? Leaf : t < 0.62f ? Gold : Shapes.Mix(Gold, Amber, (t - 0.62f) * 2.6f);
+                return t < 0.25f ? Leaf : t < 0.62f ? Gold : Pelt.Mix(Gold, Amber, (t - 0.62f) * 2.6f);
             });
         }
 
@@ -176,6 +176,6 @@ public static partial class Creatures
 
         return new(Species.Drake, "Drake des parois",
             "Compagnon à crête de feuilles : grimpe les falaises et plane sur ses voiles. Aime la galette de lune.",
-            1.3f, 10f, m.Pivots, []) { Shapes = m.Tris };
+            1.3f, 10f, m.Pivots) { Triangles = m.Tris };
     }
 }

@@ -22,7 +22,7 @@ public static partial class Creatures
         {
             int main = ice ? Ice : Pink, shade = ice ? IceDeep : PinkDeep;
             Func<Pixel, Paint> Facet(bool tip) => px =>
-                new(tip || px.Face == Face.Top ? Shapes.Mix(main, 0xFFFFFF, 0.45f) : px.Face == Face.Bottom ? shade
+                new(tip || px.Face == Face.Top ? Pelt.Mix(main, 0xFFFFFF, 0.45f) : px.Face == Face.Bottom ? shade
                     : (px.X + px.Y) % 5 == 0 ? 0xFFFFFF : px.Y == 0 ? shade : main, true);
             var span = to - from;
             var mid = from + span * 0.68f;
@@ -153,6 +153,6 @@ public static partial class Creatures
 
         return new(Species.Basilic, "Basilic",
             "Compagnon massif couronné de cristaux : pétrifie les rôdeurs. Aime le ragoût des profondeurs.",
-            1f, 6f, m.Pivots, []) { Shapes = m.Tris };
+            1f, 6f, m.Pivots) { Triangles = m.Tris };
     }
 }
