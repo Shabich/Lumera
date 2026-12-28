@@ -126,6 +126,16 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Roche de récif | récifs | mamelons colorés ; pierre à bâtir (pioche) |
 | Étoile de mer, coquillage nacré | sur le sable | à ramasser ; la perle luit |
 
+## Ruines
+| Ruine | Où |
+|---|---|
+| Temple à gradins, autel au cristal | jungle |
+| Tête de géant à moitié enterrée, main tendue | clairières |
+| Cité engloutie : colonnes et dôme brisé | fonds marins profonds |
+| Observatoire et sa sphère armillaire | certaines grandes îles flottantes |
+
+Trois blocs s'y récoltent : pierre sculptée, pierre moussue, pierre à glyphe.
+
 ## Pics de Brume
 | Élément | Détail |
 |---|---|

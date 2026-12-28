@@ -90,6 +90,7 @@ public sealed partial class TerrainGenerator(long seed)
         PlaceArches(chunk, ox, oz);
         PlaceMist(chunk, ox, oz);
         PlaceIslands(chunk, ox, oz);
+        PlaceRuins(chunk, ox, oz);
         PlaceFlora(chunk, ox, oz);
         PlaceVillage(chunk, ox, oz);
         PlaceAltar(chunk);

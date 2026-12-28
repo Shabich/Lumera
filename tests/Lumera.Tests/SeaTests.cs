@@ -45,3 +45,31 @@ public sealed class SeaTests
         Assert.True(found > 200, $"seulement {found} plantes marines");
     }
 }
+
+public sealed class RuinTests
+{
+    [Fact]
+    public void ChaqueSorteDeRuineExisteEtSeConstruit()
+    {
+        var generator = new TerrainGenerator(1);
+        var found = new Dictionary<RuinKind, TerrainGenerator.Ruin>();
+        for (var cz = -40; cz <= 40 && found.Count < 3; cz++)
+        for (var cx = -40; cx <= 40; cx++)
+            if (generator.RuinIn(cx, cz) is { } ruin) found.TryAdd(ruin.Kind, ruin);
+        for (var cz = -20; cz <= 20; cz++)
+        for (var cx = -20; cx <= 20; cx++)
+            if (generator.IslandIn(cx, cz) is { } island && generator.ObservatoryOn(island) is { } ruin)
+                found.TryAdd(ruin.Kind, ruin);
+        Assert.Equal(4, found.Count);
+        foreach (var ruin in found.Values)
+        {
+            var chunk = generator.Generate(new BlockPos(ruin.X, 0, ruin.Z).Chunk);
+            var stones = 0;
+            for (var y = 1; y < WorldConst.Height; y++)
+            for (var z = 0; z < 16; z++)
+            for (var x = 0; x < 16; x++)
+                if (chunk.Get(x, y, z) is Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe) stones++;
+            Assert.True(stones > 10, $"{ruin.Kind} en {ruin.X},{ruin.Ground},{ruin.Z} : {stones} pierres");
+        }
+    }
+}

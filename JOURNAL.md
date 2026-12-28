@@ -197,3 +197,9 @@
 - Surface de l'eau : le motif répétitif en grille est cassé.
 - Testé : 126 tests (dont plantes marines sous la surface) ; captures d'une forêt d'algues, d'un récif et de
   la surface. Non testé : nager à la main parmi les algues ; ondulation regardée en continu.
+
+## 2026-12-28, ruines et yeux des Veilleurs
+- L'utilisateur n'aime pas les grands yeux « chibi » des Veilleurs : une seule ligne de pixels, sans joues.
+  Retenir : pour les personnages, des traits adultes et sobres.
+- Quatre ruines : temple, tête de géant, cité engloutie, observatoire ; trois blocs de pierre ancienne.
+- Testé : 127 tests ; captures des quatre ruines. Non testé : les explorer à la main.

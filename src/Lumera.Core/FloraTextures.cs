@@ -290,6 +290,60 @@ public static partial class Textures
                     if (i % 3 == 0) Put(x, y, 0x8FFFF0, true);
                 }
                 break;
+            case Tile.PierreSculptee or Tile.PierreMoussue:
+                // Deux assises de grandes pierres biseautées.
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var bx = (x + (y < 16 ? 0 : 16)) % 32;
+                    int u = bx, v = y % 16;
+                    var edge = u == 0 || v == 0;
+                    var light = u == 1 || v == 1;
+                    var shade = u == 31 || v == 15;
+                    var grain = Rnd(x, y) % 9 == 0 ? 0.92f : Rnd(x + 40, y) % 11 == 0 ? 1.08f : 1;
+                    Put(x, y, edge ? 0x3C3848 : Tone(0x9A94A8, (light ? 1.2f : shade ? 0.78f : 1) * grain));
+                }
+                if (tile == Tile.PierreSculptee)
+                {
+                    // Une spirale gravée au cœur de chaque assise.
+                    foreach (var (cx, cy) in ((int, int)[])[(16, 8), (0, 24), (32, 24)])
+                        for (var i = 0; i < 90; i++)
+                        {
+                            var a = i * 0.16f;
+                            var r = 0.8f + i * 0.055f;
+                            int x = cx + (int)MathF.Round(MathF.Cos(a) * r), y = cy + (int)MathF.Round(MathF.Sin(a) * r);
+                            Put(x, y, 0x55506A);
+                            Put(x, y + 1, 0xBCB6CC);
+                        }
+                }
+                else
+                {
+                    for (var i = 0; i < 22; i++)
+                    {
+                        float x = Rnd(i, 20) % 32, y = i < 12 ? Rnd(i, 21) % 7 : Rnd(i, 21) % 32;
+                        Dot(x, y, 1 + Rnd(i, 22) % 3, (i % 3) switch { 0 => 0x3E7A52, 1 => 0x55985E, _ => 0x2F6448 });
+                    }
+                    for (var i = 0; i < 6; i++) Put((int)(Rnd(i, 23) % 32), (int)(Rnd(i, 24) % 14), 0xC8F0A8);
+                }
+                break;
+            case Tile.Glyphe:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var border = Math.Min(Math.Min(x, 31 - x), Math.Min(y, 31 - y));
+                    Put(x, y, border == 0 ? 0x24202E : border == 1 ? 0x8A849A : border == 2 ? 0x3C3848 : Tone(0x57526A, Rnd(x, y) % 7 == 0 ? 1.12f : 1));
+                }
+                // L'œil des veilleurs : un cercle, sa pupille et quatre rayons.
+                for (var i = 0; i < 80; i++)
+                {
+                    var a = i * MathF.Tau / 80;
+                    Put((int)MathF.Round(15.5f + MathF.Cos(a) * 8), (int)MathF.Round(15.5f + MathF.Sin(a) * 6), 0x58F0E0, true);
+                }
+                Dot(15.5f, 15.5f, 2.8f, 0xD8FFF8, true);
+                for (var k = 4; k <= 7; k++)
+                    foreach (var (x, y) in ((int, int)[])[(15, 9 - (k - 4)), (16, 22 + (k - 4)), (15 - k - 2, 15), (16 + k + 2, 16)])
+                        Put(x, y, 0x9B8CFF, true);
+                break;
         }
         return true;
     }

@@ -81,6 +81,9 @@ public enum Block : ushort
     EtoileDeMer = 75,
     Coquillage = 76,
     Recif = 77,
+    PierreSculptee = 78,
+    PierreMoussue = 79,
+    Glyphe = 80,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -108,6 +111,8 @@ public enum Tile
     Fougere, FleurEtoile, Anemone, Clochette, GrandeFeuille, Corolle, Mycene, HerbeHaute, Racines, FeuillageRose, RocheCeleste,
     // La vie des mers (FloraTextures).
     Algue, HerbeMarine, CorailRose, CorailBleu, CorailBraise, EtoileDeMer, Coquillage, Recif,
+    // Les ruines.
+    PierreSculptee, PierreMoussue, Glyphe,
 }
 
 public sealed record BlockInfo(
@@ -205,6 +210,9 @@ public static class Blocks
         new(Block.EtoileDeMer, "Étoile de mer", "Posée sur le sable.", Shape.Boxes, false, false, true, Tile.EtoileDeMer, Tile.EtoileDeMer, Tile.EtoileDeMer),
         new(Block.Coquillage, "Coquillage nacré", "Une perle luit entre ses valves.", Shape.Boxes, false, false, true, Tile.Coquillage, Tile.Coquillage, Tile.Coquillage),
         Cube(Block.Recif, "Roche de récif", "Pierre vivante des mers ; colorée pour bâtir.", Tile.Recif),
+        Cube(Block.PierreSculptee, "Pierre sculptée", "Taillée par les anciens veilleurs ; se trouve dans les ruines.", Tile.PierreSculptee),
+        Cube(Block.PierreMoussue, "Pierre moussue", "Les ruines que la mousse a reprises.", Tile.PierreMoussue),
+        Cube(Block.Glyphe, "Pierre à glyphe", "Son signe luit encore la nuit.", Tile.Glyphe),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>
