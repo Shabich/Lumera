@@ -1,0 +1,112 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using Lumera.Core;
+using Lumera.Core.Net;
+using Xunit;
+
+namespace Lumera.Tests;
+
+public sealed class NetTests : IDisposable
+{
+    private const long Seed = 5;
+    private readonly World _hostWorld = new(Seed);
+    private readonly HostSession _host;
+    private readonly List<ClientSession> _clients = [];
+
+    public NetTests()
+    {
+        _host = new HostSession(_hostWorld, "Hôte", "ABCD2345", IPAddress.Loopback, 0);
+        _host.LocalMove(0.5, 300, 0.5, 0);
+    }
+
+    public void Dispose()
+    {
+        foreach (var c in _clients) c.Dispose();
+        _host.Dispose();
+    }
+
+    private void Until(Func<bool> done)
+    {
+        var watch = Stopwatch.StartNew();
+        while (!done())
+        {
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), "délai dépassé");
+            _host.Poll(0.3);
+            foreach (var c in _clients) c.Poll(0.3);
+            Thread.Sleep(2);
+        }
+    }
+
+    private async Task<(ClientSession, World)> Join(string code = "ABCD2345")
+    {
+        var client = await ClientSession.ConnectAsync("127.0.0.1", _host.Port, code, "Invité");
+        _clients.Add(client);
+        var world = new World(Seed);
+        Until(() => client.Welcome is not null || client.Ended is not null);
+        client.Attach(world);
+        if (client.Ended is null) Until(() => client.Others.ContainsKey(0));
+        return (client, world);
+    }
+
+    [Fact]
+    public async Task UnMauvaisCodeEstRefuse()
+    {
+        var (client, _) = await Join("ZZZZ9999");
+        Assert.Contains("Code", client.Ended);
+        Assert.Equal(0, _host.GuestCount);
+    }
+
+    [Fact]
+    public async Task LInviteRecoitLaGraineEtCeQuiAEteConstruit()
+    {
+        var p = new BlockPos(2, 300, 2);
+        _hostWorld.Place(p, Block.Lanterne);
+        _host.LocalEdit(p, Block.Lanterne); // avant l'arrivée de l'invité
+        var (client, world) = await Join();
+        Assert.Equal(Seed, client.Welcome!.Seed);
+        client.LocalMove(0.5, 300, 0.5, 0);
+        Until(() => world.GetBlock(p) == Block.Lanterne);
+    }
+
+    [Fact]
+    public async Task LesModificationsVontDansLesDeuxSens()
+    {
+        var (client, world) = await Join();
+        client.LocalMove(0.5, 300, 0.5, 0);
+        var mine = new BlockPos(1, 301, 1);
+        world.Place(mine, Block.Planches);
+        client.LocalEdit(mine, Block.Planches);
+        Until(() => _hostWorld.GetBlock(mine) == Block.Planches);
+
+        var theirs = new BlockPos(2, 301, 1);
+        _hostWorld.Place(theirs, Block.Pierre);
+        _host.LocalEdit(theirs, Block.Pierre);
+        Until(() => world.GetBlock(theirs) == Block.Pierre);
+    }
+
+    [Theory]
+    [InlineData(500, 300, Block.Planches)]   // hors de portée
+    [InlineData(1, 301, Block.CoeurDuMonde)] // bloc interdit
+    public async Task UneDemandeInterditeEstAnnulee(int x, int y, Block block)
+    {
+        var (client, world) = await Join();
+        client.LocalMove(0.5, 300, 0.5, 0);
+        var p = new BlockPos(x, y, 0);
+        world.Place(p, block);
+        client.LocalEdit(p, block);
+        Until(() => world.GetBlock(p) == Block.Air);
+        Assert.Equal(Block.Air, _hostWorld.GetBlock(p));
+    }
+
+    [Fact]
+    public async Task DesOctetsAbsurdesCoupentLaLiaisonSansPlanterLHote()
+    {
+        using var intruder = new TcpClient();
+        await intruder.ConnectAsync(IPAddress.Loopback, _host.Port);
+        await intruder.GetStream().WriteAsync(new byte[] { 255, 255, 255, 127, 9, 9 });
+        for (var i = 0; i < 50; i++) { _host.Poll(0.3); Thread.Sleep(2); }
+        var (client, _) = await Join();
+        Assert.Null(client.Ended);
+    }
+}

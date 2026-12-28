@@ -5,12 +5,14 @@ namespace Lumera.Game;
 /// <summary>
 /// Test automatique : charge un monde, attend que tout soit affiché, mesure les images par seconde,
 /// enregistre une capture d'écran et quitte.
+/// À deux : ajouter --host=CODE pour l'un, --join=127.0.0.1 --code=CODE pour l'autre.
 /// Exemple : godot --path game -- --capture=/chemin/image.png --seed=1 --time=0.3
 /// </summary>
 public sealed partial class AutoCapture : Node
 {
     public sealed record Options(
-        string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build);
+        string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
+        string? Host, string? Join, string? Code, double Wait);
 
     public static Options? Parse(string[] args)
     {
@@ -21,7 +23,8 @@ public sealed partial class AutoCapture : Node
         double Number(string key, double fallback) => map.TryGetValue(key, out var v) ? double.Parse(v, inv) : fallback;
         return new Options(capture, map.GetValueOrDefault("world", "test"), (long)Number("seed", 1),
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
-            map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"));
+            map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
+            map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4));
     }
 
     private readonly Game _game;
@@ -34,14 +37,16 @@ public sealed partial class AutoCapture : Node
     public override void _Ready()
     {
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        // Un invité garde la position d'arrivée et recule un peu pour voir l'hôte.
         _game.Look(_options.Yaw, _options.Pitch, _options.Height);
         _game.Paused = true;
+        if (_options.Join is not null) _game.StepBack(4);
     }
 
     public override void _Process(double delta)
     {
         _elapsed += delta;
-        _game.Time = _options.Time;
+        if (_options.Join is null) _game.Time = _options.Time;
         if (_ready < 0)
         {
             if (_elapsed > 1 && _game.WorldReady)
@@ -54,7 +59,7 @@ public sealed partial class AutoCapture : Node
         }
         if (_elapsed - _ready < 1) return;
         _frames.Add(delta);
-        if (_elapsed - _ready < 4) return;
+        if (_elapsed - _ready < _options.Wait) return;
 
         var error = GetViewport().GetTexture().GetImage().SavePng(_options.Capture);
         if (error != Error.Ok) Fail($"capture impossible : {error}");

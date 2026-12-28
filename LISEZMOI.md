@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.0.1 : tout début.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.1.0 : on peut jouer à deux.**
 
 ## Lancer le jeu
 
@@ -12,6 +12,21 @@ Télécharge la version de ton système dans les *Releases* du dépôt, décompr
 - **Windows** : garde tous les fichiers dans le même dossier et lance `Lumera.exe`.
   Si SmartScreen s'affiche : *Informations complémentaires → Exécuter quand même*.
 - **Linux** : garde tous les fichiers dans le même dossier, puis `chmod +x Lumera.x86_64 && ./Lumera.x86_64`.
+
+## Jouer ensemble
+
+Tout le monde doit avoir **la même version** du jeu, et l'heure réglée automatiquement.
+
+1. L'hôte clique sur **Jouer**, appuie sur Échap, choisit son nom puis **Ouvrir aux amis**.
+   Le menu affiche un **code** et une **adresse**.
+2. L'ami écrit cette adresse et ce code dans le menu d'accueil, puis **Rejoindre**.
+
+- Sur la même box (réseau local), l'adresse affichée suffit. Le système peut demander
+  d'autoriser le jeu à recevoir des connexions : accepte.
+- Par Internet, l'hôte doit rediriger le port TCP 24872 de sa box vers son ordinateur et donner son
+  adresse publique. La liaison **n'est pas chiffrée** : ne le fais qu'avec des amis, et ferme la
+  redirection ensuite.
+- L'invité ne garde pas encore de copie du monde : ce qu'il construit reste chez l'hôte.
 
 ## Commandes
 
@@ -29,9 +44,10 @@ Télécharge la version de ton système dans les *Releases* du dépôt, décompr
 - Un monde généré à partir d'une graine : collines, mer, arbres, grottes, îles flottantes.
 - Casser, poser, cycle jour et nuit, plantes qui brillent.
 - Sauvegarde automatique et à la fermeture.
+- Jouer à plusieurs par réseau local ou adresse IP, avec un code d'invitation.
 
 ## Ce qui ne marche pas encore
-- **Jouer à plusieurs**, amis, fusion des mondes.
+- Liste d'amis, fusion des mondes, changement d'hôte automatique.
 - Inventaire, fabrication, culture, faim, créatures, magie, montures, villages, sons.
 - Mise à jour automatique : pour l'instant, télécharge la nouvelle version à la main.
 - Les grottes ne sont pas sombres.

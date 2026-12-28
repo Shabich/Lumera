@@ -10,3 +10,11 @@
   désormais le rayon, pour aider à le retrouver.
 - Non testé : souris et clavier en conditions réelles, Windows, Linux, PC modeste.
 - Suite : étape 4 (multijoueur local puis IP), puis 5 (fusion) ; vérifier le problème d'affichage.
+
+## 2026-12-28, suite (0.1.0)
+- Étape 4 : hôte et invités, code d'invitation, vérification des demandes, silhouettes.
+- Testé : 24 tests (dont réseau en boucle locale) ; deux instances du jeu sur ce Mac, construction
+  dans les deux sens ; monde créé en 0.0.1 rouvert en 0.1.0.
+- Non testé : deux ordinateurs différents, Internet, 8 joueurs, coupure brutale, fenêtre pare-feu.
+- Manque dans la galerie : la silhouette du veilleur.
+- Suite : étape 5 (fusion des mondes), dont la copie du monde chez l'invité.

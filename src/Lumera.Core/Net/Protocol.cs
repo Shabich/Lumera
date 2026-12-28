@@ -1,0 +1,75 @@
+using System.Text;
+
+namespace Lumera.Core.Net;
+
+/// <summary>Types de messages. Format : 4 octets de longueur, 1 octet de type, puis le contenu.</summary>
+public enum Msg : byte
+{
+    Hello = 1,   // invité → hôte : version, code, nom, heure de son horloge
+    Welcome,     // hôte → invité : identifiant, graine, point d'arrivée
+    Refuse,      // hôte → invité : raison
+    Edit,        // invité → hôte : position, bloc voulu
+    Block,       // hôte → invité : position, bloc confirmé, date
+    Chunk,       // hôte → invité : chunk modifié complet, compressé
+    Move,        // position d'un veilleur
+    Joined,
+    Left,
+    Time,
+}
+
+public static class Protocol
+{
+    public const int DefaultPort = 24872;
+    public const int MaxPlayers = 8;
+    public const int MaxMessage = 2 * 1024 * 1024;
+    /// <summary>Un invité n'envoie que de petits messages : inutile d'accepter davantage de sa part.</summary>
+    public const int MaxFromGuest = 512;
+    public const long MaxClockGapMs = 2 * 60 * 1000;
+
+    /// <summary>Blocs qu'un joueur a le droit de poser.</summary>
+    public static bool CanPlace(Block b) =>
+        b is not (Block.Air or Block.Eau or Block.CoeurDuMonde) && Blocks.IsKnown((ushort)b);
+
+    public static byte[] Build(Msg type, Action<BinaryWriter>? write = null)
+    {
+        var stream = new MemoryStream();
+        using var w = new BinaryWriter(stream);
+        w.Write(0);
+        w.Write((byte)type);
+        write?.Invoke(w);
+        w.Flush();
+        var data = stream.ToArray();
+        BitConverter.TryWriteBytes(data, data.Length - 4);
+        return data;
+    }
+
+    public static void Write(this BinaryWriter w, BlockPos p)
+    {
+        w.Write(p.X);
+        w.Write(p.Y);
+        w.Write(p.Z);
+    }
+
+    public static BlockPos ReadPos(this BinaryReader r)
+    {
+        var p = new BlockPos(r.ReadInt32(), r.ReadInt32(), r.ReadInt32());
+        if ((uint)p.Y >= WorldConst.Height || !p.Chunk.InRange) throw new InvalidDataException("Position hors du monde.");
+        return p;
+    }
+
+    public static Block ReadBlock(this BinaryReader r)
+    {
+        var id = r.ReadUInt16();
+        return Blocks.IsKnown(id) ? (Block)id : throw new InvalidDataException("Bloc inconnu.");
+    }
+
+    public static string CleanName(string name)
+    {
+        var clean = new StringBuilder();
+        foreach (var c in name)
+            if ((char.IsLetterOrDigit(c) || c is ' ' or '-' or '_') && clean.Length < 20)
+                clean.Append(c);
+        var result = clean.ToString().Trim();
+        return result.Length == 0 ? "Veilleur" : result;
+    }
+}

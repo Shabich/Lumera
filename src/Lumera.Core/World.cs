@@ -41,6 +41,8 @@ public sealed class World
     public void Unload(ChunkPos pos)
     {
         if (_unsaved.Contains(pos)) SaveChunk(pos);
+        // Sans sauvegarde (invité), un chunk modifié reste en mémoire : le terrain généré ne le remplacerait pas.
+        if (Storage is null && _chunks.TryGetValue(pos, out var c) && c.IsModified) return;
         _chunks.Remove(pos);
     }
 
@@ -61,6 +63,25 @@ public sealed class World
         chunk.ModifiedUtcMs = Math.Max(_clock(), chunk.ModifiedUtcMs + 1);
         _unsaved.Add(p.Chunk);
         return true;
+    }
+
+    /// <summary>Changement confirmé par l'hôte : reprend sa date.</summary>
+    public bool ApplyRemote(BlockPos p, Block block, long modifiedUtcMs)
+    {
+        if ((uint)p.Y >= WorldConst.Height || !p.Chunk.InRange) return false;
+        var chunk = GetOrCreate(p.Chunk);
+        var changed = chunk.Get(p.X & 15, p.Y, p.Z & 15) != block;
+        chunk.Set(p.X & 15, p.Y, p.Z & 15, block);
+        chunk.ModifiedUtcMs = modifiedUtcMs;
+        if (changed) _unsaved.Add(p.Chunk);
+        return changed;
+    }
+
+    /// <summary>Remplace un chunk par la copie reçue de l'hôte.</summary>
+    public void Replace(Chunk chunk)
+    {
+        _chunks[chunk.Pos] = chunk;
+        _unsaved.Add(chunk.Pos);
     }
 
     public bool Break(BlockPos p)

@@ -9,6 +9,7 @@ public sealed partial class Hud : CanvasLayer
     private readonly BlockMaterials _materials;
     private readonly List<PanelContainer> _slots = [];
     private readonly Label _debug = new() { Position = new Vector2(12, 8) };
+    private readonly Label _notice = new() { Position = new Vector2(12, 34) };
     private readonly Label _name = new() { HorizontalAlignment = HorizontalAlignment.Center };
 
     public Hud(BlockMaterials materials) => _materials = materials;
@@ -24,6 +25,8 @@ public sealed partial class Hud : CanvasLayer
         cross.GrowHorizontal = cross.GrowVertical = Control.GrowDirection.Both;
         root.AddChild(cross);
         root.AddChild(_debug);
+        _notice.AddThemeColorOverride("font_color", Theming.Turquoise);
+        root.AddChild(_notice);
 
         var bottom = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom);
@@ -57,6 +60,12 @@ public sealed partial class Hud : CanvasLayer
         _name.Text = Blocks.Get(Game.Hotbar[index]).Name;
     }
 
+    public void Announce(string text)
+    {
+        _notice.Text = text;
+        GetTree().CreateTimer(5).Timeout += () => { if (_notice.Text == text) _notice.Text = ""; };
+    }
+
     public void SetDebug(string text) => _debug.Text = text;
 
     public void ToggleDebug() => _debug.Visible = !_debug.Visible;
@@ -86,6 +95,9 @@ public static class Theming
         theme.SetStylebox("hover", "Button", Panel(Turquoise, 12));
         theme.SetStylebox("pressed", "Button", Panel(Turquoise, 12));
         theme.SetStylebox("focus", "Button", new StyleBoxEmpty());
+        theme.SetColor("font_color", "LineEdit", Cream);
+        theme.SetStylebox("normal", "LineEdit", Panel(new Color(1, 1, 1, 0.2f), 8));
+        theme.SetStylebox("focus", "LineEdit", Panel(Turquoise, 8));
         return theme;
     }
 }

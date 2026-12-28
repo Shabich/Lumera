@@ -135,7 +135,16 @@ public sealed partial class WorldView : Node3D
         while (_meshJobs < MaxJobs && copies < 4 && _toMesh.TryDequeue(out var key))
         {
             var snapshot = SectionSnapshot.Capture(_world, key.Pos, key.Index);
-            if (snapshot is null) continue;
+            if (snapshot is null)
+            {
+                // Une section devenue vide ou enfouie ne doit pas garder son ancien dessin.
+                if (_sections.TryGetValue(key, out var stale))
+                {
+                    stale.Version++;
+                    Show(key, stale, new MeshData(), new MeshData());
+                }
+                continue;
+            }
             copies++;
             var view = ViewOf(key);
             var version = ++view.Version;
@@ -171,6 +180,13 @@ public sealed partial class WorldView : Node3D
             var (solid, water) = snapshot is null ? (new MeshData(), new MeshData()) : Mesher.Build(snapshot);
             Show(key, view, solid, water);
         }
+    }
+
+    /// <summary>Un chunk entier a été remplacé : lui et ses voisins seront redessinés.</summary>
+    public void Reload(ChunkPos pos)
+    {
+        ReadOnlySpan<(int, int)> around = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)];
+        foreach (var (dx, dz) in around) _displayed.Remove(new ChunkPos(pos.X + dx, pos.Z + dz));
     }
 
     private SectionView ViewOf(SectionKey key)

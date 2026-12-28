@@ -1,0 +1,38 @@
+namespace Lumera.Core.Net;
+
+public sealed class Veilleur
+{
+    public required int Id { get; init; }
+    public required string Name { get; init; }
+    public double X, Y, Z;
+    public float Yaw;
+}
+
+/// <summary>Une partie à plusieurs, vue par le jeu. Toutes les méthodes s'appellent depuis le fil principal.</summary>
+public abstract class Session : IDisposable
+{
+    /// <summary>Les autres veilleurs, jamais soi-même.</summary>
+    public Dictionary<int, Veilleur> Others { get; } = [];
+
+    /// <summary>Un bloc a changé à cause d'un autre joueur ou d'une correction de l'hôte.</summary>
+    public event Action<BlockPos>? BlockChanged;
+    public event Action<ChunkPos>? ChunkReplaced;
+    public event Action<string>? Notice;
+
+    protected void OnBlock(BlockPos p) => BlockChanged?.Invoke(p);
+    protected void OnChunk(ChunkPos p) => ChunkReplaced?.Invoke(p);
+    protected void OnNotice(string text) => Notice?.Invoke(text);
+
+    /// <summary>Traite les messages reçus. À appeler à chaque image.</summary>
+    public abstract void Poll(double timeOfDay);
+
+    /// <summary>Le joueur local vient de modifier ce bloc (déjà appliqué chez lui).</summary>
+    public abstract void LocalEdit(BlockPos p, Block block);
+
+    public abstract void LocalMove(double x, double y, double z, float yaw);
+
+    public abstract void Dispose();
+
+    protected static byte[] MoveMessage(int id, double x, double y, double z, float yaw) =>
+        Protocol.Build(Msg.Move, w => { w.Write(id); w.Write(x); w.Write(y); w.Write(z); w.Write(yaw); });
+}

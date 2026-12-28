@@ -16,7 +16,8 @@
 - [ ] 2. Chunks, génération par graine identique sur les trois systèmes, déplacement, casser et poser
       (fait ; reste à essayer au clavier et à la souris)
 - [x] 3. Sauvegarde et rechargement (seuls les chunks modifiés)
-- [ ] 4. Multijoueur local puis par adresse IP → version 0.1.0
+- [x] 4. Multijoueur local puis par adresse IP → version 0.1.0
+      (essayé sur un seul Mac ; reste à essayer entre deux ordinateurs)
 - [ ] 5. Fusion des mondes
 - [ ] 6. Récolte, inventaire, établi, construction, culture
 - [ ] 7. Amis et invitations avec Epic (attend les clés, voir `A_FAIRE.md`)

@@ -56,6 +56,17 @@ public sealed class WorldStorage
         return chunk;
     }
 
+    /// <summary>Positions des chunks déjà modifiés et sauvegardés.</summary>
+    public IEnumerable<ChunkPos> SavedChunks()
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(_root, "chunks"), "c.*.lmc"))
+        {
+            var parts = Path.GetFileName(file).Split('.');
+            if (parts.Length == 4 && int.TryParse(parts[1], out var x) && int.TryParse(parts[2], out var z))
+                yield return new ChunkPos(x, z);
+        }
+    }
+
     public PlayerState? LoadPlayer()
     {
         var path = Path.Combine(_root, "player.json");

@@ -1,5 +1,8 @@
 using Godot;
+using System.Net;
+using System.Net.Sockets;
 using Lumera.Core;
+using Lumera.Core.Net;
 
 namespace Lumera.Game;
 
@@ -10,6 +13,13 @@ public sealed partial class Main : Node
     private BlockMaterials _materials = null!;
     private Game? _game;
     private int _radius = 8;
+    // Jamais le nom de l'ordinateur ou de l'utilisateur : le joueur choisit ce que les autres voient.
+    private string _playerName = "Veilleur";
+    private string _address = "";
+    private string _code = "";
+    private Task<ClientSession>? _connecting;
+    private ClientSession? _joining;
+    private AutoCapture.Options? _auto;
 
     public override void _Ready()
     {
@@ -25,12 +35,115 @@ public sealed partial class Main : Node
             ShowMenu();
             CaptureMenu(args.Capture);
         }
+        else if (args.Join is not null)
+        {
+            _auto = args;
+            (_address, _code, _playerName) = (args.Join, args.Code ?? "", "Invité d'essai");
+            Connect();
+        }
         else
         {
             var game = Start(args.World, args.Seed, args.Radius);
-            if (game is not null) AddChild(new AutoCapture(game, args));
-            else GetTree().Quit(1);
+            if (game is null) GetTree().Quit(1);
+            else
+            {
+                if (args.Host is not null) OpenToFriends(args.Host);
+                AddChild(new AutoCapture(game, args));
+            }
         }
+    }
+
+    /// <summary>Ouvre la partie en cours. Renvoie un message d'erreur, ou null.</summary>
+    private string? OpenToFriends(string code)
+    {
+        try
+        {
+            var world = _game!.World;
+            _game.Join(new HostSession(world, _playerName, code, IPAddress.Any, Protocol.DefaultPort));
+            return null;
+        }
+        catch (SocketException)
+        {
+            return $"Impossible d'ouvrir la partie : le port {Protocol.DefaultPort} est déjà utilisé.";
+        }
+    }
+
+    private void Connect()
+    {
+        // « adresse » ou « adresse:port »
+        var text = _address.Trim();
+        var port = Protocol.DefaultPort;
+        var colon = text.LastIndexOf(':');
+        if (colon > 0 && text.IndexOf(':') == colon && int.TryParse(text[(colon + 1)..], out var chosen))
+            (text, port) = (text[..colon], chosen);
+        _connecting = ClientSession.ConnectAsync(text, port, _code.ToUpperInvariant(), _playerName);
+        ShowMenu("Connexion…");
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_connecting is { IsCompleted: true } task)
+        {
+            _connecting = null;
+            if (task.IsCompletedSuccessfully) _joining = task.Result;
+            else Fail("Impossible de joindre cet hôte. Vérifie l'adresse et que la partie est ouverte.");
+        }
+
+        if (_joining is { } client)
+        {
+            client.Poll(0);
+            if (client.Ended is { } refused)
+            {
+                _joining = null;
+                Fail(refused);
+            }
+            else if (client.Welcome is { } welcome)
+            {
+                _joining = null;
+                EnterAsGuest(client, welcome);
+            }
+        }
+
+        if (_game?.Session is ClientSession { Ended: { } reason })
+        {
+            _game.QueueFree();
+            _game = null;
+            Fail(reason);
+        }
+    }
+
+    private void Fail(string message)
+    {
+        if (_auto is not null)
+        {
+            GD.PushError(message);
+            GetTree().Quit(1);
+        }
+        else ShowMenu(message);
+    }
+
+    private void EnterAsGuest(ClientSession client, Welcome welcome)
+    {
+        // Pour l'instant l'invité ne garde rien sur son disque : la fusion des mondes arrive à l'étape suivante.
+        var world = new World(welcome.Seed);
+        client.Attach(world);
+        var spawn = new Vector3((float)welcome.X, (float)welcome.Y + 0.1f, (float)welcome.Z);
+        _game = new Game(world, _materials, _auto?.Radius ?? _radius) { Arrival = spawn, Time = welcome.Time };
+        AddChild(_game);
+        _game.Join(client);
+        if (_auto is null) Resume();
+        else
+        {
+            ClearMenu();
+            AddChild(new AutoCapture(_game, _auto));
+        }
+    }
+
+    private void Resume()
+    {
+        ClearMenu();
+        _game!.Paused = false;
+        Input.MouseMode = Input.MouseModeEnum.Captured;
     }
 
     private async void CaptureMenu(string path)
@@ -88,10 +201,36 @@ public sealed partial class Main : Node
         AddButton(box, inGame ? "Reprendre" : "Jouer", () =>
         {
             if (_game is null && Start("monde", null, _radius) is null) return;
-            ClearMenu();
-            _game!.Paused = false;
-            Input.MouseMode = Input.MouseModeEnum.Captured;
+            Resume();
         });
+
+        if (_game?.Session is HostSession host)
+        {
+            var addresses = string.Join("  ou  ", IP.GetLocalAddresses()
+                .Where(a => a.Contains('.') && !a.StartsWith("127.") && !a.StartsWith("169.254.")));
+            box.AddChild(new Label
+            {
+                Text = $"Partie ouverte aux amis\nCode : {host.Code}\nAdresse sur ton réseau : {addresses}",
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+        }
+        else if (_game?.Session is null)
+        {
+            AddField(box, "Ton nom de veilleur", _playerName, text => _playerName = text);
+            if (inGame)
+            {
+                AddButton(box, "Ouvrir aux amis", () => ShowMenu(OpenToFriends(HostSession.NewCode())));
+            }
+            else
+            {
+                AddField(box, "Adresse de l'ami", _address, text => _address = text);
+                AddField(box, "Code d'invitation", _code, text => _code = text);
+                AddButton(box, "Rejoindre", () =>
+                {
+                    if (_connecting is null && _joining is null && _address.Trim().Length > 0) Connect();
+                });
+            }
+        }
 
         var label = new Label { Text = $"Distance d'affichage : {_radius}", HorizontalAlignment = HorizontalAlignment.Center };
         var slider = new HSlider { MinValue = 3, MaxValue = 14, Value = _radius };
@@ -104,12 +243,19 @@ public sealed partial class Main : Node
         box.AddChild(label);
         box.AddChild(slider);
 
-        AddButton(box, inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
+        AddButton(box, _game?.Session is ClientSession ? "Quitter la partie" : inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
         box.AddChild(new Label
         {
             Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche : casser · Clic droit : poser\nMolette ou 1-9 : bloc · F : voler (C : descendre) · Échap : menu",
             HorizontalAlignment = HorizontalAlignment.Center,
         });
+    }
+
+    private static void AddField(Container box, string hint, string value, Action<string> changed)
+    {
+        var field = new LineEdit { PlaceholderText = hint, Text = value, Alignment = HorizontalAlignment.Center };
+        field.TextChanged += text => changed(text);
+        box.AddChild(field);
     }
 
     private static void AddButton(Container box, string text, Action action)
@@ -130,12 +276,7 @@ public sealed partial class Main : Node
         if (key.Keycode == Key.Escape)
         {
             if (!_game.Paused) ShowMenu();
-            else
-            {
-                ClearMenu();
-                _game.Paused = false;
-                Input.MouseMode = Input.MouseModeEnum.Captured;
-            }
+            else Resume();
         }
         else if (key.Keycode == Key.F11)
         {

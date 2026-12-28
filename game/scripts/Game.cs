@@ -1,5 +1,6 @@
 using Godot;
 using Lumera.Core;
+using Lumera.Core.Net;
 using NVector3 = System.Numerics.Vector3;
 
 namespace Lumera.Game;
@@ -25,12 +26,19 @@ public sealed partial class Game : Node3D
     private double _sinceSave, _actionCooldown;
     private int _slot;
 
+    private readonly Dictionary<int, Node3D> _avatars = [];
+    private double _sinceMove;
+
     public bool Paused { get; set; }
+    public Session? Session { get; private set; }
+    /// <summary>Position d'arrivée imposée (invité : près de l'hôte).</summary>
+    public Vector3? Arrival { get; init; }
     /// <summary>Heure du jour de 0 à 1 (0,25 = matin, 0,75 = soir).</summary>
     public double Time { get; set; } = 0.3;
     public int Radius { get => _view.Radius; set => _view.Radius = value; }
     public bool WorldReady => _view.IsIdle;
     public int SectionCount => _view.SectionCount;
+    public World World => _world;
 
     public Game(World world, BlockMaterials materials, int radius)
     {
@@ -50,7 +58,11 @@ public sealed partial class Game : Node3D
         AddChild(new WorldEnvironment { Environment = _environment });
         _camera.Current = true;
 
-        if (_world.Storage?.LoadPlayer() is { } saved)
+        if (Arrival is { } arrival)
+        {
+            (_body.X, _body.Y, _body.Z) = (arrival.X, arrival.Y, arrival.Z);
+        }
+        else if (_world.Storage?.LoadPlayer() is { } saved)
         {
             (_body.X, _body.Y, _body.Z) = (saved.X, saved.Y, saved.Z);
             (_yaw, _pitch) = (saved.Yaw, saved.Pitch);
@@ -63,6 +75,50 @@ public sealed partial class Game : Node3D
         _hud.Select(_slot);
     }
 
+    public void Join(Session session)
+    {
+        Session = session;
+        session.BlockChanged += p => _view.Refresh(p);
+        session.ChunkReplaced += pos => _view.Reload(pos);
+        session.Notice += text => _hud.Announce(text);
+    }
+
+    private void UpdateSession(double delta)
+    {
+        if (Session is null) return;
+        _sinceMove += delta;
+        if (_sinceMove >= 1.0 / 15)
+        {
+            _sinceMove = 0;
+            Session.LocalMove(_body.X, _body.Y, _body.Z, _yaw);
+        }
+        Session.Poll(Time);
+        if (Session is ClientSession { HostTime: { } hostTime } client)
+        {
+            Time = hostTime;
+            client.HostTime = null;
+        }
+
+        foreach (var id in _avatars.Keys.Where(id => !Session.Others.ContainsKey(id)).ToArray())
+        {
+            _avatars[id].QueueFree();
+            _avatars.Remove(id);
+        }
+        foreach (var (id, other) in Session.Others)
+        {
+            var target = new Vector3((float)other.X, (float)other.Y, (float)other.Z);
+            if (!_avatars.TryGetValue(id, out var avatar))
+            {
+                _avatars[id] = avatar = Avatar.Build(id, other.Name);
+                avatar.Position = target;
+                AddChild(avatar);
+            }
+            // Lisse le mouvement entre deux messages.
+            avatar.Position = avatar.Position.Lerp(target, (float)Math.Min(1, delta * 12));
+            avatar.Rotation = new Vector3(0, other.Yaw, 0);
+        }
+    }
+
     /// <summary>Utilisé par les captures d'écran automatiques.</summary>
     public void Look(float yaw, float pitch, double? height = null)
     {
@@ -71,6 +127,9 @@ public sealed partial class Game : Node3D
         _body.Flying = true;
         _body.Y = height.Value;
     }
+
+    /// <summary>Test : recule le joueur, pour voir celui qui est arrivé au même endroit.</summary>
+    public void StepBack(double blocks) => (_body.X, _body.Z) = (_body.X + blocks / 2, _body.Z + blocks);
 
     /// <summary>Test : bâtit une petite colonne devant le joueur puis sauvegarde.</summary>
     public void BuildTestPillar()
@@ -82,6 +141,7 @@ public sealed partial class Game : Node3D
             var p = new BlockPos(x, ground + i, z);
             if (_world.GetBlock(p) == Block.HerbeLueur) _world.Break(p);
             _world.Place(p, Block.Lanterne);
+            Session?.LocalEdit(p, Block.Lanterne);
             _view.Refresh(p);
         }
         Save();
@@ -93,6 +153,7 @@ public sealed partial class Game : Node3D
         var p = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
         _view.Update(p);
         if (!Paused) Control(delta);
+        UpdateSession(delta);
 
         _camera.Position = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
         _camera.Rotation = new Vector3(_pitch, _yaw, 0);
@@ -146,6 +207,7 @@ public sealed partial class Game : Node3D
         if (place && _body.Overlaps(pos)) return;
         if (place ? _world.Place(pos, Hotbar[_slot]) : _world.Break(pos))
         {
+            Session?.LocalEdit(pos, place ? Hotbar[_slot] : Block.Air);
             _view.Refresh(pos);
             _actionCooldown = 0.22;
         }
@@ -218,6 +280,8 @@ public sealed partial class Game : Node3D
         mesh.SurfaceEnd();
         return new MeshInstance3D { Mesh = mesh, Visible = false };
     }
+
+    public override void _ExitTree() => Session?.Dispose();
 
     public void Save()
     {
