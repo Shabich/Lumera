@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR }
 
@@ -23,7 +23,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static partial class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -38,9 +38,11 @@ public static partial class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine => 0, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
+            _ when s == Species.Meduse => MathF.Sin(f * 1.3f) * 0.16f,
+            _ when s == Species.Baleine => MathF.Sin(f * 0.6f) * 0.3f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
             Anim.Marche when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 6)) * 0.14f,
             Anim.Fuite when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 10)) * 0.3f,
@@ -222,6 +224,19 @@ public static partial class Creatures
         var diagonal = limb is Limb.LegFL or Limb.LegBR ? 1f : -1f;
         var arm = limb == Limb.ArmL ? -1f : limb == Limb.ArmR ? 1f : 0;
         var wing = limb == Limb.WingL ? -1f : limb == Limb.WingR ? 1f : 0;
+        if (s == Species.Meduse)
+        {
+            // Les filaments ondulent l'un après l'autre.
+            var k = limb switch { Limb.Tail => 0, Limb.Tail2 => 1, Limb.Tail3 => 2, Limb.Tail4 => 3, _ => -1 };
+            return k < 0 ? default : new(MathF.Sin(f * 1.7f + k * 1.4f) * 0.22f, 0, MathF.Cos(f * 1.3f + k * 2.1f) * 0.18f);
+        }
+        if (s == Species.Baleine)
+        {
+            // Une grande onde lente, de haut en bas, et les nageoires qui rament.
+            if (wing != 0) return new(0, 0, wing * (-0.1f + MathF.Sin(f * 0.9f) * 0.32f));
+            return limb == Limb.Tail ? new(MathF.Sin(f * 0.9f + 1) * 0.2f, 0)
+                : limb == Limb.Tail2 ? new(MathF.Sin(f * 0.9f + 2) * 0.28f, 0) : default;
+        }
         if (s == Species.Carpe)
         {
             var rate = anim switch { Anim.Fuite => 14f, Anim.Sommeil => 1.5f, _ => 6f };
@@ -302,7 +317,7 @@ public sealed class Creature
     internal bool Lit;
     internal Nest? Home;
     /// <summary>Le centre du vol d'un dragon.</summary>
-    internal double AnchorX, AnchorZ;
+    internal double AnchorX, AnchorY, AnchorZ;
 }
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
@@ -355,12 +370,14 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             _players[p.Id] = (p.X, p.Z, speed);
         }
 
-        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > (c.Species == Species.Dragon ? 130 * 130 : 72 * 72)) ||
+        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > (c.Species is Species.Dragon or Species.Baleine ? 150 * 150 : 72 * 72)) ||
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
             if (c.Species == Species.Rodeur) Prowl(world, c, players, dt);
             else if (c.Species == Species.Dragon) Soar(world, c, dt);
+            else if (c.Species == Species.Baleine) Cruise(c, dt);
+            else if (c.Species == Species.Meduse) Drift(world, c, dt);
             else if (c.Species is Species.Orque or Species.Carpe) Swim(world, c, players, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
@@ -372,6 +389,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         {
             SettleVillage(world, p);
             SummonDragon(world, p);
+            SummonWhale(world, p);
             if (IsDeep(world, p))
             {
                 if (_creatures.Count(c => c.Species == Species.Rodeur && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
@@ -418,6 +436,16 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             if (_clock() < c.NextGiftMs) return new(false, 0, 0, "Il t'a déjà fait ce présent.");
             c.NextGiftMs = _clock() + DownMs;
             return new(true, Items.Ecaille, 1, "Le dragon carmin te laisse une écaille.");
+        }
+        if (c.Species == Species.Baleine) return new(false, 0, 0, "Elle chante, loin au-dessus de toi.");
+        if (c.Species == Species.Meduse) return new(false, 0, 0, "Sa brise te soulève : te voilà léger.");
+        if (c.Species is Species.Tortue or Species.Golem)
+        {
+            var turtle = c.Species == Species.Tortue;
+            if (_clock() < c.NextGiftMs) return new(false, 0, 0, turtle ? "Les baies repoussent doucement." : "Il n'a plus de graines pour l'instant.");
+            c.NextGiftMs = _clock() + DownMs;
+            return turtle ? new(false, Items.Baie, 2, "Tu cueilles des baies sur la carapace.")
+                : new(false, Items.Graines, 3, "Le golem te confie des graines.");
         }
         if (c.Species == Species.Carpe)
         {
@@ -689,6 +717,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         if (random.Next(5) == 0 && SpawnMount(world, near)) return;
         if (random.Next(4) == 0 && SpawnOrca(world, near)) return;
         if (SpawnFish(world, near)) return;
+        if (random.Next(5) == 0 && SpawnJellyfish(world, near)) return;
         var angle = random.NextDouble() * Math.Tau;
         var distance = 18 + random.NextDouble() * 24;
         double cx = near.X + Math.Cos(angle) * distance, cz = near.Z + Math.Sin(angle) * distance;
@@ -699,9 +728,67 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z), y = world.Generator.HeightAt(bx, bz);
             var ground = world.Peek(new BlockPos(bx, y, bz));
             if (ground is Block.Herbe or Block.Mousse or Block.SableAmbre or Block.HerbeBrume && Free(world, bx, y + 1, bz))
+            {
+                // Les grandes bêtes lentes vivent seules.
+                if (ground is Block.Herbe or Block.Mousse && random.Next(9) == 0)
+                {
+                    var big = ground == Block.Mousse ? Species.Golem : Species.Tortue;
+                    if (!_creatures.Any(c => c.Species == big && Distance2(c, near) < 80 * 80)) Add(big, x, y + 1, z);
+                    return;
+                }
                 Add(ground switch { Block.Mousse => Species.Balancin, Block.SableAmbre => Species.Fouisseur, Block.HerbeBrume => Species.Cabri, _ => species },
                     x, y + 1, z);
+            }
         }
+    }
+
+    /// <summary>Quelques méduses de vent portées par l'air, au-dessus des prés, de la jungle ou de l'eau.</summary>
+    private bool SpawnJellyfish(World world, Presence near)
+    {
+        if (_creatures.Count(c => c.Species == Species.Meduse && Distance2(c, near) < 70 * 70) >= 4) return false;
+        var angle = random.NextDouble() * Math.Tau;
+        var x = near.X + Math.Cos(angle) * (16 + random.NextDouble() * 24);
+        var z = near.Z + Math.Sin(angle) * (16 + random.NextDouble() * 24);
+        var y = Math.Max(world.Generator.HeightAt((int)Math.Floor(x), (int)Math.Floor(z)), WorldConst.SeaLevel);
+        if (world.Peek(Cell(x, y + 8, z)) != Block.Air) return false;
+        for (var i = random.Next(2, 4); i > 0; i--)
+        {
+            var jelly = Add(Species.Meduse, x + random.NextDouble() * 8 - 4, y + 3 + random.NextDouble() * 9, z + random.NextDouble() * 8 - 4);
+            jelly.AnchorY = jelly.Y;
+        }
+        return true;
+    }
+
+    /// <summary>La méduse dérive au gré du vent, sans traverser la roche ni les arbres.</summary>
+    private void Drift(World world, Creature c, double dt)
+    {
+        c.Timer -= dt;
+        if (c.Timer <= 0) (c.Yaw, c.Timer, c.Anim) = (random.NextSingle() * MathF.Tau, 5 + random.NextDouble() * 8, Anim.Vol);
+        var speed = Creatures.Get(c.Species).Walk * dt;
+        double x = c.X - Math.Sin(c.Yaw) * speed, z = c.Z - Math.Cos(c.Yaw) * speed;
+        if (world.Peek(Cell(x, c.Y + 1, z)) is Block.Air) (c.X, c.Z) = (x, z);
+        else c.Timer = 0;
+    }
+
+    /// <summary>Une baleine céleste à la fois, très haut, de temps en temps.</summary>
+    private void SummonWhale(World world, Presence near)
+    {
+        if (_creatures.Any(c => c.Species == Species.Baleine) || random.Next(20) != 0) return;
+        var angle = random.NextDouble() * Math.Tau;
+        var whale = Add(Species.Baleine, near.X + Math.Cos(angle) * 70, 300 + random.NextDouble() * 60, near.Z + Math.Sin(angle) * 70);
+        (whale.AnchorX, whale.AnchorZ, whale.Anim) = (near.X, near.Z, Anim.Vol);
+    }
+
+    /// <summary>Elle décrit un très grand cercle, sans jamais se presser.</summary>
+    private static void Cruise(Creature c, double dt)
+    {
+        double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ, radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
+        var pull = Math.Clamp((radius - 75) / 60, -1, 1);
+        double vx = -dz / radius - dx / radius * pull, vz = dx / radius - dz / radius * pull;
+        var length = Math.Sqrt(vx * vx + vz * vz);
+        c.Yaw = (float)Math.Atan2(-vx, -vz);
+        var speed = Creatures.Get(c.Species).Run * dt;
+        (c.X, c.Z, c.Anim) = (c.X + vx / length * speed, c.Z + vz / length * speed, Anim.Vol);
     }
 
     /// <summary>Une seule monture sauvage de chaque sorte à la fois près d'un joueur.</summary>
