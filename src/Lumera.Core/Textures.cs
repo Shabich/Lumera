@@ -17,7 +17,7 @@ public sealed class Image32
 }
 
 /// <summary>Textures originales, dessinées par le code. La couche « lueur » est ce qui brille la nuit.</summary>
-public static class Textures
+public static partial class Textures
 {
     /// <summary>Couleur moyenne des pixels opaques (0xRRVVBB).</summary>
     public static int Average(Image32 image)
@@ -72,69 +72,16 @@ public static class Textures
         for (var y = 0; y < 32; y++)
         for (var x = 0; x < 32; x++) glow.Set(x, y, 0);
 
+        if (DrawRich(tile, color, glow)) return (color, glow);
+
         switch (tile)
         {
-            case Tile.HerbeDessus:
-                Grain(color, tile, 0x3F8F4E, 0x57A95A, 0x6FBF63, 0x2F7A4A);
-                Sparks(color, glow, tile, 34, 0x38E8D0);
-                break;
-            case Tile.HerbeCote:
-                Grain(color, tile, 0x6B4A39, 0x7A5542, 0x5C3F33, 0x8A634A);
-                for (var x = 0; x < 32; x++)
-                for (var y = 0; y < 5 + (int)(Noise.Hash(1, x / 2, 0, 0) % 5); y++)
-                    color.Set(x, y, Noise.Hash(2, x, y, 0) % 3 == 0 ? 0x6FBF63 : 0x4C9C54);
-                break;
-            case Tile.Terre:
-                Grain(color, tile, 0x6B4A39, 0x7A5542, 0x5C3F33, 0x8A634A);
-                break;
-            case Tile.Pierre:
-                Grain(color, tile, 0x7E8089, 0x898C95, 0x72747E, 0x93969E);
-                Cracks(color, tile, 0x5F616B, 6);
-                break;
-            case Tile.Ardoise:
-                Grain(color, tile, 0x3B3D52, 0x44475E, 0x333448, 0x4C4F69);
-                for (var y = 7; y < 32; y += 9)
-                for (var x = 0; x < 32; x++) color.Set(x, y + (int)(Noise.Hash(3, x / 5, y, 0) % 2), 0x282939);
-                break;
-            case Tile.Sable:
-                Grain(color, tile, 0xE3CF9C, 0xEBDAAC, 0xD8C28C, 0xF2E4BC);
-                break;
             case Tile.Eau:
                 Grain(color, tile, 0x1F6FA8, 0x2378B0, 0x1B66A0, 0x2A86BA, alpha: 170);
                 for (var i = 0; i < 6; i++)
                 {
                     var r = Noise.Hash(4, i, 0, 0);
                     for (var k = 0; k < 7; k++) color.Set((int)(r % 32) + k, (int)((r >> 8) % 32), 0x6FC7E0, 190);
-                }
-                break;
-            case Tile.TroncCote:
-                for (var y = 0; y < 32; y++)
-                for (var x = 0; x < 32; x++)
-                {
-                    var stripe = Noise.Hash(5, x / 2, 0, 0) % 3;
-                    var knot = Noise.Hash(6, x, y / 3, 0) % 11 == 0;
-                    color.Set(x, y, knot ? 0x6E5747 : stripe == 0 ? 0xA08569 : stripe == 1 ? 0x91785E : 0xAE9275);
-                }
-                break;
-            case Tile.TroncBout:
-                for (var y = 0; y < 32; y++)
-                for (var x = 0; x < 32; x++)
-                {
-                    var ring = Math.Max(Math.Abs(x * 2 - 31), Math.Abs(y * 2 - 31)) / 2;
-                    color.Set(x, y, ring >= 13 ? 0x91785E : ring % 4 < 2 ? 0xD3B78F : 0xBB9D76);
-                }
-                break;
-            case Tile.Feuillage:
-                Grain(color, tile, 0x2C7A5E, 0x38916A, 0x21644F, 0x47A873);
-                Sparks(color, glow, tile, 7, 0x9B6CFF);
-                break;
-            case Tile.Planches:
-                for (var y = 0; y < 32; y++)
-                for (var x = 0; x < 32; x++)
-                {
-                    var plank = y / 8;
-                    var joint = y % 8 == 7 || x == (plank * 13 + 5) % 32;
-                    color.Set(x, y, joint ? 0x7C5D43 : Noise.Hash(7, x / 6, y, 0) % 3 == 0 ? 0xB89068 : 0xC79F74);
                 }
                 break;
             case Tile.HerbeLueur:
@@ -154,14 +101,6 @@ public static class Textures
                     }
                 }
                 break;
-            case Tile.CoeurDuMonde:
-                Grain(color, tile, 0x171325, 0x1F1A33, 0x100D1C, 0x282142);
-                Sparks(color, glow, tile, 12, 0x4AA8FF);
-                break;
-            case Tile.PierrePlume:
-                Grain(color, tile, 0xC9C6DE, 0xD6D3EA, 0xBBB8D2, 0xE4E2F4);
-                Cracks(color, tile, 0x9D99BC, 4);
-                break;
             case Tile.Lanterne:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)
@@ -179,24 +118,6 @@ public static class Textures
 
     private static void DrawMore(Tile tile, Image32 color, Image32 glow)
     {
-        void Ore(int main, int shine)
-        {
-            Grain(color, tile, 0x7E8089, 0x898C95, 0x72747E, 0x93969E);
-            for (var i = 0; i < 9; i++)
-            {
-                var r = Noise.Hash(400 + (int)tile, i, 0, 0);
-                int x = 2 + (int)(r % 26), y = 2 + (int)((r >> 8) % 26);
-                for (var dy = 0; dy < 4; dy++)
-                for (var dx = 0; dx < 4; dx++)
-                {
-                    if ((dx is 0 or 3) && (dy is 0 or 3)) continue;
-                    var c = dx + dy < 3 ? shine : main;
-                    color.Set(x + dx, y + dy, c);
-                    glow.Set(x + dx, y + dy, main);
-                }
-            }
-        }
-
         // Objets : dessinés sur fond transparent.
         void Stick()
         {
@@ -262,8 +183,6 @@ public static class Textures
 
         switch (tile)
         {
-            case Tile.Lunargent: Ore(0x4AA8FF, 0xCDE9FF); break;
-            case Tile.AmbreBraise: Ore(0xF08A2E, 0xFFD27A); break;
             case Tile.EtabliDessus:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)
@@ -429,62 +348,6 @@ public static class Textures
                     glow.Set(x, y, c);
                 }
                 break;
-            case Tile.Mousse:
-                Grain(color, tile, 0x1F7A78, 0x268A86, 0x1A6A6C, 0x3A9C92);
-                Sparks(color, glow, tile, 34, 0x38E8D0);
-                break;
-            case Tile.HerbeBrume:
-                Grain(color, tile, 0x9FC4D6, 0xB2D3E2, 0x8CB2C8, 0xD4EAF2);
-                Sparks(color, glow, tile, 8, 0xCDE9FF);
-                break;
-            case Tile.BrumeCote:
-                Grain(color, tile, 0x6F7F9C, 0x7C8CA8, 0x63728F, 0x8E9CB6);
-                for (var x = 0; x < 32; x++)
-                for (var y = 0; y < 4 + (int)(Noise.Hash(52, x / 2, 0, 0) % 6); y++)
-                    color.Set(x, y, Noise.Hash(53, x, y, 0) % 3 == 0 ? 0xB2D3E2 : 0x9FC4D6);
-                break;
-            case Tile.RocheBrume:
-                for (var y = 0; y < 32; y++)
-                for (var x = 0; x < 32; x++)
-                {
-                    // Des fissures verticales, qui étirent les aiguilles.
-                    var v = Noise.Hash(54, x / 3, y / 13, 0) % 4;
-                    color.Set(x, y, Noise.Hash(55, x / 7, y / 9, 0) % 7 == 0 && x % 7 == 3 ? 0x576683
-                        : v == 0 ? 0x7C8CA8 : v == 1 ? 0x6F7F9C : 0x76869F);
-                }
-                break;
-            case Tile.AiguillesPin:
-                Grain(color, tile, 0x2F6E78, 0x3C848C, 0x255A66, 0x8FC9D4);
-                break;
-            case Tile.MousseCote:
-                Grain(color, tile, 0x5C4036, 0x6A4A3E, 0x4E362E, 0x785546);
-                for (var x = 0; x < 32; x++)
-                for (var y = 0; y < 5 + (int)(Noise.Hash(30, x / 2, 0, 0) % 7); y++)
-                    color.Set(x, y, Noise.Hash(31, x, y, 0) % 3 == 0 ? 0x3A9C92 : 0x1F7A78);
-                break;
-            case Tile.VouteCote:
-                for (var y = 0; y < 32; y++)
-                for (var x = 0; x < 32; x++)
-                {
-                    var stripe = Noise.Hash(32, x / 3, y / 11, 0) % 3;
-                    color.Set(x, y, stripe == 0 ? 0x4E3E52 : stripe == 1 ? 0x5C4A60 : 0x443648);
-                    if (x != 9 || Noise.Hash(33, x, y / 2, 0) % 3 == 0) continue;
-                    color.Set(x, y, 0x9B6CFF);
-                    glow.Set(x, y, 0x9B6CFF);
-                }
-                break;
-            case Tile.VouteBout:
-                for (var y = 0; y < 32; y++)
-                for (var x = 0; x < 32; x++)
-                {
-                    var ring = Math.Max(Math.Abs(x * 2 - 31), Math.Abs(y * 2 - 31)) / 2;
-                    color.Set(x, y, ring >= 13 ? 0x4E3E52 : ring % 4 < 2 ? 0x9C7E9A : 0x866A86);
-                }
-                break;
-            case Tile.FeuillageVoute:
-                Grain(color, tile, 0x26606E, 0x31757E, 0x1E4E62, 0x44518C);
-                Sparks(color, glow, tile, 26, 0x38E8D0);
-                break;
             case Tile.Liane:
                 for (var y = 0; y < 32; y++)
                 {
@@ -530,23 +393,6 @@ public static class Textures
                     color.Set(x, y, edge ? 0x38E8D0 : x % 6 == 0 ? 0x1E4E62 : 0x2B6A7A);
                     if (edge) glow.Set(x, y, 0x38E8D0);
                 }
-                break;
-            case Tile.GresAmbre:
-            case Tile.GresRose:
-            case Tile.GresSombre:
-                var (main, light, joint) = tile == Tile.GresAmbre ? (0xC9713A, 0xD98548, 0xB5602F)
-                    : tile == Tile.GresRose ? (0xC4687A, 0xD57C8C, 0xAE576A) : (0x6E3A40, 0x7C454A, 0x5C2F37);
-                for (var y = 0; y < 32; y++)
-                for (var x = 0; x < 32; x++)
-                {
-                    var band = Noise.Hash(40, x / 9, y / 3, (int)tile) % 3;
-                    color.Set(x, y, y % 11 == 10 ? joint : band == 1 ? light : main);
-                }
-                if (tile == Tile.GresSombre) Sparks(color, glow, tile, 6, 0xFF8A4A);
-                break;
-            case Tile.SableAmbre:
-                Grain(color, tile, 0xD99A55, 0xE5AA66, 0xCB8A48, 0xEDB978);
-                Sparks(color, glow, tile, 5, 0xFF7FA8);
                 break;
             case Tile.RonceBraise:
                 for (var branch = 0; branch < 5; branch++)
@@ -641,9 +487,6 @@ public static class Textures
                     color.Set(x, y, c);
                     if (!frame) glow.Set(x, y, c);
                 }
-                break;
-            case Tile.Vase:
-                Grain(color, tile, 0x1B2440, 0x222D4E, 0x151C33, 0x2E3C62);
                 break;
             case Tile.Nenuphar:
                 for (var y = 0; y < 32; y++)
