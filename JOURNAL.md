@@ -170,3 +170,6 @@
 - Testé : 116 tests (dont les pieds au sol pendant la marche) ; aperçus de chaque créature éveillée et
   endormie ; les 15 ensemble en jeu (environ 180 images/s).
 - Non testé : mouvements regardés en continu dans le jeu ; monter les dragons ; partie à plusieurs.
+- Puis les 27 icônes d'objets et les textures restantes (meubles, cultures, plantes, eau, lave, cristal…)
+  redessinées. Testé : 117 tests (aucune texture vide) ; sac vu en jeu.
+- Non publié en version : à faire après ton regard (avec le village nélis).
