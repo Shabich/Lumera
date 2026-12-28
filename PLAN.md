@@ -23,9 +23,15 @@
       (clics à essayer à la main ; élevage avec les créatures, étape 9)
 - [ ] 7. Amis et invitations avec Epic (attend les clés, voir `A_FAIRE.md`)
 - [ ] 8. Reliefs, îles, lumières, effets, carte
+      (fait : carte, pluie, sous l'eau, biomes Clairières, Jungle, Canyons, Pics de Brume, Lacs Miroirs,
+      Profondeurs ; reste : vie des océans, contenu des îles flottantes)
 - [ ] 9. Montures, magie, créatures, survie
+      (fait : fée-dragon, drake, basilic, orque, dragon carmin, 3 dons ; reste : cerf et baleines du ciel,
+      scène d'adieu, motifs du lien, profil complet, rattrapage en chute)
 - [ ] 10. Villages, coopération, boss
+      (fait : village kitsa ; reste : Nélis, Orunes, Aïrans, ruines, lieux rares, boss)
 - [ ] 11. Sons, finitions, mises à jour, exports
+      (fait : sons, mises à jour signées, exports ; reste : visage de Lumera, cinématiques, finitions)
 
 Une étape n'est cochée que si ses tests passent et que le jeu se lance sans erreur.
 La galerie commence dès l'étape 1 et grandit avec le jeu.

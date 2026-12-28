@@ -1,4 +1,4 @@
-# Catalogue (version 0.20.0)
+# Catalogue (version 0.21.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -128,6 +128,14 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Créature | Comportement | Récompense |
 |---|---|---|
 | Dragon carmin | tourne au-dessus des Pics de Brume, se pose sur un sommet | ragoût → écaille carmine → talisman de braise |
+
+## Lacs Miroirs
+| Élément | Détail |
+|---|---|
+| Vase | fond sombre |
+| Nénuphar-lampe | flotte et luit la nuit |
+| Roseau | 4 font un filet |
+| Carpe-lune | en bancs ; pêchée au filet, grillée au four (+8 de faim) |
 
 ## Village kitsa (jungle)
 | Élément | À quoi il sert |

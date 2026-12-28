@@ -642,6 +642,53 @@ public static class Textures
                     if (!frame) glow.Set(x, y, c);
                 }
                 break;
+            case Tile.Vase:
+                Grain(color, tile, 0x1B2440, 0x222D4E, 0x151C33, 0x2E3C62);
+                break;
+            case Tile.Nenuphar:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var d = Math.Sqrt((x - 15.5) * (x - 15.5) + (y - 15.5) * (y - 15.5));
+                    var petal = d < 7;
+                    color.Set(x, y, petal ? (d < 3 ? 0xFFF2C0 : 0xF2A6E8) : (x * 3 + y) % 11 < 2 ? 0x3FA88C : 0x2B7A6C);
+                    if (petal) glow.Set(x, y, d < 3 ? 0xFFF2C0 : 0xC878C0);
+                }
+                break;
+            case Tile.Roseau:
+                for (var stem = 0; stem < 6; stem++)
+                {
+                    var x = 3 + stem * 5;
+                    var top = 3 + (int)(Noise.Hash(60, stem, 0, 0) % 12);
+                    for (var y = top; y < 32; y++) color.Set(x + (y < 14 && stem % 2 == 0 ? 1 : 0), y, y % 9 == 0 ? 0x8AB878 : 0x5E9468);
+                    for (var y = top; y < top + 5; y++)
+                    for (var w = -1; w <= 0; w++)
+                        color.Set(x + w + (stem % 2 == 0 ? 1 : 0), y, 0xB58AE0);
+                }
+                break;
+            case Tile.Poisson:
+            case Tile.PoissonGrille:
+                var (flank, fin) = tile == Tile.Poisson ? (0x9FD0F0, 0x6A7AE0) : (0xC98A4A, 0x7A4A2A);
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var body = (x - 14) * (x - 14) / 100.0 + (y - 16) * (y - 16) / 36.0 <= 1;
+                    var tail = x is > 22 and < 30 && Math.Abs(y - 16) <= x - 22;
+                    if (body) color.Set(x, y, (x + y) % 5 == 0 ? fin : flank);
+                    else if (tail) color.Set(x, y, fin);
+                    if (x is 7 or 8 && y is 14 or 15) color.Set(x, y, 0x141830);
+                }
+                break;
+            case Tile.Filet:
+                for (var y = 2; y < 24; y++)
+                for (var x = 6; x < 27; x++)
+                {
+                    var d = (x - 16) * (x - 16) + (y - 12) * (y - 12);
+                    if (d is <= 100 and > 72) color.Set(x, y, 0xC9AE7A);
+                    else if (d <= 72 && ((x + y) % 5 == 0 || (x - y + 40) % 5 == 0)) color.Set(x, y, 0xE8E2CF);
+                }
+                for (var i = 0; i < 12; i++) { color.Set(9 - i / 2, 19 + i, 0x7E5A3A); color.Set(10 - i / 2, 19 + i, 0x7E5A3A); }
+                break;
             case Tile.Ecaille:
                 for (var y = 4; y < 29; y++)
                 {

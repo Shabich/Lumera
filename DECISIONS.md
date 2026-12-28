@@ -62,6 +62,8 @@
   de papillon, drake sans ailes, basilic hérissé, orque des mers en monstre à voilure — redessinées en
   pavés. L'affiche elle-même n'est pas dans le dépôt. Le grand dragon rouge devient la première créature
   légendaire.
+- **Lacs Miroirs** : l'effet miroir est un reflet de la couleur du ciel selon l'angle (sur toute l'eau du
+  monde) et non une vraie réflexion, trop coûteuse pour un Mac ou un PC modeste.
 - **Grottes sombres** : la lumière du ciel s'éteint sous le sol d'origine du terrain, pas sous les toits ni les
   arbres. Simple et rapide ; un puits creusé par le joueur est donc sombre lui aussi.
 - **Lave et cristaux** brillent sans éclairer autour, pour la fluidité.

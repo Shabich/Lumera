@@ -70,7 +70,9 @@ public sealed partial class Game
                     (float)_body.Y + Random.Shared.NextSingle() * 24 - (lost ? 6 : -4),
                     (float)_body.Z + (Random.Shared.NextSingle() * 2 - 1) * RainRadius);
             // Une goutte née sous un toit reste invisible jusqu'à sa prochaine chance.
-            var covered = d.Y - 0.3f < RoofAt((int)Math.Floor(d.X), (int)Math.Floor(d.Z)) + 1.0;
+            var covered = d.Y - 0.3f < RoofAt((int)Math.Floor(d.X), (int)Math.Floor(d.Z)) + 1.0 ||
+                          // Une goutte contre l'objectif barrerait tout l'écran.
+                          new Vector2(d.X - _camera.Position.X, d.Z - _camera.Position.Z).LengthSquared() < 4;
             _drops.Multimesh.SetInstanceTransform(i, new Transform3D(covered ? Basis.FromScale(Vector3.Zero) : Basis.Identity, d));
         }
     }

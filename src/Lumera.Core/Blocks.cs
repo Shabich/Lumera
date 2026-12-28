@@ -59,6 +59,9 @@ public enum Block : ushort
     HerbeBrume = 53,
     RocheBrume = 54,
     AiguillesPin = 55,
+    Vase = 56,
+    Nenuphar = 57,
+    Roseau = 58,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -81,6 +84,7 @@ public enum Tile
     GresAmbre, GresRose, GresSombre, SableAmbre, RonceBraise, Baume,
     Cristal, ChampignonPhare, Lave, Rappel, Ragout, LanternePerdue,
     HerbeBrume, BrumeCote, RocheBrume, AiguillesPin, Ecaille, Talisman,
+    Vase, Nenuphar, Roseau, Poisson, PoissonGrille, Filet,
 }
 
 public sealed record BlockInfo(
@@ -155,6 +159,10 @@ public static class Blocks
         Cube(Block.HerbeBrume, "Herbe de brume", "Sol pâle des Pics de Brume.", Tile.HerbeBrume, Tile.BrumeCote, Tile.RocheBrume),
         Cube(Block.RocheBrume, "Roche de brume", "Pierre bleutée des aiguilles.", Tile.RocheBrume),
         Cube(Block.AiguillesPin, "Aiguilles de pin penché", "Feuillage des pins des pics.", Tile.AiguillesPin),
+        Cube(Block.Vase, "Vase des lacs", "Fond sombre des Lacs Miroirs.", Tile.Vase),
+        new(Block.Nenuphar, "Nénuphar-lampe", "Flotte sur les lacs et luit la nuit.",
+            Shape.Boxes, false, false, true, Tile.Nenuphar, Tile.Nenuphar, Tile.Nenuphar),
+        Plant(Block.Roseau, "Roseau des lacs", "Se tresse en filet.", Tile.Roseau),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>
@@ -179,6 +187,9 @@ public static class Blocks
         [new(0.1f, 0, 0.1f, 0.9f, 0.3f, 0.9f), new(0.3f, 0.3f, 0.3f, 0.7f, 0.8f, 0.7f), new(0.15f, 0.8f, 0.15f, 0.85f, 1, 0.85f)];
     private static readonly Box[] GlowBoxes = [new(0.35f, 0.35f, 0.35f, 0.65f, 0.65f, 0.65f)];
 
+    // La feuille à fleur d'eau, et la lampe de la fleur.
+    private static readonly Box[] LilyBoxes = [new(0.08f, 0, 0.08f, 0.92f, 0.07f, 0.92f), new(0.36f, 0.07f, 0.36f, 0.64f, 0.36f, 0.64f)];
+
     /// <summary>La forme d'un bloc, pour le dessin et les collisions.</summary>
     public static Box[] BoxesOf(Block id) => id switch
     {
@@ -193,6 +204,7 @@ public static class Blocks
         Block.Autel => AltarBoxes,
         Block.Lueur => GlowBoxes,
         Block.LanternePerdue => GlowBoxes,
+        Block.Nenuphar => LilyBoxes,
         _ => Full,
     };
 

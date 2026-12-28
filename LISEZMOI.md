@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.20.0 : les Pics de Brume et les dragons.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.21.0 : les Lacs Miroirs.**
 
 ## Lancer le jeu
 
@@ -196,6 +196,12 @@ même la roche, et le **cabri de brume** : une baie, et il en déterre un éclat
 La fée-dragon, le drake, le basilic et l'orque des mers ont une nouvelle apparence. Dans les Pics de Brume
 vit un **dragon carmin**, rare et immense : quand il se pose, offre-lui un ragoût, il te laisse une écaille.
 Une écaille et deux lunargents à l'établi donnent le **talisman de braise**, qui protège de la lave.
+
+## Les Lacs Miroirs
+
+De grandes plaines d'eau peu profonde qui renvoient le ciel, semées d'îlots, de roseaux et de
+nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et clique droit sur une
+**carpe-lune** pour la pêcher, puis fais-la griller au four.
 
 ## Commandes
 

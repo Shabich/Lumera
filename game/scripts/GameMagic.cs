@@ -166,6 +166,20 @@ public sealed partial class Game
         Look(Mathf.Atan2((float)(x - n.X), (float)(z - n.Z)), -0.3f);
     }
 
+    /// <summary>Test : survole le lac le plus proche du départ.</summary>
+    public void GoToLake(double height)
+    {
+        var spawn = _world.Generator.FindSpawn();
+        bool Deep(int x, int z) => _world.Generator.IsLake(x, z);
+        var (x, z) = Enumerable.Range(-100, 201).SelectMany(dz => Enumerable.Range(-100, 201)
+                .Select(dx => (X: spawn.X + dx * 24, Z: spawn.Z + dz * 24)))
+            .Where(p => Deep(p.X, p.Z) && Deep(p.X + 60, p.Z) && Deep(p.X - 60, p.Z) && Deep(p.X, p.Z + 60) && Deep(p.X, p.Z - 60))
+            .MinBy(p => Math.Pow(p.X - spawn.X, 2) + Math.Pow(p.Z - spawn.Z, 2));
+        (_body.X, _body.Y, _body.Z) = (x + 0.5, WorldConst.SeaLevel + height, z + 0.5);
+        _body.Flying = true;
+        Look(0, -0.3f);
+    }
+
     /// <summary>Test : se place devant l'autel le plus proche du départ.</summary>
     public void GoToAltar()
     {

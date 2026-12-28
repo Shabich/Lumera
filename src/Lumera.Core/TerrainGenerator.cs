@@ -19,7 +19,7 @@ public sealed partial class TerrainGenerator(long seed)
         long massif = Math.Max(0, Noise.Fractal2(Seed + 3, x, z, 600, 2) - 38000);
         if (massif > 0 && continent > 0)
             height += (int)(massif * Noise.Fractal2(Seed + 4, x, z, 90, 4) / 4_000_000);
-        return Math.Clamp(RaiseMist(x, z, CarveCanyon(x, z, height)), WorldConst.SeaLevel - 100, 290);
+        return Math.Clamp(FloodLake(x, z, RaiseMist(x, z, CarveCanyon(x, z, height))), WorldConst.SeaLevel - 100, 290);
     }
 
     public Chunk Generate(ChunkPos pos)
@@ -34,7 +34,8 @@ public sealed partial class TerrainGenerator(long seed)
         {
             int wx = ox + x, wz = oz + z;
             var h = ground[z * 16 + x] = HeightAt(wx, wz);
-            var beach = h <= WorldConst.SeaLevel + 1;
+            var lake = h > WorldConst.SeaLevel - 6 && Lake(wx, wz) > 0.5;
+            var beach = !lake && h <= WorldConst.SeaLevel + 1;
             var jungle = IsJungle(wx, wz, h);
             var canyon = !jungle && !beach && Canyon(wx, wz) > 0.5;
             var mist = !jungle && !beach && Mist(wx, wz) > 0.5;
@@ -45,7 +46,7 @@ public sealed partial class TerrainGenerator(long seed)
             {
                 Block b;
                 if (y == 0) b = Block.CoeurDuMonde;
-                else if (y > h - 1) b = beach ? Block.Sable : jungle ? Block.Mousse : Block.Herbe;
+                else if (y > h - 1) b = lake && h < WorldConst.SeaLevel ? Block.Vase : beach ? Block.Sable : jungle ? Block.Mousse : Block.Herbe;
                 else if (y > h - 4) b = beach ? Block.Sable : Block.Terre;
                 else if (y < 80 + Noise.Value2(Seed + 5, wx, wz, 24) / 4096) b = Block.Ardoise;
                 else b = Block.Pierre;
@@ -60,13 +61,21 @@ public sealed partial class TerrainGenerator(long seed)
                 chunk.Set(x, y, z, b);
             }
             for (var y = h + 1; y <= WorldConst.SeaLevel; y++) chunk.Set(x, y, z, Block.Eau);
-            if (!beach && !canyon && !mist && h > WorldConst.SeaLevel + 1 && Noise.Hash(Seed + 6, wx, 0, wz) % 23 == 0)
+            if (lake)
+            {
+                // Roseaux au bord des îlots, nénuphars sur l'eau.
+                var r = Noise.Hash(Seed + 72, wx, 0, wz) % 100;
+                if (h == WorldConst.SeaLevel && r < 30) chunk.Set(x, h + 1, z, Block.Roseau);
+                else if (h < WorldConst.SeaLevel - 1 && r < 4) chunk.Set(x, WorldConst.SeaLevel + 1, z, Block.Nenuphar);
+                else if (h > WorldConst.SeaLevel && r < 12) chunk.Set(x, h + 1, z, Block.HerbeLueur);
+            }
+            else if (!beach && !canyon && !mist && h > WorldConst.SeaLevel + 1 && Noise.Hash(Seed + 6, wx, 0, wz) % 23 == 0)
                 chunk.Set(x, h + 1, z, Block.HerbeLueur);
             else if (canyon)
             {
                 if (Noise.Hash(Seed + 28, wx, 0, wz) % 90 == 0) chunk.Set(x, h + 1, z, Block.RonceBraise);
             }
-            else if (!beach && !jungle && !mist && h > WorldConst.SeaLevel + 1)
+            else if (!beach && !jungle && !mist && !lake && h > WorldConst.SeaLevel + 1)
             {
                 var r = Noise.Hash(Seed + 16, wx, 0, wz) % 400;
                 if (r < 3) chunk.Set(x, h + 1, z, Block.BleSauvage);
@@ -121,7 +130,7 @@ public sealed partial class TerrainGenerator(long seed)
             var tx = cx * TreeCell + 2 + (int)((r >> 16) % 5);
             var tz = cz * TreeCell + 2 + (int)((r >> 19) % 5);
             var ground = HeightAt(tx, tz);
-            if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || IsJungle(tx, tz, ground) || Canyon(tx, tz) > 0.3 || Mist(tx, tz) > 0.3) continue;
+            if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || IsJungle(tx, tz, ground) || Canyon(tx, tz) > 0.3 || Mist(tx, tz) > 0.3 || Lake(tx, tz) > 0.3) continue;
             var trunk = 4 + (int)((r >> 22) % 4);
 
             for (var dy = -2; dy <= 2; dy++)

@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
 
@@ -21,7 +21,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static partial class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -220,6 +220,29 @@ public static partial class Creatures
             "Bouquetin des pics. Offre-lui une baie : il gratte la roche et trouve du lunargent.", 0.9f, 5.5f, pivots, parts);
     }
 
+    private static CreatureModel Koi()
+    {
+        const int Scale = 0x9FD0F0, Back = 0x3A4A9C, Fin = 0xC89BFF, Spot = 0xFFB070, Eye = 0x141830;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.2f, 0), V(0.22f, 0.28f, 0.5f), Scale),
+            new(Limb.Body, V(0, 0.34f, 0.02f), V(0.14f, 0.06f, 0.42f), Back),
+            new(Limb.Body, V(0.115f, 0.24f, 0.08f), V(0.02f, 0.12f, 0.16f), Spot, true),
+            new(Limb.Body, V(-0.115f, 0.2f, -0.06f), V(0.02f, 0.1f, 0.12f), Spot, true),
+            new(Limb.Body, V(0, 0.43f, 0.04f), V(0.03f, 0.14f, 0.22f), Fin, true),
+            new(Limb.Head, V(0, 0.2f, -0.33f), V(0.18f, 0.22f, 0.18f), Scale),
+            new(Limb.Head, V(0.095f, 0.24f, -0.35f), V(0.02f, 0.06f, 0.06f), Eye),
+            new(Limb.Head, V(-0.095f, 0.24f, -0.35f), V(0.02f, 0.06f, 0.06f), Eye),
+            new(Limb.Tail, V(0, 0.2f, 0.32f), V(0.1f, 0.14f, 0.18f), Scale),
+            new(Limb.Tail, V(0, 0.22f, 0.5f), V(0.03f, 0.34f, 0.2f), Fin, true),
+        };
+        return new(Species.Carpe, "Carpe-lune", "Poisson des Lacs Miroirs. S'attrape avec un filet de roseaux.", 0.8f, 3f,
+            new Dictionary<Limb, Vector3>
+            {
+                [Limb.Body] = V(0, 0.2f, 0), [Limb.Head] = V(0, 0.2f, -0.25f), [Limb.Tail] = V(0, 0.2f, 0.25f),
+            }, parts);
+    }
+
     private static CreatureModel Prowler()
     {
         const int Shade = 0x14101F, Smoke = 0x241C34, Eye = 0xF2F0FF;
@@ -289,7 +312,7 @@ public static partial class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -310,6 +333,12 @@ public static partial class Creatures
         var diagonal = limb is Limb.LegFL or Limb.LegBR ? 1f : -1f;
         var arm = limb == Limb.ArmL ? -1f : limb == Limb.ArmR ? 1f : 0;
         var wing = limb == Limb.WingL ? -1f : limb == Limb.WingR ? 1f : 0;
+        if (s == Species.Carpe)
+        {
+            var rate = anim switch { Anim.Fuite => 14f, Anim.Sommeil => 1.5f, _ => 6f };
+            return limb == Limb.Tail ? new(0, MathF.Sin(f * rate) * 0.5f)
+                : limb == Limb.Head ? new(0, MathF.Sin(f * rate + 2) * 0.1f) : default;
+        }
         if (s == Species.Orque)
         {
             // La queue bat de haut en bas, les nageoires rament doucement.
@@ -435,7 +464,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         foreach (var c in _creatures)
             if (c.Species == Species.Rodeur) Prowl(world, c, players, dt);
             else if (c.Species == Species.Dragon) Soar(world, c, dt);
-            else if (c.Species == Species.Orque) Swim(world, c, players, dt);
+            else if (c.Species is Species.Orque or Species.Carpe) Swim(world, c, players, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
 
@@ -492,6 +521,12 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             if (_clock() < c.NextGiftMs) return new(false, 0, 0, "Il t'a déjà fait ce présent.");
             c.NextGiftMs = _clock() + DownMs;
             return new(true, Items.Ecaille, 1, "Le dragon carmin te laisse une écaille.");
+        }
+        if (c.Species == Species.Carpe)
+        {
+            if (held != Items.Filet) return new(false, 0, 0, "Elle te file entre les doigts : il faut un filet.");
+            _creatures.Remove(c);
+            return new(false, Items.Poisson, 1, "Une carpe-lune dans le filet !");
         }
         if (c.Species == Species.Kitsa) return new(false, 0, 0, "Il te salue.");
         if (c.Species == Species.Rodeur)
@@ -578,6 +613,19 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         double y = WorldConst.SeaLevel - 3;
         if (!Water(world, x, y - 2, z) || !Water(world, x, y + 2, z)) return false;
         Add(Species.Orque, x, y, z);
+        return true;
+    }
+
+    /// <summary>Un banc de carpes dans les lacs.</summary>
+    private bool SpawnFish(World world, Presence near)
+    {
+        var angle = random.NextDouble() * Math.Tau;
+        var distance = 8 + random.NextDouble() * 24;
+        double x = near.X + Math.Cos(angle) * distance, z = near.Z + Math.Sin(angle) * distance;
+        if (!world.Generator.IsLake((int)Math.Floor(x), (int)Math.Floor(z)) ||
+            !Water(world, x, WorldConst.SeaLevel - 1, z) || !Water(world, x, WorldConst.SeaLevel, z)) return false;
+        for (var i = random.Next(2, 5); i > 0; i--)
+            Add(Species.Carpe, x + random.NextDouble() - 0.5, WorldConst.SeaLevel - 0.4, z + random.NextDouble() - 0.5);
         return true;
     }
 
@@ -743,6 +791,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     {
         if (random.Next(5) == 0 && SpawnMount(world, near)) return;
         if (random.Next(4) == 0 && SpawnOrca(world, near)) return;
+        if (SpawnFish(world, near)) return;
         var angle = random.NextDouble() * Math.Tau;
         var distance = 18 + random.NextDouble() * 24;
         double cx = near.X + Math.Cos(angle) * distance, cz = near.Z + Math.Sin(angle) * distance;

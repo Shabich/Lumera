@@ -23,6 +23,8 @@ void fragment() {
 	vec2 glisse = vec2(sin(TIME * 0.5 + monde.z * 0.4), TIME * 0.35) * 0.15 * mouvement;
 	vec4 c = texture(albedo, vec3(UV + glisse, couche));
 	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));
-	ALBEDO = mix(c.rgb * lumiere * ombre, brume, voile);
-	ALPHA = mix(c.a, 1.0, voile);
+	// Vue de loin et de biais, l'eau renvoie la couleur du ciel.
+	float miroir = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 3.0);
+	ALBEDO = mix(mix(c.rgb * lumiere * ombre, brume, miroir * 0.75), brume, voile);
+	ALPHA = mix(mix(c.a, 0.95, miroir), 1.0, voile);
 }

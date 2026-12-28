@@ -922,7 +922,7 @@ public sealed partial class Game : Node3D
         _hud.Select(_slot);
     }
 
-    private float _haze;
+    private float _haze, _blue;
 
     private void UpdateSky()
     {
@@ -938,6 +938,10 @@ public sealed partial class Game : Node3D
         var inMist = _world.Generator.IsMist((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z));
         _haze = Mathf.MoveToward(_haze, inMist ? 1 : 0, (float)GetProcessDeltaTime() / 3);
         sky = sky.Lerp(new Color("2a3560").Lerp(new Color("c4dbea"), day), _haze * 0.5f);
+        // Au-dessus des lacs, un bleu profond.
+        var onLake = _world.Generator.IsLake((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z));
+        _blue = Mathf.MoveToward(_blue, onLake ? 1 : 0, (float)GetProcessDeltaTime() / 3);
+        sky = sky.Lerp(new Color("101a52").Lerp(new Color("5f8fe8"), day), _blue * 0.6f);
         // Sous terre, ce qu'on ne voit pas n'est pas le ciel : le fond devient noir.
         var depth = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 8 - _body.Y;
         _environment.BackgroundColor = sky.Lerp(new Color("07060f"), (float)Math.Clamp(depth / 12, 0, 1));

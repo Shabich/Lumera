@@ -154,3 +154,9 @@
   inclinées, fondus en une forme par membre, avec faces ombrées.
 - Testé : 105 tests (biome, dragon qui se pose, cabri) ; captures des dragons de près et en vol, des pics.
 - Non testé : monter les nouveaux modèles à la main ; rencontre du dragon en jeu ; sons jamais écoutés.
+
+## 2026-12-28, suite (0.21.0)
+- Lacs Miroirs : eau peu profonde, îlots, vase, nénuphars-lampes, roseaux, carpes, filet, reflet du ciel.
+- Corrigé : une goutte de pluie contre la caméra barrait l'écran.
+- Testé : 106 tests ; captures des lacs de jour, de nuit, sous la pluie.
+- Non testé : pêche à la main ; son des grenouilles jamais écouté.
