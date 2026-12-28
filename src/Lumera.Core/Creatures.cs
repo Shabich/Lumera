@@ -4,7 +4,7 @@ namespace Lumera.Core;
 
 public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli }
 
-public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR }
+public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9 }
 
 public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol }
 
@@ -84,9 +84,56 @@ public static partial class Creatures
         return limb switch { Limb.WingL or Limb.WingR => flying, Limb.LegFL or Limb.LegFR => !flying, _ => true };
     }
 
+    /// <summary>
+    /// Le membre qui en porte un autre : le cou et la queue de la fée-dragon sont des chaînes,
+    /// où chaque articulation entraîne les suivantes. Null pour un membre posé sur le corps.
+    /// </summary>
+    public static Limb? Parent(Limb limb) => limb switch
+    {
+        Limb.Neck2 => Limb.Head, Limb.Neck3 => Limb.Neck2, Limb.Skull => Limb.Neck3, Limb.Tail2 => Limb.Tail,
+        >= Limb.Tail3 and <= Limb.Tail9 => limb - 1, _ => null,
+    };
+
+    /// <summary>Le cou et la queue de la fée-dragon, articulation par articulation.</summary>
+    private static LimbPose? FairySpine(Limb limb, Anim anim, float f)
+    {
+        var flying = anim is Anim.Vol or Anim.Fuite;
+        var neck = limb switch { Limb.Head => 0, Limb.Neck2 => 1, Limb.Neck3 => 2, Limb.Skull => 3, _ => -1 };
+        if (neck >= 0)
+        {
+            // En vol, le cou s'allonge vers l'avant et la tête reste à l'horizontale.
+            if (flying)
+                return new((neck switch { 0 => -0.46f, 1 => -0.55f, 2 => -0.04f, _ => 0.98f }) + MathF.Sin(f * 4 - neck * 0.9f) * 0.05f,
+                    MathF.Sin(f * 1.3f - neck * 0.5f) * 0.06f);
+            return anim switch
+            {
+                // Le cou se love et la tête se pose près du sol.
+                Anim.Sommeil => new((neck switch { 0 => -0.75f, 1 => -0.85f, 2 => -0.45f, _ => 1.55f }) + MathF.Sin(f * 1.2f) * 0.025f,
+                    neck == 3 ? 0.2f : 0.28f),
+                // Une onde remonte le cou à chaque pas, la tête la compense.
+                Anim.Marche => new(MathF.Sin(f * 6 - neck * 0.9f) * (neck == 3 ? -0.08f : 0.075f) - (neck == 0 ? 0.08f : 0), MathF.Sin(f * 3 - neck * 0.6f) * 0.05f),
+                // Il tend le cou et penche la tête, comme un oiseau qui observe.
+                Anim.Curieux => new((neck switch { 0 => -0.22f, 1 => -0.12f, 2 => 0.1f, _ => 0.2f }) + MathF.Sin(f * 2.4f - neck) * 0.09f,
+                    MathF.Sin(f * 1.7f - neck * 0.4f) * 0.16f, neck == 3 ? MathF.Sin(f * 1.1f) * 0.35f : 0),
+                // Au repos, il respire et regarde lentement autour de lui.
+                _ => new(MathF.Sin(f * 1.6f - neck * 0.8f) * 0.07f, MathF.Sin(f * 0.6f - neck * 0.35f) * 0.19f,
+                    neck == 3 ? MathF.Sin(f * 0.45f) * 0.12f : 0),
+            };
+        }
+
+        var tail = limb == Limb.Tail ? 0 : limb is >= Limb.Tail2 and <= Limb.Tail9 ? limb - Limb.Tail2 + 1 : -1;
+        if (tail < 0) return null;
+        // La courbure de chaque articulation : en vol, on la défait presque entièrement.
+        ReadOnlySpan<float> curl = [0, 0.5f, 0.63f, 0.77f, 0.82f, 0.91f, 1.08f, 1.12f, 1.43f];
+        var wave = MathF.Sin(f * (flying ? 4 : 2) - tail * 0.7f);
+        if (flying) return new(curl[tail] * 0.93f + wave * 0.07f - (tail == 0 ? 0.3f : 0), MathF.Sin(f * 2.5f - tail * 0.5f) * 0.06f);
+        return new(wave * 0.03f, anim == Anim.Sommeil ? 0.12f : MathF.Sin(f * (anim == Anim.Marche ? 6 : 2.2f) - tail * 0.6f) * 0.07f);
+    }
+
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
     {
         var f = (float)t;
+        if (s == Species.FeeDragon && FairySpine(limb, anim, f) is { } spine) return spine;
         var leg = limb is Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR;
         var front = limb is Limb.LegFL or Limb.LegFR;
         // Les pattes en diagonale avancent ensemble.

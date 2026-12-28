@@ -110,6 +110,7 @@ app.MapGet("/api/creature/{name}", (string name) =>
     var m = Creatures.Get(species);
     return Results.Json(new
     {
+        parents = m.Pivots.Keys.Where(l => Creatures.Parent(l) is not null).ToDictionary(l => l.ToString(), l => Creatures.Parent(l).ToString()),
         pivots = m.Pivots.ToDictionary(p => p.Key.ToString(), p => new[] { p.Value.X, p.Value.Y, p.Value.Z }),
         // Pour chaque membre : 9 nombres par triangle, sa couleur et s'il luit.
         meshes = m.Triangles.GroupBy(t => t.Limb).ToDictionary(g => g.Key.ToString(), g => g.Select(t => new object[]

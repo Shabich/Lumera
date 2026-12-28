@@ -19,11 +19,13 @@ public sealed partial class CreatureView : Node3D
         // Chacun démarre à un moment différent de son animation.
         _time = id * 1.37;
         AddChild(_body);
-        foreach (var (limb, pivot) in _model.Pivots)
+        // Dans l'ordre des membres, un porteur est toujours créé avant ce qu'il porte.
+        foreach (var (limb, pivot) in _model.Pivots.OrderBy(p => p.Key))
         {
-            var node = new Node3D { Position = Vec(pivot) };
+            var parent = Creatures.Parent(limb);
+            var node = new Node3D { Position = Vec(pivot) - (parent is { } p ? Vec(_model.Pivots[p]) : Vector3.Zero) };
             _limbs[limb] = node;
-            _body.AddChild(node);
+            (parent is { } over ? _limbs[over] : _body).AddChild(node);
         }
         // Les veilleurs portent chacun une couleur du réseau de Lumera.
         int[] threads = [0x38E8D0, 0x9B6CFF, 0x4AA8FF];

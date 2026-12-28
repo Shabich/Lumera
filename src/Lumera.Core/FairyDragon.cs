@@ -62,18 +62,20 @@ public static partial class Creatures
         m.Beam(Limb.Body, P(0, 0.93f, -0.13f), P(0, 0.92f, 0.28f), 0.3f, 0.33f, Hide(2));
         m.Beam(Limb.Body, P(0, 0.92f, 0.22f), P(0, 0.95f, 0.55f), 0.345f, 0.37f, Hide(3));
 
-        // ---------- Cou en S et tête ----------
-        m.Pivots[Limb.Head] = P(0, 1.02f, -0.46f);
-        Vector3[] neck = [P(0, 1.0f, -0.42f), P(0, 1.2f, -0.63f), P(0, 1.43f, -0.69f), P(0, 1.64f, -0.68f), P(0, 1.78f, -0.8f)];
-        float[] girth = [0.235f, 0.2f, 0.172f, 0.165f];
-        for (var i = 0; i < 4; i++)
+        // ---------- Cou en S et tête : trois articulations, puis le crâne ----------
+        Vector3[] neck = [P(0, 1.0f, -0.42f), P(0, 1.24f, -0.64f), P(0, 1.52f, -0.72f), P(0, 1.78f, -0.8f)];
+        float[] girth = [0.235f, 0.2f, 0.17f];
+        Limb[] joints = [Limb.Head, Limb.Neck2, Limb.Neck3];
+        for (var i = 0; i < 3; i++)
         {
             var d = Vector3.Normalize(neck[i + 1] - neck[i]);
-            m.Beam(Limb.Head, neck[i] - d * 0.035f, neck[i + 1] + d * 0.035f, girth[i], girth[i] * 1.1f, Hide(4 + i, i < 3));
+            m.Pivots[joints[i]] = neck[i];
+            m.Beam(joints[i], neck[i] - d * 0.045f, neck[i + 1] + d * 0.045f, girth[i], girth[i] * 1.1f, Hide(4 + i, i < 2));
         }
+        m.Pivots[Limb.Skull] = neck[3];
 
         // Le crâne porte les yeux ; le museau les narines, la gueule et les crocs.
-        m.Beam(Limb.Head, P(0, 1.815f, -0.76f), P(0, 1.8f, -1.07f), 0.27f, 0.25f, px =>
+        m.Beam(Limb.Skull, P(0, 1.815f, -0.76f), P(0, 1.8f, -1.07f), 0.27f, 0.25f, px =>
         {
             if (px.Face is Face.Left or Face.Right)
             {
@@ -92,7 +94,7 @@ public static partial class Creatures
             if (px.Face == Face.Bottom) return Belly;
             return Scales(px.X, px.Y, Teal, Lagoon, Deep);
         });
-        m.Beam(Limb.Head, P(0, 1.775f, -1.04f), P(0, 1.755f, -1.36f), 0.17f, 0.135f, px =>
+        m.Beam(Limb.Skull, P(0, 1.775f, -1.04f), P(0, 1.755f, -1.36f), 0.17f, 0.135f, px =>
         {
             switch (px.Face)
             {
@@ -108,22 +110,22 @@ public static partial class Creatures
                     return Belly;
             }
         });
-        m.Beam(Limb.Head, P(0, 1.665f, -0.92f), P(0, 1.655f, -1.31f), 0.145f, 0.062f,
+        m.Beam(Limb.Skull, P(0, 1.665f, -0.92f), P(0, 1.655f, -1.31f), 0.145f, 0.062f,
             px => px.Face == Face.Top ? 0x8A2C48 : px.Face == Face.Bottom ? (px.X % 3 == 2 ? Seam : Belly)
                 : Lagoon);
         foreach (var side in (float[])[-1, 1])
         {
-            m.Beam(Limb.Head, P(side * 0.115f, 1.915f, -1.06f), P(side * 0.14f, 1.945f, -0.82f), 0.07f, 0.055f, Solid(Deep, Night, 2));
+            m.Beam(Limb.Skull, P(side * 0.115f, 1.915f, -1.06f), P(side * 0.14f, 1.945f, -0.82f), 0.07f, 0.055f, Solid(Deep, Night, 2));
             // Deux grandes cornes annelées et deux petites.
             Func<Pixel, Paint> Ringed(int tip) => px => px.Face is Face.Near or Face.Far ? tip : px.X % 3 == 0 ? HornRing : Horn;
-            m.Beam(Limb.Head, P(side * 0.075f, 1.9f, -0.86f), P(side * 0.135f, 2.045f, -0.62f), 0.075f, 0.075f, Ringed(Horn));
-            m.Beam(Limb.Head, P(side * 0.13f, 2.035f, -0.64f), P(side * 0.175f, 2.13f, -0.42f), 0.055f, 0.055f, Ringed(Horn));
-            m.Beam(Limb.Head, P(side * 0.172f, 2.125f, -0.44f), P(side * 0.19f, 2.165f, -0.28f), 0.032f, 0.032f, Solid(HornTip, Claw));
-            m.Beam(Limb.Head, P(side * 0.12f, 1.8f, -0.82f), P(side * 0.235f, 1.865f, -0.6f), 0.048f, 0.048f, Ringed(HornTip));
+            m.Beam(Limb.Skull, P(side * 0.075f, 1.9f, -0.86f), P(side * 0.135f, 2.045f, -0.62f), 0.075f, 0.075f, Ringed(Horn));
+            m.Beam(Limb.Skull, P(side * 0.13f, 2.035f, -0.64f), P(side * 0.175f, 2.13f, -0.42f), 0.055f, 0.055f, Ringed(Horn));
+            m.Beam(Limb.Skull, P(side * 0.172f, 2.125f, -0.44f), P(side * 0.19f, 2.165f, -0.28f), 0.032f, 0.032f, Solid(HornTip, Claw));
+            m.Beam(Limb.Skull, P(side * 0.12f, 1.8f, -0.82f), P(side * 0.235f, 1.865f, -0.6f), 0.048f, 0.048f, Ringed(HornTip));
 
             // La collerette : un éventail à baleines et ocelles.
             var root = new Vector2(0.01f, 0.02f);
-            m.Sheet(Limb.Head, P(side * 0.115f, 1.66f, -0.83f), Vector3.Normalize(P(side * 0.62f, 0, 0.78f)), Vector3.UnitY,
+            m.Sheet(Limb.Skull, P(side * 0.115f, 1.66f, -0.83f), Vector3.Normalize(P(side * 0.62f, 0, 0.78f)), Vector3.UnitY,
                 [new(0, 0.2f), new(0.1f, 0.44f), new(0.19f, 0.3f), new(0.36f, 0.38f), new(0.33f, 0.19f), new(0.46f, 0.08f), new(0.31f, 0.0f),
                  new(0.37f, -0.2f), new(0.2f, -0.15f), new(0.13f, -0.33f), new(0.06f, -0.16f), new(0, -0.1f)],
                 (p, edge) =>
@@ -160,36 +162,38 @@ public static partial class Creatures
             outline.Add(new(length, -0.03f));
             m.Sheet(limb, from, along, up, [.. outline], (p, edge) => p.Y > height * 0.62f ? Ember : p.Y > height * 0.3f ? Coral : Orange);
         }
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 3; i++)
         {
             var d = Vector3.Normalize(neck[i + 1] - neck[i]);
             var back = Vector3.Normalize(Vector3.Cross(Vector3.UnitX, d));
             if (back.Z < 0) back = -back;
-            Crest(Limb.Head, neck[i] + back * girth[i] * 0.52f, neck[i + 1] + back * girth[i] * 0.52f, 0.11f);
+            Crest(joints[i], neck[i] + back * girth[i] * 0.52f, neck[i + 1] + back * girth[i] * 0.52f, 0.11f);
         }
         Crest(Limb.Body, P(0, 1.2f, -0.44f), P(0, 1.13f, -0.08f), 0.13f);
         Crest(Limb.Body, P(0, 1.085f, -0.06f), P(0, 1.085f, 0.26f), 0.11f);
         Crest(Limb.Body, P(0, 1.11f, 0.26f), P(0, 1.13f, 0.52f), 0.1f);
 
         // ---------- La queue qui s'enroule ----------
-        m.Pivots[Limb.Tail] = P(0, 0.93f, 0.5f);
         Vector3[] tail =
         [
             P(0, 0.94f, 0.5f), P(0, 0.83f, 0.77f), P(0, 0.7f, 1.02f), P(0, 0.63f, 1.3f), P(0, 0.7f, 1.56f), P(0, 0.9f, 1.72f),
             P(0, 1.15f, 1.7f), P(0, 1.29f, 1.52f), P(0, 1.24f, 1.32f), P(0, 1.08f, 1.28f), P(0, 0.98f, 1.4f), P(0, 1.06f, 1.49f),
         ];
         float[] thick = [0.25f, 0.21f, 0.178f, 0.15f, 0.128f, 0.11f, 0.095f, 0.08f, 0.066f, 0.052f, 0.04f];
+        // Les trois premiers tronçons vont ensemble ; chacun des suivants a son articulation.
+        Limb Joint(int i) => i < 3 ? Limb.Tail : Limb.Tail2 + (i - 3);
         for (var i = 0; i < thick.Length; i++)
         {
             var d = Vector3.Normalize(tail[i + 1] - tail[i]);
-            m.Beam(Limb.Tail, tail[i] - d * thick[i] * 0.2f, tail[i + 1] + d * thick[i] * 0.2f, thick[i], thick[i], Hide(9 + i));
+            if (i == 0 || i >= 3) m.Pivots[Joint(i)] = tail[i];
+            m.Beam(Joint(i), tail[i] - d * thick[i] * 0.3f, tail[i + 1] + d * thick[i] * 0.3f, thick[i], thick[i], Hide(9 + i));
         }
-        for (var i = 0; i < 4; i++)
+        for (var i = 0; i < 6; i++)
         {
             var d = Vector3.Normalize(tail[i + 1] - tail[i]);
             var up = Vector3.Normalize(Vector3.Cross(d, Vector3.UnitX));
             if (up.Y < 0) up = -up;
-            Crest(Limb.Tail, tail[i] + up * thick[i] * 0.48f, tail[i + 1] + up * thick[i] * 0.48f, 0.1f - i * 0.012f);
+            Crest(Joint(i), tail[i] + up * thick[i] * 0.48f, tail[i + 1] + up * thick[i] * 0.48f, 0.1f - i * 0.012f);
         }
 
         // ---------- Pattes arrière ----------

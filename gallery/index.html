@@ -108,16 +108,30 @@ function creature(item, W = 200, H = 130) {
   const choice = el("select", {}, ...Object.keys(item.anims).map(a => el("option", { value: a, textContent: a })));
   let frame = 0, angle = 2.3, timer = 0, zoom = 1, held = null, scale = 1;
   // Le cadrage tient compte de ce qui se voit dans l'animation choisie, ailes comprises.
+  // Un sommet suit son membre, puis tous les membres qui le portent.
+  const place = (pose, limb, x, y, z) => {
+    for (let l = limb; l; l = item.parents[l]) {
+      const pivot = item.pivots[l], [pitch, yaw, roll] = pose.limbs[l];
+      const v = turn([x - pivot[0], y - pivot[1], z - pivot[2]], pitch, yaw, roll);
+      [x, y, z] = [v[0] + pivot[0], v[1] + pivot[1], v[2] + pivot[2]];
+    }
+    return [x, y + pose.lift, z];
+  };
+  // Le cadrage tient compte de la pose de départ de l'animation choisie, cou et queue dépliés compris.
+  const fits = {};
   const fit = () => {
-    const hidden = item.anims[choice.value][0].hidden;
-    let wide = 0, tall = 0;
-    for (const [limb, tris] of Object.entries(item.meshes))
-      if (!hidden.includes(limb))
-        for (const [p] of tris) for (let i = 0; i < 9; i += 3) {
-          wide = Math.max(wide, Math.hypot(p[i], p[i + 2]));
-          tall = Math.max(tall, p[i + 1]);
-        }
-    scale = Math.min((W / 2 - 6) / wide, (H - 14) / (tall + wide * 0.3));
+    scale = fits[choice.value] ??= (() => {
+      const pose = item.anims[choice.value][0];
+      let wide = 0, tall = 0;
+      for (const [limb, tris] of Object.entries(item.meshes))
+        if (!pose.hidden.includes(limb))
+          for (const [p] of tris) for (let i = 0; i < 9; i += 3) {
+            const [x, y, z] = place(pose, limb, p[i], p[i + 1], p[i + 2]);
+            wide = Math.max(wide, Math.hypot(x, z));
+            tall = Math.max(tall, y);
+          }
+      return Math.min((W / 2 - 6) / wide, (H - 14) / (tall + wide * 0.3));
+    })();
   };
   const tints = Object.fromEntries(Object.entries(item.meshes).map(([limb, tris]) => [limb, colors(tris)]));
   const draw = () => {
@@ -129,10 +143,8 @@ function creature(item, W = 200, H = 130) {
     let at = 0;
     for (const [limb, tris] of shown) {
       painted.set(tints[limb], at);
-      const pivot = item.pivots[limb], [pitch, yaw, roll] = pose.limbs[limb];
       for (const [p] of tris) for (let i = 0; i < 9; i += 3) {
-        const v = turn([p[i] - pivot[0], p[i + 1] - pivot[1], p[i + 2] - pivot[2]], pitch, yaw, roll);
-        const w = turn([v[0] + pivot[0], v[1] + pivot[1] + pose.lift, v[2] + pivot[2]], 0, angle, 0);
+        const w = turn(place(pose, limb, p[i], p[i + 1], p[i + 2]), 0, angle, 0);
         const [x, y, z] = turn(w, 0.28, 0, 0);
         positions[at++] = x * scale * zoom / (W / 2);
         positions[at++] = (8 + y * scale * zoom) / (H / 2) - 1;
