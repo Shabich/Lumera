@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.7.0 : lumières, carte et options.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.8.0 : les premiers animaux.**
 
 ## Lancer le jeu
 
@@ -89,6 +89,12 @@ jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 - La nuit, les **lanternes** et le **four** éclairent autour d'eux.
 - **Options graphiques** (au menu) : qualité basse, moyenne ou élevée ; textures unies, 16 ou 32 ;
   distance d'affichage ; minicarte.
+
+## Animaux
+
+- **Cerf-lanterne** : craintif. Approche-le en marchant ; si tu cours, il s'enfuit.
+- **Pelotin** : tiens du blé-lune ou des graines en main, il vient vers toi.
+- La nuit, les animaux dorment souvent. L'élevage n'est pas encore fait.
 
 ## Commandes
 

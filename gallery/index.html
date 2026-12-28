@@ -15,6 +15,11 @@
   .cube { width: 64px; height: 64px; position: relative; transform-style: preserve-3d; animation: turn 12s linear infinite; }
   .cube img { position: absolute; width: 64px; height: 64px; }
   @keyframes turn { from { transform: rotateX(-25deg) rotateY(0); } to { transform: rotateX(-25deg) rotateY(360deg); } }
+  .view { height: 130px; width: 200px; display: flex; justify-content: center; align-items: flex-end; perspective: 700px; }
+  .model, .group { position: absolute; transform-style: preserve-3d; }
+  .model { position: relative; width: 0; height: 8px; animation: turn 14s linear infinite; }
+  .face { position: absolute; }
+  .stage.tall { height: 170px; }
   h3 { margin: 4px 0; font-size: 16px; }
   small { opacity: .65; }
   textarea { width: 100%; box-sizing: border-box; margin: 8px 0; background: #10132b; color: inherit; border: 1px solid #ffffff33; border-radius: 4px; padding: 6px; }
@@ -31,7 +36,39 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
+// Un animal : des pavés groupés par membre, qui tournent autour de leur articulation.
+function creature(item) {
+  const scale = 52, place = ([x, y, z]) => `translate3d(${x * scale}px,${-y * scale}px,${z * scale}px)`;
+  const model = el("div", { className: "model" });
+  const body = el("div", { className: "group" }), limbs = {};
+  for (const [name, pivot] of Object.entries(item.pivots)) body.append(limbs[name] = el("div", { className: "group" }));
+  for (const part of item.parts) {
+    const [w, h, d] = part.s.map(v => v * scale), pivot = item.pivots[part.limb];
+    const at = place(part.c.map((v, i) => v - pivot[i]));
+    const face = (fw, fh, turn, depth, shade) => el("div", { className: "face", style:
+      `width:${fw}px;height:${fh}px;left:${-fw / 2}px;top:${-fh / 2}px;background:${part.color};` +
+      `filter:brightness(${part.glow ? 1 : shade});transform:${at} ${turn} translateZ(${depth / 2}px)` });
+    limbs[part.limb].append(face(w, h, "", d, .85), face(w, h, "rotateY(180deg)", d, .85),
+      face(d, h, "rotateY(90deg)", w, .72), face(d, h, "rotateY(-90deg)", w, .72),
+      face(w, d, "rotateX(90deg)", h, 1), face(w, d, "rotateX(-90deg)", h, .55));
+  }
+  model.append(body);
+  const choice = el("select", {}, ...Object.keys(item.anims).map(a => el("option", { value: a, textContent: a })));
+  let frame = 0;
+  setInterval(() => {
+    const pose = item.anims[choice.value][frame = (frame + 1) % 80];
+    body.style.transform = `translateY(${-pose.lift * scale}px)`;
+    for (const [name, group] of Object.entries(limbs)) {
+      const [pitch, yaw] = pose.limbs[name];
+      // En CSS l'axe vertical pointe vers le bas : le signe du tangage et du lacet s'inverse.
+      group.style.transform = `${place(item.pivots[name])} rotateY(${-yaw}rad) rotateX(${-pitch}rad)`;
+    }
+  }, 50);
+  return el("div", { style: "text-align:center" }, el("div", { className: "view" }, model), choice);
+}
+
 function preview(item) {
+  if (item.shape === "Creature") return creature(item);
   const image = (src, transform = "") => el("img", { src, alt: item.name, style: transform && `transform:${transform}` });
   if (item.shape === "Sound") return el("audio", { src: item.side, controls: true, style: "width:100%" });
   if (item.shape === "Flat") return Object.assign(image(item.side), { width: 96, height: 96 });
@@ -73,7 +110,7 @@ function card(item, note = { text: "", status: "", reply: "" }) {
     if (response.ok) paint(status.value);
   };
   paint(note.status);
-  box.append(el("div", { className: "stage" }, preview(item)),
+  box.append(el("div", { className: item.shape === "Creature" ? "stage tall" : "stage" }, preview(item)),
     el("h3", { textContent: item.name }), el("small", { textContent: `${item.role} · version ${item.version}` }));
   for (const old of item.older)
     box.append(el("div", {}, el("small", { textContent: `avant (${old.version}) ` }), el("img", { src: old.url, width: 48, height: 48 })));

@@ -12,7 +12,7 @@ public sealed partial class AutoCapture : Node
 {
     public sealed record Options(
         string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
-        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest, bool Friends, bool Map, bool Settings);
+        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest, bool Friends, bool Map, bool Settings, string? Zoo, bool Alive);
 
     public static Options? Parse(string[] args)
     {
@@ -25,7 +25,7 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"));
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"));
     }
 
     private readonly Game _game;
@@ -41,7 +41,7 @@ public sealed partial class AutoCapture : Node
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         // Un invité garde la position d'arrivée et recule un peu pour voir l'hôte.
         _game.Look(_options.Yaw, _options.Pitch, _options.Height);
-        _game.Paused = !_options.Dig;
+        _game.Paused = !_options.Dig && !_options.Alive;
         _game.StepBack(_options.Back);
     }
 
@@ -56,6 +56,7 @@ public sealed partial class AutoCapture : Node
                 _ready = _elapsed;
                 if (_options.Build) _game.BuildTestPillar();
                 if (_options.Garden) _game.BuildTestGarden();
+                if (_options.Zoo is { } anim) _game.ShowZoo(Enum.Parse<Lumera.Core.Anim>(anim));
                 if (_options.Map) _game.ToggleMap();
                 if (_options.Chest) _game.OpenTestChest();
                 if (_options.Inventory) _game.ShowTestInventory();
@@ -79,7 +80,7 @@ public sealed partial class AutoCapture : Node
         var worst = sorted.Take(Math.Max(1, sorted.Count / 100)).Average();
         GD.Print($"RESULTAT chargement={_ready:F1}s sections={_game.SectionCount} " +
                  $"fps_moyen={_frames.Count / _frames.Sum():F0} fps_1pourcent={1 / worst:F0} " +
-                 $"appels_dessin={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} rayon={_game.Radius} fusionnés={_game.Merged}");
+                 $"appels_dessin={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} rayon={_game.Radius} fusionnés={_game.Merged} animaux={_game.AnimalCount}");
         _game.Save();
         SetProcess(false);
         GetTree().Quit();

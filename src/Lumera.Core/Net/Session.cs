@@ -6,6 +6,7 @@ public sealed class Veilleur
     public required string Name { get; init; }
     public double X, Y, Z;
     public float Yaw;
+    public int Held;
 }
 
 /// <summary>Une partie à plusieurs, vue par le jeu. Toutes les méthodes s'appellent depuis le fil principal.</summary>
@@ -13,6 +14,12 @@ public abstract class Session : IDisposable
 {
     /// <summary>Les autres veilleurs, jamais soi-même.</summary>
     public Dictionary<int, Veilleur> Others { get; } = [];
+
+    /// <summary>L'objet que le joueur local tient (les animaux le remarquent).</summary>
+    public int Held { get; set; }
+
+    /// <summary>Chez un invité : les animaux envoyés par l'hôte.</summary>
+    public IReadOnlyList<Creature> Wild { get; protected set; } = [];
 
     /// <summary>Un bloc a changé à cause d'un autre joueur ou d'une correction de l'hôte.</summary>
     public event Action<BlockPos>? BlockChanged;
@@ -47,6 +54,6 @@ public abstract class Session : IDisposable
     /// <summary>Vrai si les changements faits maintenant sont transmis à quelqu'un.</summary>
     public abstract bool Connected { get; }
 
-    protected static byte[] MoveMessage(int id, double x, double y, double z, float yaw) =>
-        Protocol.Build(Msg.Move, w => { w.Write(id); w.Write(x); w.Write(y); w.Write(z); w.Write(yaw); });
+    protected static byte[] MoveMessage(int id, double x, double y, double z, float yaw, int held) =>
+        Protocol.Build(Msg.Move, w => { w.Write(id); w.Write(x); w.Write(y); w.Write(z); w.Write(yaw); w.Write(held); });
 }

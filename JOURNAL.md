@@ -64,3 +64,11 @@
 - Non testé : touche M, molette et boutons des options à la main ; différence de vitesse entre
   les qualités sur un PC modeste.
 - Suite : reste de l'étape 8 (biomes et reliefs, pluie, obscurité des grottes).
+
+## 2026-12-28, suite (0.8.0)
+- Cerf-lanterne et pelotin, animations (repos, marche, fuite, sommeil, curiosité), veilleur animé.
+- Testé : 63 tests (fuite, attirance, eau et vide) ; captures de repos, fuite et sommeil ; animaux
+  observés dans une clairière ; galerie vérifiée dans le navigateur.
+- Non testé : comportement face à un vrai joueur au clavier ; animaux vus depuis un invité dans le
+  vrai jeu (seulement par les tests réseau).
+- Suite : élevage (enregistrement et fusion des animaux), puis biomes complets.

@@ -25,6 +25,7 @@ public enum Msg : byte
     Open,        // invité → hôte : montre-moi ce coffre
     Chest,       // hôte → invité : contenu d'un coffre
     Challenge,   // hôte → invité, à l'ouverture : nombre à signer
+    Creatures,   // hôte → invité : les animaux proches
 }
 
 public static class Protocol

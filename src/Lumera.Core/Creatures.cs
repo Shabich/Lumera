@@ -1,0 +1,331 @@
+using System.Numerics;
+
+namespace Lumera.Core;
+
+public enum Species { CerfLanterne, Pelotin, Veilleur }
+
+public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail }
+
+public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux }
+
+/// <summary>Un pavé d'un modèle. Le modèle regarde vers -Z, les pieds à la hauteur 0.</summary>
+public readonly record struct ModelPart(Limb Limb, Vector3 Center, Vector3 Size, int Color, bool Glow = false);
+
+public sealed record CreatureModel(
+    Species Species, string Name, string Role, float Walk, float Run,
+    IReadOnlyDictionary<Limb, Vector3> Pivots, IReadOnlyList<ModelPart> Parts);
+
+/// <summary>Rotation d'un membre : Pitch positif lève la tête ou avance un pied.</summary>
+public readonly record struct LimbPose(float Pitch, float Yaw);
+
+/// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
+public static class Creatures
+{
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher()];
+
+    public static CreatureModel Get(Species s) => Models[(int)s];
+
+    private static Vector3 V(float x, float y, float z) => new(x, y, z);
+
+    private static CreatureModel Deer()
+    {
+        const int Coat = 0x6E5A7A, Dark = 0x4A3B55, Belly = 0xC9B8C9, Turquoise = 0x38E8D0, Violet = 0x9B6CFF;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.95f, 0), V(0.5f, 0.46f, 0.92f), Coat),
+            new(Limb.Body, V(0, 0.73f, 0), V(0.4f, 0.06f, 0.7f), Belly),
+            new(Limb.Body, V(0.26f, 1.02f, 0.1f), V(0.02f, 0.08f, 0.08f), Turquoise, true),
+            new(Limb.Body, V(-0.26f, 1.02f, 0.1f), V(0.02f, 0.08f, 0.08f), Turquoise, true),
+            new(Limb.Body, V(0.26f, 0.94f, 0.28f), V(0.02f, 0.06f, 0.06f), Turquoise, true),
+            new(Limb.Body, V(-0.26f, 0.94f, 0.28f), V(0.02f, 0.06f, 0.06f), Turquoise, true),
+            new(Limb.Head, V(0, 1.34f, -0.46f), V(0.2f, 0.46f, 0.2f), Coat),
+            new(Limb.Head, V(0, 1.6f, -0.57f), V(0.3f, 0.27f, 0.38f), Coat),
+            new(Limb.Head, V(0, 1.54f, -0.8f), V(0.18f, 0.15f, 0.1f), Dark),
+            new(Limb.Head, V(0.155f, 1.64f, -0.66f), V(0.02f, 0.06f, 0.07f), Turquoise, true),
+            new(Limb.Head, V(-0.155f, 1.64f, -0.66f), V(0.02f, 0.06f, 0.07f), Turquoise, true),
+        };
+        foreach (var side in (float[])[-1, 1])
+        {
+            parts.Add(new(Limb.Head, V(0.11f * side, 1.9f, -0.5f), V(0.06f, 0.34f, 0.06f), Turquoise, true));
+            parts.Add(new(Limb.Head, V(0.22f * side, 1.93f, -0.5f), V(0.18f, 0.05f, 0.05f), Turquoise, true));
+            parts.Add(new(Limb.Head, V(0.28f * side, 2.03f, -0.5f), V(0.05f, 0.17f, 0.05f), Turquoise, true));
+        }
+        parts.Add(new(Limb.Tail, V(0, 1.08f, 0.54f), V(0.14f, 0.16f, 0.18f), Violet, true));
+        foreach (var (limb, x, z) in ((Limb, float, float)[])
+                 [(Limb.LegFL, -0.17f, -0.33f), (Limb.LegFR, 0.17f, -0.33f), (Limb.LegBL, -0.17f, 0.33f), (Limb.LegBR, 0.17f, 0.33f)])
+        {
+            parts.Add(new(limb, V(x, 0.42f, z), V(0.13f, 0.62f, 0.13f), Coat));
+            parts.Add(new(limb, V(x, 0.06f, z), V(0.14f, 0.12f, 0.14f), Dark));
+        }
+        return new(Species.CerfLanterne, "Cerf-lanterne",
+            "Paisible et craintif. Approche-le en marchant. Ses bois éclairent les clairières.", 1.1f, 6.5f,
+            new Dictionary<Limb, Vector3>
+            {
+                [Limb.Body] = V(0, 0.95f, 0), [Limb.Head] = V(0, 1.15f, -0.4f), [Limb.Tail] = V(0, 1.1f, 0.45f),
+                [Limb.LegFL] = V(-0.17f, 0.74f, -0.33f), [Limb.LegFR] = V(0.17f, 0.74f, -0.33f),
+                [Limb.LegBL] = V(-0.17f, 0.74f, 0.33f), [Limb.LegBR] = V(0.17f, 0.74f, 0.33f),
+            }, parts);
+    }
+
+    private static CreatureModel Pelotin()
+    {
+        const int Down = 0xEDE3F2, Shade = 0xCBBBDD, Feet = 0x6E5A7A, Eye = 0x20243F, Blue = 0x4AA8FF;
+        var parts = new List<ModelPart>
+        {
+            new(Limb.Body, V(0, 0.42f, 0), V(0.62f, 0.46f, 0.66f), Down),
+            new(Limb.Body, V(0, 0.72f, 0.03f), V(0.44f, 0.16f, 0.46f), Shade),
+            new(Limb.Head, V(0, 0.46f, -0.4f), V(0.32f, 0.3f, 0.18f), Shade),
+            new(Limb.Head, V(0.08f, 0.5f, -0.495f), V(0.06f, 0.07f, 0.02f), Eye),
+            new(Limb.Head, V(-0.08f, 0.5f, -0.495f), V(0.06f, 0.07f, 0.02f), Eye),
+            new(Limb.Head, V(0.09f, 0.72f, -0.42f), V(0.03f, 0.22f, 0.03f), Feet),
+            new(Limb.Head, V(-0.09f, 0.72f, -0.42f), V(0.03f, 0.22f, 0.03f), Feet),
+            new(Limb.Head, V(0.09f, 0.86f, -0.42f), V(0.08f, 0.08f, 0.08f), Blue, true),
+            new(Limb.Head, V(-0.09f, 0.86f, -0.42f), V(0.08f, 0.08f, 0.08f), Blue, true),
+            new(Limb.Tail, V(0, 0.48f, 0.4f), V(0.2f, 0.2f, 0.16f), Shade),
+        };
+        var pivots = new Dictionary<Limb, Vector3>
+        {
+            [Limb.Body] = V(0, 0.42f, 0), [Limb.Head] = V(0, 0.44f, -0.3f), [Limb.Tail] = V(0, 0.48f, 0.33f),
+        };
+        foreach (var (limb, x, z) in ((Limb, float, float)[])
+                 [(Limb.LegFL, -0.2f, -0.2f), (Limb.LegFR, 0.2f, -0.2f), (Limb.LegBL, -0.2f, 0.2f), (Limb.LegBR, 0.2f, 0.2f)])
+        {
+            parts.Add(new(limb, V(x, 0.11f, z), V(0.12f, 0.22f, 0.12f), Feet));
+            pivots[limb] = V(x, 0.22f, z);
+        }
+        return new(Species.Pelotin, "Pelotin",
+            "Boule de duvet curieuse. Vient vers qui tient du blé-lune.", 0.9f, 3.5f, pivots, parts);
+    }
+
+    private static CreatureModel Watcher()
+    {
+        const int Cloak = 0x2B2F55, Legs = 0x1E2140, Arms = 0x383D6B, Skin = 0xE8C9A8, Thread = 0x38E8D0;
+        List<ModelPart> parts =
+        [
+            new(Limb.LegFL, V(-0.13f, 0.35f, 0), V(0.22f, 0.7f, 0.22f), Legs),
+            new(Limb.LegFR, V(0.13f, 0.35f, 0), V(0.22f, 0.7f, 0.22f), Legs),
+            new(Limb.Body, V(0, 1.02f, 0), V(0.55f, 0.65f, 0.3f), Cloak),
+            new(Limb.ArmL, V(-0.36f, 1.02f, 0), V(0.14f, 0.65f, 0.2f), Arms),
+            new(Limb.ArmR, V(0.36f, 1.02f, 0), V(0.14f, 0.65f, 0.2f), Arms),
+            new(Limb.ArmL, V(-0.36f, 0.85f, 0), V(0.15f, 0.08f, 0.22f), Thread, true),
+            new(Limb.ArmR, V(0.36f, 0.85f, 0), V(0.15f, 0.08f, 0.22f), Thread, true),
+            new(Limb.Head, V(0, 1.58f, 0), V(0.45f, 0.45f, 0.45f), Skin),
+            new(Limb.Head, V(-0.1f, 1.6f, -0.23f), V(0.09f, 0.06f, 0.02f), Thread, true),
+            new(Limb.Head, V(0.1f, 1.6f, -0.23f), V(0.09f, 0.06f, 0.02f), Thread, true),
+        ];
+        return new(Species.Veilleur, "Veilleur", "Toi et tes amis, vus par les autres.", 4.3f, 6.8f,
+            new Dictionary<Limb, Vector3>
+            {
+                [Limb.Body] = V(0, 1.02f, 0), [Limb.Head] = V(0, 1.36f, 0),
+                [Limb.ArmL] = V(-0.36f, 1.32f, 0), [Limb.ArmR] = V(0.36f, 1.32f, 0),
+                [Limb.LegFL] = V(-0.13f, 0.7f, 0), [Limb.LegFR] = V(0.13f, 0.7f, 0),
+            }, parts);
+    }
+
+    /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
+    public static float Lift(Species s, Anim anim, double t)
+    {
+        var f = (float)t;
+        return anim switch
+        {
+            Anim.Sommeil => s switch { Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, _ => -0.6f }
+                            + MathF.Sin(f * 1.2f) * 0.012f,
+            Anim.Marche when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 6)) * 0.14f,
+            Anim.Fuite when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 10)) * 0.3f,
+            Anim.Marche => MathF.Abs(MathF.Sin(f * 6)) * 0.03f,
+            Anim.Fuite => MathF.Abs(MathF.Sin(f * 11)) * 0.18f,
+            _ => MathF.Sin(f * 2) * 0.012f,
+        };
+    }
+
+    public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
+    {
+        var f = (float)t;
+        var leg = limb is Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR;
+        var front = limb is Limb.LegFL or Limb.LegFR;
+        // Les pattes en diagonale avancent ensemble.
+        var diagonal = limb is Limb.LegFL or Limb.LegBR ? 1f : -1f;
+        var arm = limb == Limb.ArmL ? -1f : limb == Limb.ArmR ? 1f : 0;
+        switch (anim)
+        {
+            case Anim.Marche:
+                if (leg) return new(MathF.Sin(f * 6) * 0.5f * diagonal, 0);
+                if (arm != 0) return new(MathF.Sin(f * 6) * 0.4f * arm, 0);
+                if (limb == Limb.Head) return new(MathF.Sin(f * 12) * 0.04f, 0);
+                return limb == Limb.Tail ? new(0, MathF.Sin(f * 6) * 0.2f) : default;
+            case Anim.Fuite:
+                // Au galop, les pattes avant puis les pattes arrière.
+                if (leg) return new(MathF.Sin(f * 11 + (front ? 0 : 2.2f)) * 0.9f, 0);
+                if (arm != 0) return new(MathF.Sin(f * 11) * 0.9f * arm, 0);
+                if (limb == Limb.Head) return new(-0.25f, 0);
+                return limb == Limb.Tail ? new(0.6f, 0) : default;
+            case Anim.Sommeil:
+                if (leg) return new(front || s == Species.Veilleur ? 1.45f : -1.45f, 0);
+                return limb == Limb.Head ? new(-0.75f + MathF.Sin(f * 1.2f) * 0.03f, 0.25f) : default;
+            case Anim.Curieux:
+                if (limb == Limb.Head) return new(0.12f + MathF.Sin(f * 3) * 0.14f, MathF.Sin(f * 1.7f) * 0.12f);
+                return limb == Limb.Tail ? new(0, MathF.Sin(f * 9) * 0.5f) : default;
+            default:
+                if (limb == Limb.Head) return new(MathF.Sin(f * 0.9f) * 0.08f, MathF.Sin(f * 0.55f) * 0.45f);
+                if (arm != 0) return new(MathF.Sin(f * 2) * 0.04f * arm, 0);
+                return limb == Limb.Tail ? new(0, MathF.Sin(f * 2.4f) * 0.25f) : default;
+        }
+    }
+}
+
+/// <summary>Une créature vivante dans le monde.</summary>
+public sealed class Creature
+{
+    public required int Id { get; init; }
+    public required Species Species { get; init; }
+    public double X, Y, Z;
+    public float Yaw;
+    public Anim Anim;
+    internal double Timer;
+}
+
+/// <summary>Ce qu'une créature sait d'un joueur.</summary>
+public readonly record struct Presence(int Id, double X, double Y, double Z, int Held);
+
+/// <summary>
+/// Les animaux sauvages autour des joueurs. Ils apparaissent et disparaissent avec la distance ;
+/// ils ne sont pas enregistrés. En partie à plusieurs, seul l'hôte les fait vivre.
+/// </summary>
+public sealed class Wildlife(Random random)
+{
+    public const int PerPlayer = 7;
+    private readonly List<Creature> _creatures = [];
+    private readonly Dictionary<int, (double X, double Z, double Speed)> _players = [];
+    private int _nextId = 1;
+    private double _sinceSpawn = 10;
+
+    public IReadOnlyList<Creature> All => _creatures;
+
+    public Creature Add(Species species, double x, double y, double z)
+    {
+        var c = new Creature { Id = _nextId++, Species = species, X = x, Y = y, Z = z, Yaw = random.NextSingle() * MathF.Tau };
+        _creatures.Add(c);
+        return c;
+    }
+
+    private static double Distance2(Creature c, Presence p) => (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
+
+    public void Update(World world, IReadOnlyList<Presence> players, bool night, double dt)
+    {
+        if (dt <= 0 || players.Count == 0) return;
+        dt = Math.Min(dt, 0.1);
+        foreach (var p in players)
+        {
+            var speed = 0.0;
+            if (_players.TryGetValue(p.Id, out var old))
+            {
+                var moved = Math.Sqrt((p.X - old.X) * (p.X - old.X) + (p.Z - old.Z) * (p.Z - old.Z));
+                speed = old.Speed * 0.8 + moved / dt * 0.2;
+            }
+            _players[p.Id] = (p.X, p.Z, speed);
+        }
+
+        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > 72 * 72) ||
+                                  world.Peek(Cell(c.X, c.Y, c.Z)) is null);
+        foreach (var c in _creatures) Live(world, c, players, night, dt);
+
+        _sinceSpawn += dt;
+        if (_sinceSpawn < 2) return;
+        _sinceSpawn = 0;
+        foreach (var p in players)
+            if (_creatures.Count(c => Distance2(c, p) < 56 * 56) < PerPlayer)
+                Spawn(world, p);
+    }
+
+    private static BlockPos Cell(double x, double y, double z) =>
+        new((int)Math.Floor(x), (int)Math.Floor(y), (int)Math.Floor(z));
+
+    /// <summary>Un petit groupe de la même espèce, sur l'herbe, pas trop près.</summary>
+    private void Spawn(World world, Presence near)
+    {
+        var angle = random.NextDouble() * Math.Tau;
+        var distance = 18 + random.NextDouble() * 24;
+        double cx = near.X + Math.Cos(angle) * distance, cz = near.Z + Math.Sin(angle) * distance;
+        var species = random.Next(2) == 0 ? Species.CerfLanterne : Species.Pelotin;
+        for (var i = random.Next(2, 4); i > 0; i--)
+        {
+            double x = cx + random.NextDouble() * 6 - 3, z = cz + random.NextDouble() * 6 - 3;
+            int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z), y = world.Generator.HeightAt(bx, bz);
+            if (world.Peek(new BlockPos(bx, y, bz)) == Block.Herbe && Free(world, bx, y + 1, bz))
+                Add(species, x, y + 1, z);
+        }
+    }
+
+    private static bool Free(World world, int x, int y, int z) =>
+        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && a != Block.Eau &&
+        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && b != Block.Eau;
+
+    private void Live(World world, Creature c, IReadOnlyList<Presence> players, bool night, double dt)
+    {
+        var model = Creatures.Get(c.Species);
+        var nearest = players.OrderBy(p => Distance2(c, p)).First();
+        var distance = Math.Sqrt(Distance2(c, nearest));
+        var running = _players[nearest.Id].Speed > 5.2;
+        var towards = (float)Math.Atan2(-(nearest.X - c.X), -(nearest.Z - c.Z));
+
+        var scared = c.Species == Species.CerfLanterne && (distance < 2.5 || (running && distance < 11));
+        var tempted = c.Species == Species.Pelotin && nearest.Held is Items.Ble or Items.Graines && distance < 10;
+
+        c.Timer -= dt;
+        if (scared)
+        {
+            (c.Anim, c.Yaw, c.Timer) = (Anim.Fuite, towards + MathF.PI, 2.5);
+        }
+        else if (tempted)
+        {
+            c.Yaw = towards;
+            (c.Anim, c.Timer) = (distance > 2 ? Anim.Marche : Anim.Curieux, 0.5);
+        }
+        else if (c.Timer <= 0)
+        {
+            var roll = random.NextDouble();
+            c.Anim = night && roll < 0.7 ? Anim.Sommeil
+                : distance < 7 && roll < 0.5 ? Anim.Curieux
+                : roll < 0.6 ? Anim.Repos : Anim.Marche;
+            c.Timer = c.Anim == Anim.Sommeil ? 8 + random.NextDouble() * 10 : 2 + random.NextDouble() * 4;
+            if (c.Anim == Anim.Marche) c.Yaw = random.NextSingle() * MathF.Tau;
+            if (c.Anim == Anim.Curieux) c.Yaw = towards;
+        }
+
+        if (c.Anim is Anim.Marche or Anim.Fuite)
+        {
+            var speed = (c.Anim == Anim.Fuite ? model.Run : model.Walk) * dt;
+            if (!Step(world, c, -Math.Sin(c.Yaw) * speed, -Math.Cos(c.Yaw) * speed))
+            {
+                // Obstacle : on tourne et on réessaie.
+                c.Yaw += 1.1f + random.NextSingle();
+            }
+        }
+    }
+
+    /// <summary>Avance d'un pas : monte d'un bloc, descend de trois au plus, évite l'eau.</summary>
+    private static bool Step(World world, Creature c, double dx, double dz)
+    {
+        // On regarde un peu plus loin que le pas, pour ne pas entrer la tête dans un mur.
+        var length = Math.Sqrt(dx * dx + dz * dz);
+        if (length <= 0) return true;
+        int ax = (int)Math.Floor(c.X + dx + dx / length * 0.4), az = (int)Math.Floor(c.Z + dz + dz / length * 0.4);
+        var y = (int)Math.Floor(c.Y + 0.01);
+        if (!Free(world, ax, y, az))
+        {
+            if (!Free(world, ax, y + 1, az)) return false;
+            y++;
+        }
+        else
+        {
+            var drop = 0;
+            while (world.Peek(new BlockPos(ax, y - 1, az)) is { } below && !Blocks.IsSolid(below))
+            {
+                if (below == Block.Eau || ++drop > 3) return false;
+                y--;
+            }
+        }
+        (c.X, c.Y, c.Z) = (c.X + dx, y, c.Z + dz);
+        return true;
+    }
+}

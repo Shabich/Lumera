@@ -137,12 +137,13 @@ public sealed class HostSession : Session
                 r.ReadInt32(); // l'identifiant annoncé par l'invité est ignoré
                 double x = r.ReadDouble(), y = r.ReadDouble(), z = r.ReadDouble();
                 var yaw = r.ReadSingle();
+                var held = r.ReadInt32();
                 const double limit = WorldConst.MaxChunkCoord * 16.0;
                 if (!(Math.Abs(x) < limit && Math.Abs(z) < limit && y > -64 && y < 1024 && float.IsFinite(yaw)))
                     throw new InvalidDataException("Position invalide.");
                 var p = guest.Player;
-                (p.X, p.Y, p.Z, p.Yaw) = (x, y, z, yaw);
-                Broadcast(MoveMessage(p.Id, x, y, z, yaw), except: guest);
+                (p.X, p.Y, p.Z, p.Yaw, p.Held) = (x, y, z, yaw, held);
+                Broadcast(MoveMessage(p.Id, x, y, z, yaw, held), except: guest);
                 break;
             default:
                 Drop(guest);
@@ -440,7 +441,32 @@ public sealed class HostSession : Session
     public override void LocalMove(double x, double y, double z, float yaw)
     {
         (_self.X, _self.Y, _self.Z, _self.Yaw) = (x, y, z, yaw);
-        Broadcast(MoveMessage(0, x, y, z, yaw));
+        Broadcast(MoveMessage(0, x, y, z, yaw, Held));
+    }
+
+    /// <summary>Envoie à chacun les animaux qui l'entourent.</summary>
+    public void ShareCreatures(IReadOnlyList<Creature> creatures)
+    {
+        foreach (var guest in _guests)
+        {
+            if (guest.Player is not { } player) continue;
+            var near = creatures
+                .Where(c => Math.Abs(c.X - player.X) < 72 && Math.Abs(c.Z - player.Z) < 72).Take(128).ToList();
+            guest.Link.Send(Protocol.Build(Msg.Creatures, w =>
+            {
+                w.Write(near.Count);
+                foreach (var c in near)
+                {
+                    w.Write(c.Id);
+                    w.Write((byte)c.Species);
+                    w.Write((float)c.X);
+                    w.Write((float)c.Y);
+                    w.Write((float)c.Z);
+                    w.Write(c.Yaw);
+                    w.Write((byte)c.Anim);
+                }
+            }));
+        }
     }
 
     private void Broadcast(byte[] message, Guest? except = null)

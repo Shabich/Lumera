@@ -35,6 +35,9 @@
 - **Lumière** : seules la lanterne et le four éclairent (les plantes et minerais brillent sans éclairer,
   pour rester fluide). Le jour, rien ne s'assombrit sous terre pour l'instant.
 - **Carte** : propre à chaque joueur, jamais fusionnée.
+- **Animaux sauvages** : ils apparaissent autour des joueurs et ne sont pas enregistrés ; à plusieurs,
+  seul l'hôte les fait vivre. Les animaux d'élevage, eux, devront être enregistrés.
+- **Modèles et animations** décrits une seule fois (Lumera.Core), lus par le jeu et par la galerie.
 - **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».

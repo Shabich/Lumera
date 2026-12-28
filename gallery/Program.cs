@@ -86,6 +86,28 @@ app.MapGet("/api/items", () =>
         ? "Recette : " + string.Join(", ", r.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}")) +
           (r.Station switch { Station.Workbench => " (à l'établi).", Station.Furnace => " (au four).", _ => "." })
         : "";
+    static string Hex(int color) => $"#{color:x6}";
+    var creatures = Creatures.Models.Select(m => new
+    {
+        id = $"creature:{m.Species}", kind = "Créatures", name = m.Name, role = m.Role, version = GameInfo.Version,
+        shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(),
+        pivots = m.Pivots.ToDictionary(p => p.Key.ToString(), p => new[] { p.Value.X, p.Value.Y, p.Value.Z }),
+        parts = m.Parts.Select(p => new
+        {
+            limb = p.Limb.ToString(), c = new[] { p.Center.X, p.Center.Y, p.Center.Z },
+            s = new[] { p.Size.X, p.Size.Y, p.Size.Z }, color = Hex(p.Color), glow = p.Glow,
+        }),
+        // 4 secondes de chaque animation, 20 images par seconde.
+        anims = Enum.GetValues<Anim>().ToDictionary(a => a.ToString(), a => Enumerable.Range(0, 80).Select(i => new
+        {
+            lift = Creatures.Lift(m.Species, a, i / 20.0),
+            limbs = m.Pivots.Keys.ToDictionary(l => l.ToString(), l =>
+            {
+                var pose = Creatures.Pose(m.Species, l, a, i / 20.0);
+                return new[] { pose.Pitch, pose.Yaw };
+            }),
+        }).ToArray()),
+    });
     var sounds = new[]
     {
         new
@@ -96,7 +118,7 @@ app.MapGet("/api/items", () =>
         },
     };
     lock (gate)
-        return Results.Json(new { items = blocks.Concat<object>(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, json);
+        return Results.Json(new { items = creatures.Concat<object>(blocks).Concat(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, json);
 });
 
 app.MapGet("/texture/{name}.png", (string name) =>

@@ -23,7 +23,10 @@ public sealed partial class Game : Node3D
     private double _sinceSave, _actionCooldown;
     private int _slot;
 
-    private readonly Dictionary<int, Node3D> _avatars = [];
+    private readonly Dictionary<int, CreatureView> _avatars = [];
+    private readonly Dictionary<int, CreatureView> _animals = [];
+    private readonly Wildlife _wildlife = new(new Random());
+    private double _sinceShare;
     private double _sinceMove;
     private readonly DreamMerge _merge = new();
     public int Merged { get; private set; }
@@ -336,6 +339,7 @@ public sealed partial class Game : Node3D
         if (_sinceMove >= 1.0 / 15)
         {
             _sinceMove = 0;
+            Session.Held = Held;
             Session.LocalMove(_body.X, _body.Y, _body.Z, _yaw);
         }
         Session.Poll(Time);
@@ -355,13 +359,81 @@ public sealed partial class Game : Node3D
             var target = new Vector3((float)other.X, (float)other.Y, (float)other.Z);
             if (!_avatars.TryGetValue(id, out var avatar))
             {
-                _avatars[id] = avatar = Avatar.Build(id, other.Name);
+                _avatars[id] = avatar = new CreatureView(Species.Veilleur, other.Name, id);
                 avatar.Position = target;
                 AddChild(avatar);
             }
+            var moving = avatar.Position.DistanceTo(target);
+            avatar.Animate(moving > 0.5f ? Anim.Fuite : moving > 0.05f ? Anim.Marche : Anim.Repos, delta);
             // Lisse le mouvement entre deux messages.
             avatar.Position = avatar.Position.Lerp(target, (float)Math.Min(1, delta * 12));
             avatar.Rotation = new Vector3(0, other.Yaw, 0);
+        }
+    }
+
+    /// <summary>Fait vivre les animaux (chez l'hôte ou seul) et les affiche.</summary>
+    private void UpdateCreatures(double delta)
+    {
+        var night = Math.Sin((Time - 0.25) * Math.Tau) < -0.1;
+        // Seul, le menu met les animaux en pause ; à plusieurs, ils continuent de vivre.
+        if (Session is not ClientSession && (!Paused || Session is not null))
+        {
+            List<Presence> players = [new(0, _body.X, _body.Y, _body.Z, Held)];
+            if (Session is not null)
+                players.AddRange(Session.Others.Values.Select(o => new Presence(o.Id, o.X, o.Y, o.Z, o.Held)));
+            _wildlife.Update(_world, players, night, delta);
+        }
+        if (Session is HostSession host && (_sinceShare += delta) >= 0.1)
+        {
+            _sinceShare = 0;
+            host.ShareCreatures(_wildlife.All);
+        }
+
+        var all = Session is ClientSession client ? client.Wild : _wildlife.All;
+        var seen = new HashSet<int>();
+        foreach (var c in all)
+        {
+            seen.Add(c.Id);
+            var target = new Vector3((float)c.X, (float)c.Y, (float)c.Z);
+            if (!_animals.TryGetValue(c.Id, out var view))
+            {
+                _animals[c.Id] = view = new CreatureView(c.Species, id: c.Id);
+                view.Position = target;
+                view.Rotation = new Vector3(0, c.Yaw, 0);
+                AddChild(view);
+            }
+            var smooth = (float)Math.Min(1, delta * 10);
+            view.Position = view.Position.Lerp(target, smooth);
+            view.Rotation = new Vector3(0, Mathf.LerpAngle(view.Rotation.Y, c.Yaw, smooth), 0);
+            view.Animate(c.Anim, delta);
+        }
+        foreach (var id in _animals.Keys.Where(id => !seen.Contains(id)).ToArray())
+        {
+            _animals[id].QueueFree();
+            _animals.Remove(id);
+        }
+        foreach (var (view, anim) in _zoo) view.Animate(anim, delta);
+    }
+
+    public int AnimalCount => _animals.Count;
+
+    private readonly List<(CreatureView, Anim)> _zoo = [];
+
+    /// <summary>Test : aligne chaque modèle devant le joueur, deux fois, dans la même animation.</summary>
+    public void ShowZoo(Anim anim)
+    {
+        var y = (float)_body.Y + 3;
+        foreach (var model in Creatures.Models)
+        for (var i = 0; i < 2; i++)
+        {
+            var view = new CreatureView(model.Species, id: i * 3)
+            {
+                Position = new Vector3((float)_body.X - 4 + (int)model.Species * 3.2f + i * 1.5f, y - i * 0.2f, (float)_body.Z - 6),
+                // De profil, puis de trois quarts face.
+                Rotation = new Vector3(0, i == 0 ? Mathf.Pi / 2 : Mathf.Pi * 0.82f, 0),
+            };
+            _zoo.Add((view, anim));
+            AddChild(view);
         }
     }
 
@@ -405,6 +477,7 @@ public sealed partial class Game : Node3D
         if (!Paused && !_hud.PanelOpen) Control(delta);
         else StopMining();
         UpdateSession(delta);
+        UpdateCreatures(delta);
         Grow(delta);
         _hud.SetVitals(_vitals);
         DrawMaps(delta);
@@ -666,6 +739,7 @@ public sealed partial class Game : Node3D
         var dusk = (float)Math.Clamp(1 - Math.Abs(sun) * 4, 0, 1);
         sky = sky.Lerp(new Color("d98aa6"), dusk * 0.6f);
         _environment.BackgroundColor = sky;
+        CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day));
 
         var far = _view.Radius * 16f;
         _materials.Set("lumiere", new Color("3d4680").Lerp(new Color("ffffff"), day));

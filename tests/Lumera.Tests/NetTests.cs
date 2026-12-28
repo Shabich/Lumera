@@ -84,6 +84,23 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task LInviteVoitLesAnimauxDeLHote()
+    {
+        var client = await ClientSession.ConnectAsync("127.0.0.1", _host.Port, "ABCD2345", "Brume");
+        _clients.Add(client);
+        Until(() => client.Welcome is not null);
+        client.Attach(new World(Seed));
+        client.Held = Items.Ble;
+        client.LocalMove(0, 300, 0, 0);
+        Until(() => _host.Others.Values.Any(v => v.Held == Items.Ble));
+        var deer = new Creature { Id = 5, Species = Species.CerfLanterne, X = 3, Y = 300, Z = 4, Anim = Anim.Marche };
+        _host.ShareCreatures([deer]);
+        Until(() => client.Wild.Count == 1);
+        Assert.Equal((5, Species.CerfLanterne, 3.0, Anim.Marche),
+            (client.Wild[0].Id, client.Wild[0].Species, client.Wild[0].X, client.Wild[0].Anim));
+    }
+
+    [Fact]
     public async Task LInviteRecoitLaGraineEtCeQuiAEteConstruit()
     {
         var p = new BlockPos(2, 300, 2);
