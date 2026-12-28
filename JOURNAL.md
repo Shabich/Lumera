@@ -234,3 +234,9 @@
 - Les Aïrans (cartographe, éleveur) et leur village sur les grandes îles.
 - L'utilisateur veut une vraie autonomie : ne pas terminer le tour après une étape, enchaîner.
 - Testé : 132 tests ; captures des habitants et du village. Non testé : échanger à la main.
+
+## 2026-12-29, lieux rares, puis priorité aux assets
+- Arbre-monde, cimetières de baleines, golems-montagnes.
+- Demande de l'utilisateur : autonomie ; rendre le tout jouable ; au moins 500 assets avec des blocs par biome,
+  très détaillés, aux formes variées (pas seulement des cubes), avant de dessiner d'autres décors et bâtiments.
+  Le jeu en équipe : à partir du 2026-12-30, avec lui.

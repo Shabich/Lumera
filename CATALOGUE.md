@@ -168,6 +168,13 @@ Sur certaines grandes îles : terrasse, quatre tours à voiles, port des monture
 | Grotte aux racines anciennes | grandes cavernes |
 | Grotte aux fossiles (cages thoraciques) | grandes cavernes |
 
+## Lieux rares
+| Lieu | Ce qu'on y trouve |
+|---|---|
+| Arbre-monde (un seul) | ramure immense, veines de lumière, salle du cœur |
+| Cimetière de baleines célestes | trois squelettes géants, cristaux |
+| Golem-montagne endormi | on l'escalade ; on entre par la bouche jusqu'à son cœur |
+
 ## Ruines
 | Ruine | Où |
 |---|---|

@@ -194,3 +194,31 @@ public sealed class AiranTests
         Assert.All(Enum.GetValues<Job>(), job => Assert.NotEmpty(Village.Offers(job, People.Airan)));
     }
 }
+
+public sealed class RarePlaceTests
+{
+    [Fact]
+    public void LArbreMondeLeCimetiereEtLeGolemSeConstruisent()
+    {
+        var generator = new TerrainGenerator(1);
+        var places = new List<TerrainGenerator.RarePlace> { generator.WorldTree };
+        foreach (var kind in new[] { RareKind.Cimetiere, RareKind.GolemMontagne })
+            places.Add((from z in Enumerable.Range(-4, 9)
+                        from x in Enumerable.Range(-4, 9)
+                        let p = generator.RareIn(x, z)
+                        where p?.Kind == kind
+                        select p).First());
+        foreach (var p in places)
+        {
+            var blocks = new HashSet<Block>();
+            for (var dz = -2; dz <= 2; dz++)
+            for (var dx = -2; dx <= 2; dx++)
+            {
+                var chunk = generator.Generate(new ChunkPos((p.X >> 4) + dx, (p.Z >> 4) + dz));
+                for (var y = 190; y < 340; y++)
+                for (var i = 0; i < 256; i++) blocks.Add(chunk.Get(i % 16, y, i / 16));
+            }
+            Assert.Contains(p.Kind == RareKind.Cimetiere ? Block.OsFossile : Block.Glyphe, blocks);
+        }
+    }
+}
