@@ -165,31 +165,13 @@ public static partial class Creatures
             Blade(last, end, P(side * 0.55f, 0.75f - MathF.Abs(side) * 0.3f, 0.55f), P(1 - MathF.Abs(side) * 0.6f, -side * 0.6f, 0), 0.42f, 0.24f);
 
         // ---------- Quatre pattes articulées, aux griffes de grimpeur ----------
-        foreach (var (limbs, side) in ((Limb[], float)[])
-                 [([Limb.LegFL, Limb.KneeFL, Limb.PawFL, Limb.LegBL, Limb.KneeBL, Limb.PawBL], -1),
-                  ([Limb.LegFR, Limb.KneeFR, Limb.PawFR, Limb.LegBR, Limb.KneeBR, Limb.PawBR], 1)])
+        var rig = DrakeRig;
+        m.Legs(rig, 0.21f, 0.3f, 1f, pelt, Claw, Wood);
+        // Une petite feuille au coude et au genou.
+        foreach (var side in (float[])[-1, 1])
         {
-            var rig = DrakeRig;
-            for (var pair = 0; pair < 2; pair++)
-            {
-                var (top, knee, ankle) = pair == 0 ? (rig.Shoulder, rig.Elbow, rig.Wrist) : (rig.Hip, rig.Knee, rig.Ankle);
-                Limb upper = limbs[pair * 3], lower = limbs[pair * 3 + 1], paw = limbs[pair * 3 + 2];
-                var x = side * 0.3f;
-                Vector3 At(Vector2 v) => P(x, v.Y, v.X);
-                m.Pivots[upper] = P(side * 0.21f, top.Y, top.X);
-                m.Pivots[lower] = At(knee);
-                m.Pivots[paw] = At(ankle);
-                var fat = pair == 0 ? 1f : 1.12f;
-                m.Beam(upper, P(side * 0.22f, top.Y + 0.06f, top.X), At(Vector2.Lerp(top, knee, 1.08f)), 0.16f * fat, 0.21f * fat, pelt.Limbs(pair + 1));
-                m.Beam(lower, At(Vector2.Lerp(knee, ankle, -0.1f)), At(Vector2.Lerp(knee, ankle, 1.06f)), 0.11f * fat, 0.125f * fat, pelt.Limbs(pair + 3));
-                var heel = ankle.X - 0.04f;
-                m.Beam(paw, At(ankle + new Vector2(0, 0.03f)), P(x, 0.07f, heel - 0.05f), 0.092f, 0.092f, Pelt.Solid(Deep, Night, 3));
-                m.Box(paw, P(x, 0.05f, heel - 0.08f), P(0.17f, 0.1f, 0.18f), Pelt.Solid(Night, Ink, 4));
-                for (var toe = -1; toe <= 1; toe++)
-                    m.Beam(paw, P(x + toe * 0.058f, 0.06f, heel - 0.15f), P(x + toe * 0.075f, 0.014f, heel - 0.28f), 0.042f, 0.042f, Pelt.Solid(Claw, Wood));
-                // Une petite feuille au coude et au genou.
-                Blade(upper, At(knee), P(side * 0.5f, 0.3f, pair == 0 ? 0.8f : -0.5f), P(0, 1, 0), 0.22f, 0.13f, true);
-            }
+            Blade(side < 0 ? Limb.LegFL : Limb.LegFR, P(side * 0.3f, rig.Elbow.Y, rig.Elbow.X), P(side * 0.5f, 0.3f, 0.8f), Vector3.UnitY, 0.22f, 0.13f, true);
+            Blade(side < 0 ? Limb.LegBL : Limb.LegBR, P(side * 0.3f, rig.Knee.Y, rig.Knee.X), P(side * 0.5f, 0.3f, -0.5f), Vector3.UnitY, 0.22f, 0.13f, true);
         }
 
         return new(Species.Drake, "Drake des parois",

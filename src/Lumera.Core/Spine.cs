@@ -31,4 +31,34 @@ internal static class Spine
             m.Beam(TailJoint(i), points[i] - d * thick[i] * 0.3f, points[i + 1] + d * thick[i] * 0.3f, thick[i], thick[i], pelt.Hide(9 + i));
         }
     }
+
+    /// <summary>
+    /// Quatre pattes à trois articulations (haut, bas, pied) placées selon les appuis de la bête,
+    /// avec leurs griffes. topX : écart des épaules ; x : écart des pieds.
+    /// </summary>
+    public static void Legs(this Model m, Creatures.Rig rig, float topX, float x, float fat, Pelt pelt, int claw, int clawTip)
+    {
+        static Vector3 P(float x, float y, float z) => new(x, y, z);
+        foreach (var side in (float[])[-1, 1])
+        for (var pair = 0; pair < 2; pair++)
+        {
+            var (top, knee, ankle) = pair == 0 ? (rig.Shoulder, rig.Elbow, rig.Wrist) : (rig.Hip, rig.Knee, rig.Ankle);
+            var first = (pair == 0 ? Limb.LegFL : Limb.LegBL) + (side < 0 ? 0 : 1);
+            Limb upper = first, lower = first - Limb.LegFL + Limb.KneeFL, paw = first - Limb.LegFL + Limb.PawFL;
+            var at = side * x;
+            Vector3 At(Vector2 v) => P(at, v.Y, v.X);
+            m.Pivots[upper] = P(side * topX, top.Y, top.X);
+            m.Pivots[lower] = At(knee);
+            m.Pivots[paw] = At(ankle);
+            var size = fat * (pair == 0 ? 1f : 1.12f);
+            m.Beam(upper, P(side * (topX + 0.01f), top.Y + 0.06f, top.X), At(Vector2.Lerp(top, knee, 1.08f)), 0.16f * size, 0.21f * size, pelt.Limbs(pair + 1));
+            m.Beam(lower, At(Vector2.Lerp(knee, ankle, -0.1f)), At(Vector2.Lerp(knee, ankle, 1.06f)), 0.11f * size, 0.125f * size, pelt.Limbs(pair + 3));
+            var heel = ankle.X - 0.04f;
+            m.Beam(paw, At(ankle + new Vector2(0, 0.03f)), P(at, 0.07f, heel - 0.05f), 0.092f * fat, 0.092f * fat, Pelt.Solid(pelt.Dark, pelt.Night, 3));
+            m.Box(paw, P(at, 0.05f * fat, heel - 0.08f), P(0.17f * fat, 0.1f * fat, 0.18f * fat), Pelt.Solid(pelt.Night, pelt.Night, 4));
+            for (var toe = -1; toe <= 1; toe++)
+                m.Beam(paw, P(at + toe * 0.058f * fat, 0.06f * fat, heel - 0.15f * fat), P(at + toe * 0.075f * fat, 0.014f * fat, heel - 0.28f * fat),
+                    0.042f * fat, 0.042f * fat, Pelt.Solid(claw, clawTip));
+        }
+    }
 }

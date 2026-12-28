@@ -23,8 +23,7 @@ public sealed record CreatureModel(
     /// <summary>Le côté d'un cube du modèle : plus fin pour les petites bêtes, plus gros pour le géant.</summary>
     public float Voxel => Species switch
     {
-        Species.Dragon => 0.125f, Species.Basilic or Species.Orque => 0.0625f,
-        Species.Carpe => 0.03125f, Species.FeeDragon or Species.Drake => 0, _ => 0.05f,
+        Species.Dragon => 0.125f, Species.Carpe => 0.03125f, Species.FeeDragon or Species.Drake or Species.Basilic or Species.Orque => 0, _ => 0.05f,
     };
 
     /// <summary>Tout le modèle, fait de cubes, en triangles.</summary>
@@ -69,7 +68,7 @@ public static partial class Creatures
             Anim.Marche when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 6)) * 0.14f,
             Anim.Fuite when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 10)) * 0.3f,
             // Les dragons articulés s'abaissent un peu et suit le rythme de ses pas.
-            Anim.Marche when Jointed(s) => -0.035f + MathF.Sin(f * Step * 2) * 0.014f,
+            Anim.Marche when Jointed(s) && s != Species.Orque => -0.035f + MathF.Sin(f * Step * 2) * 0.014f,
             Anim.Marche => MathF.Abs(MathF.Sin(f * 6)) * 0.03f,
             Anim.Fuite => MathF.Abs(MathF.Sin(f * 11)) * 0.18f,
             _ => MathF.Sin(f * 2) * 0.012f,
@@ -104,7 +103,7 @@ public static partial class Creatures
     };
 
     /// <summary>Les dragons dont le cou, la queue et les pattes sont articulés.</summary>
-    public static bool Jointed(Species s) => s is Species.FeeDragon or Species.Drake;
+    public static bool Jointed(Species s) => s is Species.FeeDragon or Species.Drake or Species.Basilic or Species.Orque;
 
     /// <summary>
     /// La cadence des pas des dragons articulés (radians par seconde) : un cycle et demi par seconde,
@@ -125,6 +124,9 @@ public static partial class Creatures
 
     internal static Rig DrakeRig => new(new(-0.36f, 0.92f), new(-0.2f, 0.56f), new(-0.4f, 0.15f), new(0.44f, 0.92f), new(0.24f, 0.57f), new(0.52f, 0.28f), 1.3f);
 
+    /// <summary>Le basilic marche lourdement, les pattes écartées.</summary>
+    internal static Rig BasiliskRig => new(new(-0.48f, 1.0f), new(-0.34f, 0.6f), new(-0.55f, 0.22f), new(0.46f, 0.9f), new(0.28f, 0.56f), new(0.6f, 0.27f), 1f);
+
     /// <summary>La marche : arrière gauche, avant gauche, arrière droit, avant droit, à un quart de pas d'écart.</summary>
     private static LimbPose? DragonLegs(Species s, Limb limb, Anim anim, float f)
     {
@@ -136,7 +138,7 @@ public static partial class Creatures
             _ => (-1, 0),
         };
         if (index < 0) return null;
-        var rig = s == Species.FeeDragon ? FairyRig : DrakeRig;
+        var rig = s switch { Species.FeeDragon => FairyRig, Species.Basilic => BasiliskRig, _ => DrakeRig };
         // Avant gauche et avant droit d'abord, puis les deux pattes arrière.
         var front = index < 2;
         var (root, joint, end) = front ? (rig.Shoulder, rig.Elbow, rig.Wrist) : (rig.Hip, rig.Knee, rig.Ankle);
@@ -160,10 +162,11 @@ public static partial class Creatures
     }
 
     /// <summary>Le cou et la queue des dragons articulés, articulation par articulation.</summary>
-    private static LimbPose? DragonSpine(Limb limb, Anim anim, float f)
+    private static LimbPose? DragonSpine(Species s, Limb limb, Anim anim, float f)
     {
         var flying = anim is Anim.Vol or Anim.Fuite;
-        var neck = limb switch { Limb.Head => 0, Limb.Neck2 => 1, Limb.Neck3 => 2, Limb.Skull => 3, _ => -1 };
+        // Le basilic a le cou court : sa tête bouge d'un bloc.
+        var neck = s == Species.Basilic ? -1 : limb switch { Limb.Head => 0, Limb.Neck2 => 1, Limb.Neck3 => 2, Limb.Skull => 3, _ => -1 };
         if (neck >= 0)
         {
             // En vol, le cou s'allonge vers l'avant et la tête reste à l'horizontale.
@@ -188,6 +191,14 @@ public static partial class Creatures
 
         var tail = limb == Limb.Tail ? 0 : limb is >= Limb.Tail2 and <= Limb.Tail9 ? limb - Limb.Tail2 + 1 : -1;
         if (tail < 0) return null;
+        if (s == Species.Basilic)
+            return new(0, MathF.Sin(f * (anim == Anim.Marche ? Step : 1.8f) - tail * 0.6f) * (anim == Anim.Sommeil ? 0.02f : 0.09f) + (anim == Anim.Sommeil ? 0.14f : 0));
+        if (s == Species.Orque)
+        {
+            // Une queue de serpent de mer ondule de haut en bas.
+            var beat = anim switch { Anim.Fuite => 9f, Anim.Marche or Anim.Vol => 5f, Anim.Sommeil => 1f, _ => 2f };
+            return new(MathF.Sin(f * beat - tail * 0.75f) * (tail == 0 ? 0.08f : 0.13f), 0);
+        }
         // La courbure de chaque articulation : en vol, on la défait presque entièrement.
         ReadOnlySpan<float> curl = [0, 0.5f, 0.63f, 0.77f, 0.82f, 0.91f, 1.08f, 1.12f, 1.43f];
         var wave = MathF.Sin(f * (flying ? 4 : 2) - tail * 0.7f);
@@ -198,7 +209,7 @@ public static partial class Creatures
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
     {
         var f = (float)t;
-        if (Jointed(s) && (DragonSpine(limb, anim, f) ?? DragonLegs(s, limb, anim, f)) is { } own) return own;
+        if (Jointed(s) && (DragonSpine(s, limb, anim, f) ?? DragonLegs(s, limb, anim, f)) is { } own) return own;
         var leg = limb is Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR;
         var front = limb is Limb.LegFL or Limb.LegFR;
         // Les pattes en diagonale avancent ensemble.
@@ -213,11 +224,10 @@ public static partial class Creatures
         }
         if (s == Species.Orque)
         {
-            // La queue bat de haut en bas, les nageoires rament doucement.
+            // Les nageoires rament doucement.
             var beat = anim switch { Anim.Fuite => 9f, Anim.Marche or Anim.Vol => 5f, Anim.Sommeil => 1f, _ => 2f };
-            if (limb == Limb.Tail) return new(MathF.Sin(f * beat) * 0.3f, 0);
             if (wing != 0) return new(0, 0, wing * (-0.25f + MathF.Sin(f * beat * 0.5f) * 0.2f));
-            return limb == Limb.Head ? new(MathF.Sin(f * beat * 0.5f) * (anim == Anim.Curieux ? 0.2f : 0.05f), 0) : default;
+            return default;
         }
         // Les voiles de feuilles du drake : étendues pour planer, rabattues le long des flancs au sol.
         if (wing != 0 && s == Species.Drake)
