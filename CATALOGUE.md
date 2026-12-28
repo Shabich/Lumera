@@ -1,4 +1,4 @@
-# Catalogue (version 0.11.0)
+# Catalogue (version 0.13.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -79,3 +79,7 @@
 | Pousse | autel | mûrir, faire lever |
 | Apesanteur | autel | sauter haut, tomber sans mal |
 | Clarté | autel | éclairer, révéler les minerais |
+
+## Sons (tous fabriqués par le code, voir `Sounds.cs`)
+Carillon des rêves ; bloc cassé et posé ; pas (herbe, pierre, bois, sable) ; plongeon ; repas ; sifflet ;
+don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous terre ; thème de jour et de nuit.

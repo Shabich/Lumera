@@ -1,31 +1,238 @@
 namespace Lumera.Core;
 
-/// <summary>Sons originaux, fabriqués par le code.</summary>
+/// <summary>Les sons du jeu. N'ajouter qu'à la fin.</summary>
+public enum Sound
+{
+    Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
+    Cerf, Pelotin, Veilleur, FeeDragon, Drake,
+    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit,
+}
+
+/// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
 public static class Sounds
 {
     public const int Rate = 22050;
 
+    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte;
+
+    public static string Name(Sound s) => s switch
+    {
+        Sound.Carillon => "Carillon des rêves", Sound.Casser => "Bloc cassé", Sound.Poser => "Bloc posé",
+        Sound.PasHerbe => "Pas dans l'herbe", Sound.PasPierre => "Pas sur la pierre",
+        Sound.PasBois => "Pas sur le bois", Sound.PasSable => "Pas dans le sable", Sound.Eau => "Plongeon",
+        Sound.Manger => "Repas", Sound.Sifflet => "Sifflet du compagnon", Sound.Don => "Don lancé",
+        Sound.Choc => "Mauvaise chute", Sound.Cerf => "Cerf-lanterne", Sound.Pelotin => "Pelotin",
+        Sound.Veilleur => "Veilleur sauvage", Sound.FeeDragon => "Fée-dragon", Sound.Drake => "Drake grimpeur",
+        Sound.AmbianceJour => "Clairières le jour", Sound.AmbianceNuit => "Clairières la nuit",
+        Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
+        _ => "Thème de Lumera, nuit",
+    };
+
+    /// <summary>La voix d'une espèce.</summary>
+    public static Sound Voice(Species s) => s switch
+    {
+        Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
+        Species.FeeDragon => Sound.FeeDragon, _ => Sound.Drake,
+    };
+
+    public static short[] Make(Sound s) => s switch
+    {
+        Sound.Carillon => Chime(),
+        Sound.Casser => Mix(0.22, 9000, (m, r) => { m.Noise(r, 0, 0.18, 1800, 22); m.Tone(0, 0.12, 140, 70, 0.6, 30); }),
+        Sound.Poser => Mix(0.16, 8000, (m, r) => { m.Noise(r, 0, 0.05, 900, 60); m.Tone(0, 0.14, 220, 150, 1, 35); }),
+        Sound.PasHerbe => Mix(0.14, 3500, (m, r) => m.Noise(r, 0, 0.13, 1100, 32)),
+        Sound.PasPierre => Mix(0.1, 4500, (m, r) => { m.Noise(r, 0, 0.08, 3500, 55); m.Tone(0, 0.05, 300, 200, 0.4, 70); }),
+        Sound.PasBois => Mix(0.12, 4500, (m, r) => { m.Noise(r, 0, 0.04, 800, 80); m.Tone(0, 0.1, 190, 160, 1, 45); }),
+        Sound.PasSable => Mix(0.18, 3000, (m, r) => m.Noise(r, 0, 0.17, 4500, 20)),
+        Sound.Eau => Mix(0.7, 8000, (m, r) =>
+        {
+            m.Noise(r, 0, 0.6, 900, 6);
+            for (var i = 0; i < 9; i++) m.Tone(0.06 + r.Next(400) / 1000.0, 0.07, 350 + r.Next(400), 900, 0.3, 30);
+        }),
+        Sound.Manger => Mix(0.6, 6000, (m, r) => { for (var i = 0; i < 4; i++) m.Noise(r, i * 0.14, 0.08, 1600, 40); }),
+        Sound.Sifflet => Mix(0.8, 8000, (m, _) => { m.Tone(0, 0.3, 1175, 1760, 1, 2); m.Tone(0.34, 0.42, 1760, 1480, 1, 4); }),
+        Sound.Don => Mix(1.2, 8000, (m, _) =>
+        {
+            double[] up = [587.33, 739.99, 880, 1174.66, 1479.98];
+            for (var i = 0; i < up.Length; i++) m.Bell(i * 0.07, up[i], 0.6, 0.8);
+        }),
+        Sound.Choc => Mix(0.3, 10000, (m, r) => { m.Noise(r, 0, 0.12, 700, 25); m.Tone(0, 0.28, 120, 50, 1, 12); }),
+        // Cerf : deux notes douces, comme une flûte.
+        Sound.Cerf => Mix(1.3, 7000, (m, _) => { m.Flute(0, 440, 0.5, 1); m.Flute(0.45, 587.33, 0.8, 0.8); }),
+        Sound.Pelotin => Mix(0.45, 6000, (m, _) => { m.Tone(0, 0.12, 700, 1150, 1, 10); m.Tone(0.18, 0.16, 850, 1350, 0.9, 10); }),
+        Sound.Veilleur => Mix(1.5, 6500, (m, _) => { m.Tone(0, 0.6, 330, 300, 1, 3); m.Tone(0.7, 0.75, 262, 247, 0.8, 3); }),
+        Sound.FeeDragon => Mix(0.9, 6500, (m, _) =>
+        {
+            for (var i = 0; i < 6; i++) m.Bell(i * 0.06, 1200 + i * 190, 0.35, 0.6);
+            m.Tone(0.3, 0.45, 1500, 2100, 0.5, 6);
+        }),
+        Sound.Drake => Mix(1.0, 9000, (m, r) =>
+        {
+            for (var i = 0; i < 8; i++) { m.Tone(i * 0.07, 0.08, 170 - i * 9, 120, 1, 14); m.Noise(r, i * 0.07, 0.05, 500, 50); }
+        }),
+        Sound.AmbianceJour => Loop(12, 2600, (m, r) =>
+        {
+            m.Wind(r, 500, 0.5);
+            for (var i = 0; i < 14; i++)
+            {
+                var (at, f) = (r.Next(12000) / 1000.0, 2000 + r.Next(1800));
+                m.Tone(at, 0.09, f, f * 1.25, 0.35, 14);
+                m.Tone(at + 0.13, 0.11, f * 1.1, f * 0.85, 0.3, 14);
+            }
+        }),
+        Sound.AmbianceNuit => Loop(12, 2600, (m, r) =>
+        {
+            m.Wind(r, 300, 0.35);
+            // Insectes : de petites rafales régulières.
+            for (var t = 0.0; t < 12; t += 0.75)
+            for (var k = 0; k < 4; k++) m.Tone(t + k * 0.045, 0.03, 4200, 4200, 0.12, 20);
+            double[] drops = [587.33, 880, 987.77, 1479.98];
+            for (var i = 0; i < 6; i++) m.Bell(r.Next(12000) / 1000.0, drops[r.Next(4)], 1.4, 0.22);
+        }),
+        Sound.AmbianceGrotte => Loop(12, 3000, (m, r) =>
+        {
+            m.Wind(r, 140, 0.8);
+            for (var i = 0; i < 9; i++)
+            {
+                var (at, f) = (r.Next(12000) / 1000.0, 700 + r.Next(600));
+                for (var echo = 0; echo < 3; echo++) m.Tone(at + echo * 0.22, 0.09, f, f * 1.6, 0.5 / (1 + echo * 2), 30);
+            }
+        }),
+        Sound.MusiqueJour => Music(night: false),
+        _ => Music(night: true),
+    };
+
     /// <summary>Carillon de la fusion des rêves : un motif de quatre notes (ré, la, si, fa dièse).</summary>
-    public static short[] Chime()
+    public static short[] Chime() => Mix(2.11, 12000, (m, _) =>
     {
         double[] notes = [587.33, 880.00, 987.77, 1479.98];
-        const double step = 0.17, ring = 1.6;
-        var samples = new double[(int)((step * (notes.Length - 1) + ring) * Rate)];
-        for (var n = 0; n < notes.Length; n++)
+        for (var n = 0; n < notes.Length; n++) m.Bell(n * 0.17, notes[n], 1.6, 1);
+    });
+
+    /// <summary>Lente et clairsemée : nappe, cordes pincées, flûte et le motif du carillon.</summary>
+    private static short[] Music(bool night) => Mix(52, 7000, (m, r) =>
+    {
+        const double bar = 6;
+        // Gamme de ré majeur sans les notes qui frottent.
+        double[] scale = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00];
+        double[] roots = night ? [123.47, 146.83, 98.00, 110.00] : [146.83, 98.00, 123.47, 110.00];
+        for (var b = 0; b < 8; b++)
         {
-            var start = (int)(n * step * Rate);
-            for (var i = 0; start + i < samples.Length; i++)
+            var root = roots[b % roots.Length];
+            m.Pad(b * bar, root, bar + 1.5, 0.22);
+            m.Pad(b * bar, root * 1.5, bar + 1.5, 0.14);
+            for (var k = 0; k < (night ? 3 : 5); k++)
+                m.Pluck(r, b * bar + k * (night ? 1.9 : 1.15), scale[r.Next(scale.Length - 3)], 2.2, 0.4);
+            if (b is 2 or 3 or 6)
+                for (var k = 0; k < 3; k++) m.Flute(b * bar + 0.5 + k * 1.8, scale[3 + r.Next(6)], 1.7, 0.3);
+            if (b is 0 or 4 or 7)
             {
-                var t = (double)i / Rate;
-                var envelope = Math.Min(1, t / 0.005) * Math.Exp(-t * 3.2);
-                // La note, plus un partiel de cloche.
-                samples[start + i] += envelope *
-                    (Math.Sin(Math.Tau * notes[n] * t) + 0.35 * Math.Sin(Math.Tau * notes[n] * 2.76 * t));
+                double[] motif = [587.33, 880.00, 987.77, 1479.98];
+                for (var n = 0; n < 4; n++) m.Bell(b * bar + 3 + n * (night ? 0.5 : 0.32), motif[n], 2, night ? 0.3 : 0.22);
             }
         }
-        var peak = samples.Max(Math.Abs);
-        var end = samples.Length;
-        return samples.Select((s, i) => (short)(s / peak * 12000 * Math.Min(1, (end - i) / (0.05 * Rate)))).ToArray();
+    });
+
+    private static short[] Mix(double seconds, int level, Action<Track, Random> write) => Render(seconds, level, false, write);
+    private static short[] Loop(double seconds, int level, Action<Track, Random> write) => Render(seconds, level, true, write);
+
+    private static short[] Render(double seconds, int level, bool loop, Action<Track, Random> write)
+    {
+        var track = new Track((int)(seconds * Rate), loop);
+        write(track, new Random(7));
+        var samples = track.Samples;
+        var peak = Math.Max(1e-9, samples.Max(Math.Abs));
+        var result = new short[samples.Length];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            // Un son qui ne boucle pas se termine en douceur.
+            var fade = loop ? 1 : Math.Min(1, (samples.Length - i) / (0.02 * Rate));
+            result[i] = (short)(samples[i] / peak * level * fade);
+        }
+        return result;
+    }
+
+    /// <summary>Une piste où l'on superpose des notes. En boucle, ce qui dépasse revient au début.</summary>
+    private sealed class Track(int length, bool loop)
+    {
+        public readonly double[] Samples = new double[length];
+
+        private void Add(double start, double seconds, Func<double, double> wave)
+        {
+            var first = (int)(start * Rate);
+            var count = (int)(seconds * Rate);
+            for (var i = 0; i < count; i++)
+            {
+                var at = first + i;
+                if (at >= Samples.Length)
+                {
+                    if (!loop) return;
+                    at %= Samples.Length;
+                }
+                // Attaque et fin adoucies : pas de claquement.
+                var edge = Math.Min(1, Math.Min(i, count - 1 - i) / (0.004 * Rate));
+                Samples[at] += wave((double)i / Rate) * edge;
+            }
+        }
+
+        /// <summary>Note glissant d'une fréquence à l'autre.</summary>
+        public void Tone(double start, double seconds, double from, double to, double volume, double decay) =>
+            Add(start, seconds, t => volume * Math.Exp(-t * decay) *
+                Math.Sin(Math.Tau * (from * t + (to - from) * t * t / (2 * seconds))));
+
+        public void Bell(double start, double note, double seconds, double volume) =>
+            Add(start, seconds, t => volume * Math.Min(1, t / 0.005) * Math.Exp(-t * 3.2) *
+                (Math.Sin(Math.Tau * note * t) + 0.35 * Math.Sin(Math.Tau * note * 2.76 * t)));
+
+        public void Flute(double start, double note, double seconds, double volume) =>
+            Add(start, seconds, t =>
+            {
+                var envelope = Math.Min(1, t / 0.12) * Math.Min(1, (seconds - t) / 0.35);
+                var vibrato = 0.6 * Math.Sin(Math.Tau * 5 * t);
+                return volume * envelope * (Math.Sin(Math.Tau * note * t + vibrato) + 0.12 * Math.Sin(Math.Tau * 2 * note * t));
+            });
+
+        public void Pad(double start, double note, double seconds, double volume) =>
+            Add(start, seconds, t => volume * Math.Min(1, t / 1.5) * Math.Min(1, (seconds - t) / 1.5) *
+                (Math.Sin(Math.Tau * note * t) + Math.Sin(Math.Tau * note * 1.004 * t) + 0.3 * Math.Sin(Math.Tau * note * 2.002 * t)) / 2);
+
+        /// <summary>Corde pincée (méthode de Karplus et Strong).</summary>
+        public void Pluck(Random r, double start, double note, double seconds, double volume)
+        {
+            var ring = new double[Math.Max(2, (int)(Rate / note))];
+            for (var i = 0; i < ring.Length; i++) ring[i] = r.NextDouble() * 2 - 1;
+            var k = 0;
+            Add(start, seconds, t =>
+            {
+                var value = ring[k];
+                ring[k] = 0.498 * (ring[k] + ring[(k + 1) % ring.Length]);
+                k = (k + 1) % ring.Length;
+                return value * volume * Math.Min(1, (seconds - t) / 0.2);
+            });
+        }
+
+        /// <summary>Bruit étouffé : plus <paramref name="cutoff"/> est bas, plus il est sourd.</summary>
+        public void Noise(Random r, double start, double seconds, double cutoff, double decay)
+        {
+            double low = 0, a = 1 - Math.Exp(-Math.Tau * cutoff / Rate);
+            Add(start, seconds, t => (low += a * (r.NextDouble() * 2 - 1 - low)) * Math.Exp(-t * decay) * 2);
+        }
+
+        /// <summary>Vent continu, qui enfle et retombe, sans couture entre la fin et le début.</summary>
+        public void Wind(Random r, double cutoff, double volume)
+        {
+            double a = 1 - Math.Exp(-Math.Tau * cutoff / Rate), low = 0;
+            var overlap = Rate;
+            var raw = new double[Samples.Length + overlap];
+            for (var i = 0; i < raw.Length; i++) raw[i] = low += a * (r.NextDouble() * 2 - 1 - low);
+            for (var i = 0; i < Samples.Length; i++)
+            {
+                var mix = i < overlap ? (double)i / overlap : 1;
+                var value = raw[i] * mix + (i < overlap ? raw[Samples.Length + i] * (1 - mix) : 0);
+                var swell = 0.65 + 0.35 * Math.Sin(Math.Tau * 2 * i / Samples.Length);
+                Samples[i] += value * swell * volume;
+            }
+        }
     }
 
     /// <summary>Fichier WAV mono 16 bits (pour la galerie).</summary>

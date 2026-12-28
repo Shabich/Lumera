@@ -252,6 +252,7 @@ public sealed partial class Main : Node
         _game = new Game(world, _materials, _auto?.Radius ?? _settings.Radius) { Arrival = spawn, Time = welcome.Time };
         AddChild(_game);
         _game.Minimap = _settings.Minimap;
+        _game.SetVolumes(_settings.Effects, _settings.Music);
         _game.Join(client);
         if (_auto is null) Resume();
         else
@@ -311,6 +312,7 @@ public sealed partial class Main : Node
         _game = new Game(world, _materials, radius);
         AddChild(_game);
         _game.Minimap = _settings.Minimap;
+        _game.SetVolumes(_settings.Effects, _settings.Music);
         return _game;
     }
 
@@ -471,6 +473,23 @@ public sealed partial class Main : Node
         };
         box.AddChild(label);
         box.AddChild(slider);
+
+        void Volume(string title, int current, Func<int, Settings> pick)
+        {
+            var text = new Label { Text = $"{title} : {current} %", HorizontalAlignment = HorizontalAlignment.Center };
+            var bar = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = current };
+            bar.ValueChanged += value =>
+            {
+                _settings = pick((int)value);
+                _settings.Save(SettingsFile);
+                text.Text = $"{title} : {(int)value} %";
+                _game?.SetVolumes(_settings.Effects, _settings.Music);
+            };
+            box.AddChild(text);
+            box.AddChild(bar);
+        }
+        Volume("Sons", _settings.Effects, v => _settings with { Effects = v });
+        Volume("Musique", _settings.Music, v => _settings with { Music = v });
         AddButton(box, "Retour", () => ShowMenu());
     }
 

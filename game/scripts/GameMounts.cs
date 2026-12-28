@@ -97,6 +97,7 @@ public sealed partial class Game
             _hud.Announce("Tu n'as pas encore de compagnon.");
             return;
         }
+        _sounds.Play(Sound.Sifflet);
         if (_body.Mount is null) _walker.Whistle(c.Species, _body.X, _body.Y, _body.Z);
     }
 

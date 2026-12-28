@@ -108,15 +108,12 @@ app.MapGet("/api/items", () =>
             }),
         }).ToArray()),
     });
-    var sounds = new[]
+    var sounds = Enum.GetValues<Sound>().Select(sound => new
     {
-        new
-        {
-            id = "son:Carillon", kind = "Sons", name = "Carillon des rêves",
-            role = "Joué quand deux mondes se mêlent.", version = GameInfo.Version,
-            shape = "Sound", top = "", side = "/sound/carillon.wav", bottom = "", older = Array.Empty<object>(),
-        },
-    };
+        id = $"son:{sound}", kind = "Sons", name = Sounds.Name(sound),
+        role = sound == Sound.Carillon ? "Joué quand deux mondes se mêlent." : Sounds.Loops(sound) ? "Ambiance, en boucle." : "Son du jeu.",
+        version = GameInfo.Version, shape = "Sound", top = "", side = $"/sound/{sound}.wav", bottom = "", older = Array.Empty<object>(),
+    });
     lock (gate)
         return Results.Json(new { items = creatures.Concat<object>(blocks).Concat(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, json);
 });
@@ -126,7 +123,10 @@ app.MapGet("/texture/{name}.png", (string name) =>
         ? Results.File(Png.Encode(Textures.Draw(tile).Color), "image/png")
         : Results.NotFound());
 
-app.MapGet("/sound/carillon.wav", () => Results.File(Sounds.Wav(Sounds.Chime()), "audio/wav"));
+app.MapGet("/sound/{name}.wav", (string name) =>
+    Enum.TryParse<Sound>(name, out var sound) && Enum.IsDefined(sound)
+        ? Results.File(Sounds.Wav(Sounds.Make(sound)), "audio/wav")
+        : Results.NotFound());
 
 app.MapGet("/history/{version}/{name}.png", (string version, string name) =>
 {

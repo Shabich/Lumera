@@ -102,3 +102,8 @@
   avec la vraie clé ; script de remplacement dans les tests (aussi Linux par la vérification GitHub).
 - Non testé : installation sous Windows et Linux réels ; première vraie mise à jour depuis GitHub
   (ce sera de la 0.12.0 à la suivante).
+
+## 2026-12-28, suite (0.13.0)
+- Sons et musique synthétisés, réglages de volume, sons dans la galerie.
+- Testé : chaque son est audible, sans saturation ni claquement aux bords (test) ; le jeu tourne sans erreur.
+- Non testé : PERSONNE n'a encore écouté ces sons (je ne peux pas). À juger dans la galerie.

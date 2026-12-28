@@ -99,6 +99,7 @@ public sealed partial class Game : Node3D
         }
         _companion = CompanionData.Load(CompanionFile);
         LoadMagic();
+        AddChild(_sounds);
         _hud.Select(_slot);
     }
 
@@ -301,7 +302,12 @@ public sealed partial class Game : Node3D
 
     private void Live(double delta)
     {
-        if (_body.LandingSpeed > 0) _vitals.Land(_body.LandingSpeed);
+        if (_body.LandingSpeed > 0)
+        {
+            var before = _vitals.Health;
+            _vitals.Land(_body.LandingSpeed);
+            if (_vitals.Health < before) _sounds.Play(Sound.Choc);
+        }
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
         var running = Input.IsPhysicalKeyPressed(Key.Shift) && !_body.Flying;
         _vitals.Update(delta, running, _world.Peek(eye) == Block.Eau);
@@ -575,6 +581,7 @@ public sealed partial class Game : Node3D
         UpdateCreatures(delta);
         UpdateCompanion(delta);
         UpdateMagic(delta);
+        UpdateSounds(delta);
         DrawTrial();
         Grow(delta);
         _hud.SetVitals(_vitals);
@@ -661,6 +668,7 @@ public sealed partial class Game : Node3D
         var plant = above.Y < WorldConst.Height && _world.Peek(above) is { } top && Blocks.Get(top).Shape == Shape.Cross
             ? (Block?)top : null;
         if (!Edit(pos, Block.Air)) return;
+        _sounds.PlayAt(Sound.Casser, new Vector3(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f));
         foreach (var (item, count) in Items.Drops(block, held)) Gain(pos.Chunk, item, count);
         if (plant is { } flower)
             foreach (var (item, count) in Items.Drops(flower, held)) Gain(pos.Chunk, item, count);
@@ -698,6 +706,7 @@ public sealed partial class Game : Node3D
         var stack = _bag.Slots[_slot]!;
         _bag.Slots[_slot] = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
         if (Session is not { Connected: true }) _bag.Note(chunk, stack.Item, -1);
+        _sounds.Play(Sound.Poser);
         _hud.Refresh();
     }
 
@@ -709,6 +718,7 @@ public sealed partial class Game : Node3D
         {
             var item = Held;
             _magic.Eat();
+            _sounds.Play(Sound.Manger);
             _bag.Slots[_slot] = _bag.Slots[_slot]!.Count > 1 ? _bag.Slots[_slot]! with { Count = _bag.Slots[_slot]!.Count - 1 } : null;
             _hud.Announce($"Tu manges : {Items.Get(item).Name}.");
             _hud.Refresh();

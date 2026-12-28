@@ -45,6 +45,7 @@ public sealed partial class Game
             _hud.Announce("Pas assez de sève. Repose-toi ou mange.");
             return;
         }
+        _sounds.Play(Sound.Don);
         switch (gift)
         {
             case Gift.Pousse:
