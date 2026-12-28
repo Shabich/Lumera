@@ -2,7 +2,8 @@ using System.Net.Sockets;
 
 namespace Lumera.Core.Net;
 
-public sealed record Welcome(long Seed, double X, double Y, double Z, double Time, string WorldId, string HostName);
+public sealed record Welcome(
+    long Seed, double X, double Y, double Z, double Time, string WorldId, string HostName, List<Member> Members);
 
 /// <summary>Côté invité. Le monde n'existe qu'après le message de bienvenue (il faut la graine).</summary>
 public sealed class ClientSession : Session
@@ -18,9 +19,15 @@ public sealed class ClientSession : Session
     /// <summary>Dernière heure du jour annoncée par l'hôte.</summary>
     public double? HostTime { get; set; }
 
-    private ClientSession(Connection link) => _link = link;
+    private readonly Identity _identity;
+    private readonly byte[] _nonce = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    private string _code = "", _name = "";
 
-    public static async Task<ClientSession> ConnectAsync(string host, int port, string code, string name)
+    private ClientSession(Connection link, Identity identity) => (_link, _identity) = (link, identity);
+
+    /// <summary>Le code ne sert que la première fois : ensuite l'identité suffit.</summary>
+    public static async Task<ClientSession> ConnectAsync(
+        string host, int port, string code, string name, Identity? identity = null)
     {
         var client = new TcpClient();
         try
@@ -33,18 +40,26 @@ public sealed class ClientSession : Session
             client.Dispose();
             throw;
         }
-        var session = new ClientSession(new Connection(client, Protocol.MaxMessage));
-        session._link.Send(Protocol.Build(Msg.Hello, w =>
+        var session = new ClientSession(new Connection(client, Protocol.MaxMessage), identity ?? Identity.Create())
         {
-            w.Write(GameInfo.Version);
-            w.Write(code.Trim());
-            w.Write(Protocol.CleanName(name));
-            w.Write(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        }));
+            _code = code.Trim(),
+            _name = Protocol.CleanName(name),
+        };
         return session;
     }
 
-    /// <summary>Branche la copie locale du monde et annonce ce qu'elle contient.</summary>
+    /// <summary>Se présente en signant le nombre envoyé par l'hôte.</summary>
+    private void Hello(byte[] challenge) => _link.Send(Protocol.Build(Msg.Hello, w =>
+    {
+        w.Write(GameInfo.Version);
+        w.Write(_code);
+        w.Write(_name);
+        w.Write(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        w.Write(_identity.PublicKey);
+        w.WriteBytes(_identity.Sign(Protocol.Proof("invite", challenge)));
+        w.WriteBytes(_nonce);
+    }));
+
     public override bool Connected => Ended is null;
 
     public void Attach(World world)
@@ -91,6 +106,7 @@ public sealed class ClientSession : Session
         using var r = new BinaryReader(new MemoryStream(message));
         var type = (Msg)r.ReadByte();
         if (type == Msg.Refuse) { End(r.ReadString()); return; }
+        if (type == Msg.Challenge && Welcome is null) { Hello(r.ReadExact(64)); return; }
         if (type == Msg.Welcome)
         {
             _id = r.ReadInt32();
@@ -98,7 +114,14 @@ public sealed class ClientSession : Session
             double x = r.ReadDouble(), y = r.ReadDouble(), z = r.ReadDouble(), time = r.ReadDouble();
             // L'identifiant sert de nom de dossier : il doit avoir exactement la forme attendue.
             var worldId = Guid.TryParseExact(r.ReadString(), "N", out var id) ? id.ToString("N") : "";
-            Welcome = new Welcome(seed, x, y, z, time, worldId, Protocol.CleanName(r.ReadString()));
+            var hostName = Protocol.CleanName(r.ReadString());
+            var hostKey = r.ReadString();
+            if (!Identity.Verify(hostKey, Protocol.Proof("hote", _nonce), r.ReadExact(200)))
+            {
+                End("L'hôte n'a pas pu prouver son identité.");
+                return;
+            }
+            Welcome = new Welcome(seed, x, y, z, time, worldId, hostName, r.ReadMembers());
             return;
         }
         if (_world is null) return;

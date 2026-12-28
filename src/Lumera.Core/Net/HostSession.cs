@@ -17,6 +17,8 @@ public sealed class HostSession : Session
         public readonly HashSet<ChunkPos> Wanted = [], Asked = [];
         public readonly Dictionary<ChunkPos, List<(BlockPos, Block)>> Deferred = [];
         public bool ManifestDone;
+        public readonly byte[] Nonce = RandomNumberGenerator.GetBytes(32);
+        public string Key = "";
         public DateTime Since = DateTime.UtcNow, Window = DateTime.UtcNow;
         public int Count;
         public bool Gone;
@@ -39,8 +41,16 @@ public sealed class HostSession : Session
     public int GuestCount => _guests.Count(g => g.Player is not null);
     public override bool Connected => GuestCount > 0;
 
-    public HostSession(World world, string name, string code, IPAddress address, int port)
+    private readonly Identity _identity;
+
+    public Members Members { get; }
+
+    public HostSession(World world, string name, string code, IPAddress address, int port,
+        Identity? identity = null, Members? members = null)
     {
+        _identity = identity ?? Identity.Create();
+        Members = members ?? new Members();
+        Members.Add(_identity.PublicKey, Protocol.CleanName(name));
         _world = world;
         Code = code;
         _self = new Veilleur { Id = 0, Name = Protocol.CleanName(name) };
@@ -59,7 +69,12 @@ public sealed class HostSession : Session
         {
             var client = _listener.AcceptTcpClient();
             if (_guests.Count >= Protocol.MaxPlayers + 2) client.Close();
-            else _guests.Add(new Guest(new Connection(client, Protocol.MaxFromGuest)));
+            else
+            {
+                var guest = new Guest(new Connection(client, Protocol.MaxFromGuest));
+                _guests.Add(guest);
+                guest.Link.Send(Protocol.Build(Msg.Challenge, w => w.WriteBytes(guest.Nonce)));
+            }
         }
 
         foreach (var guest in _guests.ToArray())
@@ -141,12 +156,23 @@ public sealed class HostSession : Session
         var code = r.ReadString();
         var name = Protocol.CleanName(r.ReadString());
         var clock = r.ReadInt64();
+        // Une autre version n'envoie pas forcément la suite : on s'arrête avant de la lire.
+        var same = version == GameInfo.Version;
+        var key = same ? r.ReadString() : "";
+        var signature = same ? r.ReadExact(200) : [];
+        var theirNonce = same ? r.ReadExact(64) : [];
+        // La signature prouve que l'invité détient la clé privée de l'identité annoncée.
+        var proven = key.Length <= 200 && Identity.Verify(key, Protocol.Proof("invite", guest.Nonce), signature);
+        var member = proven && Members.Contains(key);
 
         string? reason = null;
-        if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(code.ToUpperInvariant()), Encoding.UTF8.GetBytes(Code)))
-            reason = "Code d'invitation incorrect.";
-        else if (version != GameInfo.Version)
+        if (!same)
             reason = $"Versions différentes (hôte {GameInfo.Version}, toi {version}). Mettez le jeu à jour.";
+        else if (!proven)
+            reason = "Identité invalide.";
+        else if (!member && !CryptographicOperations.FixedTimeEquals(
+                     Encoding.UTF8.GetBytes(code.ToUpperInvariant()), Encoding.UTF8.GetBytes(Code)))
+            reason = "Code d'invitation incorrect.";
         else if (Math.Abs(clock - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) > Protocol.MaxClockGapMs)
             reason = "Vos horloges diffèrent de plus de 2 minutes. Réglez l'heure automatique sur les deux ordinateurs.";
         else if (GuestCount >= Protocol.MaxPlayers - 1)
@@ -161,6 +187,9 @@ public sealed class HostSession : Session
             return;
         }
 
+        guest.Key = key;
+        // Ajouté une seule fois : la prochaine fois, plus besoin de code.
+        if (!member) Members.Add(key, name);
         var player = new Veilleur { Id = _nextId++, Name = name, X = _self.X, Y = _self.Y, Z = _self.Z };
         guest.Link.Send(Protocol.Build(Msg.Welcome, w =>
         {
@@ -172,6 +201,9 @@ public sealed class HostSession : Session
             w.Write(timeOfDay);
             w.Write(_world.Storage?.Meta.Id ?? "");
             w.Write(_self.Name);
+            w.Write(_identity.PublicKey);
+            w.WriteBytes(_identity.Sign(Protocol.Proof("hote", theirNonce)));
+            w.WriteMembers(Members.All);
         }));
         foreach (var other in Others.Values.Append(_self)) guest.Link.Send(JoinedMessage(other));
         Broadcast(JoinedMessage(player));
@@ -204,6 +236,13 @@ public sealed class HostSession : Session
         }
         if (reachable && _world.ChestAt(p) is { } slots) guest.Link.Send(ChestMessage(p, slots));
         OnChest(p);
+    }
+
+    /// <summary>Retire quelqu'un de la bande ; s'il est connecté, il est déconnecté.</summary>
+    public void Expel(string key)
+    {
+        Members.Remove(key);
+        foreach (var guest in _guests.Where(g => g.Key == key).ToArray()) Drop(guest);
     }
 
     private static byte[] GiveMessage(int item, int count) =>

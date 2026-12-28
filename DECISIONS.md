@@ -27,6 +27,11 @@
 - **Le vol (touche F)** reste en attendant les montures.
 - **Coffres** : contenu rangé avec le carré (format de sauvegarde 2, ancien monde copié avant
   conversion). Chez un invité, seul l'hôte sort les objets. Un coffre plein ne se casse pas.
+- **Identité** : paire de clés (ECDSA P-256) créée au premier lancement ; l'hôte et l'invité prouvent
+  chacun la leur. Le code d'invitation ne sert qu'à l'entrée dans la bande.
+- **Export d'identité** (.lumid) : AES-GCM, mot de passe de 8 caractères au moins ; l'import met
+  l'ancien contenu de côté au lieu de l'effacer.
+- **La liaison n'est pas chiffrée** tant qu'on joue en direct par adresse IP.
 - **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».

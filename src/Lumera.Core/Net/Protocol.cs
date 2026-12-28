@@ -24,6 +24,7 @@ public enum Msg : byte
     Give,        // hôte → invité : voici les objets (pris, ou rendus faute de place)
     Open,        // invité → hôte : montre-moi ce coffre
     Chest,       // hôte → invité : contenu d'un coffre
+    Challenge,   // hôte → invité, à l'ouverture : nombre à signer
 }
 
 public static class Protocol
@@ -32,7 +33,7 @@ public static class Protocol
     public const int MaxPlayers = 8;
     public const int MaxMessage = 2 * 1024 * 1024;
     /// <summary>Un invité n'envoie que de petits messages : inutile d'accepter davantage de sa part.</summary>
-    public const int MaxFromGuest = 512;
+    public const int MaxFromGuest = 1024;
     public const long MaxClockGapMs = 2 * 60 * 1000;
     public const int ManifestBatch = 4000;
     public const int MaxManifest = 200_000;
@@ -40,6 +41,49 @@ public static class Protocol
     /// <summary>Une date trop loin dans le futur ferait gagner un chunk pour toujours : on la refuse.</summary>
     public static bool PlausibleDate(long modifiedUtcMs) =>
         modifiedUtcMs > 0 && modifiedUtcMs <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 2 * MaxClockGapMs;
+
+    /// <summary>Ce que chacun signe pour prouver qu'il détient sa clé privée.</summary>
+    public static byte[] Proof(string role, byte[] nonce) => [.. "lumera:"u8, .. Encoding.UTF8.GetBytes(role), .. nonce];
+
+    public static byte[] ReadExact(this BinaryReader r, int max)
+    {
+        var length = r.ReadInt32();
+        if (length < 0 || length > max) throw new InvalidDataException("Taille invalide.");
+        var bytes = r.ReadBytes(length);
+        return bytes.Length == length ? bytes : throw new InvalidDataException("Message tronqué.");
+    }
+
+    public static void WriteBytes(this BinaryWriter w, byte[] bytes)
+    {
+        w.Write(bytes.Length);
+        w.Write(bytes);
+    }
+
+    public static void WriteMembers(this BinaryWriter w, IReadOnlyCollection<Member> members)
+    {
+        w.Write(members.Count);
+        foreach (var m in members)
+        {
+            w.Write(m.Key);
+            w.Write(m.Name);
+            w.Write(m.UpdatedUtcMs);
+            w.Write(m.Removed);
+        }
+    }
+
+    public static List<Member> ReadMembers(this BinaryReader r)
+    {
+        var count = r.ReadInt32();
+        if (count < 0 || count > Members.Max) throw new InvalidDataException("Trop de membres.");
+        var list = new List<Member>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var key = r.ReadString();
+            if (key.Length > 200) throw new InvalidDataException("Clé invalide.");
+            list.Add(new Member(key, CleanName(r.ReadString()), r.ReadInt64(), r.ReadBoolean()));
+        }
+        return list;
+    }
 
     public static byte[] Build(Msg type, Action<BinaryWriter>? write = null)
     {

@@ -58,6 +58,32 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task UnAmiDejaAjouteRevientSansCodeEtUnAmiRetireNon()
+    {
+        using var me = Identity.Create();
+        async Task<ClientSession> Enter(string code)
+        {
+            var c = await ClientSession.ConnectAsync("127.0.0.1", _host.Port, code, "Brume", me);
+            _clients.Add(c);
+            Until(() => c.Welcome is not null || c.Ended is not null);
+            return c;
+        }
+        var first = await Enter("ABCD2345");
+        Assert.Null(first.Ended);
+        first.Dispose();
+        Until(() => _host.GuestCount == 0);
+
+        var again = await Enter("");
+        Assert.Null(again.Ended);
+        again.Attach(new World(Seed));
+        _host.Expel(me.PublicKey);
+        Until(() => again.Ended is not null);
+
+        var refused = await Enter("");
+        Assert.Contains("Code", refused.Ended);
+    }
+
+    [Fact]
     public async Task LInviteRecoitLaGraineEtCeQuiAEteConstruit()
     {
         var p = new BlockPos(2, 300, 2);

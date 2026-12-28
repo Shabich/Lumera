@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.5.0 : coffres, escaliers et meubles.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.6.0 : amis et identité.**
 
 ## Lancer le jeu
 
@@ -68,6 +68,19 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 - Clic droit sur un coffre : clique un objet du sac pour le ranger, un objet du coffre pour le prendre.
   Un coffre plein ne peut pas être cassé.
 - Clic droit sur le lit : c'est là que tu reviendras si tu t'évanouis.
+
+## Amis
+
+- La première fois, ton ami entre avec le **code d'invitation**. Il est alors ajouté à la bande du monde.
+- Ensuite, plus de code : au menu, bouton **Rejoindre** à côté du monde (l'hôte doit avoir ouvert aux amis,
+  et avoir gardé la même adresse).
+- **Amis et identité** : voir les membres, qui est en ligne (chez l'hôte), en retirer un.
+
+## Changer d'ordinateur
+
+Dans **Amis et identité** : choisis un mot de passe, **Exporter mon identité**. Sur l'autre ordinateur :
+même mot de passe, **Importer une identité**. Ce fichier contient ta clé et tes mondes : ne le partage
+jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 
 ## Commandes
 

@@ -19,7 +19,10 @@ public sealed partial class Main : Node
     private string _code = "";
     private Task<ClientSession>? _connecting;
     private ClientSession? _joining;
+    private double _joinWait;
     private AutoCapture.Options? _auto;
+    private Identity _identity = null!;
+    private string _password = "";
 
     public override void _Ready()
     {
@@ -27,12 +30,18 @@ public sealed partial class Main : Node
         GetWindow().Theme = Theming.Build();
         _materials = new BlockMaterials();
         AddChild(_menu);
+        _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
 
         var args = AutoCapture.Parse(OS.GetCmdlineUserArgs());
         if (args is null) ShowMenu();
         else if (args.Menu)
         {
             ShowMenu();
+            if (args.Friends)
+            {
+                SelfTestArchive(args.Capture);
+                ShowFriends();
+            }
             CaptureMenu(args.Capture);
         }
         else if (args.Join is not null)
@@ -59,7 +68,8 @@ public sealed partial class Main : Node
         try
         {
             var world = _game!.World;
-            _game.Join(new HostSession(world, _playerName, code, IPAddress.Any, Protocol.DefaultPort));
+            _game.Join(new HostSession(world, _playerName, code, IPAddress.Any, Protocol.DefaultPort,
+                _identity, new Members(MembersFile(world.Storage!.Folder))));
             return null;
         }
         catch (SocketException)
@@ -76,7 +86,9 @@ public sealed partial class Main : Node
         var colon = text.LastIndexOf(':');
         if (colon > 0 && text.IndexOf(':') == colon && int.TryParse(text[(colon + 1)..], out var chosen))
             (text, port) = (text[..colon], chosen);
-        _connecting = ClientSession.ConnectAsync(text, port, _code.ToUpperInvariant(), _playerName);
+        // Deux fenêtres d'essai sur le même ordinateur ne doivent pas partager la même identité.
+        _connecting = ClientSession.ConnectAsync(text, port, _code.ToUpperInvariant(), _playerName,
+            _auto is null ? _identity : Identity.Create());
         ShowMenu("Connexion…");
     }
 
@@ -85,14 +97,21 @@ public sealed partial class Main : Node
         if (_connecting is { IsCompleted: true } task)
         {
             _connecting = null;
-            if (task.IsCompletedSuccessfully) _joining = task.Result;
+            if (task.IsCompletedSuccessfully) (_joining, _joinWait) = (task.Result, 0);
             else Fail("Impossible de joindre cet hôte. Vérifie l'adresse et que la partie est ouverte.");
         }
 
         if (_joining is { } client)
         {
             client.Poll(0);
-            if (client.Ended is { } refused)
+            _joinWait += delta;
+            if (client.Welcome is null && client.Ended is null && _joinWait > 15)
+            {
+                client.Dispose();
+                _joining = null;
+                Fail("L'hôte ne répond pas. Vérifiez que vous avez tous la même version du jeu.");
+            }
+            else if (client.Ended is { } refused)
             {
                 _joining = null;
                 Fail(refused);
@@ -137,6 +156,11 @@ public sealed partial class Main : Node
                 welcome.WorldId, $"Rêve de {welcome.HostName}");
             world = new World(storage.Meta.Seed, storage);
             client.Attach(world);
+            if (client.Ended is null)
+            {
+                new Members(MembersFile(storage.Folder)).Merge(welcome.Members);
+                if (_auto is null) File.WriteAllText(AddressFile(storage.Folder), _address.Trim());
+            }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException)
         {
@@ -177,7 +201,11 @@ public sealed partial class Main : Node
         GetTree().Quit(error == Error.Ok ? 0 : 1);
     }
 
-    private static string WorldsFolder => ProjectSettings.GlobalizePath("user://worlds");
+    private static string DataFolder => ProjectSettings.GlobalizePath("user://");
+    private static string WorldsFolder => Path.Combine(DataFolder, "worlds");
+    private static string MembersFile(string worldFolder) => Path.Combine(worldFolder, "members.json");
+    /// <summary>Adresse du dernier hôte de ce monde. Reste sur cet ordinateur.</summary>
+    private static string AddressFile(string worldFolder) => Path.Combine(worldFolder, "hote.txt");
 
     /// <summary>Les copies des mondes d'amis gardées sur cet ordinateur : on peut y jouer seul.</summary>
     private static IEnumerable<(string Folder, WorldMeta Meta)> Worlds() =>
@@ -240,12 +268,26 @@ public sealed partial class Main : Node
 
         if (!inGame)
         {
-            foreach (var (folder, meta) in Worlds().Where(w => w.Meta.Name != "").Take(4))
-                AddButton(box, $"Jouer seul : {meta.Name}", () =>
+            foreach (var (folder, meta) in Worlds().Where(w => w.Meta.Name != "").Take(3))
+            {
+                var row = new HBoxContainer();
+                box.AddChild(row);
+                AddButton(row, $"Jouer seul : {meta.Name}", () =>
                 {
                     if (Start(folder, null, _radius) is not null) Resume();
                 });
+                var addressFile = AddressFile(Path.Combine(WorldsFolder, folder));
+                if (File.Exists(addressFile))
+                    // Déjà membre : l'identité suffit, pas de code à retaper.
+                    AddButton(row, "Rejoindre", () =>
+                    {
+                        if (_connecting is not null || _joining is not null) return;
+                        (_address, _code) = (File.ReadAllText(addressFile), "");
+                        Connect();
+                    });
+            }
         }
+        AddButton(box, "Amis et identité", () => ShowFriends());
 
         if (_game?.Session is HostSession host)
         {
@@ -292,6 +334,111 @@ public sealed partial class Main : Node
             Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche maintenu : casser · Clic droit : poser, semer, ouvrir, manger\nMolette ou 1-9 : objet · E : sac et recettes · F : voler (C : descendre) · Échap : menu",
             HorizontalAlignment = HorizontalAlignment.Center,
         });
+    }
+
+    /// <summary>Les membres des mondes, et le changement d'ordinateur.</summary>
+    private void ShowFriends(string? message = null)
+    {
+        ClearMenu();
+        var background = new ColorRect { Color = new Color("10132b") };
+        background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _menu.AddChild(background);
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(440, 0) };
+        box.AddThemeConstantOverride("separation", 8);
+        box.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        box.GrowHorizontal = box.GrowVertical = Control.GrowDirection.Both;
+        _menu.AddChild(box);
+        if (message is not null)
+            box.AddChild(new Label { Text = message, HorizontalAlignment = HorizontalAlignment.Center });
+
+        var host = _game?.Session as HostSession;
+        var shown = 0;
+        foreach (var (folder, meta) in Worlds())
+        {
+            var path = MembersFile(Path.Combine(WorldsFolder, folder));
+            var members = host is not null && _game!.World.Storage!.Folder == Path.Combine(WorldsFolder, folder)
+                ? host.Members : new Members(path);
+            var friends = members.Active.Where(m => m.Key != _identity.PublicKey).ToList();
+            if (friends.Count == 0 || shown++ >= 3) continue;
+            box.AddChild(new Label { Text = meta.Name == "" ? "Mon monde" : meta.Name });
+            foreach (var friend in friends)
+            {
+                var row = new HBoxContainer();
+                box.AddChild(row);
+                var online = host?.Others.Values.Any(o => o.Name == friend.Name) == true ? "  (en ligne)" : "";
+                row.AddChild(new Label { Text = friend.Name + online, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+                AddButton(row, "Retirer", () =>
+                {
+                    if (host is not null && members == host.Members) host.Expel(friend.Key);
+                    else members.Remove(friend.Key);
+                    ShowFriends($"{friend.Name} a été retiré.");
+                });
+            }
+        }
+
+        if (_game is null)
+        {
+            box.AddChild(new Label
+            {
+                Text = "Changer d'ordinateur : ton identité et tes mondes\ndans un fichier protégé. Ne le partage jamais.",
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            var secret = new LineEdit
+            {
+                PlaceholderText = $"Mot de passe ({IdentityArchive.MinPassword} caractères au moins)",
+                Secret = true,
+            };
+            secret.TextChanged += text => _password = text;
+            _password = "";
+            box.AddChild(secret);
+            AddButton(box, "Exporter mon identité…", () => PickFile(FileDialog.FileModeEnum.SaveFile, file =>
+            {
+                IdentityArchive.Export(DataFolder, file, _password);
+                return "Exporté. Garde ce fichier et le mot de passe en lieu sûr.";
+            }));
+            AddButton(box, "Importer une identité…", () => PickFile(FileDialog.FileModeEnum.OpenFile, file =>
+            {
+                IdentityArchive.Import(DataFolder, file, _password);
+                _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
+                return "Identité importée. L'ancienne est gardée de côté.";
+            }));
+        }
+        AddButton(box, "Retour", () => ShowMenu());
+    }
+
+    /// <summary>Test : le jeu exporté sait-il chiffrer puis relire une identité ?</summary>
+    private void SelfTestArchive(string capture)
+    {
+        var file = capture + ".lumid";
+        var target = capture + ".import";
+        IdentityArchive.Export(DataFolder, file, "essai-essai");
+        IdentityArchive.Import(target, file, "essai-essai");
+        using var copy = Identity.LoadOrCreate(Path.Combine(target, "identity.key"));
+        GD.Print($"RESULTAT archive={(copy.PublicKey == _identity.PublicKey ? "Ok" : "ECHEC")}");
+        File.Delete(file);
+        Directory.Delete(target, recursive: true);
+    }
+
+    private void PickFile(FileDialog.FileModeEnum mode, Func<string, string> action)
+    {
+        var dialog = new FileDialog
+        {
+            FileMode = mode,
+            Access = FileDialog.AccessEnum.Filesystem,
+            Filters = ["*.lumid ; Identité Lumera"],
+            CurrentFile = "mon-identite.lumid",
+            UseNativeDialog = true,
+        };
+        dialog.FileSelected += file =>
+        {
+            try { ShowFriends(action(file)); }
+            catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
+            {
+                ShowFriends(e.Message);
+            }
+        };
+        _menu.AddChild(dialog);
+        dialog.PopupCentered(new Vector2I(700, 500));
     }
 
     private static void AddField(Container box, string hint, string value, Action<string> changed)

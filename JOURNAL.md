@@ -49,3 +49,11 @@
 - Problème « décor incomplet » : une cause possible corrigée (colonne jamais retentée), non prouvée.
 - Suite : étape 7 sans les clés Epic (identité par paire de clés, liste d'amis, codes amis,
   export protégé), puis étape 8 (lumière des lanternes, biomes, carte).
+
+## 2026-12-28, suite (0.6.0)
+- Identité par paire de clés, bande d'un monde, rejoindre sans code, retrait, export protégé.
+- Testé : tests automatiques ; deux fenêtres du jeu (chacune enregistre les deux membres) ;
+  export puis import dans le jeu exporté.
+- Non testé : boutons et choix de fichier à la main ; « Rejoindre » entre deux ordinateurs.
+- Manque pour l'étape 7 : Epic (clés à créer, voir A_FAIRE.md), codes amis, présence en ligne
+  sans partie ouverte, choix automatique de l'hôte.

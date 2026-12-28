@@ -19,6 +19,7 @@ public sealed class WorldStorage
     private readonly string _root;
 
     public WorldMeta Meta { get; }
+    public string Folder => _root;
 
     private WorldStorage(string root, WorldMeta meta)
     {
