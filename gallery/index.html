@@ -106,7 +106,7 @@ function creature(item, W = 200, H = 130) {
     return [x * c + z * s, y, -x * s + z * c];
   };
   const choice = el("select", {}, ...Object.keys(item.anims).map(a => el("option", { value: a, textContent: a })));
-  let frame = 0, angle = 2.3, timer = 0, zoom = 1, held = null, scale = 1;
+  let frame = 0, angle = 2.3, timer = 0, zoom = 1, held = null, scale = 1, base = 8;
   // Le cadrage tient compte de ce qui se voit dans l'animation choisie, ailes comprises.
   // Un sommet suit son membre, puis tous les membres qui le portent.
   const place = (pose, limb, x, y, z) => {
@@ -120,7 +120,7 @@ function creature(item, W = 200, H = 130) {
   // Le cadrage tient compte de la pose de départ de l'animation choisie, cou et queue dépliés compris.
   const fits = {};
   const fit = () => {
-    scale = fits[choice.value] ??= (() => {
+    [scale, base] = fits[choice.value] ??= (() => {
       const pose = item.anims[choice.value][0];
       let wide = 0, tall = 0;
       for (const [limb, tris] of Object.entries(item.meshes))
@@ -130,7 +130,10 @@ function creature(item, W = 200, H = 130) {
             wide = Math.max(wide, Math.hypot(x, z));
             tall = Math.max(tall, y);
           }
-      return Math.min((W / 2 - 6) / wide, (H - 14) / (tall + wide * 0.3));
+      // Vu légèrement de haut, ce qui est devant descend : on garde de la place dessous et on centre.
+      const below = wide * 0.28, all = tall + below * 2;
+      const size = Math.min((W / 2 - 6) / wide, (H - 14) / all);
+      return [size, (H - all * size) / 2 + below * size];
     })();
   };
   const tints = Object.fromEntries(Object.entries(item.meshes).map(([limb, tris]) => [limb, colors(tris)]));
@@ -147,7 +150,7 @@ function creature(item, W = 200, H = 130) {
         const w = turn(place(pose, limb, p[i], p[i + 1], p[i + 2]), 0, angle, 0);
         const [x, y, z] = turn(w, 0.28, 0, 0);
         positions[at++] = x * scale * zoom / (W / 2);
-        positions[at++] = (8 + y * scale * zoom) / (H / 2) - 1;
+        positions[at++] = (base + y * scale * zoom) / (H / 2) - 1;
         positions[at++] = -z / 20;
       }
     }
