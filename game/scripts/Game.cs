@@ -34,6 +34,7 @@ public sealed partial class Game : Node3D
     private BlockPos? _mining;
     private double _mined;
     private readonly Vitals _vitals = new();
+    private ulong _lastSpace;
     private readonly Farming _farming = new(new Random());
     private double _sinceGrowth;
     private BlockPos? _chest, _home;
@@ -906,7 +907,17 @@ public sealed partial class Game : Node3D
         {
             var code = key.PhysicalKeycode;
             if (code is >= Key.Key1 and <= Key.Key9) Select((int)(code - Key.Key1));
-            else if (code == Key.F) _body.Flying = !_body.Flying;
+            else if (code == Key.F) _body.ToggleFlight();
+            else if (code == Key.Space && _body.Mount is null)
+            {
+                var now = Godot.Time.GetTicksMsec();
+                if (now - _lastSpace < 300)
+                {
+                    _body.ToggleFlight();
+                    _lastSpace = 0;
+                }
+                else _lastSpace = now;
+            }
             else if (code == Key.F3) _hud.ToggleDebug();
             else if (code == Key.X) Dismount();
             else if (code == Key.G) Whistle();

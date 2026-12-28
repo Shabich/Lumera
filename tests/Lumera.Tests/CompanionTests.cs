@@ -46,6 +46,27 @@ public sealed class CompanionTests
     }
 
     [Fact]
+    public void DeuxFoisEspaceFaitVolerPuisTomberSansMal()
+    {
+        BlockPos Floor(BlockPos p) => p;
+        Func<BlockPos, Block?> world = p => Floor(p).Y < 200 ? Block.Pierre : Block.Air;
+        var body = new PlayerBody { X = 0.5, Y = 200, Z = 0.5 };
+        body.ToggleFlight();
+        for (var i = 0; i < 120; i++) body.Step(world, new MoveInput(0, 0, true, false, false), 1.0 / 60);
+        Assert.True(body.Y > 210);
+        body.ToggleFlight();
+        var vitals = new Vitals();
+        var before = vitals.Health;
+        for (var i = 0; i < 300; i++)
+        {
+            body.Step(world, default, 1.0 / 60);
+            if (body.LandingSpeed > 0) vitals.Land(body.LandingSpeed);
+        }
+        Assert.Equal(200, body.Y, 1);
+        Assert.Equal(before, vitals.Health);
+    }
+
+    [Fact]
     public void LEpreuveSeGagneEnCompensantEtSePerdSinon()
     {
         var won = new Trial(new Random(1));

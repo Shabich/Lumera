@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.21.0 : les Lacs Miroirs.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.22.0 : une nouvelle allure.**
 
 ## Lancer le jeu
 
@@ -109,7 +109,7 @@ Rare dans les clairières : la **fée-dragon** (vole) et le **drake** (grimpe le
    En selle, Espace monte (fée-dragon) ou plane (drake) ; C descend.
 
 Un seul compagnon à la fois. Au menu, **Mon compagnon** : le voir, le nommer, le libérer. Il te suit
-dans tous les mondes et dans l'export d'identité.
+dans tous les mondes et dans l'export d'identité. Quand tu le libères en partie, il te salue puis s'en va.
 
 ## Magie
 
@@ -172,6 +172,11 @@ carte une fois découvert). Monte par la liane, puis **clic droit** sur un Kitsa
 tisserande, bâtisseur. La **conteuse** demande trois **lanternes perdues** cachées autour du village, contre
 des pierres de rappel.
 
+## Le village des Nélis
+
+Sur l'eau, des cueilleurs vivent dans des maisons sur pilotis reliées par des pontons. **Clic droit** sur
+un Néli pour échanger.
+
 ## Deux nouveaux compagnons
 
 | Monture | Où | Offrir | Pouvoir |
@@ -217,13 +222,13 @@ nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et c
 | G / X / V | siffler son compagnon / descendre / changer de vue |
 | R / T | lancer un don / changer de don |
 | C | descendre (liane, vol, dragon des lagons sous l'eau) |
-| F | voler (provisoire, pratique pour essayer) |
+| Espace deux fois | s'envoler, ou se laisser tomber (sans mal) ; F fait pareil |
 | F3 / F11 | informations / plein écran |
 | Échap | menu |
 
 ## Ce qui n'est pas encore là
 - Liste d'amis, changement d'hôte automatique.
-- Villages orunes et aïrans, ruines, boss, cinématiques.
+- Villages orunes et aïrans, ruines, boss, légendaires, cinématiques.
 - Vie de l'océan.
 
 ## Pour développer

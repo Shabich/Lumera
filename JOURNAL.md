@@ -173,3 +173,9 @@
 - Puis les 27 icônes d'objets et les textures restantes (meubles, cultures, plantes, eau, lave, cristal…)
   redessinées. Testé : 117 tests (aucune texture vide) ; sac vu en jeu.
 - Non publié en version : à faire après ton regard (avec le village nélis).
+
+## 2026-12-28, suite (0.22.0)
+- Publication du nouveau style (créatures, icônes, textures), du village nélis et de l'adieu au compagnon.
+- Testé : 121 tests ; captures du village nélis (habitants présents) et de l'adieu.
+- Non testé : adieu de l'orque et du drake vus en jeu ; échanges avec un Néli à la main ; versions Windows
+  et Linux ; partie entre deux ordinateurs.

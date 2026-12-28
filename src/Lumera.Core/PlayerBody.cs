@@ -12,6 +12,16 @@ public sealed class PlayerBody
     private bool _placed;
     public bool OnGround { get; private set; }
     public bool Flying;
+
+    private bool _dropping;
+
+    /// <summary>Deux fois Espace : s'envoler, ou se laisser tomber. Cette chute-là ne fait pas mal.</summary>
+    public void ToggleFlight()
+    {
+        Flying = !Flying;
+        _dropping = !Flying;
+        VelocityY = 0;
+    }
     /// <summary>La monture, ou null à pied.</summary>
     public Species? Mount;
     /// <summary>Don d'Apesanteur : sauts hauts, chute lente et sans mal.</summary>
@@ -84,9 +94,10 @@ public sealed class PlayerBody
         {
             OnGround = VelocityY < 0;
             // Une monture amortit la chute.
-            if (OnGround && !inWater && Mount is null && !Weightless) LandingSpeed = -VelocityY;
+            if (OnGround && !inWater && Mount is null && !Weightless && !_dropping) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
+        if (OnGround || inWater || Flying) _dropping = false;
     }
 
     /// <summary>Avance ; au sol, monte tout seul une marche d'un demi-bloc.</summary>

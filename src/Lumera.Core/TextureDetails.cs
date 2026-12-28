@@ -135,6 +135,10 @@ public static partial class Textures
     /// <summary>Une écorce : des côtes verticales bombées, coupées de crevasses.</summary>
     private static void Bark(Image32 color, Tile tile, int main, int crease)
     {
+        // Le fond d'abord : les côtes ondulent, rien ne doit rester vide entre elles.
+        for (var fx = 0; fx < 32; fx++)
+        for (var fy = 0; fy < 32; fy++)
+            color.Set(fx, fy, crease);
         var x = 0;
         for (var rib = 0; x < 32; rib++)
         {
