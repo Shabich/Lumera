@@ -327,7 +327,7 @@ public sealed partial class Game : Node3D
                 Math.Abs(animal.X - _body.X) < (animal.Species == Species.Colosse ? 2.6 : 1.4) &&
                 Math.Abs(animal.Z - _body.Z) < (animal.Species == Species.Colosse ? 2.6 : 1.4) && Math.Abs(animal.Y - _body.Y) < 1.8)
                 _vitals.Hurt(delta * (animal.Species == Species.Colosse ? 4.5 : 2.5));
-        _vitals.Update(delta, running, _world.Peek(eye) == Block.Eau, _body.Mount == Species.Orque);
+        _vitals.Update(delta, running, Blocks.IsWater(_world.Peek(eye)), _body.Mount == Species.Orque);
         if (_vitals.Dead)
         {
             var spawn = _home ?? _world.Generator.FindSpawn();

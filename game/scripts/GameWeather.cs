@@ -96,5 +96,5 @@ public sealed partial class Game
         AddChild(_drops);
     }
 
-    private bool HeadInWater => _world.Peek(Cell(_camera.Position)) == Block.Eau;
+    private bool HeadInWater => Blocks.IsWater(_world.Peek(Cell(_camera.Position)));
 }

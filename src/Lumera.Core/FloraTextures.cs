@@ -197,6 +197,99 @@ public static partial class Textures
                         : Tone(0x646A80, (lit ? 1.25f : slant % 6 == 5 ? 0.82f : 1) * tone * (Rnd(x, y + 7) % 9 == 0 ? 0.9f : 1)));
                 }
                 break;
+            case Tile.Algue:
+                // Un ruban qui se raccorde de bas en haut, avec ses lames et ses flotteurs.
+                for (var y = 0; y < 32; y++)
+                {
+                    var x = 15 + (int)MathF.Round(MathF.Sin(y * MathF.Tau / 32) * 4);
+                    for (var w = -2; w <= 2; w++) Put(x + w, y, Tone(0x2E8A5C, w < 0 ? 1.25f : w == 2 ? 0.75f : 1));
+                    Put(x, y, 0x8FD878);
+                }
+                foreach (var (y, side) in ((int, int)[])[(4, 1), (12, -1), (20, 1), (28, -1)])
+                {
+                    var x = 15 + (int)MathF.Round(MathF.Sin(y * MathF.Tau / 32) * 4);
+                    for (var k = 3; k <= 11; k++)
+                        for (var t = -1; t <= (k < 8 ? 1 : 0); t++) Put(x + side * k, y - k / 3 + t, Tone(0x46A868, t < 0 ? 1.2f : 0.85f));
+                    Dot(x + side * 4, y + 2, 1.6f, 0xD8F07A, true);
+                }
+                break;
+            case Tile.HerbeMarine:
+                for (var b = 0; b < 12; b++)
+                {
+                    var x = 3 + (int)(Rnd(b) % 26);
+                    var top = 12 + (int)(Rnd(b, 1) % 14);
+                    var way = (int)(Rnd(b, 2) % 11) - 5;
+                    Stem(x, 31, x + way, top, way * 0.8f, (b % 3) switch { 0 => 0x1F7A6A, 1 => 0x35A488, _ => 0x58C8A0 }, 2);
+                }
+                break;
+            case Tile.CorailRose:
+                // Un éventail : des branches qui se divisent, au bout clair.
+                for (var i = 0; i < 9; i++)
+                {
+                    float x = 2 + i * 3.5f, y = 5 + MathF.Abs(i - 4) * 2.6f + Rnd(i) % 3;
+                    Stem(16, 31, x, y, (i - 4) * -0.6f, 0xE0588A, 2);
+                    Stem((16 + x) / 2, (31 + y) / 2 - 2, x + (i < 4 ? -3 : 3), y + 4, 0, 0xF07898);
+                    Dot(x, y, 1.6f, 0xFFC0D0, true);
+                }
+                Dot(16, 30, 3.5f, 0x9A3A62);
+                break;
+            case Tile.CorailBleu:
+                foreach (var (x, y) in ((int, int)[])[(5, 14), (11, 6), (17, 3), (23, 9), (28, 17), (14, 16), (20, 18)])
+                {
+                    Stem(16, 31, x, y, (x - 16) * -0.2f, 0x3A70C8, 3);
+                    Dot(x + 1, y, 2.2f, 0x6FE8FF, true);
+                    Put(x + 1, y - 1, 0xE8FFFF, true);
+                }
+                Dot(16, 30, 5, 0x2A3C80);
+                break;
+            case Tile.CorailBraise:
+                foreach (var (x, y, r) in ((int, int, int)[])[(9, 23, 7), (22, 20, 8), (16, 12, 6), (26, 28, 4), (5, 29, 3)])
+                {
+                    Dot(x, y, r, 0xE07030);
+                    // Les sillons d'un corail-cerveau.
+                    for (var dy = -r + 2; dy < r - 1; dy += 3)
+                    for (var dx = -r + 2; dx < r - 1; dx++)
+                        Put(x + dx, y + dy + (int)MathF.Round(MathF.Sin(dx * 1.3f)), 0xFFC860, dx % 3 == 0);
+                }
+                break;
+            case Tile.EtoileDeMer:
+                for (var arm = 0; arm < 5; arm++)
+                {
+                    var angle = arm * MathF.Tau / 5 - MathF.PI / 2;
+                    for (var k = 0; k <= 13; k++)
+                    {
+                        float x = 16 + MathF.Cos(angle) * k, y = 16 + MathF.Sin(angle) * k;
+                        Dot(x, y, 3.6f - k * 0.2f, 0xF08048);
+                        if (k % 3 == 1) Put((int)x, (int)y, 0xFFE0A0, true);
+                    }
+                }
+                Dot(16, 16, 3, 0xF8A060);
+                break;
+            case Tile.Coquillage:
+                for (var i = -6; i <= 6; i++)
+                {
+                    var angle = i * 0.2f - MathF.PI / 2;
+                    for (var k = 0; k <= 22; k++)
+                        Dot(16 + MathF.Cos(angle) * k, 27 + MathF.Sin(angle) * k, 1.3f, i % 2 == 0 ? (k > 18 ? 0xFFF0F8 : 0xF0C0D8) : 0xC89CE0);
+                }
+                Dot(16, 24, 3.2f, 0xF8FCFF, true);
+                Put(15, 23, 0xFFFFFF, true);
+                break;
+            case Tile.Recif:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var lump = Rnd((x + (y / 5) * 3) / 6, y / 5) % 4;
+                    var body = lump switch { 0 => 0x8A5A9A, 1 => 0xB06080, 2 => 0x6A6AA8, _ => 0xC07A68 };
+                    Put(x, y, Tone(body, Rnd(x, y + 3) % 7 == 0 ? 1.25f : Rnd(x + 5, y) % 6 == 0 ? 0.75f : 1));
+                }
+                for (var i = 0; i < 14; i++)
+                {
+                    int x = 2 + (int)(Rnd(i, 7) % 28), y = 2 + (int)(Rnd(i, 8) % 28);
+                    Dot(x, y, 1.4f, 0x3A2450);
+                    if (i % 3 == 0) Put(x, y, 0x8FFFF0, true);
+                }
+                break;
         }
         return true;
     }

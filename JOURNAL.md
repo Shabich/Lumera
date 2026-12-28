@@ -190,3 +190,10 @@
 - Testé : 123 tests ; aperçus de toutes les variantes ; en jeu, drake monté et menu Options.
 - Non testé : mouvements regardés en continu ; contact réel avec les nouvelles bêtes à la souris ;
   choix d'apparence à deux ordinateurs ; Windows et Linux.
+
+## 2026-12-28, suite (après 0.22.0)
+- Vie des océans : sable au fond, herbe marine, forêts d'algues, récifs de coraux, étoiles, coquillages.
+  Ces cases comptent comme de l'eau (nage, nage de l'orque, pas de trou d'air quand on arrache).
+- Surface de l'eau : le motif répétitif en grille est cassé.
+- Testé : 126 tests (dont plantes marines sous la surface) ; captures d'une forêt d'algues, d'un récif et de
+  la surface. Non testé : nager à la main parmi les algues ; ondulation regardée en continu.

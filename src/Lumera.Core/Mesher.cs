@@ -145,6 +145,8 @@ public static class Mesher
                 if (Blocks.IsOpaque(neighbor)) continue;
                 // Entre deux eaux ou deux vitres, pas de paroi.
                 if (!info.Opaque && neighbor == block) continue;
+                // L'eau ne fait pas de paroi autour de ce qui vit dedans.
+                if (info.Shape == Shape.Liquid && Blocks.IsAquatic(neighbor)) continue;
                 var tile = (int)(f == 0 ? info.Top : f == 1 ? info.Bottom : info.Side);
                 Quad(info.Shape == Shape.Liquid ? liquid : solid, s, at, x, y, z, face, tile,
                     occlude: info.Shape != Shape.Liquid);
@@ -262,10 +264,12 @@ public static class Mesher
             Block.Fougere => (1.45f, 1.1f),
             Block.Anemone => (1.25f, 1.2f),
             Block.Clochette => (1.15f, 1.35f),
+            Block.CorailRose or Block.CorailBleu or Block.CorailBraise => (1.35f, 1.2f),
             _ => (1f, 1f),
         };
         var free = block is Block.Fougere or Block.FleurEtoile or Block.Anemone or Block.Clochette or
-            Block.GrandeFeuille or Block.Corolle or Block.Mycene or Block.HerbeHaute;
+            Block.GrandeFeuille or Block.Corolle or Block.Mycene or Block.HerbeHaute or
+            Block.HerbeMarine or Block.CorailRose or Block.CorailBleu or Block.CorailBraise;
         if (free)
         {
             var h = (x * 73 ^ y * 19 ^ z * 151) & 255;

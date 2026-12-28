@@ -9,7 +9,7 @@ public static class Rules
         Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
         Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or
         Block.PorteFermee or Block.BuissonBaies or Block.TroncVoute or Block.FeuillageVoute or Block.Liane or Block.Mousse or Block.GresAmbre or Block.GresRose or Block.GresSombre or Block.SableAmbre or Block.Cristal or Block.ChampignonPhare or Block.LanternePerdue or Block.HerbeBrume or Block.RocheBrume or Block.AiguillesPin or Block.Vase or Block.Nenuphar or Block.Roseau or (>= Block.Coffre and <= Block.Lit) or Block.Lueur ||
-        IsDecor(b) || b is Block.FeuillageRose or Block.RocheCeleste;
+        IsDecor(b) || Blocks.IsAquatic(b) || b is Block.FeuillageRose or Block.RocheCeleste or Block.Recif;
 
     /// <summary>Les petites plantes du tapis : on peut bâtir à leur place.</summary>
     public static bool IsDecor(Block b) => b is >= Block.Fougere and <= Block.Racines;
@@ -24,8 +24,10 @@ public static class Rules
         return (current, wanted) switch
         {
             (Block.Air, Block.Pousse) => below is Block.Labour or Block.LabourHumide,
+            // La vie des mers ne se pose que dans l'eau.
+            (_, _) when Blocks.IsAquatic(wanted) => current == Block.Eau && Placeable(wanted),
             (Block.Air or Block.Eau or Block.Lave, _) => Placeable(wanted),
-            (_, _) when IsDecor(current) => Placeable(wanted),
+            (_, _) when IsDecor(current) || Blocks.IsAquatic(current) => Placeable(wanted),
             (Block.Herbe or Block.Terre or Block.Mousse or Block.HerbeBrume, Block.Labour) => true,
             (Block.Labour, Block.LabourHumide) => true,
             (Block.Pousse or Block.BleJeune, Block.BleMur) => true, // don de Pousse

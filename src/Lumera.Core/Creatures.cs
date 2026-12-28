@@ -551,7 +551,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
         return new(true, 0, 0, message);
     }
 
-    private static bool Water(World world, double x, double y, double z) => world.Peek(Cell(x, y, z)) == Block.Eau;
+    private static bool Water(World world, double x, double y, double z) => Blocks.IsWater(world.Peek(Cell(x, y, z)));
 
     /// <summary>Une orque sauvage au large, là où l'eau est assez profonde.</summary>
     private bool SpawnOrca(World world, Presence near)
@@ -838,8 +838,8 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
     }
 
     private static bool Free(World world, int x, int y, int z) =>
-        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && a is not (Block.Eau or Block.Lave) &&
-        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && b is not (Block.Eau or Block.Lave);
+        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && a != Block.Lave && !Blocks.IsWater(a) &&
+        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && b != Block.Lave && !Blocks.IsWater(b);
 
     private void Live(World world, Creature c, IReadOnlyList<Presence> players, bool night, double dt)
     {
@@ -915,7 +915,7 @@ public sealed class Wildlife(Random random, Livestock? livestock = null, Func<lo
             var drop = 0;
             while (world.Peek(new BlockPos(ax, y - 1, az)) is { } below && !Blocks.IsSolid(below))
             {
-                if (below is Block.Eau or Block.Lave || ++drop > 3) return false;
+                if (below == Block.Lave || Blocks.IsWater(below) || ++drop > 3) return false;
                 y--;
             }
         }

@@ -10,6 +10,7 @@ uniform float brume_debut;
 uniform float brume_fin;
 uniform float couche_plante;
 uniform float couche_flore = 1000.0;
+uniform float couche_algue = 1000.0;
 uniform float mouvement = 1.0;
 
 varying flat float couche;
@@ -26,6 +27,11 @@ void vertex() {
 	if ((couche == couche_plante || (couche >= couche_flore && couche < couche_flore + 8.0)) && UV.y < 0.5) {
 		vec3 monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		VERTEX.x += sin(TIME * 1.6 + monde.x + monde.z) * 0.06 * mouvement;
+	}
+	// Les algues ondulent sur toute leur hauteur : les étages restent attachés entre eux.
+	if (couche == couche_algue) {
+		vec3 monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		VERTEX.x += sin(TIME * 1.1 + monde.y * 0.7 + floor(monde.x / 3.0) + floor(monde.z / 3.0)) * 0.16 * mouvement;
 	}
 }
 

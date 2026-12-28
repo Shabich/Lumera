@@ -117,6 +117,15 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Rôdeur d'ombre | dans le noir, sous terre | première menace ; la lumière le repousse |
 | Colosse d'ombre | rare, dans les grandes salles sombres | un rôdeur géant ; plus dur, plus de cristaux |
 
+## Fonds marins
+| Élément | Où | Détail |
+|---|---|---|
+| Grande algue | forêts sous-marines | ondule, plusieurs cases de haut |
+| Herbe marine | fonds de sable | prairies |
+| Coraux rose, bleu, de braise | récifs | décor, certains luisent |
+| Roche de récif | récifs | mamelons colorés ; pierre à bâtir (pioche) |
+| Étoile de mer, coquillage nacré | sur le sable | à ramasser ; la perle luit |
+
 ## Pics de Brume
 | Élément | Détail |
 |---|---|

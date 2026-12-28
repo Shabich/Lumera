@@ -19,6 +19,7 @@ public sealed class BlockMaterials
         Solid.SetShaderParameter("couche_plante", (float)Tile.HerbeLueur);
         // Les huit premières plantes de décor ondulent aussi.
         Solid.SetShaderParameter("couche_flore", (float)Tile.Fougere);
+        Solid.SetShaderParameter("couche_algue", (float)Tile.Algue);
         Load(textureSize);
     }
 

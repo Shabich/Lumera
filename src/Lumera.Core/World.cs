@@ -57,6 +57,8 @@ public sealed class World
     {
         if ((uint)p.Y >= WorldConst.Height || !p.Chunk.InRange) return false;
         var chunk = GetOrCreate(p.Chunk);
+        // Arracher une plante des mers laisse de l'eau, pas un trou d'air.
+        if (block == Block.Air && Blocks.IsAquatic(chunk.Get(p.X & 15, p.Y, p.Z & 15))) block = Block.Eau;
         if (chunk.Get(p.X & 15, p.Y, p.Z & 15) == block) return false;
         chunk.Set(p.X & 15, p.Y, p.Z & 15, block);
         // La date ne recule jamais, même si l'horloge de l'ordinateur est corrigée.
@@ -70,6 +72,7 @@ public sealed class World
     {
         if ((uint)p.Y >= WorldConst.Height || !p.Chunk.InRange) return false;
         var chunk = GetOrCreate(p.Chunk);
+        if (block == Block.Air && Blocks.IsAquatic(chunk.Get(p.X & 15, p.Y, p.Z & 15))) block = Block.Eau;
         var changed = chunk.Get(p.X & 15, p.Y, p.Z & 15) != block;
         chunk.Set(p.X & 15, p.Y, p.Z & 15, block);
         // 0 = simple correction : la date du chunk ne change pas.

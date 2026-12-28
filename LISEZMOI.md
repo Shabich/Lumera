@@ -194,6 +194,11 @@ un Néli pour échanger.
 
 L'orque des lagons ne sort pas de l'eau : siffle-le depuis un rivage.
 
+## Sous la mer
+
+Plonge : les fonds marins ont des prairies, des forêts d'algues et des récifs de coraux. Ce que tu y
+ramasses (algues, coraux, étoiles de mer) ne se repose que dans l'eau.
+
 ## Le temps qu'il fait
 
 Des averses de quelques minutes passent de temps en temps, les mêmes pour tous ceux qui jouent ensemble.

@@ -61,6 +61,7 @@ public sealed partial class TerrainGenerator(long seed)
                 chunk.Set(x, y, z, b);
             }
             for (var y = h + 1; y <= WorldConst.SeaLevel; y++) chunk.Set(x, y, z, Block.Eau);
+            if (!lake && h <= WorldConst.SeaLevel - 3) PlaceReef(chunk, x, z, wx, wz, h);
             if (lake)
             {
                 // Roseaux au bord des îlots, nénuphars sur l'eau.

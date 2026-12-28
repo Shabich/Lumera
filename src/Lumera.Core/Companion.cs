@@ -83,7 +83,7 @@ public sealed class Farewell
                 Body.Anim = Anim.Marche;
                 Body.X += dx;
                 Body.Z += dz;
-                if (world.Peek(new BlockPos((int)Math.Floor(Body.X), (int)Math.Floor(Body.Y - 0.5), (int)Math.Floor(Body.Z))) == Block.Eau)
+                if (Blocks.IsWater(world.Peek(new BlockPos((int)Math.Floor(Body.X), (int)Math.Floor(Body.Y - 0.5), (int)Math.Floor(Body.Z)))))
                     Body.Y -= 0.8 * dt;
                 break;
             default:
@@ -215,7 +215,7 @@ public sealed class CompanionWalker(Random random)
         }
         // Une fée-dragon restée en l'air redescend se poser.
         if (flying && world.Peek(new BlockPos((int)Math.Floor(Body.X), (int)Math.Floor(Body.Y - 0.05), (int)Math.Floor(Body.Z))) is { } below &&
-            !Blocks.IsSolid(below) && below != Block.Eau)
+            !Blocks.IsSolid(below) && !Blocks.IsWater(below))
         {
             Body.Y -= 3 * dt;
             Body.Anim = Anim.Vol;
@@ -239,8 +239,8 @@ public sealed class CompanionWalker(Random random)
         {
             if (Math.Max(Math.Abs(dx), Math.Abs(dz)) != r) continue;
             for (var dy = 1; dy >= -8; dy--)
-                if (world.Peek(new BlockPos(x + dx, y + dy, z + dz)) == Block.Eau &&
-                    world.Peek(new BlockPos(x + dx, y + dy - 1, z + dz)) == Block.Eau)
+                if (Blocks.IsWater(world.Peek(new BlockPos(x + dx, y + dy, z + dz))) &&
+                    Blocks.IsWater(world.Peek(new BlockPos(x + dx, y + dy - 1, z + dz))))
                     return (x + dx + 0.5, y + dy - 1, z + dz + 0.5);
         }
         return null;
@@ -271,7 +271,7 @@ public sealed class CompanionWalker(Random random)
         Body.Anim = Anim.Fuite;
         (double X, double Y, double Z) next = (Body.X + dx / length * speed, Body.Y + dy / length * speed, Body.Z + dz / length * speed);
         // Venue de loin ou bloquée par la terre : elle surgit près du rivage.
-        if (world.Peek(new BlockPos((int)Math.Floor(next.X), (int)Math.Floor(next.Y + 0.5), (int)Math.Floor(next.Z))) != Block.Eau && length > 12)
+        if (world.Peek(new BlockPos((int)Math.Floor(next.X), (int)Math.Floor(next.Y + 0.5), (int)Math.Floor(next.Z))) is var ahead && !Blocks.IsWater(ahead) && length > 12)
             next = (spot.X - dx / length * 10, spot.Y, spot.Z - dz / length * 10);
         (Body.X, Body.Y, Body.Z) = next;
         return null;

@@ -73,6 +73,14 @@ public enum Block : ushort
     Racines = 67,
     FeuillageRose = 68,
     RocheCeleste = 69,
+    Algue = 70,
+    HerbeMarine = 71,
+    CorailRose = 72,
+    CorailBleu = 73,
+    CorailBraise = 74,
+    EtoileDeMer = 75,
+    Coquillage = 76,
+    Recif = 77,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -98,6 +106,8 @@ public enum Tile
     Vase, Nenuphar, Roseau, Poisson, PoissonGrille, Filet,
     // Plantes de décor puis roche des îles (dessinées dans FloraTextures).
     Fougere, FleurEtoile, Anemone, Clochette, GrandeFeuille, Corolle, Mycene, HerbeHaute, Racines, FeuillageRose, RocheCeleste,
+    // La vie des mers (FloraTextures).
+    Algue, HerbeMarine, CorailRose, CorailBleu, CorailBraise, EtoileDeMer, Coquillage, Recif,
 }
 
 public sealed record BlockInfo(
@@ -187,6 +197,14 @@ public static class Blocks
         Plant(Block.Racines, "Racines pendantes", "Pendent sous les îles flottantes.", Tile.Racines),
         Cube(Block.FeuillageRose, "Feuillage rose", "Arbres de certaines îles flottantes.", Tile.FeuillageRose),
         Cube(Block.RocheCeleste, "Roche céleste", "Falaises des îles flottantes ; pierre à bâtir.", Tile.RocheCeleste),
+        Plant(Block.Algue, "Grande algue", "Forêts ondulantes des fonds marins.", Tile.Algue),
+        Plant(Block.HerbeMarine, "Herbe marine", "Prairies sous l'eau.", Tile.HerbeMarine),
+        Plant(Block.CorailRose, "Corail rose", "Éventail des récifs.", Tile.CorailRose),
+        Plant(Block.CorailBleu, "Corail bleu", "Ses pointes luisent sous l'eau.", Tile.CorailBleu),
+        Plant(Block.CorailBraise, "Corail de braise", "Orange et doré, au creux des récifs.", Tile.CorailBraise),
+        new(Block.EtoileDeMer, "Étoile de mer", "Posée sur le sable.", Shape.Boxes, false, false, true, Tile.EtoileDeMer, Tile.EtoileDeMer, Tile.EtoileDeMer),
+        new(Block.Coquillage, "Coquillage nacré", "Une perle luit entre ses valves.", Shape.Boxes, false, false, true, Tile.Coquillage, Tile.Coquillage, Tile.Coquillage),
+        Cube(Block.Recif, "Roche de récif", "Pierre vivante des mers ; colorée pour bâtir.", Tile.Recif),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>
@@ -229,8 +247,16 @@ public static class Blocks
         Block.Lueur => GlowBoxes,
         Block.LanternePerdue => GlowBoxes,
         Block.Nenuphar => LilyBoxes,
+        Block.EtoileDeMer or Block.Coquillage => SeabedBoxes,
         _ => Full,
     };
+
+    private static readonly Box[] SeabedBoxes = [new(0.08f, 0, 0.08f, 0.92f, 0.07f, 0.92f)];
+
+    /// <summary>Ce qui vit sous l'eau : la case reste une case d'eau pour le reste du jeu.</summary>
+    public static bool IsAquatic(Block? b) => b is >= Block.Algue and <= Block.Coquillage;
+
+    public static bool IsWater(Block? b) => b == Block.Eau || IsAquatic(b);
 
     public static bool IsStair(Block b) => b is >= Block.EscalierNord and <= Block.EscalierOuest;
 

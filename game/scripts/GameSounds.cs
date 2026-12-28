@@ -30,7 +30,7 @@ public sealed partial class Game
         var at = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
         var moved = new Vector2(at.X - _lastStep.X, at.Z - _lastStep.Z).Length();
         _lastStep = at;
-        var wet = Under(0.3) == Block.Eau;
+        var wet = Blocks.IsWater(Under(0.3));
         if (wet && !_wet) _sounds.Play(Sound.Eau);
         _wet = wet;
         // Un pas tous les deux blocs environ ; une téléportation ne compte pas.
