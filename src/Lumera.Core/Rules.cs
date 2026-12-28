@@ -9,7 +9,7 @@ public static class Rules
         Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
         Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or
         Block.PorteFermee or Block.BuissonBaies or Block.TroncVoute or Block.FeuillageVoute or Block.Liane or Block.Mousse or Block.GresAmbre or Block.GresRose or Block.GresSombre or Block.SableAmbre or Block.Cristal or Block.ChampignonPhare or Block.LanternePerdue or Block.HerbeBrume or Block.RocheBrume or Block.AiguillesPin or Block.Vase or Block.Nenuphar or Block.Roseau or (>= Block.Coffre and <= Block.Lit) or Block.Lueur ||
-        IsDecor(b) || Blocks.IsAquatic(b) || b is Block.FeuillageRose or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe;
+        IsDecor(b) || Blocks.IsAquatic(b) || b is Block.FeuillageRose or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte or Block.OsFossile or Block.RacineAncienne or Block.MousseLueur or Block.ChapeauLueur;
 
     /// <summary>Les petites plantes du tapis : on peut bâtir à leur place.</summary>
     public static bool IsDecor(Block b) => b is >= Block.Fougere and <= Block.Racines;

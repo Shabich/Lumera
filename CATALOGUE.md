@@ -132,6 +132,16 @@ don ; mauvaise chute ; une voix par espèce (cinq) ; ambiances jour, nuit, sous 
 | Étincelle des récifs | mers de 4 blocs et plus | nage en banc tournoyant, s'écarte d'un plongeur |
 | Hippocampe de verre | au fond, près des bancs | se balance sur place |
 
+## Sous terre
+| Quoi | Où |
+|---|---|
+| Strates de calcaire | deux bandes ondulées sous la surface |
+| Basalte | au-dessus de l'ardoise, près des grandes profondeurs |
+| Grotte aux cristaux | grandes cavernes |
+| Grotte aux champignons géants et mousse-lueur | grandes cavernes |
+| Grotte aux racines anciennes | grandes cavernes |
+| Grotte aux fossiles (cages thoraciques) | grandes cavernes |
+
 ## Ruines
 | Ruine | Où |
 |---|---|

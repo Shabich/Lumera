@@ -49,7 +49,7 @@ public sealed partial class TerrainGenerator(long seed)
                 else if (y > h - 1) b = lake && h < WorldConst.SeaLevel ? Block.Vase : beach ? Block.Sable : jungle ? Block.Mousse : Block.Herbe;
                 else if (y > h - 4) b = beach ? Block.Sable : Block.Terre;
                 else if (y < 80 + Noise.Value2(Seed + 5, wx, wz, 24) / 4096) b = Block.Ardoise;
-                else b = Block.Pierre;
+                else b = DeepRock(wx, y, wz);
                 // En canyon, le grès affleure sur une grande épaisseur.
                 if (canyon && y > h - 40 && y > WorldConst.SeaLevel - 4) b = y > h - 1 ? Block.SableAmbre : Stratum(y);
                 if (mist && y > h - 75 && y > WorldConst.SeaLevel - 4)
@@ -85,6 +85,7 @@ public sealed partial class TerrainGenerator(long seed)
             PlaceCavern(chunk, x, z, wx, wz, h);
         }
 
+        PlaceGrottoes(chunk, ox, oz);
         PlaceTrees(chunk, ox, oz);
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);

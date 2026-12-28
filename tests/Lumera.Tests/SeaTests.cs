@@ -98,3 +98,29 @@ public sealed class ShoalTests
             new BlockPos((int)Math.Floor(c.X), (int)Math.Floor(c.Y), (int)Math.Floor(c.Z))))));
     }
 }
+
+public sealed class GrottoTests
+{
+    [Fact]
+    public void LesGrandesGrottesOntLeursDecors()
+    {
+        var generator = new TerrainGenerator(1);
+        foreach (var (kind, block) in new[] { (TerrainGenerator.Grotto.Champignons, Block.ChapeauLueur),
+            (TerrainGenerator.Grotto.Racines, Block.RacineAncienne), (TerrainGenerator.Grotto.Fossiles, Block.OsFossile) })
+        {
+            var chunks = from cz in Enumerable.Range(-80, 161)
+                         from cx in Enumerable.Range(-80, 161)
+                         let x = cx * 16 + 8
+                         let z = cz * 16 + 8
+                         where generator.GrottoAt(x, z) == kind && generator.CavernAt(x, z) is var (floor, room) &&
+                               floor > TerrainGenerator.LavaLevel && room >= 10 && floor + room < generator.HeightAt(x, z) - 14
+                         select new ChunkPos(cx, cz);
+            var found = chunks.Take(25).Any(pos =>
+            {
+                var chunk = generator.Generate(pos);
+                return Enumerable.Range(1, 180).Any(y => Enumerable.Range(0, 256).Any(i => chunk.Get(i % 16, y, i / 16) == block));
+            });
+            Assert.True(found, kind.ToString());
+        }
+    }
+}

@@ -344,6 +344,62 @@ public static partial class Textures
                     foreach (var (x, y) in ((int, int)[])[(15, 9 - (k - 4)), (16, 22 + (k - 4)), (15 - k - 2, 15), (16 + k + 2, 16)])
                         Put(x, y, 0x9B8CFF, true);
                 break;
+            case Tile.Calcaire or Tile.Basalte:
+                var pale = tile == Tile.Calcaire;
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var grain = (Rnd(x / 2, y / 2) % 7) switch { 0 => 0.88f, 1 => 1.1f, _ => 1 };
+                    if (pale)
+                    {
+                        // Des lits horizontaux fins, un peu ondulés.
+                        var bed = (y + (int)(Rnd(x / 8, 3) % 3)) % 8;
+                        Put(x, y, Tone(0xC8B89C, grain * (bed == 0 ? 0.8f : bed == 1 ? 1.1f : 1)));
+                    }
+                    else
+                    {
+                        // Des prismes verticaux serrés.
+                        var col = (x + (int)(Rnd(y / 11, 4) % 5)) % 8;
+                        Put(x, y, Tone(0x413C4C, grain * (col == 0 ? 0.65f : col == 1 ? 1.3f : y % 16 == 0 ? 0.75f : 1)));
+                    }
+                }
+                break;
+            case Tile.OsFossile:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                    {
+                    Put(x, y, Tone(0xE4D8BC, Rnd(x, y) % 13 == 0 ? 0.86f : x == 0 || y == 0 ? 0.75f : y > 27 ? 0.88f : 1));
+                    // Une phosphorescence discrète, pour qu'on les devine dans le noir.
+                    if (x > 1 && y > 1 && x < 30 && y < 30 && Rnd(x + 50, y) % 5 == 0) Put(x, y, 0x8FB8A8, true);
+                }
+                for (var i = 0; i < 5; i++)
+                {
+                    float x = 4 + Rnd(i, 5) % 24, y = 4 + Rnd(i, 6) % 24;
+                    for (var k = 0; k < 7; k++) Put((int)x + k, (int)y + (int)(Rnd(i, k) % 2), 0x8F8068);
+                }
+                break;
+            case Tile.RacineAncienne:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var fibre = (x + (int)MathF.Round(MathF.Sin(y * MathF.Tau / 32) * 3) + 32) % 6;
+                    Put(x, y, Tone(0x6E4A3C, (fibre == 0 ? 0.6f : fibre == 1 ? 1.25f : 1) * (Rnd(x, y) % 9 == 0 ? 0.85f : 1)));
+                }
+                for (var i = 0; i < 4; i++) Dot(Rnd(i, 7) % 32, Rnd(i, 8) % 32, 1.2f, 0x5FA878);
+                break;
+            case Tile.MousseLueur:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                    Put(x, y, Tone(0x1F5C68, (Rnd(x / 2, y / 2) % 5) switch { 0 => 0.75f, 1 => 1.25f, _ => 1 }));
+                for (var i = 0; i < 26; i++) Put((int)(Rnd(i, 9) % 32), (int)(Rnd(i, 10) % 32), 0x6FF0D8, true);
+                for (var i = 0; i < 5; i++) Dot(Rnd(i, 11) % 32, Rnd(i, 12) % 32, 1.6f, 0x9FFFE8, true);
+                break;
+            case Tile.ChapeauLueur:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                    Put(x, y, Tone(0x7A58C0, (Rnd(x / 3, y / 3) % 5) switch { 0 => 0.85f, 1 => 1.15f, _ => 1 }), Rnd(x, y) % 3 == 0);
+                for (var i = 0; i < 9; i++) Dot(Rnd(i, 13) % 32, Rnd(i, 14) % 32, 1.5f + Rnd(i, 15) % 2, 0xE8D8FF, true);
+                break;
         }
         return true;
     }

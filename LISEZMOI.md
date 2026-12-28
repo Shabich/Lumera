@@ -202,6 +202,11 @@ ramasses (algues, coraux, étoiles de mer) ne se repose que dans l'eau.
 Des bancs de petits poissons tournoient sous la surface et s'écartent quand tu approches ; des
 hippocampes se tiennent près du fond.
 
+## Sous terre
+
+La roche change avec la profondeur, et les grandes cavernes ne se ressemblent pas : cristaux, champignons géants,
+racines anciennes ou squelettes fossiles. Emporte des lanternes.
+
 ## Les ruines
 
 Les anciens veilleurs ont laissé des traces : un temple dans la jungle, une tête de géant dans les prés, une

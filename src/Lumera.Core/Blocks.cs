@@ -84,6 +84,12 @@ public enum Block : ushort
     PierreSculptee = 78,
     PierreMoussue = 79,
     Glyphe = 80,
+    Calcaire = 81,
+    Basalte = 82,
+    OsFossile = 83,
+    RacineAncienne = 84,
+    MousseLueur = 85,
+    ChapeauLueur = 86,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -113,6 +119,8 @@ public enum Tile
     Algue, HerbeMarine, CorailRose, CorailBleu, CorailBraise, EtoileDeMer, Coquillage, Recif,
     // Les ruines.
     PierreSculptee, PierreMoussue, Glyphe,
+    // Le sous-sol.
+    Calcaire, Basalte, OsFossile, RacineAncienne, MousseLueur, ChapeauLueur,
 }
 
 public sealed record BlockInfo(
@@ -213,6 +221,12 @@ public static class Blocks
         Cube(Block.PierreSculptee, "Pierre sculptée", "Taillée par les anciens veilleurs ; se trouve dans les ruines.", Tile.PierreSculptee),
         Cube(Block.PierreMoussue, "Pierre moussue", "Les ruines que la mousse a reprises.", Tile.PierreMoussue),
         Cube(Block.Glyphe, "Pierre à glyphe", "Son signe luit encore la nuit.", Tile.Glyphe),
+        Cube(Block.Calcaire, "Calcaire", "Roche claire, en strates sous la terre.", Tile.Calcaire),
+        Cube(Block.Basalte, "Basalte", "Roche sombre des grandes profondeurs.", Tile.Basalte),
+        Cube(Block.OsFossile, "Os fossile", "Les côtes d'une très vieille bête, prises dans les cavernes.", Tile.OsFossile),
+        Cube(Block.RacineAncienne, "Racine ancienne", "Descend des vieux arbres jusqu'au fond du monde.", Tile.RacineAncienne),
+        Cube(Block.MousseLueur, "Mousse-lueur", "Tapisse les grottes à champignons et les éclaire doucement.", Tile.MousseLueur),
+        Cube(Block.ChapeauLueur, "Chapeau-lueur", "Chair d'un champignon géant ; elle éclaire.", Tile.ChapeauLueur),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>

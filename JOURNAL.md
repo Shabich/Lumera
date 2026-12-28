@@ -208,3 +208,10 @@
 - Deux créatures : étincelle des récifs (en banc) et hippocampe de verre.
 - Testé : 128 tests (un banc apparaît en mer et reste dans l'eau) ; capture d'un banc dans les algues.
   Non testé : les voir nager en continu ; fuite devant un plongeur jouée à la main.
+
+## 2026-12-28, sous-sol
+- Calcaire en strates, basalte en profondeur ; quatre sortes de grottes ; six blocs.
+- Le terrain généré change sous terre : empreinte de référence réenregistrée. À dire dans les notes de la
+  prochaine version (les zones pas encore modifiées par le joueur se régénèrent avec le nouveau sous-sol).
+- Testé : 129 tests ; captures des grottes. Non testé : les explorer à la main, images par seconde en
+  marchant sous terre.
