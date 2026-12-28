@@ -23,7 +23,7 @@ public sealed record CreatureModel(
     /// <summary>Le côté d'un cube du modèle : plus fin pour les petites bêtes, plus gros pour le géant.</summary>
     public float Voxel => Species switch
     {
-        Species.Dragon => 0.125f, Species.Veilleur or Species.Kitsa or Species.Neli => 0.05f, _ => 0,
+        Species.Dragon => 0.125f, _ => 0,
     };
 
     /// <summary>Tout le modèle, fait de cubes, en triangles.</summary>
