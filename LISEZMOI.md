@@ -193,7 +193,7 @@ même la roche, et le **cabri de brume** : une baie, et il en déterre un éclat
 
 ## Les dragons
 
-La fée-dragon, le drake, le basilic et le dragon des lagons ont une nouvelle apparence, et toutes les créatures sont faites de petits cubes. Dans les Pics de Brume
+La fée-dragon, le drake, le basilic et le dragon des lagons ont une nouvelle apparence, et toutes les créatures sont faites de volumes à textures en pixels, avec des articulations. Dans les Pics de Brume
 vit un **dragon carmin**, rare et immense : quand il se pose, offre-lui un ragoût, il te laisse une écaille.
 Une écaille et deux lunargents à l'établi donnent le **talisman de braise**, qui protège de la lave.
 

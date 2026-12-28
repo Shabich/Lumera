@@ -163,3 +163,10 @@
 - Galerie allégée (demande) : seule la carte sous la souris tourne et s'anime ; le hors-écran n'est plus
   dessiné.
 - Village nélis (maisons sur pilotis, échanges) : écrit et testé (107 tests), pas encore publié.
+
+## 2026-12-28, suite : nouveau style des créatures
+- Les 15 créatures refaites en volumes à textures en pixels ; fée-dragon validée, les autres à valider.
+- Cou, queue et pattes articulés ; nouvelle marche ; dragons et bêtes à sabots se couchent pattes pliées.
+- Testé : 116 tests (dont les pieds au sol pendant la marche) ; aperçus de chaque créature éveillée et
+  endormie ; les 15 ensemble en jeu (environ 180 images/s).
+- Non testé : mouvements regardés en continu dans le jeu ; monter les dragons ; partie à plusieurs.

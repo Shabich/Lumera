@@ -75,8 +75,12 @@
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».
   À toi de choisir si tu veux en ajouter une.
-- **Tout est cubique** : les créatures sont dessinées avec des formes courbes qui servent seulement de
-  gabarit ; le jeu les remplit de petits cubes (`Voxels.cs`). Demandé par toi.
+- **Style des créatures** (validé par toi sur la fée-dragon) : des volumes droits sur lesquels on peint
+  des textures en pixels (32 par bloc), et des voiles plates découpées pour les ailes et les nageoires
+  (`Model.cs`). Ni formes courbes, ni amas de petits cubes.
+- **Genoux et coudes** : les bêtes à longues pattes ont trois articulations ; le pied posé recule à la
+  vitesse de la marche, pour ne pas patiner (`Gait.cs`).
 - **La fée-dragon est une vouivre** : deux pattes arrière, les ailes servent de pattes avant.
 - **L'orque devient le « Dragon des lagons »** : elle ressemblait à un brochet.
-- **Légendaires** : le Dragon carmin est passé en cubes mais sa forme attend ton avis sur les basiques.
+- **Sans dents** : tu les as fait retirer à la fée-dragon ; les autres dragons suivent la même règle.
+- **Dragon carmin** : refait dans le même style, deux fois plus grand qu'un drake. Ton avis est attendu.
