@@ -32,6 +32,9 @@
 - **Export d'identité** (.lumid) : AES-GCM, mot de passe de 8 caractères au moins ; l'import met
   l'ancien contenu de côté au lieu de l'effacer.
 - **La liaison n'est pas chiffrée** tant qu'on joue en direct par adresse IP.
+- **Lumière** : seules la lanterne et le four éclairent (les plantes et minerais brillent sans éclairer,
+  pour rester fluide). Le jour, rien ne s'assombrit sous terre pour l'instant.
+- **Carte** : propre à chaque joueur, jamais fusionnée.
 - **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».

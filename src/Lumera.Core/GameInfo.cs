@@ -2,5 +2,5 @@ namespace Lumera.Core;
 
 public static class GameInfo
 {
-    public const string Version = "0.6.0";
+    public const string Version = "0.7.0";
 }

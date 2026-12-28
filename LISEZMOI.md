@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.6.0 : amis et identité.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.7.0 : lumières, carte et options.**
 
 ## Lancer le jeu
 
@@ -81,6 +81,14 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 Dans **Amis et identité** : choisis un mot de passe, **Exporter mon identité**. Sur l'autre ordinateur :
 même mot de passe, **Importer une identité**. Ce fichier contient ta clé et tes mondes : ne le partage
 jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
+
+## Carte, lumières, options
+
+- **Minicarte** en bas à droite ; **M** ouvre la grande carte (molette : zoom). Elle montre ce que tu as
+  déjà vu, tes amis et ton lit.
+- La nuit, les **lanternes** et le **four** éclairent autour d'eux.
+- **Options graphiques** (au menu) : qualité basse, moyenne ou élevée ; textures unies, 16 ou 32 ;
+  distance d'affichage ; minicarte.
 
 ## Commandes
 

@@ -11,6 +11,11 @@ public sealed class Section
     public bool IsEmpty => _blocks is null && _uniform == 0;
     public Block UniformBlock => (Block)_uniform;
 
+    /// <summary>Vrai s'il y a ici une lampe (recherche rapide).</summary>
+    public bool HasLamp => _blocks is null
+        ? LightField.Emission((Block)_uniform) > 0
+        : _blocks.AsSpan().IndexOfAny((ushort)Block.Lanterne, (ushort)Block.Four) >= 0;
+
     private static int Index(int x, int y, int z) => (y << 8) | (z << 4) | x;
 
     public Block Get(int x, int y, int z) => (Block)(_blocks is null ? _uniform : _blocks[Index(x, y, z)]);

@@ -12,6 +12,8 @@ public sealed class MeshData
     public readonly List<float> Layers = [];
     /// <summary>Ombrage des coins (1 = plein jour).</summary>
     public readonly List<float> Shade = [];
+    /// <summary>Lumière des lampes à chaque sommet (0 à 1).</summary>
+    public readonly List<float> Lamp = [];
     public readonly List<int> Indices = [];
     public bool IsEmpty => Indices.Count == 0;
 }
@@ -24,6 +26,8 @@ public sealed class SectionSnapshot
 {
     private const int Size = 18;
     private readonly Block[] _blocks = new Block[Size * Size * Size];
+
+    public LightField? Light { get; private set; }
 
     public Block this[int x, int y, int z]
     {
@@ -42,7 +46,7 @@ public sealed class SectionSnapshot
                 return null;
         if (IsBuried(around, section)) return null;
 
-        var snapshot = new SectionSnapshot();
+        var snapshot = new SectionSnapshot { Light = LightField.Capture(around, section) };
         var y0 = section * 16;
         for (var y = -1; y <= 16; y++)
         for (var z = -1; z <= 16; z++)
@@ -93,14 +97,17 @@ public static class Mesher
             if (block == Block.Air) continue;
             var info = Blocks.Get(block);
             var at = new Vector3(x, y, z);
+            var own = (s.Light?.At(x, y, z) ?? 0) / (float)LightField.Max;
             if (info.Shape == Shape.Cross)
             {
                 Cross(solid, at, (int)info.Side);
+                Fill(solid, own);
                 continue;
             }
             if (info.Shape == Shape.Door)
             {
                 Door(solid, s, at, x, y, z, block, (int)info.Side);
+                Fill(solid, own);
                 continue;
             }
             if (info.Shape == Shape.Boxes)
@@ -108,6 +115,7 @@ public static class Mesher
                 foreach (var box in Blocks.BoxesOf(block))
                     Cuboid(solid, at + new Vector3(box.X0, box.Y0, box.Z0),
                         new Vector3(box.X1 - box.X0, box.Y1 - box.Y0, box.Z1 - box.Z0), (int)info.Side);
+                Fill(solid, own);
                 continue;
             }
             for (var f = 0; f < 6; f++)
@@ -123,6 +131,11 @@ public static class Mesher
             }
         }
         return (solid, liquid);
+    }
+
+    private static void Fill(MeshData m, float lamp)
+    {
+        while (m.Lamp.Count < m.Positions.Count) m.Lamp.Add(lamp);
     }
 
     private static void Quad(MeshData m, SectionSnapshot s, Vector3 at, int x, int y, int z, Face face, int tile, bool occlude)
@@ -150,12 +163,32 @@ public static class Mesher
             m.Uvs.Add(new Vector2(u, v));
             m.Layers.Add(tile);
             m.Shade.Add(shade[i]);
+            m.Lamp.Add(Lamp(s, x, y, z, face, u, v));
         }
         // La diagonale suit l'ombrage, pour éviter un effet de pli.
         ReadOnlySpan<int> order = shade[0] + shade[2] >= shade[1] + shade[3]
             ? [0, 1, 2, 0, 2, 3]
             : [1, 2, 3, 1, 3, 0];
         foreach (var i in order) m.Indices.Add(first + i);
+    }
+
+    /// <summary>Moyenne des cases libres qui touchent ce coin : la lumière se fond sans marches.</summary>
+    private static float Lamp(SectionSnapshot s, int x, int y, int z, Face face, int u, int v)
+    {
+        if (s.Light is not { } light) return 0;
+        var su = face.U * (u * 2 - 1);
+        var sv = face.V * (v * 2 - 1);
+        float sum = 0;
+        var count = 0;
+        ReadOnlySpan<Vector3> cells = [face.Normal, face.Normal + su, face.Normal + sv, face.Normal + su + sv];
+        foreach (var c in cells)
+        {
+            int cx = x + (int)c.X, cy = y + (int)c.Y, cz = z + (int)c.Z;
+            if (Blocks.IsOpaque(s[cx, cy, cz])) continue;
+            sum += light.At(cx, cy, cz);
+            count++;
+        }
+        return count == 0 ? 0 : sum / count / LightField.Max;
     }
 
     /// <summary>Un panneau mince, orienté selon le mur qui l'entoure ; ouvert, il pivote contre le côté.</summary>

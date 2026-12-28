@@ -34,6 +34,10 @@ public sealed partial class Game : Node3D
     private readonly Farming _farming = new(new Random());
     private double _sinceGrowth;
     private BlockPos? _chest, _home;
+    private WorldMap _map = new();
+    private double _sinceMap = 1;
+
+    private string? MapFile => _world.Storage is { } s ? System.IO.Path.Combine(s.Folder, "map.bin") : null;
 
     public bool Paused { get; set; }
     public Session? Session { get; private set; }
@@ -58,6 +62,8 @@ public sealed partial class Game : Node3D
     {
         _hud = new Hud(_materials, _bag) { Near = NearStation };
         _view.ChunkLoaded += _farming.Scan;
+        if (MapFile is { } file) _map = WorldMap.Load(file);
+        _view.ChunkLoaded += _map.Update;
         _hud.ChestClicked = TakeFromChest;
         _hud.BagClicked = PutInChest;
         AddChild(_view);
@@ -143,6 +149,8 @@ public sealed partial class Game : Node3D
         for (var dx = -3; dx <= 3; dx++) Edit(new BlockPos(x0 + dx, y + 4, z0 - 2), Block.EscalierNord);
         Edit(new BlockPos(x0 - 4, y + 1, z0), Block.EscalierOuest);
         Edit(new BlockPos(x0 + 4, y + 1, z0), Block.Dalle);
+        Edit(new BlockPos(x0 - 2, y + 1, z0 + 1), Block.Lanterne);
+        Edit(new BlockPos(x0 + 3, y + 2, z0 - 1), Block.Lanterne);
         Edit(new BlockPos(x0 + 2, y + 1, z0 + 1), Block.Etabli);
     }
 
@@ -221,6 +229,34 @@ public sealed partial class Game : Node3D
         _hud.Refresh();
     }
 
+    private void UpdateMap(ChunkPos pos)
+    {
+        if (_world.TryGet(pos, out var chunk)) _map.Update(chunk);
+    }
+
+    /// <summary>Les repères de la carte : les amis et le lit.</summary>
+    private IEnumerable<(double X, double Z, Color Color)> Marks()
+    {
+        if (_home is { } home) yield return (home.X + 0.5, home.Z + 0.5, new Color("f2c46d"));
+        if (Session is null) yield break;
+        foreach (var other in Session.Others.Values) yield return (other.X, other.Z, new Color("38e8d0"));
+    }
+
+    private void DrawMaps(double delta)
+    {
+        _sinceMap += delta;
+        if (_sinceMap < 0.2) return;
+        _sinceMap = 0;
+        _hud.DrawMaps(_map, _body.X, _body.Z, _yaw, Marks());
+    }
+
+    public bool MapOpen => _hud.MapOpen;
+    public void ToggleMap() => _hud.ToggleMap();
+    public bool Minimap { set => _hud.MinimapVisible = value; }
+
+    /// <summary>Applique un réglage graphique en cours de partie.</summary>
+    public void Redraw() => _view.RedrawAll();
+
     private bool NearStation(Station station)
     {
         var wanted = station == Station.Furnace ? Block.Four : Block.Etabli;
@@ -266,7 +302,11 @@ public sealed partial class Game : Node3D
     public void Join(Session session)
     {
         Session = session;
-        session.BlockChanged += p => _view.Refresh(p);
+        session.BlockChanged += p =>
+        {
+            _view.Refresh(p);
+            UpdateMap(p.Chunk);
+        };
         session.ChunkReplaced += OnMerged;
         session.ChunkShared += _bag.Share;
         session.Received += Receive;
@@ -281,6 +321,7 @@ public sealed partial class Game : Node3D
         _bag.Revert(pos);
         _hud.Refresh();
         _view.Reload(pos);
+        UpdateMap(pos);
         // Un chunk ne change pas sous un joueur sans le replacer en lieu sûr.
         if (ChunkPos.Of((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) == pos)
             _body.MoveToSafety(_world.Peek, _body.OnGround);
@@ -366,6 +407,7 @@ public sealed partial class Game : Node3D
         UpdateSession(delta);
         Grow(delta);
         _hud.SetVitals(_vitals);
+        DrawMaps(delta);
 
         _camera.Position = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
         _camera.Rotation = new Vector3(_pitch, _yaw, 0);
@@ -463,6 +505,7 @@ public sealed partial class Game : Node3D
         if (!_world.Place(pos, block)) return false;
         Session?.LocalEdit(pos, block);
         _view.Refresh(pos);
+        UpdateMap(pos.Chunk);
         if (Farming.IsGrowing(block)) _farming.Watch(pos);
         return true;
     }
@@ -576,6 +619,18 @@ public sealed partial class Game : Node3D
             return;
         }
         if (_hud.PanelOpen) return;
+        if (e is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Semicolon or Key.M })
+        {
+            // M est à droite du L sur un clavier français, d'où les deux positions.
+            ToggleMap();
+            return;
+        }
+        if (_hud.MapOpen && e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
+        {
+            _hud.ZoomMap(wheel.ButtonIndex == MouseButton.WheelUp ? 0.5 : 2);
+            _sinceMap = 1;
+            return;
+        }
         if (e is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
             _yaw -= motion.Relative.X * 0.0025f;
@@ -651,6 +706,7 @@ public sealed partial class Game : Node3D
             _world.Save();
             _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
                 _home is { } h ? [h.X, h.Y, h.Z] : null));
+            if (MapFile is { } file && _map.Changed) _map.Save(file);
         }
         catch (IOException e)
         {

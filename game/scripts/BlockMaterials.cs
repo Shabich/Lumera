@@ -10,17 +10,25 @@ public sealed class BlockMaterials
     public readonly ShaderMaterial Water = new() { Shader = GD.Load<Shader>("res://shaders/eau.gdshader") };
     public readonly ImageTexture[] Icons;
 
-    public BlockMaterials()
+    public BlockMaterials(int textureSize = Image32.Size)
+    {
+        var tiles = System.Enum.GetValues<Tile>();
+        Icons = new ImageTexture[tiles.Length];
+        // Les icônes du sac gardent tous leurs détails.
+        foreach (var tile in tiles) Icons[(int)tile] = ImageTexture.CreateFromImage(ToImage(Textures.Draw(tile).Color));
+        Solid.SetShaderParameter("couche_plante", (float)Tile.HerbeLueur);
+        Load(textureSize);
+    }
+
+    /// <summary>Recharge les textures du monde : 32, 16 ou 1 (couleurs unies).</summary>
+    public void Load(int textureSize)
     {
         var colors = new Godot.Collections.Array<Image>();
         var glows = new Godot.Collections.Array<Image>();
-        var tiles = System.Enum.GetValues<Tile>();
-        Icons = new ImageTexture[tiles.Length];
-        foreach (var tile in tiles)
+        foreach (var tile in System.Enum.GetValues<Tile>())
         {
             var (color, glow) = Textures.Draw(tile);
-            var image = ToImage(color);
-            Icons[(int)tile] = ImageTexture.CreateFromImage(image);
+            var image = ToImage(Textures.Simplify(color, textureSize));
             image.GenerateMipmaps();
             colors.Add(image);
             var light = ToImage(glow);
@@ -33,7 +41,6 @@ public sealed class BlockMaterials
         emission.CreateFromImages(glows);
         Solid.SetShaderParameter("albedo", albedo);
         Solid.SetShaderParameter("lueur", emission);
-        Solid.SetShaderParameter("couche_plante", (float)Tile.HerbeLueur);
         Water.SetShaderParameter("albedo", albedo);
     }
 

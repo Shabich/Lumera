@@ -27,6 +27,8 @@ public sealed partial class WorldView : Node3D
     private readonly HashSet<ChunkPos> _generating = [];
     private readonly HashSet<ChunkPos> _displayed = [];
     private readonly Dictionary<SectionKey, SectionView> _sections = [];
+    /// <summary>Sections dessinées avec la lumière d'une lampe.</summary>
+    private readonly HashSet<SectionKey> _lit = [];
     private readonly Queue<SectionKey> _toMesh = new();
     private List<ChunkPos> _ring = [];
     private int _radius;
@@ -155,6 +157,7 @@ public sealed partial class WorldView : Node3D
                 continue;
             }
             copies++;
+            MarkLit(key, snapshot.Light is not null);
             var view = ViewOf(key);
             var version = ++view.Version;
             Interlocked.Increment(ref _meshJobs);
@@ -187,9 +190,41 @@ public sealed partial class WorldView : Node3D
             view.Version++;
             var snapshot = SectionSnapshot.Capture(_world, key.Pos, key.Index);
             var (solid, water) = snapshot is null ? (new MeshData(), new MeshData()) : Mesher.Build(snapshot);
+            MarkLit(key, snapshot?.Light is not null);
             Show(key, view, solid, water);
         }
+        RefreshLight(p, done);
     }
+
+    private void MarkLit(SectionKey key, bool lit)
+    {
+        if (lit) _lit.Add(key);
+        else _lit.Remove(key);
+    }
+
+    /// <summary>Une lampe porte à 14 blocs : les sections voisines sont recalculées un peu après.</summary>
+    private void RefreshLight(BlockPos p, HashSet<SectionKey> alreadyDone)
+    {
+        var center = ChunkPos.Of(p.X, p.Z);
+        var around = new List<SectionKey>();
+        var lamps = false;
+        for (var dz = -1; dz <= 1; dz++)
+        for (var dx = -1; dx <= 1; dx++)
+        for (var dy = -1; dy <= 1; dy++)
+        {
+            var index = (p.Y >> 4) + dy;
+            var key = new SectionKey(new ChunkPos(center.X + dx, center.Z + dz), index);
+            if ((uint)index >= WorldConst.SectionCount || !_displayed.Contains(key.Pos)) continue;
+            lamps |= _lit.Contains(key) ||
+                     (_world.TryGet(key.Pos, out var chunk) && chunk.Section(index).HasLamp);
+            if (!alreadyDone.Contains(key)) around.Add(key);
+        }
+        if (lamps)
+            foreach (var key in around) _toMesh.Enqueue(key);
+    }
+
+    /// <summary>Un réglage a changé : tout est redessiné.</summary>
+    public void RedrawAll() => _displayed.Clear();
 
     /// <summary>Un chunk entier a été remplacé : lui et ses voisins seront redessinés.</summary>
     public void Reload(ChunkPos pos)
@@ -229,7 +264,9 @@ public sealed partial class WorldView : Node3D
             positions[i] = new Vector3(p.X, p.Y, p.Z);
             normals[i] = new Vector3(n.X, n.Y, n.Z);
             uvs[i] = new Vector2(data.Uvs[i].X, data.Uvs[i].Y);
-            extra[i] = new Vector2(data.Layers[i], data.Shade[i]);
+            // Ombre (≤ 1) et lampe (par pas de 2) dans le même nombre ; le shader les sépare.
+            var lamp = i < data.Lamp.Count ? Mathf.RoundToInt(data.Lamp[i] * 100) : 0;
+            extra[i] = new Vector2(data.Layers[i], lamp * 2 + data.Shade[i]);
         }
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
@@ -268,6 +305,7 @@ public sealed partial class WorldView : Node3D
             view.Water?.QueueFree();
             _sections.Remove(key);
         }
+        _lit.RemoveWhere(k => Far(k.Pos));
         foreach (var pos in _world.Loaded.Where(p => Far(p)).ToArray()) _world.Unload(pos);
     }
 }

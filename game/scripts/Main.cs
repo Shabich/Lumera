@@ -12,7 +12,7 @@ public sealed partial class Main : Node
     private readonly CanvasLayer _menu = new() { Layer = 10 };
     private BlockMaterials _materials = null!;
     private Game? _game;
-    private int _radius = 8;
+    private Settings _settings = new();
     // Jamais le nom de l'ordinateur ou de l'utilisateur : le joueur choisit ce que les autres voient.
     private string _playerName = "Veilleur";
     private string _address = "";
@@ -28,7 +28,9 @@ public sealed partial class Main : Node
     {
         GetTree().AutoAcceptQuit = false;
         GetWindow().Theme = Theming.Build();
-        _materials = new BlockMaterials();
+        _settings = Settings.Load(SettingsFile);
+        _materials = new BlockMaterials(_settings.TextureSize);
+        ApplyMotion();
         AddChild(_menu);
         _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
 
@@ -37,6 +39,7 @@ public sealed partial class Main : Node
         else if (args.Menu)
         {
             ShowMenu();
+            if (args.Settings) ShowOptions();
             if (args.Friends)
             {
                 SelfTestArchive(args.Capture);
@@ -175,8 +178,9 @@ public sealed partial class Main : Node
             return;
         }
         var spawn = new Vector3((float)welcome.X, (float)welcome.Y + 0.1f, (float)welcome.Z);
-        _game = new Game(world, _materials, _auto?.Radius ?? _radius) { Arrival = spawn, Time = welcome.Time };
+        _game = new Game(world, _materials, _auto?.Radius ?? _settings.Radius) { Arrival = spawn, Time = welcome.Time };
         AddChild(_game);
+        _game.Minimap = _settings.Minimap;
         _game.Join(client);
         if (_auto is null) Resume();
         else
@@ -233,6 +237,7 @@ public sealed partial class Main : Node
         }
         _game = new Game(world, _materials, radius);
         AddChild(_game);
+        _game.Minimap = _settings.Minimap;
         return _game;
     }
 
@@ -262,7 +267,7 @@ public sealed partial class Main : Node
 
         AddButton(box, inGame ? "Reprendre" : "Jouer", () =>
         {
-            if (_game is null && Start("monde", null, _radius) is null) return;
+            if (_game is null && Start("monde", null, _settings.Radius) is null) return;
             Resume();
         });
 
@@ -274,7 +279,7 @@ public sealed partial class Main : Node
                 box.AddChild(row);
                 AddButton(row, $"Jouer seul : {meta.Name}", () =>
                 {
-                    if (Start(folder, null, _radius) is not null) Resume();
+                    if (Start(folder, null, _settings.Radius) is not null) Resume();
                 });
                 var addressFile = AddressFile(Path.Combine(WorldsFolder, folder));
                 if (File.Exists(addressFile))
@@ -317,23 +322,79 @@ public sealed partial class Main : Node
             }
         }
 
-        var label = new Label { Text = $"Distance d'affichage : {_radius}", HorizontalAlignment = HorizontalAlignment.Center };
-        var slider = new HSlider { MinValue = 3, MaxValue = 14, Value = _radius };
-        slider.ValueChanged += value =>
-        {
-            _radius = (int)value;
-            label.Text = $"Distance d'affichage : {_radius}";
-            if (_game is not null) _game.Radius = _radius;
-        };
-        box.AddChild(label);
-        box.AddChild(slider);
+        AddButton(box, "Options graphiques", () => ShowOptions());
 
         AddButton(box, _game?.Session is ClientSession ? "Quitter la partie" : inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
         box.AddChild(new Label
         {
-            Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche maintenu : casser · Clic droit : poser, semer, ouvrir, manger\nMolette ou 1-9 : objet · E : sac et recettes · F : voler (C : descendre) · Échap : menu",
+            Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche maintenu : casser · Clic droit : poser, semer, ouvrir, manger\nMolette ou 1-9 : objet · E : sac · M : carte · F : voler (C : descendre) · Échap : menu",
             HorizontalAlignment = HorizontalAlignment.Center,
         });
+    }
+
+    private static string SettingsFile => Path.Combine(DataFolder, "settings.json");
+
+    private void ApplyMotion() => _materials.Set("mouvement", _settings.Quality == Quality.Bas ? 0f : 1f);
+
+    private void Apply(Settings settings)
+    {
+        var textures = settings.TextureSize != _settings.TextureSize;
+        _settings = settings;
+        settings.Save(SettingsFile);
+        if (textures) _materials.Load(settings.TextureSize);
+        ApplyMotion();
+        if (_game is null) return;
+        _game.Radius = settings.Radius;
+        _game.Minimap = settings.Minimap;
+        _game.Redraw();
+    }
+
+    private void ShowOptions()
+    {
+        ClearMenu();
+        var background = new ColorRect { Color = _game is null ? new Color("10132b") : new Color(0, 0, 0, 0.6f) };
+        background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _menu.AddChild(background);
+        var box = new VBoxContainer { CustomMinimumSize = new Vector2(380, 0) };
+        box.AddThemeConstantOverride("separation", 10);
+        box.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        box.GrowHorizontal = box.GrowVertical = Control.GrowDirection.Both;
+        _menu.AddChild(box);
+
+        void Choice(string title, (string Text, bool Chosen, Func<Settings> Pick)[] choices)
+        {
+            box.AddChild(new Label { Text = title, HorizontalAlignment = HorizontalAlignment.Center });
+            var row = new HBoxContainer();
+            box.AddChild(row);
+            foreach (var (text, chosen, pick) in choices)
+                AddButton(row, chosen ? $"● {text}" : text, () =>
+                {
+                    Apply(pick());
+                    ShowOptions();
+                });
+        }
+        Choice("Qualité", [.. new[] { (Quality.Bas, "Basse"), (Quality.Moyen, "Moyenne"), (Quality.Eleve, "Élevée") }
+            .Select(q => (q.Item2, _settings.Quality == q.Item1, (Func<Settings>)(() => _settings.With(q.Item1))))]);
+        Choice("Textures", [.. new[] { (1, "Unies"), (16, "16×16"), (32, "32×32") }
+            .Select(t => (t.Item2, _settings.TextureSize == t.Item1,
+                (Func<Settings>)(() => _settings with { TextureSize = t.Item1 })))]);
+        Choice("Minicarte", [
+            ("Affichée", _settings.Minimap, () => _settings with { Minimap = true }),
+            ("Cachée", !_settings.Minimap, () => _settings with { Minimap = false }),
+        ]);
+
+        var label = new Label { Text = $"Distance d'affichage : {_settings.Radius}", HorizontalAlignment = HorizontalAlignment.Center };
+        var slider = new HSlider { MinValue = Settings.MinRadius, MaxValue = Settings.MaxRadius, Value = _settings.Radius };
+        slider.ValueChanged += value =>
+        {
+            _settings = _settings with { Radius = (int)value };
+            _settings.Save(SettingsFile);
+            label.Text = $"Distance d'affichage : {_settings.Radius}";
+            if (_game is not null) _game.Radius = _settings.Radius;
+        };
+        box.AddChild(label);
+        box.AddChild(slider);
+        AddButton(box, "Retour", () => ShowMenu());
     }
 
     /// <summary>Les membres des mondes, et le changement d'ordinateur.</summary>

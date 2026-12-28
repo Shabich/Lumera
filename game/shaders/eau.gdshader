@@ -6,6 +6,7 @@ uniform vec3 lumiere : source_color;
 uniform vec3 brume : source_color;
 uniform float brume_debut;
 uniform float brume_fin;
+uniform float mouvement = 1.0;
 
 varying flat float couche;
 varying float ombre;
@@ -18,7 +19,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 glisse = vec2(sin(TIME * 0.5 + monde.z * 0.4), TIME * 0.35) * 0.15;
+	vec2 glisse = vec2(sin(TIME * 0.5 + monde.z * 0.4), TIME * 0.35) * 0.15 * mouvement;
 	vec4 c = texture(albedo, vec3(UV + glisse, couche));
 	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));
 	ALBEDO = mix(c.rgb * lumiere * ombre, brume, voile);

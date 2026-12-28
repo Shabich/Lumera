@@ -57,3 +57,10 @@
 - Non testé : boutons et choix de fichier à la main ; « Rejoindre » entre deux ordinateurs.
 - Manque pour l'étape 7 : Epic (clés à créer, voir A_FAIRE.md), codes amis, présence en ligne
   sans partie ouverte, choix automatique de l'hôte.
+
+## 2026-12-28, suite (0.7.0)
+- Lumière des lanternes et du four, minicarte, grande carte, options graphiques.
+- Testé : 58 tests ; captures de nuit, de la carte et des options.
+- Non testé : touche M, molette et boutons des options à la main ; différence de vitesse entre
+  les qualités sur un PC modeste.
+- Suite : reste de l'étape 8 (biomes et reliefs, pluie, obscurité des grottes).

@@ -18,6 +18,12 @@ public sealed partial class Hud : CanvasLayer
     private readonly List<Button> _chestCells = [];
     private Stack?[]? _chest;
 
+    private const int MiniSize = 160, BigSize = 320;
+    private readonly TextureRect _mini = MapRect(MiniSize, MiniSize), _big = MapRect(BigSize, 600);
+    private readonly PanelContainer _mapPanel = new() { Visible = false };
+    private readonly byte[] _miniPixels = new byte[MiniSize * MiniSize * 4], _bigPixels = new byte[BigSize * BigSize * 4];
+    private double _zoom = 1;
+
     public Action<int>? ChestClicked, BagClicked;
     private int _selected, _picked = -1;
 
@@ -70,6 +76,82 @@ public sealed partial class Hud : CanvasLayer
         for (var i = 0; i < Bag.HotbarSize; i++) _hotbar.Add(Cell(bar, -1));
 
         BuildPanel(root);
+        BuildMaps(root);
+    }
+
+    private static TextureRect MapRect(int pixels, int shown) => new()
+    {
+        CustomMinimumSize = new Vector2(shown, shown),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+    };
+
+    private void BuildMaps(Control root)
+    {
+        var frame = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        frame.AddThemeStyleboxOverride("panel", Theming.Panel(Theming.Turquoise, 3));
+        frame.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight);
+        frame.GrowHorizontal = frame.GrowVertical = Control.GrowDirection.Begin;
+        frame.OffsetLeft = frame.OffsetRight = frame.OffsetTop = frame.OffsetBottom = -12;
+        frame.AddChild(_mini);
+        root.AddChild(frame);
+
+        _mapPanel.AddThemeStyleboxOverride("panel", Theming.Panel(Theming.Turquoise, 10));
+        _mapPanel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        _mapPanel.GrowHorizontal = _mapPanel.GrowVertical = Control.GrowDirection.Both;
+        var box = new VBoxContainer();
+        box.AddChild(_big);
+        box.AddChild(new Label
+        {
+            Text = "M : fermer · molette : zoom · nord en haut",
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
+        _mapPanel.AddChild(box);
+        root.AddChild(_mapPanel);
+    }
+
+    public bool MapOpen => _mapPanel.Visible;
+    public void ToggleMap() => _mapPanel.Visible = !_mapPanel.Visible;
+    public void ZoomMap(double factor) => _zoom = Math.Clamp(_zoom * factor, 0.5, 8);
+    public bool MinimapVisible { set => ((Control)_mini.GetParent()).Visible = value; }
+
+    public void DrawMaps(WorldMap map, double x, double z, float yaw, IEnumerable<(double X, double Z, Color Color)> marks)
+    {
+        var all = marks.ToList();
+        if (((Control)_mini.GetParent()).Visible) Draw(_mini, _miniPixels, MiniSize, 1);
+        if (_mapPanel.Visible) Draw(_big, _bigPixels, BigSize, _zoom);
+
+        void Draw(TextureRect target, byte[] pixels, int size, double blocksPerPixel)
+        {
+            map.Render(pixels, size, x, z, blocksPerPixel);
+            void Dot(int px, int py, int radius, Color color)
+            {
+                for (var dy = -radius; dy <= radius; dy++)
+                for (var dx = -radius; dx <= radius; dx++)
+                {
+                    int ix = px + dx, iy = py + dy;
+                    if ((uint)ix >= size || (uint)iy >= size) continue;
+                    var i = (iy * size + ix) * 4;
+                    (pixels[i], pixels[i + 1], pixels[i + 2]) = ((byte)color.R8, (byte)color.G8, (byte)color.B8);
+                }
+            }
+            foreach (var mark in all)
+            {
+                // Un repère trop loin reste collé au bord, dans la bonne direction.
+                var px = size / 2 + (int)((mark.X - x) / blocksPerPixel);
+                var py = size / 2 + (int)((mark.Z - z) / blocksPerPixel);
+                Dot(Math.Clamp(px, 3, size - 4), Math.Clamp(py, 3, size - 4), 2, mark.Color);
+            }
+            // Le joueur et la direction de son regard.
+            for (var step = 3; step <= 8; step++)
+                Dot(size / 2 - (int)Math.Round(Math.Sin(yaw) * step), size / 2 - (int)Math.Round(Math.Cos(yaw) * step), 0, Colors.White);
+            Dot(size / 2, size / 2, 2, Colors.White);
+
+            var image = Image.CreateFromData(size, size, false, Image.Format.Rgba8, pixels);
+            if (target.Texture is ImageTexture texture) texture.Update(image);
+            else target.Texture = ImageTexture.CreateFromImage(image);
+        }
     }
 
     private void BuildPanel(Control root)

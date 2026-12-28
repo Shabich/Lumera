@@ -1,4 +1,4 @@
-# Catalogue (version 0.6.0)
+# Catalogue (version 0.7.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |

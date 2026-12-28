@@ -83,7 +83,7 @@ public static class Blocks
         new(Block.CoeurDuMonde, "Cœur du monde", "Fond du monde, incassable.",
             Shape.Cube, true, true, false, Tile.CoeurDuMonde, Tile.CoeurDuMonde, Tile.CoeurDuMonde),
         Cube(Block.PierrePlume, "Pierre-plume", "Roche claire des îles flottantes.", Tile.PierrePlume),
-        Cube(Block.Lanterne, "Lanterne de veilleur", "Brille la nuit. N'éclaire pas encore les alentours.", Tile.Lanterne),
+        Cube(Block.Lanterne, "Lanterne de veilleur", "Éclaire les alentours la nuit.", Tile.Lanterne),
         Cube(Block.Lunargent, "Lunargent", "Métal qui luit dans le noir ; meilleurs outils.", Tile.Lunargent),
         Cube(Block.AmbreBraise, "Ambre de braise", "Résine chaude ; allume les lanternes.", Tile.AmbreBraise),
         Cube(Block.Etabli, "Établi", "À côté de lui, on fabrique outils et lanternes.", Tile.EtabliDessus, Tile.EtabliCote, Tile.Planches),
