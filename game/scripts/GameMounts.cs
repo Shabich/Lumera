@@ -16,6 +16,8 @@ public sealed partial class Game
     private Species _trialSpecies;
     private Vector3 _trialStart;
     private bool _behind = true;
+    private Farewell? _farewell;
+    private CreatureView? _farewellView;
 
     private static string CompanionFile => ProjectSettings.GlobalizePath("user://companion.json");
 
@@ -139,13 +141,18 @@ public sealed partial class Game
             _body.Flying || riding == Species.FeeDragon || _body.Gliding ? Anim.Vol
             : _body.Climbing ? Anim.Marche
             : MovingKeys ? Anim.Fuite : Anim.Repos, delta);
+        UpdateFarewell(delta);
         var walking = _walker.Body;
         Show(ref _walkerView, _walker.Present ? walking.Species : null,
             new Vector3((float)walking.X, (float)walking.Y, (float)walking.Z), walking.Yaw, walking.Anim, delta);
 
         if (Session is not null)
-            Session.Mounting = new(riding, _walker.Present ? walking.Species : null,
-                (float)walking.X, (float)walking.Y, (float)walking.Z, walking.Yaw, walking.Anim);
+        {
+            // Pendant l'adieu, les amis voient aussi la créature s'en aller.
+            var shown = _farewell?.Body ?? (_walker.Present ? walking : null);
+            var at = shown ?? walking;
+            Session.Mounting = new(riding, shown?.Species, (float)at.X, (float)at.Y, (float)at.Z, at.Yaw, at.Anim);
+        }
     }
 
     private static bool MovingKeys => Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.A) ||
@@ -214,10 +221,57 @@ public sealed partial class Game
 
     public void ReloadCompanion() => _companion = CompanionData.Load(CompanionFile);
 
+    /// <summary>Le compagnon vient d'être libéré : la petite scène d'adieu.</summary>
     public void ForgetCompanion()
     {
+        var released = _companion;
+        var riding = _body.Mount is not null;
         _companion = null;
         _body.Mount = null;
+        if (released is null) return;
+
+        // Il part de là où il est ; trop loin, il revient d'abord saluer devant nous.
+        var here = _walker.Body;
+        var near = _walker.Present && Math.Pow(here.X - _body.X, 2) + Math.Pow(here.Z - _body.Z, 2) < 144;
+        (double X, double Y, double Z) at = near ? (here.X, here.Y, here.Z)
+            : (_body.X - Math.Sin(_yaw) * (riding ? 3 : 5), _body.Y, _body.Z - Math.Cos(_yaw) * (riding ? 3 : 5));
+        if (released.Species == Species.Orque && !near)
+        {
+            if (CompanionWalker.WaterNear(_world, at.X, at.Y, at.Z) is not { } water)
+            {
+                _hud.Announce($"Adieu, {released.Name}. Loin de l'eau, tu entends son chant s'éloigner.");
+                _sounds.Play(Sound.Orque);
+                return;
+            }
+            at = water;
+        }
+        _walker.Hide();
+        _farewell = new Farewell(released.Species, at.X, at.Y, at.Z, _body.X, _body.Z);
+        _farewellName = released.Name;
+        // On se tourne vers lui.
+        _yaw = (float)Math.Atan2(_body.X - at.X, _body.Z - at.Z);
+        _pitch = -0.15f;
+        _sounds.Play(released.Species switch
+        {
+            Species.FeeDragon => Sound.FeeDragon, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, _ => Sound.Drake,
+        });
+        _hud.Announce($"Adieu, {released.Name}…");
+    }
+
+    private string _farewellName = "";
+
+    private void UpdateFarewell(double delta)
+    {
+        if (_farewell is not { } scene) return;
+        if (!Paused) scene.Update(_world, delta);
+        var body = scene.Body;
+        var at = new Vector3((float)body.X, (float)body.Y, (float)body.Z);
+        Show(ref _farewellView, scene.Done ? null : body.Species, at, body.Yaw, body.Anim, delta);
+        if (!scene.Done) return;
+        _farewell = null;
+        _merge.Play(at + Vector3.Up);
+        _sounds.Play(Sound.Carillon);
+        _hud.Announce($"{_farewellName} est retourné à la nature. Tu gardes son souvenir.");
     }
 
     /// <summary>Test : offre sa nourriture à une monture sauvage, comme un clic droit.</summary>
@@ -226,6 +280,13 @@ public sealed partial class Game
         _companion = null;
         _bag.Add(CompanionData.FavoriteFood(species), 3);
         Offer(_wildlife.Add(species, _body.X, _body.Y, _body.Z - 3));
+    }
+
+    /// <summary>Test : lie un compagnon puis le libère, pour voir l'adieu.</summary>
+    public void TestFarewell(Species species)
+    {
+        _companion = new CompanionData(species, "Essai", 1);
+        ForgetCompanion();
     }
 
     /// <summary>Test : lie un compagnon et le monte, ou le siffle.</summary>

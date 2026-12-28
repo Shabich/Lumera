@@ -18,7 +18,12 @@ public sealed partial class AutoCapture : Node
     {
         var map = args.Select(a => a.TrimStart('-').Split('=', 2)).Where(p => p.Length == 2)
             .ToDictionary(p => p[0], p => p[1]);
-        if (!map.TryGetValue("capture", out var capture)) return null;
+        // « --visite » : le même placement, mais on garde la main (pas de capture, le jeu reste ouvert).
+        if (!map.TryGetValue("capture", out var capture))
+        {
+            if (!map.ContainsKey("visite")) return null;
+            capture = "";
+        }
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         double Number(string key, double fallback) => map.TryGetValue(key, out var v) ? double.Parse(v, inv) : fallback;
         return new Options(capture, map.GetValueOrDefault("world", "test"), (long)Number("seed", 1),
@@ -38,7 +43,8 @@ public sealed partial class AutoCapture : Node
 
     public override void _Ready()
     {
-        DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        var visit = _options.Capture.Length == 0;
+        if (!visit) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         // Un invité garde la position d'arrivée et recule un peu pour voir l'hôte.
         _game.Look(_options.Yaw, _options.Pitch, _options.Height);
         _game.Paused = !_options.Dig && !_options.Alive;
@@ -52,6 +58,11 @@ public sealed partial class AutoCapture : Node
         _game.ForcedRain = _options.Rain ? 1 : 0;
         if (_options.Mist > 0) _game.GoToMist(_options.Mist);
         if (_options.Lake > 0 && _options.Village == 0) _game.GoToLake(_options.Lake);
+        if (!visit) return;
+        _game.Time = _options.Time;
+        _game.Paused = false;
+        Input.MouseMode = Input.MouseModeEnum.Captured;
+        SetProcess(false);
     }
 
     public override void _Process(double delta)

@@ -538,8 +538,14 @@ public sealed partial class Main : Node
                 AddButton(box, "Oui, le libérer", () =>
                 {
                     CompanionData.Release(path);
-                    _game?.ForgetCompanion();
-                    ShowCompanion();
+                    if (_game is null)
+                    {
+                        ShowCompanion();
+                        return;
+                    }
+                    // En partie, on revient au monde pour le voir partir.
+                    Resume();
+                    _game.ForgetCompanion();
                 });
                 AddButton(box, "Non, le garder", () => ShowCompanion());
             }

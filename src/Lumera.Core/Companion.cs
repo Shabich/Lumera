@@ -37,6 +37,64 @@ public sealed record CompanionData(Species Species, string Name, long BondedMs, 
     }
 }
 
+/// <summary>L'adieu : il regarde son veilleur une dernière fois, puis s'en retourne à la nature.</summary>
+public sealed class Farewell
+{
+    public const double Look = 3, Duration = 9;
+    private readonly float _away;
+
+    public Creature Body { get; }
+    public double Elapsed { get; private set; }
+    public bool Done => Elapsed >= Duration;
+
+    public Farewell(Species species, double x, double y, double z, double playerX, double playerZ)
+    {
+        var toward = (float)Math.Atan2(-(playerX - x), -(playerZ - z));
+        _away = toward + MathF.PI;
+        Body = new Creature { Id = -2, Species = species, X = x, Y = y, Z = z, Yaw = toward, Anim = Anim.Curieux };
+    }
+
+    public void Update(World world, double dt)
+    {
+        if (Done || dt <= 0) return;
+        dt = Math.Min(dt, 0.1);
+        Elapsed += dt;
+        if (Elapsed < Look)
+        {
+            Body.Anim = Elapsed < Look - 1 ? Anim.Curieux : Anim.Repos;
+            return;
+        }
+
+        // Demi-tour en douceur, puis il prend de la vitesse.
+        var turn = MathF.IEEERemainder(_away - Body.Yaw, MathF.Tau);
+        Body.Yaw += Math.Clamp(turn, (float)(-4 * dt), (float)(4 * dt));
+        var gone = Elapsed - Look;
+        var model = Creatures.Get(Body.Species);
+        var speed = (model.Walk + (model.Run - model.Walk) * Math.Clamp(gone - 1.5, 0, 1)) * dt;
+        double dx = -Math.Sin(Body.Yaw) * speed, dz = -Math.Cos(Body.Yaw) * speed;
+        switch (Body.Species)
+        {
+            case Species.FeeDragon:
+                Body.Anim = Anim.Vol;
+                (Body.X, Body.Y, Body.Z) = (Body.X + dx, Body.Y + Math.Min(gone, 3) * 1.6 * dt, Body.Z + dz);
+                break;
+            case Species.Orque:
+                // Elle plonge tant qu'il y a de l'eau sous elle.
+                Body.Anim = Anim.Marche;
+                Body.X += dx;
+                Body.Z += dz;
+                if (world.Peek(new BlockPos((int)Math.Floor(Body.X), (int)Math.Floor(Body.Y - 0.5), (int)Math.Floor(Body.Z))) == Block.Eau)
+                    Body.Y -= 0.8 * dt;
+                break;
+            default:
+                Body.Anim = gone < 2 ? Anim.Marche : Anim.Fuite;
+                if (!Wildlife.Step(world, Body, dx, dz, climb: Body.Species == Species.Drake ? 6 : 2))
+                    Body.Yaw += (float)(5 * dt);
+                break;
+        }
+    }
+}
+
 /// <summary>L'épreuve du lien : garder l'équilibre quelques secondes pendant que la bête se débat.</summary>
 public sealed class Trial(Random random)
 {
