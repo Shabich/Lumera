@@ -24,7 +24,7 @@ public sealed record CreatureModel(
     public float Voxel => Species switch
     {
         Species.Dragon => 0.125f, Species.Drake or Species.Basilic or Species.Orque => 0.0625f,
-        Species.Carpe => 0.03125f, _ => 0.05f,
+        Species.Carpe => 0.03125f, Species.FeeDragon => 0, _ => 0.05f,
     };
 
     /// <summary>Tout le modèle, fait de cubes, en triangles.</summary>
@@ -35,7 +35,8 @@ public sealed record CreatureModel(
             if (_triangles is not null) return _triangles;
             var all = new List<Tri>(Shapes);
             foreach (var part in Parts) Lumera.Core.Shapes.Box(all, part);
-            return _triangles = Voxels.Build(all, Voxel);
+            // Un modèle à textures est déjà prêt ; les autres sont encore faits de petits cubes.
+            return _triangles = Voxel == 0 ? all : Voxels.Build(all, Voxel);
         }
     }
 }

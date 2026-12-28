@@ -2,205 +2,307 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-/// <summary>La fée-dragon : longue et fine, voiles couleur de couchant, collerette, queue en spirale.</summary>
+/// <summary>
+/// La fée-dragon : une vouivre fine au long cou, à la collerette orange et aux grandes ailes à ocelles.
+/// Des volumes droits, des textures en pixels, des voiles découpées.
+/// </summary>
 public static partial class Creatures
 {
     private static CreatureModel FairyDragon()
     {
-        const int Teal = 0x1F8C8E, Lagoon = 0x2FAE9C, Deep = 0x1C5482, Dark = 0x123A57, Belly = 0xD2EFB2, Seam = 0x93C78A,
-            Orange = 0xFFA032, Coral = 0xF25462, Ember = 0xC8364E, Gold = 0xFFE66E, Horn = 0x6E4A62, HornTip = 0xC9A0A8,
-            Claw = 0xF0DCC0, Iris = 0x8CFF5E, Pupil = 0x10201A;
-        var tris = new List<Tri>();
-        var pivots = new Dictionary<Limb, Vector3> { [Limb.Body] = V(0, 0.9f, 0) };
+        const int Teal = 0x1E8C8C, Lagoon = 0x35AE9E, Deep = 0x1A5A80, Night = 0x123C5C, Ink = 0x0C2438,
+            Belly = 0xD6F0B4, Cream = 0xF0FAD0, Seam = 0x8CC490,
+            Gold = 0xFFD658, Orange = 0xFF9A30, Flame = 0xF46A34, Coral = 0xE84660, Ember = 0xA8264A,
+            Spot = 0xFFF0A0, Horn = 0x5C3A58, HornRing = 0x7E5470, HornTip = 0xD8B4A8, Claw = 0xF2DEC0,
+            Iris = 0x8CFF4A, Pupil = 0x0A1A10, White = 0xFFFFFF;
+        var m = new Model();
+        static Vector3 P(float x, float y, float z) => new(x, y, z);
+        static int Grain(int x, int y, int salt, int of) => (int)(Noise.Hash(120 + salt, x, y, 0) % (uint)of);
 
-        // Dos sombre, flancs chatoyants, ventre en plaques.
-        int Hide(float along, float height, int ring, int side)
+        // Des écailles imbriquées : une lèvre claire, une ombre dessous, une rangée sur deux décalée.
+        int Scales(int x, int y, int main, int light, int shade)
         {
-            if (height < -0.6f) return ring % 2 == 0 ? Belly : Seam;
-            if (height > 0.7f) return (ring + side) % 5 == 0 ? Teal : Deep;
-            var speck = Noise.Hash(80, ring, side, 0) % 7;
-            return speck == 0 ? Lagoon : speck == 1 ? Shapes.Mix(Teal, Deep, 0.5f) : Teal;
+            var row = y / 2;
+            var at = (x + row % 2 * 2) % 4;
+            if (y % 2 == 1) return at is 1 or 2 ? light : main;
+            return at == 0 ? shade : Grain(x / 4, row, 1, 6) == 0 ? shade : main;
         }
-        void Tube(Limb limb, int sides, params Ring[] rings) => Shapes.Tube(tris, limb, rings, Hide, sides);
-        void Spike(Limb limb, Vector3 from, Vector3 to, float r, int color, Vector3 bend = default, bool glow = false) =>
-            Shapes.Spike(tris, limb, from, to, r, color, bend, glow);
-        void Dot(Limb limb, float x, float y, float z, float size) =>
-            Shapes.Blob(tris, limb, V(x, y, z), V(size * 0.5f, size, size), Gold, true);
 
-        Tube(Limb.Body, 12, new(0, 0.99f, -0.54f, 0.1f, 0.14f), new(0, 0.96f, -0.38f, 0.19f, 0.23f), new(0, 0.93f, -0.14f, 0.2f, 0.22f),
-            new(0, 0.91f, 0.12f, 0.15f, 0.17f), new(0, 0.92f, 0.36f, 0.16f, 0.18f), new(0, 0.93f, 0.56f, 0.11f, 0.12f));
-        for (var i = 0; i < 6; i++)
+        static int Tone(int rgb, float by) =>
+            Math.Min(255, (int)((rgb >> 16 & 255) * by)) << 16 | Math.Min(255, (int)((rgb >> 8 & 255) * by)) << 8 | Math.Min(255, (int)((rgb & 255) * by));
+
+        // La peau du corps, du cou et de la queue : dos sombre, flancs, ventre en plaques, lucioles.
+        Func<Pixel, Paint> Hide(int salt, bool lights = true) => px =>
         {
-            var z = -0.36f + i * 0.16f;
-            var y = i < 3 ? 1.17f - i * 0.025f : 1.07f;
-            Spike(Limb.Body, V(0, y - 0.02f, z), V(0, y + 0.13f, z + 0.14f), 0.032f, i % 2 == 0 ? Orange : Coral);
-        }
-        foreach (var side in (float[])[-1, 1])
-            for (var i = 0; i < 5; i++)
-                Dot(Limb.Body, side * (0.185f - Math.Abs(i - 1) * 0.008f), 0.98f - i * 0.02f, -0.3f + i * 0.17f, 0.04f);
-
-        // Cou en col de cygne et tête effilée.
-        pivots[Limb.Head] = V(0, 1.02f, -0.46f);
-        Tube(Limb.Head, 10, new(0, 0.99f, -0.44f, 0.16f, 0.19f), new(0, 1.14f, -0.62f, 0.125f, 0.14f), new(0, 1.34f, -0.67f, 0.102f, 0.11f),
-            new(0, 1.54f, -0.68f, 0.092f, 0.098f), new(0, 1.7f, -0.77f, 0.11f, 0.11f));
-        Tube(Limb.Head, 10, new(0, 1.72f, -0.73f, 0.09f, 0.095f), new(0, 1.75f, -0.87f, 0.16f, 0.15f), new(0, 1.735f, -1.0f, 0.13f, 0.115f),
-            new(0, 1.695f, -1.13f, 0.078f, 0.07f), new(0, 1.685f, -1.25f, 0.062f, 0.054f), new(0, 1.69f, -1.3f, 0.015f, 0.015f));
-        Shapes.Tube(tris, Limb.Head, [new(0, 1.66f, -0.84f, 0.075f, 0.045f), new(0, 1.61f, -1.04f, 0.052f, 0.028f), new(0, 1.605f, -1.21f, 0.022f, 0.016f)],
-            (_, height, ring, _) => height < 0 ? Belly : Teal, 8);
-        foreach (var side in (float[])[-1, 1])
-        {
-            Shapes.Blob(tris, Limb.Head, V(side * 0.14f, 1.79f, -0.93f), V(0.05f, 0.08f, 0.105f), Iris, true);
-            Shapes.Blob(tris, Limb.Head, V(side * 0.168f, 1.79f, -0.94f), V(0.012f, 0.072f, 0.022f), Pupil);
-            // Arcade, narine, crocs.
-            Spike(Limb.Head, V(side * 0.09f, 1.835f, -1.02f), V(side * 0.15f, 1.87f, -0.76f), 0.03f, Deep);
-            Dot(Limb.Head, side * 0.045f, 1.715f, -1.265f, 0.02f);
-            Spike(Limb.Head, V(side * 0.045f, 1.665f, -1.17f), V(side * 0.048f, 1.6f, -1.165f), 0.012f, Claw);
-            // Grandes cornes couchées, et une paire plus petite.
-            Spike(Limb.Head, V(side * 0.07f, 1.83f, -0.84f), V(side * 0.15f, 2.1f, -0.34f), 0.045f, Horn, V(0, 0.07f, -0.02f));
-            Spike(Limb.Head, V(side * 0.15f, 2.1f, -0.34f), V(side * 0.165f, 2.12f, -0.24f), 0.012f, HornTip);
-            Spike(Limb.Head, V(side * 0.1f, 1.76f, -0.82f), V(side * 0.22f, 1.86f, -0.54f), 0.03f, Horn, V(0, 0.03f, 0));
-            Spike(Limb.Head, V(side * 0.03f, 1.74f, -1.2f), V(side * 0.05f, 1.83f, -1.13f), 0.018f, Horn);
-
-            // La collerette : une voile sur ses baleines.
-            var root = V(side * 0.08f, 1.68f, -0.8f);
-            Vector3[] ribs =
-                [V(side * 0.27f, 2.0f, -0.6f), V(side * 0.37f, 1.8f, -0.45f), V(side * 0.36f, 1.56f, -0.47f), V(side * 0.24f, 1.36f, -0.56f), V(side * 0.09f, 1.27f, -0.64f)];
-            for (var i = 0; i < ribs.Length; i++)
+            switch (px.Face)
             {
-                Spike(Limb.Head, root, ribs[i], 0.018f, Ember);
-                if (i + 1 < ribs.Length)
-                    Shapes.Web(tris, Limb.Head, [root, ribs[i]], [root, ribs[i + 1]],
-                        (t, _) => t > 0.82f ? Coral : Shapes.Mix(Gold, Orange, t * 1.4f), 0.2f, 5, 4);
+                case Face.Bottom:
+                    return px.X % 3 == 2 ? Seam : px.X % 3 == 0 ? Cream : Belly;
+                case Face.Top:
+                    var middle = Math.Abs(px.Y - (px.Rows - 1) / 2f) < 1;
+                    if (middle) return px.X % 3 == 0 ? Coral : Night;
+                    return Scales(px.X, px.Y, Deep, Teal, Night);
+                case Face.Left or Face.Right:
+                    var low = (px.Y + 0.5f) / px.Rows;
+                    if (low < 0.16f) return px.X % 3 == 2 ? Seam : Belly;
+                    if (low < 0.3f) return (px.X + px.Y) % 2 == 0 ? Seam : Lagoon;
+                    if (low > 0.82f) return Scales(px.X, px.Y, Deep, Teal, Night);
+                    if (lights && px.Y == (int)(px.Rows * 0.56f) && (px.X + salt) % 4 == 1) return new(Spot, true);
+                    if (lights && px.Y == (int)(px.Rows * 0.56f) - 1 && (px.X + salt) % 4 == 3) return new(Gold, true);
+                    return Scales(px.X + salt, px.Y, Teal, Lagoon, Deep);
+                default:
+                    return Scales(px.X, px.Y, Teal, Lagoon, Deep);
             }
-        }
-        for (var i = 0; i < 5; i++)
-            Spike(Limb.Head, V(0, 1.13f + i * 0.13f, -0.53f - i * 0.028f), V(0, 1.22f + i * 0.13f, -0.41f - i * 0.03f), 0.026f, i % 2 == 0 ? Coral : Orange);
+        };
+        Func<Pixel, Paint> Solid(int main, int shade, int salt = 0) => px => Grain(px.X, px.Y + (int)px.Face * 17, salt, 5) == 0 ? shade : main;
 
-        // La queue descend puis s'enroule.
-        pivots[Limb.Tail] = V(0, 0.92f, 0.5f);
-        Ring[] tail =
-        [
-            new(0, 0.93f, 0.46f, 0.12f), new(0, 0.82f, 0.74f, 0.1f), new(0, 0.68f, 1.0f, 0.082f), new(0, 0.62f, 1.28f, 0.07f),
-            new(0, 0.71f, 1.55f, 0.06f), new(0, 0.93f, 1.7f, 0.05f), new(0, 1.18f, 1.64f, 0.042f), new(0, 1.28f, 1.45f, 0.035f),
-            new(0, 1.18f, 1.28f, 0.029f), new(0, 1.01f, 1.3f, 0.023f), new(0, 0.96f, 1.43f, 0.016f), new(0, 1.04f, 1.51f, 0.006f),
-        ];
-        Tube(Limb.Tail, 10, tail);
-        for (var i = 1; i < 9; i++)
+        // ---------- Corps ----------
+        m.Pivots[Limb.Body] = P(0, 0.93f, 0);
+        m.Beam(Limb.Body, P(0, 0.99f, -0.52f), P(0, 0.93f, -0.08f), 0.43f, 0.47f, Hide(1));
+        m.Beam(Limb.Body, P(0, 0.93f, -0.13f), P(0, 0.92f, 0.28f), 0.3f, 0.33f, Hide(2));
+        m.Beam(Limb.Body, P(0, 0.92f, 0.22f), P(0, 0.95f, 0.55f), 0.345f, 0.37f, Hide(3));
+
+        // ---------- Cou en S et tête ----------
+        m.Pivots[Limb.Head] = P(0, 1.02f, -0.46f);
+        Vector3[] neck = [P(0, 1.0f, -0.42f), P(0, 1.2f, -0.63f), P(0, 1.43f, -0.69f), P(0, 1.64f, -0.68f), P(0, 1.78f, -0.8f)];
+        float[] girth = [0.235f, 0.2f, 0.172f, 0.165f];
+        for (var i = 0; i < 4; i++)
         {
-            var r = tail[i];
-            foreach (var side in (float[])[-1, 1]) Dot(Limb.Tail, side * r.W * 0.98f, r.At.Y, r.At.Z, 0.038f - i * 0.002f);
+            var d = Vector3.Normalize(neck[i + 1] - neck[i]);
+            m.Beam(Limb.Head, neck[i] - d * 0.035f, neck[i + 1] + d * 0.035f, girth[i], girth[i] * 1.1f, Hide(4 + i, i < 3));
         }
-        for (var i = 1; i < 5; i++)
-            Spike(Limb.Tail, tail[i].At + V(0, tail[i].H * 0.8f, 0), tail[i].At + V(0, tail[i].H + 0.1f, 0.12f), 0.022f, i % 2 == 0 ? Orange : Coral);
 
-        // Deux pattes arrière : à l'avant, ce sont les ailes qui portent.
+        // Le crâne porte les yeux ; le museau les narines, la gueule et les crocs.
+        m.Beam(Limb.Head, P(0, 1.815f, -0.76f), P(0, 1.8f, -1.07f), 0.27f, 0.25f, px =>
+        {
+            if (px.Face is Face.Left or Face.Right)
+            {
+                int x = px.X, y = px.Y;
+                if (x is >= 5 and <= 8 && y is >= 2 and <= 5)
+                {
+                    if (x == 8 && y == 5) return new(White, true);
+                    if (x == 7 && y is 3 or 4) return Pupil;
+                    return new(y == 2 ? 0x3FC43A : y == 5 ? 0xD8FF7A : Iris, true);
+                }
+                if (y == 6 && x is >= 3 and <= 9) return Ink;
+                if ((y == 1 && x is >= 4 and <= 9) || (x is 4 or 9 && y is >= 2 and <= 5)) return Night;
+                if (y < 2) return Scales(x, y, Lagoon, Belly, Teal);
+                return Scales(x, y, Teal, Lagoon, Deep);
+            }
+            if (px.Face == Face.Top) return px.Y == px.Rows / 2 || (px.X % 3 == 0 && Math.Abs(px.Y - px.Rows / 2) == 2) ? Coral : Scales(px.X, px.Y, Deep, Teal, Night);
+            if (px.Face == Face.Bottom) return Belly;
+            return Scales(px.X, px.Y, Teal, Lagoon, Deep);
+        });
+        m.Beam(Limb.Head, P(0, 1.775f, -1.04f), P(0, 1.755f, -1.36f), 0.17f, 0.135f, px =>
+        {
+            switch (px.Face)
+            {
+                case Face.Left or Face.Right:
+                    if (px.Y == 0) return px.X % 2 == 0 && px.X > 1 ? Claw : Ink;
+                    if (px.Y == 1) return Ink;
+                    return Scales(px.X, px.Y, Teal, Lagoon, Deep);
+                case Face.Top:
+                    if (px.X == px.Columns - 2 && px.Y is 1 or 3) return Ink;
+                    return px.Y == px.Rows / 2 && px.X < px.Columns - 3 ? Coral : Scales(px.X, px.Y, Teal, Lagoon, Deep);
+                case Face.Far:
+                    return px.Y == px.Rows - 2 && px.X is 1 or 3 ? Ink : px.Y == 0 ? Claw : Teal;
+                default:
+                    return Belly;
+            }
+        });
+        m.Beam(Limb.Head, P(0, 1.665f, -0.92f), P(0, 1.655f, -1.31f), 0.145f, 0.062f,
+            px => px.Face == Face.Top ? 0x8A2C48 : px.Face == Face.Bottom ? (px.X % 3 == 2 ? Seam : Belly)
+                : px.Y == 1 && px.X % 2 == 1 && px.X > 3 ? Claw : Lagoon);
+        foreach (var side in (float[])[-1, 1])
+        {
+            m.Beam(Limb.Head, P(side * 0.115f, 1.915f, -1.06f), P(side * 0.14f, 1.945f, -0.82f), 0.07f, 0.055f, Solid(Deep, Night, 2));
+            // Deux grandes cornes annelées et deux petites.
+            Func<Pixel, Paint> Ringed(int tip) => px => px.Face is Face.Near or Face.Far ? tip : px.X % 3 == 0 ? HornRing : Horn;
+            m.Beam(Limb.Head, P(side * 0.075f, 1.9f, -0.86f), P(side * 0.135f, 2.045f, -0.62f), 0.075f, 0.075f, Ringed(Horn));
+            m.Beam(Limb.Head, P(side * 0.13f, 2.035f, -0.64f), P(side * 0.175f, 2.13f, -0.42f), 0.055f, 0.055f, Ringed(Horn));
+            m.Beam(Limb.Head, P(side * 0.172f, 2.125f, -0.44f), P(side * 0.19f, 2.165f, -0.28f), 0.032f, 0.032f, Solid(HornTip, Claw));
+            m.Beam(Limb.Head, P(side * 0.12f, 1.8f, -0.82f), P(side * 0.235f, 1.865f, -0.6f), 0.048f, 0.048f, Ringed(HornTip));
+
+            // La collerette : un éventail à baleines et ocelles.
+            var root = new Vector2(0.01f, 0.02f);
+            m.Sheet(Limb.Head, P(side * 0.115f, 1.66f, -0.83f), Vector3.Normalize(P(side * 0.62f, 0, 0.78f)), Vector3.UnitY,
+                [new(0, 0.2f), new(0.1f, 0.44f), new(0.19f, 0.3f), new(0.36f, 0.38f), new(0.33f, 0.19f), new(0.46f, 0.08f), new(0.31f, 0.0f),
+                 new(0.37f, -0.2f), new(0.2f, -0.15f), new(0.13f, -0.33f), new(0.06f, -0.16f), new(0, -0.1f)],
+                (p, edge) =>
+                {
+                    var from = p - root;
+                    var angle = MathF.Atan2(from.Y, from.X);
+                    var eye = Vector2.Distance(p, new(0.22f, 0.12f));
+                    if (eye < 0.028f) return Ember;
+                    if (eye < 0.062f) return new(Spot, true);
+                    if (MathF.Abs(MathF.IEEERemainder(angle - 0.18f, 0.55f)) * from.Length() < 0.019f) return Ember;
+                    if (edge < 0.035f) return 0xFF6A6E;
+                    var r = from.Length();
+                    return r < 0.15f ? 0xFFF08A : r < 0.3f ? Gold : Orange;
+                });
+        }
+
+        // ---------- Crête d'épines, du front à la queue ----------
+        void Crest(Limb limb, Vector3 from, Vector3 to, float height)
+        {
+            var along = to - from;
+            var length = along.Length();
+            along /= length;
+            var up = Vector3.Normalize(Vector3.Cross(along, Vector3.UnitX));
+            if (up.Y < 0 && MathF.Abs(up.Y) > 0.3f || MathF.Abs(up.Y) <= 0.3f && up.Z < 0) up = -up;
+            var teeth = Math.Max(1, (int)MathF.Round(length / 0.11f));
+            var outline = new List<Vector2> { new(0, -0.03f) };
+            for (var i = 0; i < teeth; i++)
+            {
+                var step = length / teeth;
+                outline.Add(new(i * step, 0.02f));
+                outline.Add(new((i + 1.05f) * step, height * (1 - 0.2f * (i % 2))));
+                outline.Add(new((i + 0.85f) * step, 0.02f));
+            }
+            outline.Add(new(length, -0.03f));
+            m.Sheet(limb, from, along, up, [.. outline], (p, edge) => p.Y > height * 0.62f ? Ember : p.Y > height * 0.3f ? Coral : Orange);
+        }
+        for (var i = 0; i < 4; i++)
+        {
+            var d = Vector3.Normalize(neck[i + 1] - neck[i]);
+            var back = Vector3.Normalize(Vector3.Cross(Vector3.UnitX, d));
+            if (back.Z < 0) back = -back;
+            Crest(Limb.Head, neck[i] + back * girth[i] * 0.52f, neck[i + 1] + back * girth[i] * 0.52f, 0.11f);
+        }
+        Crest(Limb.Body, P(0, 1.2f, -0.44f), P(0, 1.13f, -0.08f), 0.13f);
+        Crest(Limb.Body, P(0, 1.085f, -0.06f), P(0, 1.085f, 0.26f), 0.11f);
+        Crest(Limb.Body, P(0, 1.11f, 0.26f), P(0, 1.13f, 0.52f), 0.1f);
+
+        // ---------- La queue qui s'enroule ----------
+        m.Pivots[Limb.Tail] = P(0, 0.93f, 0.5f);
+        Vector3[] tail =
+        [
+            P(0, 0.94f, 0.5f), P(0, 0.83f, 0.77f), P(0, 0.7f, 1.02f), P(0, 0.63f, 1.3f), P(0, 0.7f, 1.56f), P(0, 0.9f, 1.72f),
+            P(0, 1.15f, 1.7f), P(0, 1.29f, 1.52f), P(0, 1.24f, 1.32f), P(0, 1.08f, 1.28f), P(0, 0.98f, 1.4f), P(0, 1.06f, 1.49f),
+        ];
+        float[] thick = [0.25f, 0.21f, 0.178f, 0.15f, 0.128f, 0.11f, 0.095f, 0.08f, 0.066f, 0.052f, 0.04f];
+        for (var i = 0; i < thick.Length; i++)
+        {
+            var d = Vector3.Normalize(tail[i + 1] - tail[i]);
+            m.Beam(Limb.Tail, tail[i] - d * thick[i] * 0.2f, tail[i + 1] + d * thick[i] * 0.2f, thick[i], thick[i], Hide(9 + i));
+        }
+        for (var i = 0; i < 4; i++)
+        {
+            var d = Vector3.Normalize(tail[i + 1] - tail[i]);
+            var up = Vector3.Normalize(Vector3.Cross(d, Vector3.UnitX));
+            if (up.Y < 0) up = -up;
+            Crest(Limb.Tail, tail[i] + up * thick[i] * 0.48f, tail[i + 1] + up * thick[i] * 0.48f, 0.1f - i * 0.012f);
+        }
+
+        // ---------- Pattes arrière ----------
+        Func<Pixel, Paint> Limbs(int salt) => px =>
+            px.Face is Face.Left or Face.Right && px.Y == px.Rows / 2 && (px.X + salt) % 5 == 2 ? new Paint(Gold, true)
+            : px.Along > 0.75f ? Scales(px.X, px.Y, Deep, Teal, Night) : Scales(px.X + salt, px.Y, Teal, Lagoon, Deep);
         foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegBL, -1), (Limb.LegBR, 1)])
         {
-            var x = side * 0.22f;
-            Ring[] leg = [new(side * 0.13f, 0.93f, 0.34f, 0.125f), new(x * 1.15f, 0.6f, 0.17f, 0.07f), new(x, 0.3f, 0.45f, 0.038f), new(x, 0.06f, 0.33f, 0.05f)];
-            Shapes.Tube(tris, limb, leg, (along, height, ring, _) => along > 0.72f ? Dark : height > 0.5f ? Deep : ring % 3 == 0 ? Lagoon : Teal, 9);
-            pivots[limb] = leg[0].At;
-            var paw = leg[^1].At;
+            m.Pivots[limb] = P(side * 0.14f, 0.93f, 0.34f);
+            m.Beam(limb, P(side * 0.17f, 1.0f, 0.38f), P(side * 0.23f, 0.58f, 0.15f), 0.14f, 0.19f, Limbs(1));
+            m.Beam(limb, P(side * 0.23f, 0.62f, 0.17f), P(side * 0.23f, 0.29f, 0.46f), 0.092f, 0.11f, Limbs(2));
+            m.Beam(limb, P(side * 0.23f, 0.32f, 0.45f), P(side * 0.23f, 0.05f, 0.32f), 0.072f, 0.078f, Solid(Deep, Night, 3));
+            m.Box(limb, P(side * 0.23f, 0.045f, 0.27f), P(0.135f, 0.09f, 0.16f), Solid(Night, Ink, 4));
             for (var toe = -1; toe <= 1; toe++)
-            {
-                var tip = paw + V(toe * 0.065f, -0.035f, -0.13f);
-                Shapes.Tube(tris, limb, [new(paw.X, paw.Y - 0.015f, paw.Z, 0.032f, 0.03f), new(tip, 0.019f, 0.017f)], (_, _, _, _) => Dark, 6, 2);
-                Spike(limb, tip, tip + V(toe * 0.015f, -0.022f, -0.06f), 0.015f, Claw);
-            }
+                m.Beam(limb, P(side * 0.23f + toe * 0.047f, 0.05f, 0.21f), P(side * 0.23f + toe * 0.062f, 0.012f, 0.1f), 0.032f, 0.032f, Solid(Claw, HornTip));
         }
 
-        // Ailes repliées : le poignet touche terre et les longs doigts remontent le long du dos.
+        // ---------- La peau des ailes ----------
+        // Un soleil couchant depuis le poignet, des veines, des ocelles et un liseré sombre.
+        Paint Sail(Vector2 p, float edge, Vector2 wrist, (Vector2 At, float R)[] eyes, Vector2[] tips, float reach = 1)
+        {
+            foreach (var (at, r) in eyes)
+            {
+                var d = Vector2.Distance(p, at);
+                if (d < r * 0.34f) return new(Spot, true);
+                if (d < r * 0.66f) return Ember;
+                if (d < r) return new(Spot, true);
+                if (d < r * 1.3f) return Ember;
+            }
+            if (edge < 0.04f) return Ember;
+            if (edge < 0.085f) return Coral;
+            // Deux veines entre chaque paire de doigts.
+            var from = p - wrist;
+            for (var i = 0; i + 1 < tips.Length; i++)
+            {
+                var vein = Vector2.Normalize(Vector2.Lerp(tips[i], tips[i + 1], 0.5f) - wrist);
+                var along = Vector2.Dot(from, vein);
+                if (along > 0.22f && along < from.Length() && MathF.Abs(from.X * vein.Y - from.Y * vein.X) < 0.018f && along < 0.95f) return Gold;
+            }
+            var r2 = from.Length() * reach + (Grain((int)(p.X * 32), (int)(p.Y * 32), 5, 7) - 3) * 0.018f;
+            return r2 < 0.3f ? Gold : r2 < 0.62f ? Orange : r2 < 1.0f ? Flame : r2 < 1.35f ? Coral : Ember;
+        }
+        Func<Pixel, Paint> Bone(int main, int shade) => px => px.X % 4 == 0 ? shade : px.Face == Face.Top ? Lagoon : main;
+
+        // Ailes repliées : elles servent de pattes avant, le poignet posé à terre.
         foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegFL, -1), (Limb.LegFR, 1)])
         {
-            Vector3 P(float x, float y, float z) => V(x * side, y, z);
-            var shoulder = P(0.14f, 1.08f, -0.24f);
-            var elbow = P(0.42f, 0.82f, 0.04f);
-            var wrist = P(0.33f, 0.1f, -0.44f);
-            pivots[limb] = shoulder;
-            Shapes.Tube(tris, limb, [new(shoulder, 0.085f, 0.085f), new(elbow, 0.052f, 0.052f), new(wrist, 0.042f, 0.042f)],
-                (along, _, ring, _) => along > 0.75f ? Dark : ring % 3 == 0 ? Deep : Teal, 9);
+            var shoulder = P(side * 0.17f, 1.08f, -0.24f);
+            var elbow = P(side * 0.37f, 0.82f, 0.03f);
+            var wrist = P(side * 0.34f, 0.11f, -0.45f);
+            m.Pivots[limb] = shoulder;
+            m.Beam(limb, shoulder, elbow, 0.12f, 0.12f, Limbs(3));
+            m.Beam(limb, elbow, wrist, 0.092f, 0.092f, Limbs(4));
+            m.Box(limb, P(side * 0.34f, 0.05f, -0.49f), P(0.12f, 0.1f, 0.14f), Solid(Night, Ink, 6));
             for (var toe = -1; toe <= 1; toe++)
+                m.Beam(limb, P(side * 0.34f + toe * 0.045f, 0.055f, -0.54f), P(side * 0.34f + toe * 0.062f, 0.012f, -0.66f), 0.032f, 0.032f, Solid(Claw, HornTip));
+            m.Beam(limb, P(side * 0.37f, 0.12f, -0.47f), P(side * 0.45f, 0.16f, -0.55f), 0.035f, 0.035f, Solid(Claw, HornTip));
+
+            // Les longs doigts remontent le long du dos ; la peau plissée pend entre eux.
+            float x = side * 0.385f;
+            Vector2 W = new(-0.45f, 0.12f), T1 = new(0.56f, 1.7f), T2 = new(0.9f, 1.42f), T3 = new(1.04f, 1.04f);
+            foreach (var tip in (Vector2[])[T1, T2, T3])
             {
-                var tip = wrist + P(toe * 0.06f, -0.065f, -0.12f);
-                Shapes.Tube(tris, limb, [new(wrist, 0.03f, 0.03f), new(tip, 0.018f, 0.016f)], (_, _, _, _) => Dark, 6, 2);
-                Spike(limb, tip, tip + P(toe * 0.015f, -0.02f, -0.065f), 0.016f, Claw);
+                var knuckle = Vector2.Lerp(W, tip, 0.5f) + new Vector2(-0.06f, 0.08f);
+                m.Beam(limb, wrist, P(x, knuckle.Y, knuckle.X), 0.048f, 0.048f, Bone(Deep, Night));
+                m.Beam(limb, P(x, knuckle.Y, knuckle.X), P(x, tip.Y, tip.X), 0.03f, 0.03f, Bone(Teal, Deep));
             }
-            Vector3[][] folded =
-            [
-                [wrist, P(0.44f, 0.86f, -0.16f), P(0.36f, 1.66f, 0.62f)],
-                [wrist, P(0.45f, 0.74f, -0.02f), P(0.38f, 1.42f, 0.86f)],
-                [wrist, P(0.44f, 0.6f, 0.06f), P(0.36f, 1.14f, 0.98f)],
-                [wrist, P(0.4f, 0.46f, 0.06f), P(0.3f, 0.82f, 0.9f)],
-            ];
-            for (var i = 0; i < folded.Length; i++)
-            {
-                Shapes.Tube(tris, limb, [new(folded[i][0], 0.03f, 0.03f), new(folded[i][1], 0.022f, 0.022f), new(folded[i][2], 0.006f, 0.006f)],
-                    (_, _, _, _) => i == 0 ? Deep : Teal, 6);
-                Spike(limb, folded[i][2], folded[i][2] + P(-0.01f, 0.07f, 0.05f), 0.012f, HornTip);
-                if (i + 1 >= folded.Length) continue;
-                // La voile plissée entre deux doigts.
-                Shapes.Web(tris, limb, folded[i], folded[i + 1], (t, u) => t > 0.9f ? Ember : Math.Abs(u - 0.5f) < 0.15f && t < 0.6f ? Gold
-                    : Shapes.Mix(Orange, Coral, (t - 0.25f) * 1.6f), 0.1f);
-                foreach (var t in (float[])[0.3f, 0.65f])
-                    Shapes.Blob(tris, limb, Vector3.Lerp(Vector3.Lerp(folded[i][1], folded[i][2], t), Vector3.Lerp(folded[i + 1][1], folded[i + 1][2], t), 0.5f)
-                        + P(0.012f, 0, 0), V(0.016f, 0.05f, 0.05f), Gold, true);
-            }
-            Shapes.Web(tris, limb, folded[3], [wrist, P(0.24f, 0.62f, 0.06f), P(0.15f, 0.92f, 0.36f)], (_, _) => Teal, 0.06f, 6, 4);
-            Shapes.Web(tris, limb, [shoulder, elbow, wrist], [shoulder, P(0.22f, 0.7f, -0.2f), wrist], (_, _) => Lagoon, 0, 6, 3);
-            Spike(limb, wrist, wrist + P(0.11f, 0.03f, -0.07f), 0.028f, Horn);
+            (Vector2, float)[] eyes = [(new(0.42f, 1.08f), 0.075f), (new(0.62f, 0.86f), 0.055f)];
+            m.Sheet(limb, P(side * 0.378f, 0, 0), Vector3.UnitZ, Vector3.UnitY,
+                [W, new(-0.1f, 0.98f), T1, new(0.6f, 1.34f), T2, new(0.75f, 1.08f), T3, new(0.68f, 0.82f), new(0.5f, 0.68f), new(0.1f, 0.6f), new(-0.22f, 0.5f)],
+                (p, edge) =>
+                {
+                    var paint = Sail(p, edge, W, eyes, [T1, T2, T3, new(0.4f, 0.55f)], 0.55f);
+                    return paint.Glow ? paint : Shapes.Mix(Tone(paint.Color, 1.3f), Gold, 0.08f);
+                });
         }
 
-        // Les ailes : bras, quatre doigts, et des voiles qui passent du soleil au corail.
+        // Ailes déployées pour le vol.
         foreach (var (limb, side) in ((Limb, float)[])[(Limb.WingL, -1), (Limb.WingR, 1)])
         {
-            Vector3 P(float x, float y, float z) => V(x * side, y, z);
-            var shoulder = P(0.14f, 1.1f, -0.22f);
-            var elbow = P(0.62f, 1.22f, -0.08f);
-            var wrist = P(1.08f, 1.18f, -0.6f);
-            pivots[limb] = shoulder;
-            Shapes.Tube(tris, limb, [new(shoulder, 0.075f, 0.065f), new(elbow, 0.045f, 0.04f), new(wrist, 0.038f, 0.034f)],
-                (_, height, ring, _) => height < 0 ? Teal : ring % 3 == 0 ? Deep : Dark, 8);
-            Vector3[][] fingers =
-            [
-                [wrist, P(1.9f, 1.22f, -0.82f), P(2.75f, 1.17f, -0.72f)],
-                [wrist, P(1.8f, 1.2f, -0.3f), P(2.55f, 1.13f, 0.08f)],
-                [wrist, P(1.55f, 1.18f, 0.06f), P(2.02f, 1.1f, 0.74f)],
-                [wrist, P(1.1f, 1.16f, 0.16f), P(1.22f, 1.08f, 1.02f)],
-            ];
-            int Sail(float t, float u)
+            Vector3 At(Vector2 v, float y = 1.13f) => P(side * v.X, y, v.Y);
+            Vector2 S = new(0.14f, -0.24f), E = new(0.64f, -0.12f), W = new(1.12f, -0.62f),
+                T1 = new(2.75f, -0.8f), T2 = new(2.6f, 0.12f), T3 = new(2.12f, 0.86f), T4 = new(1.25f, 1.12f);
+            m.Pivots[limb] = At(S, 1.1f);
+            m.Beam(limb, At(S, 1.1f), At(E), 0.11f, 0.1f, Limbs(5));
+            m.Beam(limb, At(E), At(W), 0.085f, 0.08f, Limbs(6));
+            foreach (var tip in (Vector2[])[T1, T2, T3, T4])
             {
-                if (t < 0.14f) return Teal;
-                if (t > 0.9f) return Ember;
-                // Une veine claire au milieu de chaque voile.
-                if (Math.Abs(u - 0.5f) < 0.08f && t < 0.62f) return Gold;
-                return Shapes.Mix(Orange, Coral, (t - 0.2f) * 1.5f);
+                var knuckle = Vector2.Lerp(W, tip, 0.52f);
+                m.Beam(limb, At(W), At(knuckle), 0.052f, 0.05f, Bone(Deep, Night));
+                m.Beam(limb, At(knuckle), At(tip), 0.032f, 0.032f, Bone(Teal, Deep));
             }
-            for (var i = 0; i < fingers.Length; i++)
-            {
-                Shapes.Tube(tris, limb, [new(fingers[i][0], 0.03f, 0.028f), new(fingers[i][1], 0.02f, 0.018f), new(fingers[i][2], 0.006f, 0.006f)],
-                    (_, _, _, _) => i == 0 ? Deep : Teal, 6);
-                Spike(limb, fingers[i][2], fingers[i][2] + (fingers[i][2] - fingers[i][1]) * 0.09f + V(0, -0.02f, 0), 0.012f, HornTip);
-                if (i + 1 >= fingers.Length) continue;
-                Shapes.Web(tris, limb, fingers[i], fingers[i + 1], Sail);
-                // Lucioles semées entre les doigts.
-                foreach (var (t, u, size) in ((float, float, float)[])[(0.7f, 0.32f, 0.06f), (0.78f, 0.66f, 0.045f), (0.55f, 0.74f, 0.035f)])
+            m.Beam(limb, At(W), At(new(1.2f, -0.86f), 1.16f), 0.045f, 0.045f, Solid(Claw, HornTip));
+            (Vector2, float)[] eyes =
+                [(new(1.98f, -0.32f), 0.13f), (new(1.8f, 0.24f), 0.11f), (new(1.36f, 0.55f), 0.095f), (new(2.3f, -0.56f), 0.065f)];
+            Vector3 flat = P(side, 0, 0);
+            m.Sheet(limb, P(0, 1.12f, 0), flat, Vector3.UnitZ,
+                [W, T1, new(2.2f, -0.34f), T2, new(1.92f, 0.22f), T3, new(1.42f, 0.56f), T4, new(0.86f, 0.62f), new(0.5f, 0.42f), new(0.14f, 0.5f), S, E],
+                (p, edge) =>
                 {
-                    var a = Vector3.Lerp(fingers[i][1], fingers[i][2], t * 2 - 1);
-                    var b = Vector3.Lerp(fingers[i + 1][1], fingers[i + 1][2], t * 2 - 1);
-                    var at = Vector3.Lerp(a, b, u);
-                    Shapes.Blob(tris, limb, at + V(0, 0.008f, 0), V(size, 0.02f, size), Gold, true);
-                }
-            }
-            // La voile qui rejoint le flanc, puis le bord d'attaque.
-            Shapes.Web(tris, limb, fingers[3], [wrist, P(0.5f, 1.08f, 0.1f), P(0.14f, 0.98f, 0.46f)], (t, u) => u > 0.72f ? Teal : Sail(t, u * 0.5f), 0.1f);
-            Shapes.Web(tris, limb, [shoulder, elbow, wrist], [shoulder, P(0.3f, 1.05f, 0.18f), P(0.14f, 0.98f, 0.46f)],
-                (t, _) => t < 0.5f ? Teal : Lagoon, 0.05f, 6, 4);
-            Shapes.Web(tris, limb, [shoulder, P(0.55f, 1.16f, -0.5f), wrist], [shoulder, elbow, wrist], (_, _) => Deep, 0, 6, 3);
-            Spike(limb, wrist, wrist + P(0.04f, 0.1f, -0.18f), 0.035f, Horn, V(0, 0.03f, 0));
+                    // Près du corps, la membrane reste bleu-vert ; au-delà, elle s'embrase.
+                    var inner = p.X + p.Y * 0.45f;
+                    if (inner < 0.86f)
+                        return edge < 0.05f ? Deep : Grain((int)(p.X * 32) / 2, (int)(p.Y * 32) / 2, 7, 9) == 0 ? Spot
+                            : inner < 0.5f ? Night : inner < 0.68f ? Deep : Teal;
+                    return Sail(p, edge, W, eyes, [T1, T2, T3, T4]);
+                });
         }
 
         return new(Species.FeeDragon, "Fée-dragon",
-            "Vouivre fine et vive : elle marche sur ses ailes repliées et les déploie pour voler. Aime les baies-lanternes.", 1.4f, 14f, pivots, [])
-        { Shapes = tris };
+            "Vouivre fine et vive : elle marche sur ses ailes repliées et les déploie pour voler. Aime les baies-lanternes.",
+            1.4f, 14f, m.Pivots, []) { Shapes = m.Tris };
     }
 }

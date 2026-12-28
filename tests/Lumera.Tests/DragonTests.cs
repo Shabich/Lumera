@@ -6,10 +6,20 @@ namespace Lumera.Tests;
 public sealed class DragonTests
 {
     [Fact]
+    public void LesTexturesSontPoseesSurDesRectangles()
+    {
+        // Chaque morceau d'un modèle à textures est un demi-rectangle : un angle droit.
+        static bool Square(System.Numerics.Vector3 corner, System.Numerics.Vector3 a, System.Numerics.Vector3 b) =>
+            MathF.Abs(System.Numerics.Vector3.Dot(a - corner, b - corner)) < 1e-4f;
+        Assert.All(Creatures.Models.Where(m => m.Voxel == 0), m => Assert.All(m.Triangles,
+            t => Assert.True(Square(t.A, t.B, t.C) || Square(t.B, t.A, t.C) || Square(t.C, t.A, t.B))));
+    }
+
+    [Fact]
     public void ToutEstCubique()
     {
         // Chaque face de chaque créature est parallèle à un des trois axes.
-        Assert.All(Creatures.Models, m => Assert.All(m.Triangles, t =>
+        Assert.All(Creatures.Models.Where(m => m.Voxel > 0), m => Assert.All(m.Triangles, t =>
         {
             var n = System.Numerics.Vector3.Normalize(System.Numerics.Vector3.Cross(t.B - t.A, t.C - t.A));
             Assert.Equal(1f, MathF.Abs(n.X) + MathF.Abs(n.Y) + MathF.Abs(n.Z), 0.001f);
