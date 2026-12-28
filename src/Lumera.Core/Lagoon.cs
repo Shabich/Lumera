@@ -53,8 +53,11 @@ public static partial class Creatures
                 new(0, -0.1f), new(0.4f, -0.05f), new(0.88f, 0.16f), new(1.28f, 0.44f), new(1.56f, 0.8f),
                 new(1.12f, 0.78f), new(0.8f, 0.94f), new(0.5f, 0.88f), new(0.28f, 1.08f), new(0, 1.0f),
             ];
-            // Deux faces un peu écartées : dos sombre tacheté dessus, blanc dessous.
-            m.Sheet(limb, root + P(0, 0.022f, 0), P(side, 0, 0), Vector3.UnitZ, outline, (p, edge) =>
+            // L'aile est un volume plein : deux faces qui se rapprochent vers la pointe, et une tranche
+            // tout autour. Aucun vide visible, quel que soit l'angle.
+            static float Half(float span) => 0.085f - span * 0.037f;
+            var slope = new Vector3(0, 0.037f, 0);
+            m.Sheet(limb, root + P(0, Half(0), 0), P(side, 0, 0) - slope, Vector3.UnitZ, outline, (p, edge) =>
             {
                 if (edge < 0.04f) return new Paint(Glow, true);
                 if (edge < 0.09f) return Blue;
@@ -64,13 +67,19 @@ public static partial class Creatures
                 if (cell == 1) return Sheen;
                 return MathF.Abs(MathF.IEEERemainder(p.Y - p.X * 0.55f, 0.2f)) < 0.022f ? Black : Back;
             });
-            m.Sheet(limb, root - P(0, 0.022f, 0), P(side, 0, 0), Vector3.UnitZ, outline, (p, edge) =>
+            m.Sheet(limb, root - P(0, Half(0), 0), P(side, 0, 0) + slope, Vector3.UnitZ, outline, (p, edge) =>
                 edge < 0.04f ? new Paint(Glow, true) : p.X > 0.9f ? Blue : edge < 0.1f ? Shade
                 : Pelt.Grain((int)(p.X * 16), (int)(p.Y * 16), 13, 9) == 0 ? Foam : White);
-            // Le bord d'attaque, épais près du corps.
-            m.Beam(limb, root + P(0, 0, -0.06f), root + P(side * 0.4f, 0, 0.03f), 0.13f, 0.12f, Skin(4, 0.45f));
-            m.Beam(limb, root + P(side * 0.36f, 0, 0.02f), root + P(side * 0.92f, 0, 0.22f), 0.09f, 0.08f, Skin(5, 0.45f));
-            m.Beam(limb, root + P(side * 0.88f, 0, 0.2f), root + P(side * 1.32f, 0, 0.52f), 0.055f, 0.055f, Skin(6, 0.45f));
+            for (var i = 0; i + 1 < outline.Length; i++)
+            {
+                Vector2 from = outline[i], to = outline[i + 1];
+                var length = Vector2.Distance(from, to);
+                var along = P(side * (to.X - from.X), 0, to.Y - from.Y) / length;
+                float h0 = Half(from.X), h1 = Half(to.X);
+                Vector2[] wall = [new(0, -h0), new(length, -h1), new(length, h1), new(0, h0)];
+                m.Sheet(limb, root + P(side * from.X, 0, from.Y), along, Vector3.UnitY, wall, (p, _) =>
+                    p.Y > 0.012f ? Back : p.Y < -0.012f ? (Paint)Shade : (int)(p.X * 16) % 3 == 0 ? new Paint(Glow, true) : Blue);
+            }
         }
 
         // ---------- La tête : front rond, tache blanche, cornes de raie ----------
