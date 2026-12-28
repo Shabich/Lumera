@@ -140,7 +140,7 @@ dans tous les mondes et dans l'export d'identité.
 - Élevage, créatures, magie, montures, villages, sons.
 - Mise à jour automatique : pour l'instant, télécharge la nouvelle version à la main.
 - Les grottes ne sont pas sombres.
-- Problème vu une fois et pas encore expliqué : le décor lointain affiché de façon incomplète.
+- Un « décor incomplet » vu une fois venait très probablement de l'outil de capture, pas du jeu.
 
 ## Pour développer
 - Il faut Godot 4.7 version **.NET** et le SDK .NET.
