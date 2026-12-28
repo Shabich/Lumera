@@ -76,7 +76,7 @@ public static partial class Creatures
 
     private static CreatureModel Pelotin()
     {
-        const int Down = 0xEDE3F2, Shade = 0xCBBBDD, White = 0xFCF8FF, Feet = 0x6E5A7A, Ink = 0x20243F, Blue = 0x4AA8FF, Sky = 0xA8DCFF,
+        const int Down = 0xEDE3F2, Shade = 0xCBBBDD, White = 0xFCF8FF, Feet = 0x6E5A7A, Blue = 0x4AA8FF, Sky = 0xA8DCFF,
             Cheek = 0xF4B4C8, Nose = 0xD8A8B8;
         var m = new Model();
         var fur = Craft.Fur(Down, White, Shade, White, 23);
@@ -97,10 +97,9 @@ public static partial class Creatures
         {
             if (px.Face == Face.Near)
             {
-                // Le visage : deux grands yeux ronds, des joues roses.
+                // Le visage : un regard fin et lumineux, des joues roses.
                 var x = Math.Min(px.X, px.Columns - 1 - px.X);
-                if (x is >= 1 and <= 4 && px.Y is >= 4 and <= 8 && !(x is 1 or 4 && px.Y is 4 or 8))
-                    return x == 2 && px.Y == 7 ? new(0xFFFFFF, true) : (Paint)Ink;
+                if (Craft.Gaze(px, 1, 5, 0x9B6CFF, 0x4A3B55) is { } eye) return eye;
                 if (x is >= 0 and <= 2 && px.Y is 2 or 3) return Cheek;
                 if (x == 6 && px.Y is 3 or 4) return Nose;
             }
@@ -153,10 +152,9 @@ public static partial class Creatures
         m.Box(Limb.Head, At(0, 0.85f, -0.29f), At(0.4f, 0.34f, 0.28f), px =>
         {
             if (px.Face != Face.Near) return fur(px);
-            // Un masque clair en cœur, de grands yeux.
+            // Un masque clair en cœur, un regard effilé.
             var x = Math.Min(px.X, px.Columns - 1 - px.X);
-            if (x is >= 2 and <= 4 && px.Y is >= 4 and <= 7)
-                return x == 3 && px.Y == 6 ? new(0xFFFFFF, true) : x == 2 || px.Y == 4 ? (Paint)0x3A2A6A : Ink;
+            if (Craft.Gaze(px, 2, 5, Turquoise, Ink) is { } eye) return eye;
             if (x == 0 || px.Y >= px.Rows - 2 || (px.Y >= px.Rows - 4 && x >= px.Columns / 2 - 1)) return fur(px);
             return Face_;
         });
@@ -277,7 +275,18 @@ public static partial class Creatures
 
         m.Pivots[Limb.Head] = At(0, 0.98f, -0.38f);
         m.Beam(Limb.Head, At(0, 0.88f, -0.32f), At(0, 1.17f, -0.55f), 0.2f, 0.24f, fur);
-        m.Beam(Limb.Head, At(0, 1.21f, -0.45f), At(0, 1.18f, -0.72f), 0.3f, 0.26f, px => Craft.Eye(px, 4, 4, 0x5AD0E8, Nose) ?? fur(px));
+        m.Beam(Limb.Head, At(0, 1.21f, -0.45f), At(0, 1.18f, -0.72f), 0.3f, 0.26f, px =>
+        {
+            // La pupille en barre des chèvres, dans un iris doré, sous une paupière fine.
+            if (px.Face is Face.Left or Face.Right)
+            {
+                int u = px.X - 3, v = px.Y - 4;
+                if (v == 2 && u is >= 0 and <= 3 || v == 1 && u == -1) return Nose;
+                if (v is 0 or 1 && u is >= 0 and <= 3)
+                    return v == 1 && u == 3 ? new Paint(0xFFFFFF, true) : v == 0 && u is 1 or 2 ? (Paint)0x14101E : new Paint(0xFFC850, true);
+            }
+            return fur(px);
+        });
         m.Beam(Limb.Head, At(0, 1.14f, -0.7f), At(0, 1.09f, -0.87f), 0.17f, 0.14f, px =>
             px.Face == Face.Far ? px.Y >= px.Rows - 2 && px.X != px.Columns / 2 ? Nose : Light : Craft.Fur(Light, 0xFFFFFF, Coat, Light, 32)(px));
         m.Tuft(Limb.Head, At(0, 1.07f, -0.72f), At(0, 0.86f, -0.66f), Vector3.UnitZ, 0.1f, Light, Shade);
@@ -341,8 +350,8 @@ public static partial class Creatures
         m.Pivots[Limb.Tail] = At(0, 0.2f, 0.26f);
         foreach (var up in (float[])[-1, 1])
         {
-            m.Flap(Limb.Tail, At(0, 0.2f, 0.25f), At(0, 0.2f + up * 0.27f, 0.68f), At(0, 1, -up * 0.6f), 0.22f, Veil);
-            m.Flap(Limb.Tail, At(0, 0.2f, 0.25f), At(0, 0.2f + up * 0.05f, 0.56f), At(0, 1, 0), 0.13f, Veil);
+            // Chaque lobe dans son propre plan, et sans recouvrement : deux voiles confondues scintillaient.
+            m.Flap(Limb.Tail, At(up * 0.012f, 0.2f + up * 0.03f, 0.25f), At(up * 0.012f, 0.2f + up * 0.29f, 0.68f), At(0, 1, -up * 0.6f), 0.19f, Veil);
         }
         return new(Species.Carpe, "Carpe-lune", "Poisson des Lacs Miroirs. S'attrape avec un filet de roseaux.", 0.8f, 3f, m.Pivots) { Triangles = m.Tris };
     }

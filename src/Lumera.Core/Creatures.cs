@@ -59,8 +59,10 @@ public static partial class Creatures
     /// </summary>
     public static bool Visible(Species s, Limb limb, Anim anim)
     {
-        if (s != Species.FeeDragon) return true;
         var flying = anim is Anim.Vol or Anim.Fuite;
+        // Les membranes du drake ne sortent que pour planer.
+        if (s == Species.Drake) return flying || limb is not (Limb.WingL or Limb.WingR);
+        if (s != Species.FeeDragon) return true;
         return limb switch
         {
             Limb.WingL or Limb.WingR => flying,
@@ -104,7 +106,7 @@ public static partial class Creatures
     /// <summary>La fée-dragon s'appuie sur ses ailes repliées.</summary>
     internal static Rig FairyRig => new(new(-0.24f, 1.08f), new(0.03f, 0.82f), new(-0.45f, 0.11f), new(0.34f, 0.93f), new(0.16f, 0.6f), new(0.455f, 0.3f), 1.4f);
 
-    internal static Rig DrakeRig => new(new(-0.36f, 0.92f), new(-0.2f, 0.56f), new(-0.4f, 0.15f), new(0.44f, 0.92f), new(0.24f, 0.57f), new(0.52f, 0.28f), 1.3f);
+    internal static Rig DrakeRig => new(new(-0.36f, 0.86f), new(-0.2f, 0.52f), new(-0.48f, 0.17f), new(0.44f, 0.84f), new(0.24f, 0.5f), new(0.56f, 0.28f), 1.3f);
 
     /// <summary>Le basilic marche lourdement, les pattes écartées.</summary>
     internal static Rig BasiliskRig => new(new(-0.48f, 1.0f), new(-0.34f, 0.6f), new(-0.55f, 0.22f), new(0.46f, 0.9f), new(0.28f, 0.56f), new(0.6f, 0.27f), 1f);
@@ -173,9 +175,14 @@ public static partial class Creatures
     {
         var flying = anim is Anim.Vol or Anim.Fuite;
         // Le basilic a le cou court : sa tête bouge d'un bloc.
-        var neck = s == Species.Basilic ? -1 : limb switch { Limb.Head => 0, Limb.Neck2 => 1, Limb.Neck3 => 2, Limb.Skull => 3, _ => -1 };
+        var neck = s is Species.Basilic or Species.Orque ? -1 : limb switch { Limb.Head => 0, Limb.Neck2 => 1, Limb.Neck3 => 2, Limb.Skull => 3, _ => -1 };
         if (neck >= 0)
         {
+            // Le drake porte déjà sa tête en avant : il bouge peu son cou court.
+            if (s == Species.Drake && anim is Anim.Vol or Anim.Fuite or Anim.Sommeil)
+                return anim == Anim.Sommeil
+                    ? new((neck switch { 0 => -0.3f, 1 => -0.22f, 2 => -0.05f, _ => 0.55f }) + MathF.Sin(f * 1.2f) * 0.02f, neck == 3 ? 0.15f : 0.2f)
+                    : new((neck == 0 ? 0.06f : 0) + MathF.Sin(f * 4 - neck * 0.9f) * 0.03f, MathF.Sin(f * 1.3f - neck * 0.5f) * 0.05f);
             // En vol, le cou s'allonge vers l'avant et la tête reste à l'horizontale.
             if (flying)
                 return new((neck switch { 0 => -0.46f, 1 => -0.55f, 2 => -0.04f, _ => 0.98f }) + MathF.Sin(f * 4 - neck * 0.9f) * 0.05f,
@@ -206,6 +213,9 @@ public static partial class Creatures
             var beat = anim switch { Anim.Fuite => 9f, Anim.Marche or Anim.Vol => 5f, Anim.Sommeil => 1f, _ => 2f };
             return new(MathF.Sin(f * beat - tail * 0.75f) * (tail == 0 ? 0.08f : 0.13f), 0);
         }
+        // La queue relevée du drake se déroule en vol.
+        if (s == Species.Drake && flying)
+            return new((tail >= 2 ? 0.2f : -0.06f) + MathF.Sin(f * 4 - tail * 0.7f) * 0.05f, MathF.Sin(f * 2.5f - tail * 0.5f) * 0.06f);
         // La courbure de chaque articulation : en vol, on la défait presque entièrement.
         ReadOnlySpan<float> curl = [0, 0.5f, 0.63f, 0.77f, 0.82f, 0.91f, 1.08f, 1.12f, 1.43f];
         var wave = MathF.Sin(f * (flying ? 4 : 2) - tail * 0.7f);
@@ -247,17 +257,12 @@ public static partial class Creatures
         {
             // Les nageoires rament doucement.
             var beat = anim switch { Anim.Fuite => 9f, Anim.Marche or Anim.Vol => 5f, Anim.Sommeil => 1f, _ => 2f };
-            if (wing != 0) return new(0, 0, wing * (-0.25f + MathF.Sin(f * beat * 0.5f) * 0.2f));
-            return default;
+            // Les ailes de raie battent large ; la tête suit à peine.
+            if (wing != 0) return new(0, 0, wing * MathF.Sin(f * beat * 0.6f) * (anim == Anim.Sommeil ? 0.08f : 0.32f));
+            return limb == Limb.Head ? new(MathF.Sin(f * beat * 0.6f - 1.2f) * 0.04f, 0) : default;
         }
-        // Les voiles de feuilles du drake : étendues pour planer, rabattues le long des flancs au sol.
-        if (wing != 0 && s == Species.Drake)
-            return anim switch
-            {
-                Anim.Vol or Anim.Fuite => new(0, 0, wing * (0.12f + MathF.Sin(f * 3) * 0.2f)),
-                Anim.Curieux => new(0, wing * -0.35f, wing * (-0.25f + MathF.Sin(f * 4) * 0.12f)),
-                _ => new(0, wing * -0.6f, wing * (-0.42f + MathF.Sin(f * 1.6f) * 0.04f)),
-            };
+        // Les membranes du drake ondulent quand il plane.
+        if (wing != 0 && s == Species.Drake) return new(0, 0, wing * (0.12f + MathF.Sin(f * 3) * 0.16f));
         // Les grandes ailes battent lentement.
         if (wing != 0 && s == Species.Dragon && anim is Anim.Vol or Anim.Fuite)
             return new(0, 0, wing * (0.1f + MathF.Sin(f * 3) * 0.55f));

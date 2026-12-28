@@ -5,6 +5,9 @@ namespace Lumera.Core;
 /// <summary>La peau d'un dragon : ses couleurs, et la façon de les poser en écailles et en plaques.</summary>
 internal sealed record Pelt(int Main, int Light, int Dark, int Night, int Belly, int Cream, int Seam, int Stripe, int Spot, int Gold)
 {
+    /// <summary>Les lucioles des flancs ; une peau de pierre n'en a pas.</summary>
+    public bool Glows { get; init; } = true;
+
     public static int Grain(int x, int y, int salt, int of) => (int)(Noise.Hash(120 + salt, x, y, 0) % (uint)of);
 
     /// <summary>Des écailles imbriquées : une lèvre claire, une ombre dessous, une rangée sur deux décalée.</summary>
@@ -46,8 +49,8 @@ internal sealed record Pelt(int Main, int Light, int Dark, int Night, int Belly,
                 if (low < 0.16f) return px.X % 3 == 2 ? Seam : Belly;
                 if (low < 0.3f) return (px.X + px.Y) % 2 == 0 ? Seam : Light;
                 if (low > 0.82f) return Scales(px.X, px.Y, Dark, Main, Night);
-                if (lights && px.Y == (int)(px.Rows * 0.56f) && (px.X + salt) % 4 == 1) return new(Spot, true);
-                if (lights && px.Y == (int)(px.Rows * 0.56f) - 1 && (px.X + salt) % 4 == 3) return new(Gold, true);
+                if (lights && Glows && px.Y == (int)(px.Rows * 0.56f) && (px.X + salt) % 4 == 1) return new(Spot, true);
+                if (lights && Glows && px.Y == (int)(px.Rows * 0.56f) - 1 && (px.X + salt) % 4 == 3) return new(Gold, true);
                 return Scales(px.X + salt, px.Y, Main, Light, Dark);
             default:
                 return Scales(px.X, px.Y, Main, Light, Dark);
@@ -56,6 +59,6 @@ internal sealed record Pelt(int Main, int Light, int Dark, int Night, int Belly,
 
     /// <summary>Une patte : des écailles, sombres vers le bout, avec quelques points qui luisent.</summary>
     public Func<Pixel, Paint> Limbs(int salt) => px =>
-        px.Face is Face.Left or Face.Right && px.Y == px.Rows / 2 && (px.X + salt) % 5 == 2 ? new Paint(Gold, true)
+        Glows && px.Face is Face.Left or Face.Right && px.Y == px.Rows / 2 && (px.X + salt) % 5 == 2 ? new Paint(Gold, true)
         : px.Along > 0.75f ? Scales(px.X, px.Y, Dark, Main, Night) : Scales(px.X + salt, px.Y, Main, Light, Dark);
 }

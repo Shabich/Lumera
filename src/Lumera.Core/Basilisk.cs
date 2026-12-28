@@ -3,15 +3,15 @@ using System.Numerics;
 namespace Lumera.Core;
 
 /// <summary>
-/// Le basilic : massif et bas sur pattes, couronné de cristaux, aux cornes de bélier en nacre et à la
-/// grande collerette. Des volumes droits, des textures en pixels, des voiles découpées.
+/// Le basilic : massif et bas sur pattes, couronné de cristaux, aux cornes de bélier en nacre et aux
+/// longues moustaches de pierre rose. Des volumes droits, des textures en pixels.
 /// </summary>
 public static partial class Creatures
 {
     private static CreatureModel Basilisk()
     {
         const int Deep = 0x2A2670, Violet = 0x4E46A8, Lilac = 0x7A6AD0, Night = 0x1C1848, Ink = 0x100C30,
-            Belly = 0xF0C8E4, Cream = 0xFCE4F4, Seam = 0xC89CCC, Magenta = 0xD8489C, Rose = 0xFF8CB8, Gold = 0xFFD86A,
+            Belly = 0xF0C8E4, Cream = 0xFCE4F4, Seam = 0xC89CCC, Magenta = 0xD8489C, Rose = 0xFF8CB8,
             Ice = 0x8AF4FF, IceDeep = 0x44B4E0, Pink = 0xFF9CE8, PinkDeep = 0xD060C0, Pearl = 0xF4ECFF, PearlRing = 0xC8B4E8;
         var m = new Model();
         var pelt = new Pelt(Violet, Lilac, Deep, Night, Belly, Cream, Seam, Magenta, Pink, Ice);
@@ -102,23 +102,6 @@ public static partial class Creatures
             float[] wide = [0.18f, 0.15f, 0.12f, 0.085f, 0.05f];
             for (var i = 0; i < wide.Length; i++)
                 m.Beam(Limb.Head, horn[i], horn[i + 1], wide[i], wide[i], px => px.X % 3 == 0 ? PearlRing : Pearl);
-            // La grande collerette à baleines.
-            var root = new Vector2(0, 0);
-            m.Sheet(Limb.Head, P(side * 0.27f, 1.0f, -0.86f), Vector3.Normalize(P(side * 0.86f, 0, 0.5f)), Vector3.UnitY,
-                [new(0, 0.3f), new(0.3f, 0.78f), new(0.44f, 0.52f), new(0.76f, 0.46f), new(0.62f, 0.18f), new(0.84f, -0.06f),
-                 new(0.6f, -0.2f), new(0.66f, -0.52f), new(0.38f, -0.44f), new(0.24f, -0.68f), new(0, -0.3f)],
-                (p, edge) =>
-                {
-                    var from = p - root;
-                    var angle = MathF.Atan2(from.Y, from.X);
-                    var r = from.Length();
-                    if (MathF.Abs(MathF.IEEERemainder(angle - 0.1f, 0.5f)) * r < 0.022f) return Deep;
-                    if (edge < 0.04f) return new(Ice, true);
-                    if (edge < 0.09f) return Magenta;
-                    if (Vector2.Distance(p, new(0.45f, 0.14f)) < 0.07f) return new(Gold, true);
-                    if (Vector2.Distance(p, new(0.45f, 0.14f)) < 0.11f) return Magenta;
-                    return r < 0.3f ? Gold : r < 0.52f ? Rose : Magenta;
-                });
             // De longues moustaches de pierre rose.
             m.Beam(Limb.Head, P(side * 0.2f, 0.95f, -1.66f), P(side * 0.46f, 0.8f, -1.72f), 0.045f, 0.045f, Pelt.Solid(Rose, Magenta));
             m.Beam(Limb.Head, P(side * 0.46f, 0.8f, -1.72f), P(side * 0.58f, 0.54f, -1.56f), 0.03f, 0.03f, Pelt.Solid(Rose, Magenta));

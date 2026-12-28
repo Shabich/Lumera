@@ -44,9 +44,7 @@ public static partial class Creatures
         if (px.Face != Face.Near) return null;
         var x = Math.Min(px.X, px.Columns - 1 - px.X);
         var y = px.Y;
-        if (x is 2 or 3 && y is 4 or 5)
-            return x == 2 && y == 5 ? new Paint(0xFFFFFF, glow) : x == 3 && y == 4 ? (Paint)0x14101E : new Paint(iris, glow);
-        if (x is 1 or 4 && y is 4 or 5) return new Paint(0xF4F0F8);
+        if (Craft.Gaze(px, 1, 4, iris, 0x3A2630) is { } eye) return eye;
         if (y == 6 && x is >= 2 and <= 4) return brow;
         if (y == 3 && x == px.Columns / 2 - 1) return nose;
         if (y == 1 && x >= px.Columns / 2 - 2) return mouth;
