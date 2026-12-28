@@ -19,6 +19,7 @@ if (args.Contains("--archive"))
 const string Address = "http://127.0.0.1:5080";
 var notesPath = Path.Combine(root, "notes", "notes.json");
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true };
+var compact = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 var gate = new object();
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args });
@@ -90,7 +91,25 @@ app.MapGet("/api/items", () =>
     var creatures = Creatures.Models.Select(m => new
     {
         id = $"creature:{m.Species}", kind = "Créatures", name = m.Name, role = m.Role, version = GameInfo.Version,
-        shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(),
+        shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(), species = m.Species.ToString(),
+    });
+    var sounds = Enum.GetValues<Sound>().Select(sound => new
+    {
+        id = $"son:{sound}", kind = "Sons", name = Sounds.Name(sound),
+        role = sound == Sound.Carillon ? "Joué quand deux mondes se mêlent." : Sounds.Loops(sound) ? "Ambiance, en boucle." : "Son du jeu.",
+        version = GameInfo.Version, shape = "Sound", top = "", side = $"/sound/{sound}.wav", bottom = "", older = Array.Empty<object>(),
+    });
+    lock (gate)
+        return Results.Json(new { items = creatures.Concat<object>(blocks).Concat(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, compact);
+});
+
+// La forme d'un animal est lourde : elle n'est envoyée que lorsqu'on le regarde.
+app.MapGet("/api/creature/{name}", (string name) =>
+{
+    if (!Enum.TryParse<Species>(name, out var species) || !Enum.IsDefined(species)) return Results.NotFound();
+    var m = Creatures.Get(species);
+    return Results.Json(new
+    {
         pivots = m.Pivots.ToDictionary(p => p.Key.ToString(), p => new[] { p.Value.X, p.Value.Y, p.Value.Z }),
         // Pour chaque membre : 9 nombres par triangle, sa couleur et s'il luit.
         meshes = m.Triangles.GroupBy(t => t.Limb).ToDictionary(g => g.Key.ToString(), g => g.Select(t => new object[]
@@ -109,15 +128,7 @@ app.MapGet("/api/items", () =>
                 return new[] { pose.Pitch, pose.Yaw, pose.Roll };
             }),
         }).ToArray()),
-    });
-    var sounds = Enum.GetValues<Sound>().Select(sound => new
-    {
-        id = $"son:{sound}", kind = "Sons", name = Sounds.Name(sound),
-        role = sound == Sound.Carillon ? "Joué quand deux mondes se mêlent." : Sounds.Loops(sound) ? "Ambiance, en boucle." : "Son du jeu.",
-        version = GameInfo.Version, shape = "Sound", top = "", side = $"/sound/{sound}.wav", bottom = "", older = Array.Empty<object>(),
-    });
-    lock (gate)
-        return Results.Json(new { items = creatures.Concat<object>(blocks).Concat(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, json);
+    }, compact);
 });
 
 app.MapGet("/texture/{name}.png", (string name) =>

@@ -48,14 +48,6 @@ function creature(item, W = 200, H = 130) {
   const ratio = window.devicePixelRatio || 1;
   const canvas = el("canvas", { width: W * ratio, height: H * ratio, style: `width:${W}px;height:${H}px` });
   const pen = canvas.getContext("2d");
-  const all = Object.values(item.meshes).flat();
-  // Le cadrage tient compte de tout le modèle, ailes comprises.
-  let wide = 0, tall = 0;
-  for (const [p] of all) for (let i = 0; i < 9; i += 3) {
-    wide = Math.max(wide, Math.hypot(p[i], p[i + 2]));
-    tall = Math.max(tall, p[i + 1]);
-  }
-  const scale = Math.min((W / 2 - 6) / wide, (H - 14) / tall);
   // Rotations dans l'ordre roulis, tangage, lacet, comme dans le jeu.
   const turn = ([x, y, z], pitch, yaw, roll) => {
     let c = Math.cos(roll), s = Math.sin(roll);
@@ -66,8 +58,21 @@ function creature(item, W = 200, H = 130) {
     return [x * c + z * s, y, -x * s + z * c];
   };
   const choice = el("select", {}, ...Object.keys(item.anims).map(a => el("option", { value: a, textContent: a })));
-  let frame = 0, angle = 2.3, timer = 0;
+  let frame = 0, angle = 2.3, timer = 0, zoom = 1, held = null, scale = 1;
+  // Le cadrage tient compte de ce qui se voit dans l'animation choisie, ailes comprises.
+  const fit = () => {
+    const hidden = item.anims[choice.value][0].hidden;
+    let wide = 0, tall = 0;
+    for (const [limb, tris] of Object.entries(item.meshes))
+      if (!hidden.includes(limb))
+        for (const [p] of tris) for (let i = 0; i < 9; i += 3) {
+          wide = Math.max(wide, Math.hypot(p[i], p[i + 2]));
+          tall = Math.max(tall, p[i + 1]);
+        }
+    scale = Math.min((W / 2 - 6) / wide, (H - 14) / (tall + wide * 0.3));
+  };
   const draw = () => {
+    fit();
     const pose = item.anims[choice.value][frame];
     const faces = [];
     for (const [limb, tris] of Object.entries(item.meshes)) {
@@ -105,7 +110,6 @@ function creature(item, W = 200, H = 130) {
   view.canvas = canvas;
   view.choice = choice;
   // En grand : on fait tourner l'animal à la souris et la molette le rapproche.
-  let zoom = 1, held = null;
   view.explore = () => {
     canvas.onpointerdown = e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); };
     canvas.onpointermove = e => { if (held === null) return; angle += (e.clientX - held) * 0.01; held = e.clientX; draw(); };
@@ -119,8 +123,30 @@ function creature(item, W = 200, H = 130) {
   return view;
 }
 
+const load = item => item.loading ??= fetch(`/api/creature/${item.species}`).then(r => r.json()).then(data => Object.assign(item, data));
+
+// La place d'un animal : sa forme n'est demandée que lorsqu'il arrive à l'écran.
+const watcher = new IntersectionObserver(entries => {
+  for (const entry of entries) if (entry.isIntersecting) { watcher.unobserve(entry.target); entry.target.fill(); }
+}, { rootMargin: "200px" });
+function lazyCreature(item) {
+  const holder = el("div", { style: "min-height:160px;text-align:center" });
+  let view = null, hovered = false;
+  holder.fill = async () => {
+    await load(item);
+    view = creature(item);
+    holder.append(view);
+    holder.choice = view.choice;
+    if (hovered) view.play();
+  };
+  holder.play = () => { hovered = true; view?.play(); };
+  holder.stop = () => { hovered = false; view?.stop(); };
+  watcher.observe(holder);
+  return holder;
+}
+
 function preview(item) {
-  if (item.shape === "Creature") return creature(item);
+  if (item.shape === "Creature") return lazyCreature(item);
   const image = (src, transform = "") => el("img", { src, alt: item.name, style: transform && `transform:${transform}` });
   if (item.shape === "Sound") return el("audio", { src: item.side, controls: true, style: "width:100%" });
   if (item.shape === "Flat") return Object.assign(image(item.side), { width: 96, height: 96 });
@@ -151,15 +177,18 @@ let showing = null;
 dialog.onclose = () => { showing?.stop?.(); showing = null; dialog.replaceChildren(); };
 dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
 
-function enlarge(item, anim) {
+async function enlarge(item, anim) {
   const big = el("div", { className: "big" });
   const header = el("header", {}, el("div", {}, el("h3", { textContent: item.name }), el("small", { textContent: item.role })),
     el("button", { textContent: "Fermer", onclick: () => dialog.close() }));
   dialog.replaceChildren(header, big);
   dialog.showModal();
   if (item.shape === "Creature") {
+    await load(item);
+    if (!dialog.open) return;
     showing = creature(item, big.clientWidth - 20, big.clientHeight - 50);
-    showing.choice.value = anim;
+    showing.choice.value = anim ?? "Repos";
+    showing.choice.onchange();
     showing.explore();
     big.append(showing);
     header.querySelector("small").textContent += " · Glisse pour tourner, molette pour zoomer.";
