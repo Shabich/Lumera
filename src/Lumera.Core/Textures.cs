@@ -127,7 +127,88 @@ public static class Textures
                 }
                 break;
         }
+        if (tile >= Tile.Lunargent) DrawMore(tile, color, glow);
         return (color, glow);
+    }
+
+    private static void DrawMore(Tile tile, Image32 color, Image32 glow)
+    {
+        void Ore(int main, int shine)
+        {
+            Grain(color, tile, 0x7E8089, 0x898C95, 0x72747E, 0x93969E);
+            for (var i = 0; i < 9; i++)
+            {
+                var r = Noise.Hash(400 + (int)tile, i, 0, 0);
+                int x = 2 + (int)(r % 26), y = 2 + (int)((r >> 8) % 26);
+                for (var dy = 0; dy < 4; dy++)
+                for (var dx = 0; dx < 4; dx++)
+                {
+                    if ((dx is 0 or 3) && (dy is 0 or 3)) continue;
+                    var c = dx + dy < 3 ? shine : main;
+                    color.Set(x + dx, y + dy, c);
+                    glow.Set(x + dx, y + dy, main);
+                }
+            }
+        }
+
+        // Objets : dessinés sur fond transparent.
+        void Stick()
+        {
+            for (var i = 0; i < 22; i++)
+            {
+                color.Set(5 + i, 27 - i, 0xA08569);
+                color.Set(6 + i, 27 - i, 0x7C5D43);
+                color.Set(6 + i, 28 - i, 0x5C3F33);
+            }
+        }
+        void Pickaxe(int head)
+        {
+            Stick();
+            for (var i = -10; i <= 10; i++)
+            for (var t = 0; t < 4 - Math.Abs(i) / 5; t++)
+            {
+                // Arc perpendiculaire au manche.
+                var bend = i * i / 22;
+                color.Set(21 + i - bend + t, 9 + i + bend - t, head);
+                color.Set(21 + i - bend + t, 10 + i + bend - t, head);
+            }
+        }
+        void Axe(int head)
+        {
+            Stick();
+            for (var y = 0; y < 11; y++)
+            for (var x = 0; x < 9 - Math.Abs(y - 5) / 2; x++)
+                color.Set(14 + x + y / 3, 4 + y - x / 3, x > 6 - Math.Abs(y - 5) / 2 ? 0xF5ECD9 : head);
+        }
+
+        switch (tile)
+        {
+            case Tile.Lunargent: Ore(0x4AA8FF, 0xCDE9FF); break;
+            case Tile.AmbreBraise: Ore(0xF08A2E, 0xFFD27A); break;
+            case Tile.EtabliDessus:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var edge = x < 3 || x > 28 || y < 3 || y > 28;
+                    var line = x is 15 or 16 || y is 15 or 16;
+                    color.Set(x, y, edge ? 0x5C3F33 : line ? 0x8A6A4C : 0xC79F74);
+                }
+                break;
+            case Tile.EtabliCote:
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var leg = x < 5 || x > 26;
+                    color.Set(x, y, y < 6 ? 0x8A6A4C : leg ? 0x5C3F33 : Noise.Hash(7, x, y / 6, 0) % 3 == 0 ? 0xB89068 : 0xC79F74);
+                }
+                break;
+            case Tile.Baton: Stick(); break;
+            case Tile.PiocheBois: Pickaxe(0xC79F74); break;
+            case Tile.PiochePierre: Pickaxe(0x93969E); break;
+            case Tile.PiocheLunargent: Pickaxe(0x4AA8FF); break;
+            case Tile.HacheBois: Axe(0xC79F74); break;
+            case Tile.HachePierre: Axe(0x93969E); break;
+        }
     }
 
     /// <summary>Fond moucheté en pixels de 2×2 à partir de quatre teintes.</summary>

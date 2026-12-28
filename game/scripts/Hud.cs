@@ -7,12 +7,20 @@ namespace Lumera.Game;
 public sealed partial class Hud : CanvasLayer
 {
     private readonly BlockMaterials _materials;
-    private readonly List<PanelContainer> _slots = [];
+    private readonly Bag _bag;
+    private readonly List<Button> _hotbar = [], _grid = [];
     private readonly Label _debug = new() { Position = new Vector2(12, 8) };
     private readonly Label _notice = new() { Position = new Vector2(12, 34) };
     private readonly Label _name = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly ProgressBar _progress = new() { ShowPercentage = false, Visible = false };
+    private readonly PanelContainer _panel = new() { Visible = false };
+    private readonly VBoxContainer _recipes = new();
+    private int _selected, _picked = -1;
 
-    public Hud(BlockMaterials materials) => _materials = materials;
+    public required Func<bool> AtWorkbench { get; init; }
+    public bool PanelOpen => _panel.Visible;
+
+    public Hud(BlockMaterials materials, Bag bag) => (_materials, _bag) = (materials, bag);
 
     public override void _Ready()
     {
@@ -28,6 +36,10 @@ public sealed partial class Hud : CanvasLayer
         _notice.AddThemeColorOverride("font_color", Theming.Turquoise);
         root.AddChild(_notice);
 
+        _progress.AnchorLeft = _progress.AnchorRight = _progress.AnchorTop = _progress.AnchorBottom = 0.5f;
+        (_progress.OffsetLeft, _progress.OffsetRight, _progress.OffsetTop, _progress.OffsetBottom) = (-40, 40, 18, 26);
+        root.AddChild(_progress);
+
         var bottom = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
         bottom.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterBottom);
         bottom.GrowHorizontal = Control.GrowDirection.Both;
@@ -35,29 +47,134 @@ public sealed partial class Hud : CanvasLayer
         bottom.OffsetBottom = -12;
         root.AddChild(bottom);
         bottom.AddChild(_name);
-
         var bar = new HBoxContainer();
         bottom.AddChild(bar);
-        foreach (var block in Game.Hotbar)
+        for (var i = 0; i < Bag.HotbarSize; i++) _hotbar.Add(Cell(bar, -1));
+
+        BuildPanel(root);
+    }
+
+    private void BuildPanel(Control root)
+    {
+        _panel.AddThemeStyleboxOverride("panel", Theming.Panel(Theming.Turquoise, 16));
+        _panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        _panel.GrowHorizontal = _panel.GrowVertical = Control.GrowDirection.Both;
+        root.AddChild(_panel);
+
+        var columns = new HBoxContainer();
+        columns.AddThemeConstantOverride("separation", 24);
+        _panel.AddChild(columns);
+
+        var left = new VBoxContainer();
+        columns.AddChild(left);
+        left.AddChild(new Label { Text = "Sac  (clique deux cases pour les échanger)" });
+        var grid = new GridContainer { Columns = Bag.HotbarSize };
+        left.AddChild(grid);
+        for (var i = 0; i < Bag.Size; i++) _grid.Add(Cell(grid, i));
+
+        var right = new VBoxContainer();
+        columns.AddChild(right);
+        right.AddChild(new Label { Text = "Livre de recettes" });
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(360, 330) };
+        right.AddChild(scroll);
+        _recipes.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        scroll.AddChild(_recipes);
+    }
+
+    private Button Cell(Container parent, int index)
+    {
+        var cell = new Button
         {
-            var slot = new PanelContainer();
-            slot.AddChild(new TextureRect
+            CustomMinimumSize = new Vector2(50, 50),
+            ExpandIcon = true,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            FocusMode = Control.FocusModeEnum.None,
+            MouseFilter = index < 0 ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop,
+        };
+        var count = new Label { Name = "count", MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
+        count.AddThemeFontSizeOverride("font_size", 13);
+        count.AnchorLeft = count.AnchorRight = count.AnchorTop = count.AnchorBottom = 1;
+        (count.OffsetLeft, count.OffsetRight, count.OffsetTop, count.OffsetBottom) = (-32, -4, -20, -1);
+        cell.AddChild(count);
+        if (index >= 0)
+            cell.Pressed += () =>
             {
-                Texture = _materials.Icons[(int)Blocks.Get(block).Side],
-                CustomMinimumSize = new Vector2(40, 40),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-            });
-            bar.AddChild(slot);
-            _slots.Add(slot);
+                if (_picked < 0) _picked = index;
+                else
+                {
+                    _bag.Swap(_picked, index);
+                    _picked = -1;
+                }
+                Refresh();
+            };
+        parent.AddChild(cell);
+        return cell;
+    }
+
+    private void Fill(Button cell, Stack? stack, bool highlight)
+    {
+        cell.Icon = stack is null ? null : _materials.Icons[(int)Items.Get(stack.Item).Icon];
+        cell.TooltipText = stack is null ? "" : $"{Items.Get(stack.Item).Name}\n{Items.Get(stack.Item).Role}";
+        cell.GetNode<Label>("count").Text = stack is { Count: > 1 } ? stack.Count.ToString() : "";
+        var box = Theming.Panel(highlight ? Theming.Turquoise : new Color(1, 1, 1, 0.15f), 5);
+        foreach (var state in (string[])["normal", "hover", "pressed"]) cell.AddThemeStyleboxOverride(state, box);
+    }
+
+    /// <summary>À appeler après tout changement du sac.</summary>
+    public void Refresh()
+    {
+        for (var i = 0; i < _hotbar.Count; i++) Fill(_hotbar[i], _bag.Slots[i], i == _selected);
+        _name.Text = _bag.Slots[_selected] is { } held ? Items.Get(held.Item).Name : "";
+        if (!PanelOpen) return;
+        for (var i = 0; i < _grid.Count; i++) Fill(_grid[i], _bag.Slots[i], i == _picked);
+
+        foreach (var child in _recipes.GetChildren())
+        {
+            _recipes.RemoveChild(child);
+            child.QueueFree();
         }
+        var workbench = AtWorkbench();
+        foreach (var recipe in Recipes.List.Where(_bag.Knows))
+        {
+            var needs = string.Join(", ", recipe.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}"));
+            var button = new Button
+            {
+                Text = $"{Items.Get(recipe.Result).Name} ×{recipe.Count}{(recipe.Workbench && !workbench ? "  (établi)" : "")}\n{needs}",
+                Icon = _materials.Icons[(int)Items.Get(recipe.Result).Icon],
+                Alignment = HorizontalAlignment.Left,
+                Disabled = !_bag.CanCraft(recipe, workbench),
+                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+                FocusMode = Control.FocusModeEnum.None,
+            };
+            button.AddThemeFontSizeOverride("font_size", 13);
+            button.Pressed += () =>
+            {
+                _bag.Craft(recipe, AtWorkbench());
+                Refresh();
+            };
+            _recipes.AddChild(button);
+        }
+        if (_recipes.GetChildCount() == 0)
+            _recipes.AddChild(new Label { Text = "Récolte du bois pour découvrir\ntes premières recettes." });
+    }
+
+    public void TogglePanel()
+    {
+        _panel.Visible = !_panel.Visible;
+        _picked = -1;
+        Refresh();
     }
 
     public void Select(int index)
     {
-        for (var i = 0; i < _slots.Count; i++)
-            _slots[i].AddThemeStyleboxOverride("panel", Theming.Panel(i == index ? Theming.Turquoise : new Color(1, 1, 1, 0.15f), 6));
-        _name.Text = Blocks.Get(Game.Hotbar[index]).Name;
+        _selected = index;
+        Refresh();
+    }
+
+    public void SetProgress(double value)
+    {
+        _progress.Visible = value > 0;
+        _progress.Value = value * 100;
     }
 
     public void Announce(string text)
@@ -91,6 +208,7 @@ public static class Theming
         var theme = new Theme();
         theme.SetColor("font_color", "Label", Cream);
         theme.SetColor("font_color", "Button", Cream);
+        theme.SetStylebox("disabled", "Button", Panel(new Color(1, 1, 1, 0.07f), 12));
         theme.SetStylebox("normal", "Button", Panel(new Color(1, 1, 1, 0.2f), 12));
         theme.SetStylebox("hover", "Button", Panel(Turquoise, 12));
         theme.SetStylebox("pressed", "Button", Panel(Turquoise, 12));

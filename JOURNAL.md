@@ -26,3 +26,10 @@
 - Testé : 32 tests ; deux copies divergées puis réunies dans le vrai jeu, identiques ensuite.
 - Non testé : écoute du carillon, deux ordinateurs différents, très gros mondes.
 - Suite : étape 6 (récolte, inventaire, établi, construction, culture).
+
+## 2026-12-28, suite (0.3.0)
+- Étape 6, première moitié : récolte, sac, outils, établi, recettes, filons d'ambre et de lunargent,
+  carnet anti-duplication.
+- Testé : 39 tests ; creusement automatique dans le vrai jeu ; capture du sac.
+- Non testé : clics réels sur le sac et les recettes, pose d'objets à la souris.
+- Suite : culture, faim, coffres, portes, meubles, four (fin de l'étape 6).

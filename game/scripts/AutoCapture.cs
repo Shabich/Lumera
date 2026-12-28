@@ -12,7 +12,7 @@ public sealed partial class AutoCapture : Node
 {
     public sealed record Options(
         string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
-        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect);
+        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig);
 
     public static Options? Parse(string[] args)
     {
@@ -25,7 +25,7 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"));
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"));
     }
 
     private readonly Game _game;
@@ -41,7 +41,7 @@ public sealed partial class AutoCapture : Node
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         // Un invité garde la position d'arrivée et recule un peu pour voir l'hôte.
         _game.Look(_options.Yaw, _options.Pitch, _options.Height);
-        _game.Paused = true;
+        _game.Paused = !_options.Dig;
         _game.StepBack(_options.Back);
     }
 
@@ -55,6 +55,7 @@ public sealed partial class AutoCapture : Node
             {
                 _ready = _elapsed;
                 if (_options.Build) _game.BuildTestPillar();
+                if (_options.Inventory) _game.ShowTestInventory();
             }
             else if (_elapsed > 90) Fail("le monde n'est pas affiché après 90 s");
             return;
@@ -65,6 +66,7 @@ public sealed partial class AutoCapture : Node
             _game.ShowMergeEffect();
             _played = true;
         }
+        if (_options.Dig) _game.TestMine(delta);
         _frames.Add(delta);
         if (_elapsed - _ready < _options.Wait) return;
 

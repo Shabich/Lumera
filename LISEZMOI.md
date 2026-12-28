@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.2.0 : les mondes fusionnent.**
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.3.0 : récolter et fabriquer.**
 
 ## Lancer le jeu
 
@@ -39,14 +39,27 @@ Rêve de …** au menu). Quand vous vous retrouvez, les deux copies **fusionnent
 
 N'importe lequel des deux peut être l'hôte la fois suivante.
 
+## Récolter et fabriquer
+
+On commence les mains vides. **Garde le clic gauche enfoncé** pour casser : le bloc va dans ton sac.
+
+1. Coupe du bois, ouvre le sac avec **E**, fabrique des planches, puis des bâtons et un **établi**.
+2. Pose l'établi et reste à côté : tu peux fabriquer pioches, haches et lanternes.
+3. La pierre ne se récupère qu'avec une pioche. Le **lunargent** (profond) demande une pioche de pierre.
+4. L'**ambre de braise** (sous terre) sert aux lanternes.
+
+Si la fusion remplace un carré où tu avais récolté ou posé des blocs, ton sac est corrigé en même
+temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
+
 ## Commandes
 
 | Touche | Action |
 |---|---|
 | Z Q S D | avancer |
 | Espace / Maj | sauter / courir |
-| Clic gauche / droit | casser / poser |
-| Molette ou 1-9 | choisir le bloc |
+| Clic gauche maintenu / droit | casser / poser |
+| Molette ou 1-9 | choisir l'objet |
+| E | sac et livre de recettes |
 | F (puis C pour descendre) | voler |
 | F3 / F11 | informations / plein écran |
 | Échap | menu |
@@ -57,10 +70,11 @@ N'importe lequel des deux peut être l'hôte la fois suivante.
 - Sauvegarde automatique et à la fermeture.
 - Jouer à plusieurs par réseau local ou adresse IP, avec un code d'invitation.
 - Fusion des mondes joués séparément.
+- Récolte, sac, outils, établi, recettes.
 
 ## Ce qui ne marche pas encore
 - Liste d'amis, changement d'hôte automatique.
-- Inventaire, fabrication, culture, faim, créatures, magie, montures, villages, sons.
+- Coffres, four, portes, meubles, culture, faim, créatures, magie, montures, villages, sons.
 - Mise à jour automatique : pour l'instant, télécharge la nouvelle version à la main.
 - Les grottes ne sont pas sombres.
 - Problème vu une fois et pas encore expliqué : le décor lointain affiché de façon incomplète.

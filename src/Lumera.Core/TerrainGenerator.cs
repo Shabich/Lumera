@@ -41,6 +41,7 @@ public sealed class TerrainGenerator(long seed)
                 else if (y > h - 4) b = beach ? Block.Sable : Block.Terre;
                 else if (y < 80 + Noise.Value2(Seed + 5, wx, wz, 24) / 4096) b = Block.Ardoise;
                 else b = Block.Pierre;
+                if (y > 0 && y < h - 4) b = Ore(b, wx, y, wz);
                 if (b != Block.CoeurDuMonde && y < h - 6 && IsCave(wx, y, wz)) b = Block.Air;
                 chunk.Set(x, y, z, b);
             }
@@ -53,6 +54,14 @@ public sealed class TerrainGenerator(long seed)
         PlaceTrees(chunk, ox, oz);
         chunk.Compact();
         return chunk;
+    }
+
+    /// <summary>Filons : l'ambre à moyenne profondeur, le lunargent au fond.</summary>
+    private Block Ore(Block rock, int x, int y, int z)
+    {
+        if (y < 196 && y > 90 && Noise.Value3(Seed + 14, x, y, z, 5) > 54000) return Block.AmbreBraise;
+        if (y < 130 && Noise.Value3(Seed + 15, x, y, z, 4) > 55500) return Block.Lunargent;
+        return rock;
     }
 
     private bool IsCave(int x, int y, int z) =>

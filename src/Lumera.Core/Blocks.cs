@@ -17,6 +17,9 @@ public enum Block : ushort
     CoeurDuMonde = 11,
     PierrePlume = 12,
     Lanterne = 13,
+    Lunargent = 14,
+    AmbreBraise = 15,
+    Etabli = 16,
 }
 
 public enum Shape { None, Cube, Cross, Liquid }
@@ -26,6 +29,9 @@ public enum Tile
 {
     HerbeDessus, HerbeCote, Terre, Pierre, Ardoise, Sable, Eau, TroncCote, TroncBout,
     Feuillage, Planches, HerbeLueur, CoeurDuMonde, PierrePlume, Lanterne,
+    Lunargent, AmbreBraise, EtabliDessus, EtabliCote,
+    // Icônes d'objets (ne sont pas des blocs).
+    Baton, PiocheBois, PiochePierre, PiocheLunargent, HacheBois, HachePierre,
 }
 
 public sealed record BlockInfo(
@@ -52,6 +58,9 @@ public static class Blocks
             Shape.Cube, true, true, false, Tile.CoeurDuMonde, Tile.CoeurDuMonde, Tile.CoeurDuMonde),
         Cube(Block.PierrePlume, "Pierre-plume", "Roche claire des îles flottantes.", Tile.PierrePlume),
         Cube(Block.Lanterne, "Lanterne de veilleur", "Brille la nuit. N'éclaire pas encore les alentours.", Tile.Lanterne),
+        Cube(Block.Lunargent, "Lunargent", "Métal qui luit dans le noir ; meilleurs outils.", Tile.Lunargent),
+        Cube(Block.AmbreBraise, "Ambre de braise", "Résine chaude ; allume les lanternes.", Tile.AmbreBraise),
+        Cube(Block.Etabli, "Établi", "À côté de lui, on fabrique outils et lanternes.", Tile.EtabliDessus, Tile.EtabliCote, Tile.Planches),
     ];
 
     private static BlockInfo Cube(Block id, string name, string role, Tile all) => Cube(id, name, role, all, all, all);

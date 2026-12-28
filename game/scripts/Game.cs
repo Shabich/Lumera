@@ -8,9 +8,6 @@ namespace Lumera.Game;
 /// <summary>Une partie en cours : joueur, caméra, ciel, casser et poser, sauvegarde.</summary>
 public sealed partial class Game : Node3D
 {
-    public static readonly Block[] Hotbar =
-        [Block.Herbe, Block.Terre, Block.Pierre, Block.Ardoise, Block.Sable, Block.Tronc, Block.Planches, Block.Feuillage, Block.Lanterne];
-
     private const float Reach = 6;
     private const double DayLength = 1200; // secondes pour un jour complet
 
@@ -30,6 +27,9 @@ public sealed partial class Game : Node3D
     private double _sinceMove;
     private readonly DreamMerge _merge = new();
     public int Merged { get; private set; }
+    private readonly Bag _bag = new();
+    private BlockPos? _mining;
+    private double _mined;
 
     public bool Paused { get; set; }
     public Session? Session { get; private set; }
@@ -52,7 +52,7 @@ public sealed partial class Game : Node3D
 
     public override void _Ready()
     {
-        _hud = new Hud(_materials);
+        _hud = new Hud(_materials, _bag) { AtWorkbench = NearWorkbench };
         AddChild(_view);
         AddChild(_merge);
         AddChild(_camera);
@@ -61,11 +61,13 @@ public sealed partial class Game : Node3D
         AddChild(new WorldEnvironment { Environment = _environment });
         _camera.Current = true;
 
+        var state = _world.Storage?.LoadPlayer();
+        _bag.Load(state?.Bag);
         if (Arrival is { } arrival)
         {
             (_body.X, _body.Y, _body.Z) = (arrival.X, arrival.Y, arrival.Z);
         }
-        else if (_world.Storage?.LoadPlayer() is { } saved)
+        else if (state is { } saved)
         {
             (_body.X, _body.Y, _body.Z) = (saved.X, saved.Y, saved.Z);
             (_yaw, _pitch) = (saved.Yaw, saved.Pitch);
@@ -78,17 +80,54 @@ public sealed partial class Game : Node3D
         _hud.Select(_slot);
     }
 
+    public bool InventoryOpen => _hud.PanelOpen;
+
+    public void ToggleInventory()
+    {
+        _hud.TogglePanel();
+        Input.MouseMode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+    }
+
+    /// <summary>Test : remplit le sac et ouvre l'inventaire.</summary>
+    public void ShowTestInventory()
+    {
+        foreach (var (item, count) in new[] { ((int)Block.Tronc, 12), ((int)Block.Pierre, 20), ((int)Block.AmbreBraise, 3),
+                     (Items.PiocheBois, 1), (Items.Baton, 8), ((int)Block.Planches, 30) })
+            _bag.Add(item, count);
+        _hud.TogglePanel();
+    }
+
+    /// <summary>Test : creuse ce qui est visé, comme un clic gauche maintenu.</summary>
+    public void TestMine(double delta) => Mine(delta);
+
+    private bool NearWorkbench()
+    {
+        int x = (int)Math.Floor(_body.X), y = (int)Math.Floor(_body.Y), z = (int)Math.Floor(_body.Z);
+        for (var dy = -2; dy <= 3; dy++)
+        for (var dz = -4; dz <= 4; dz++)
+        for (var dx = -4; dx <= 4; dx++)
+            if (_world.Peek(new BlockPos(x + dx, y + dy, z + dz)) == Block.Etabli)
+                return true;
+        return false;
+    }
+
+    private int Held => _bag.Slots[_slot]?.Item ?? 0;
+
     public void Join(Session session)
     {
         Session = session;
         session.BlockChanged += p => _view.Refresh(p);
         session.ChunkReplaced += OnMerged;
+        session.ChunkShared += _bag.Share;
         session.Notice += text => _hud.Announce(text);
     }
 
     private void OnMerged(ChunkPos pos)
     {
         Merged++;
+        // Notre version de ce chunk est abandonnée : ses effets sur le sac aussi.
+        _bag.Revert(pos);
+        _hud.Refresh();
         _view.Reload(pos);
         // Un chunk ne change pas sous un joueur sans le replacer en lieu sûr.
         if (ChunkPos.Of((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) == pos)
@@ -170,7 +209,8 @@ public sealed partial class Game : Node3D
         Time = (Time + delta / DayLength) % 1;
         var p = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
         _view.Update(p);
-        if (!Paused) Control(delta);
+        if (!Paused && !_hud.PanelOpen) Control(delta);
+        else StopMining();
         UpdateSession(delta);
 
         _camera.Position = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
@@ -178,7 +218,7 @@ public sealed partial class Game : Node3D
         UpdateSky();
 
         var hit = Target();
-        _outline.Visible = hit is not null && !Paused;
+        _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen;
         if (hit is { } h) _outline.Position = new Vector3(h.Block.X, h.Block.Y, h.Block.Z);
 
         _sinceSave += delta;
@@ -206,9 +246,66 @@ public sealed partial class Game : Node3D
             Input.IsPhysicalKeyPressed(Key.C)), delta);
 
         _actionCooldown -= delta;
-        if (_actionCooldown > 0 || Input.MouseMode != Input.MouseModeEnum.Captured) return;
-        if (Input.IsMouseButtonPressed(MouseButton.Left)) Act(place: false);
-        else if (Input.IsMouseButtonPressed(MouseButton.Right)) Act(place: true);
+        if (Input.MouseMode != Input.MouseModeEnum.Captured) return;
+        if (Input.IsMouseButtonPressed(MouseButton.Left)) Mine(delta);
+        else
+        {
+            StopMining();
+            if (_actionCooldown <= 0 && Input.IsMouseButtonPressed(MouseButton.Right)) Place();
+        }
+    }
+
+    private void StopMining()
+    {
+        _mining = null;
+        _mined = 0;
+        _hud.SetProgress(0);
+    }
+
+    /// <summary>Casser prend du temps : on garde le clic enfoncé sur le même bloc.</summary>
+    private void Mine(double delta)
+    {
+        if (Target() is not { } hit || _world.Peek(hit.Block) is not { } block || !Blocks.Get(block).Breakable)
+        {
+            StopMining();
+            return;
+        }
+        if (_mining != hit.Block) (_mining, _mined) = (hit.Block, 0);
+        _mined += delta;
+        var needed = Items.BreakSeconds(block, Held);
+        _hud.SetProgress(_mined / needed);
+        if (_mined < needed) return;
+
+        var above = hit.Block.Offset(0, 1, 0);
+        var plant = above.Y < WorldConst.Height && _world.Peek(above) is { } top && Blocks.Get(top).Shape == Shape.Cross
+            ? (Block?)top : null;
+        var drop = Items.Drop(block, Held);
+        StopMining();
+        if (!_world.Break(hit.Block)) return;
+        Session?.LocalEdit(hit.Block, Block.Air);
+        _view.Refresh(hit.Block);
+        if (drop is { } item) Gain(hit.Block.Chunk, item);
+        if (plant is { } flower) Gain(hit.Block.Chunk, (int)flower);
+    }
+
+    private void Gain(ChunkPos chunk, int item)
+    {
+        if (_bag.Add(item, 1) > 0) _hud.Announce("Ton sac est plein.");
+        else if (Session is not { Connected: true }) _bag.Note(chunk, item, 1);
+        _hud.Refresh();
+    }
+
+    private void Place()
+    {
+        if (Target() is not { } hit || _bag.Slots[_slot] is not { } stack || Items.AsBlock(stack.Item) is not { } block) return;
+        var pos = hit.Previous;
+        if ((Blocks.IsSolid(block) && _body.Overlaps(pos)) || !_world.Place(pos, block)) return;
+        _bag.Slots[_slot] = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
+        if (Session is not { Connected: true }) _bag.Note(pos.Chunk, stack.Item, -1);
+        Session?.LocalEdit(pos, block);
+        _view.Refresh(pos);
+        _hud.Refresh();
+        _actionCooldown = 0.22;
     }
 
     private RayHit? Target()
@@ -218,22 +315,15 @@ public sealed partial class Game : Node3D
         return Raycast.Cast(_world.Peek, eye, new NVector3(d.X, d.Y, d.Z), Reach);
     }
 
-    private void Act(bool place)
-    {
-        if (Target() is not { } hit) return;
-        var pos = place ? hit.Previous : hit.Block;
-        if (place && _body.Overlaps(pos)) return;
-        if (place ? _world.Place(pos, Hotbar[_slot]) : _world.Break(pos))
-        {
-            Session?.LocalEdit(pos, place ? Hotbar[_slot] : Block.Air);
-            _view.Refresh(pos);
-            _actionCooldown = 0.22;
-        }
-    }
-
     public override void _UnhandledInput(InputEvent e)
     {
         if (Paused) return;
+        if (e is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.E })
+        {
+            ToggleInventory();
+            return;
+        }
+        if (_hud.PanelOpen) return;
         if (e is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
             _yaw -= motion.Relative.X * 0.0025f;
@@ -256,7 +346,7 @@ public sealed partial class Game : Node3D
 
     private void Select(int slot)
     {
-        _slot = (slot + Hotbar.Length) % Hotbar.Length;
+        _slot = (slot + Bag.HotbarSize) % Bag.HotbarSize;
         _hud.Select(_slot);
     }
 
@@ -307,7 +397,7 @@ public sealed partial class Game : Node3D
         try
         {
             _world.Save();
-            _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch));
+            _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save()));
         }
         catch (IOException e)
         {

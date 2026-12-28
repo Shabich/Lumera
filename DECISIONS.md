@@ -14,8 +14,14 @@
   entièrement (les blocs ne sont pas mélangés). La version remplacée reste dans la copie de secours.
 - **L'hôte arbitre la fusion** : il compare les dates, envoie ses chunks plus récents et réclame
   ceux de l'invité.
-- **Objets et fusion** : à l'étape 6, les coffres et inventaires devront être conçus pour ne pas
-  pouvoir se dupliquer (un chunk remplacé ne doit pas rendre un objet déjà pris).
+- **Objets et fusion** : un carnet note, carré par carré, ce que tu as récolté (+) ou posé (-) hors
+  connexion. Si la version d'un ami remplace le carré, le carnet est rejoué à l'envers. Les coffres
+  devront utiliser le même carnet.
+  *Limite connue* : avec trois copies différentes, une fois un carré partagé avec un ami, une
+  troisième version plus récente peut encore faire réapparaître un bloc déjà récolté.
+- **Filons ajoutés en 0.3.0** : le terrain pas encore modifié change sous terre ; les carrés déjà
+  modifiés sont conservés tels quels.
+- **L'hôte ne vérifie pas le sac des invités** : la bande d'amis se fait confiance.
 - **Signature des mises à jour** : créée avec la mise à jour automatique (étape 11).
 - **Pas de licence pour l'instant** : sans licence, le code public reste « tous droits réservés ».
   À toi de choisir si tu veux en ajouter une.

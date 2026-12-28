@@ -37,6 +37,7 @@ public sealed class HostSession : Session
     public string Code { get; }
     public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
     public int GuestCount => _guests.Count(g => g.Player is not null);
+    public override bool Connected => GuestCount > 0;
 
     public HostSession(World world, string name, string code, IPAddress address, int port)
     {
@@ -195,6 +196,20 @@ public sealed class HostSession : Session
         foreach (var (pos, date) in guest.Has)
             if (date > _dates.GetValueOrDefault(pos))
                 guest.Wanted.Add(pos);
+        // Ce que l'invité a déjà, ou qu'il va recevoir de nous : notre version devient la sienne.
+        var common = new List<ChunkPos>();
+        foreach (var (pos, date) in _dates)
+        {
+            if (guest.Wanted.Contains(pos)) continue;
+            OnShared(pos);
+            if (guest.Has.GetValueOrDefault(pos) == date) common.Add(pos);
+        }
+        foreach (var batch in common.Chunk(Protocol.ManifestBatch))
+            guest.Link.Send(Protocol.Build(Msg.Common, w =>
+            {
+                w.Write(batch.Length);
+                foreach (var p in batch) { w.Write(p.X); w.Write(p.Z); }
+            }));
     }
 
     private void Upload(Guest guest, byte[] data)

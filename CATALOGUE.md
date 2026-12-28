@@ -1,4 +1,4 @@
-# Catalogue (version 0.2.0)
+# Catalogue (version 0.3.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -11,13 +11,31 @@
 | Eau | mers, sous la hauteur 192 | nager |
 | Bois clair | arbres des clairières | construction |
 | Feuillage | couronne des arbres | décor |
-| Planches | barre de blocs (fabrication à venir) | construction |
+| Planches | fabriquées avec le bois clair | construction, recettes |
 | Herbe-lueur | prairies ; brille la nuit | décor |
 | Pierre-plume | dessous des îles flottantes (300 à 450) | construction (pouvoirs à venir) |
-| Lanterne de veilleur | barre de blocs (fabrication à venir) | brille ; n'éclaire pas encore autour d'elle |
+| Lanterne de veilleur | établi : 4 planches, 1 ambre | brille ; n'éclaire pas encore autour d'elle |
+| Lunargent | filons sous la hauteur 130 | pioche de lunargent |
+| Ambre de braise | filons entre 90 et 196 | lanternes |
+| Établi | 4 planches | débloque outils et lanternes |
 | Cœur du monde | tout au fond | limite incassable |
 
+## Objets
+| Objet | Recette | À quoi il sert |
+|---|---|---|
+| Bâton | 2 planches → 4 | manche des outils |
+| Pioche de bois clair | établi : 3 planches, 2 bâtons | récupérer la pierre et l'ambre |
+| Pioche de pierre | établi : 3 pierres, 2 bâtons | plus rapide ; récupérer le lunargent |
+| Pioche de lunargent | établi : 3 lunargent, 2 bâtons | la plus rapide |
+| Hache de bois clair / de pierre | établi | couper le bois plus vite |
+
+## Sons
+| Son | Quand |
+|---|---|
+| Carillon des rêves | fusion de deux mondes |
+
 ## Ce qui manque
-- Ressources et minerais, plantes à récolter, créatures, recettes : rien pour l'instant.
+- Pierre-plume : pas encore de recette. Cristal de mémoire : pas encore dans le jeu.
+- Plantes à cultiver, nourriture, créatures : rien pour l'instant.
 - Biomes : seules les Clairières sont ébauchées ; elles ne sont pas encore complètes
   (pas de créature ni de son).

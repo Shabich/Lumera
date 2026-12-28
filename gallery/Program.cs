@@ -75,6 +75,16 @@ app.MapGet("/api/items", () =>
         shape = "Flat", top = $"/texture/{t}.png", side = $"/texture/{t}.png", bottom = $"/texture/{t}.png",
         older = Older(t),
     });
+    var objects = Items.List.Where(i => i.Id >= 1000).Select(i => new
+    {
+        id = $"objet:{i.Id}", kind = "Objets", name = i.Name, role = $"{i.Role} {Recipe(i.Id)}", version = GameInfo.Version,
+        shape = "Flat", top = $"/texture/{i.Icon}.png", side = $"/texture/{i.Icon}.png", bottom = $"/texture/{i.Icon}.png",
+        older = Older(i.Icon),
+    });
+    static string Recipe(int item) => Recipes.List.FirstOrDefault(r => r.Result == item) is { } r
+        ? "Recette : " + string.Join(", ", r.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}")) +
+          (r.Workbench ? " (à l'établi)." : ".")
+        : "";
     var sounds = new[]
     {
         new
@@ -85,7 +95,7 @@ app.MapGet("/api/items", () =>
         },
     };
     lock (gate)
-        return Results.Json(new { items = blocks.Concat<object>(textures).Concat(sounds), notes = ReadNotes() }, json);
+        return Results.Json(new { items = blocks.Concat<object>(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, json);
 });
 
 app.MapGet("/texture/{name}.png", (string name) =>

@@ -18,6 +18,10 @@ public abstract class Session : IDisposable
     public event Action<BlockPos>? BlockChanged;
     public event Action<ChunkPos>? ChunkReplaced;
     public event Action<string>? Notice;
+    /// <summary>Notre version d'un chunk est désormais partagée avec l'autre copie.</summary>
+    public event Action<ChunkPos>? ChunkShared;
+
+    protected void OnShared(ChunkPos p) => ChunkShared?.Invoke(p);
 
     protected void OnBlock(BlockPos p) => BlockChanged?.Invoke(p);
     protected void OnChunk(ChunkPos p) => ChunkReplaced?.Invoke(p);
@@ -32,6 +36,9 @@ public abstract class Session : IDisposable
     public abstract void LocalMove(double x, double y, double z, float yaw);
 
     public abstract void Dispose();
+
+    /// <summary>Vrai si les changements faits maintenant sont transmis à quelqu'un.</summary>
+    public abstract bool Connected { get; }
 
     protected static byte[] MoveMessage(int id, double x, double y, double z, float yaw) =>
         Protocol.Build(Msg.Move, w => { w.Write(id); w.Write(x); w.Write(y); w.Write(z); w.Write(yaw); });

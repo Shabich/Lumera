@@ -45,6 +45,8 @@ public sealed class ClientSession : Session
     }
 
     /// <summary>Branche la copie locale du monde et annonce ce qu'elle contient.</summary>
+    public override bool Connected => Ended is null;
+
     public void Attach(World world)
     {
         if (Welcome is null || world.Seed != Welcome.Seed)
@@ -131,7 +133,13 @@ public sealed class ClientSession : Session
                     if (!mine.IsModified) continue;
                     var data = ChunkCodec.Encode(mine);
                     _link.Send(Protocol.Build(Msg.Upload, w => w.Write(data)));
+                    OnShared(pos);
                 }
+                break;
+            case Msg.Common:
+                var common = r.ReadInt32();
+                if (common is < 0 or > Protocol.ManifestBatch) throw new InvalidDataException("Liste invalide.");
+                for (var i = 0; i < common; i++) OnShared(new ChunkPos(r.ReadInt32(), r.ReadInt32()));
                 break;
             case Msg.Joined:
                 var joined = new Veilleur { Id = r.ReadInt32(), Name = Protocol.CleanName(r.ReadString()) };

@@ -289,7 +289,7 @@ public sealed partial class Main : Node
         AddButton(box, _game?.Session is ClientSession ? "Quitter la partie" : inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
         box.AddChild(new Label
         {
-            Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche : casser · Clic droit : poser\nMolette ou 1-9 : bloc · F : voler (C : descendre) · Échap : menu",
+            Text = "ZQSD : avancer · Espace : sauter · Maj : courir\nClic gauche : casser · Clic droit : poser\nMolette ou 1-9 : objet · E : sac et recettes · F : voler (C : descendre) · Échap : menu",
             HorizontalAlignment = HorizontalAlignment.Center,
         });
     }
@@ -318,7 +318,8 @@ public sealed partial class Main : Node
         if (_game is null || e is not InputEventKey { Pressed: true, Echo: false } key) return;
         if (key.Keycode == Key.Escape)
         {
-            if (!_game.Paused) ShowMenu();
+            if (!_game.Paused && _game.InventoryOpen) _game.ToggleInventory();
+            else if (!_game.Paused) ShowMenu();
             else Resume();
         }
         else if (key.Keycode == Key.F11)

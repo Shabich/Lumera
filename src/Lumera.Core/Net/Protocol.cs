@@ -18,6 +18,7 @@ public enum Msg : byte
     Manifest,    // invité → hôte : ses chunks modifiés et leurs dates
     Want,        // hôte → invité : chunks plus récents chez l'invité, à envoyer
     Upload,      // invité → hôte : un de ces chunks
+    Common,      // hôte → invité : chunks identiques des deux côtés
 }
 
 public static class Protocol
