@@ -88,11 +88,15 @@ app.MapGet("/api/items", () =>
           (r.Station switch { Station.Workbench => " (à l'établi).", Station.Furnace => " (au four).", _ => "." })
         : "";
     static string Hex(int color) => $"#{color:x6}";
-    var creatures = Creatures.Models.Select(m => new
+    // La variante 0 garde l'identifiant de l'espèce : les notes déjà écrites restent en place.
+    var creatures = Creatures.Models.SelectMany(m => Enumerable.Range(0, Creatures.Variants(m.Species)).Select(v => new
     {
-        id = $"creature:{m.Species}", kind = "Créatures", name = m.Name, role = m.Role, version = GameInfo.Version,
-        shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(), species = m.Species.ToString(),
-    });
+        id = v == 0 ? $"creature:{m.Species}" : $"creature:{m.Species}:{v}", kind = "Créatures",
+        name = Creatures.Variants(m.Species) == 1 ? m.Name : $"{m.Name} {v + 1}", role = Creatures.Get(m.Species, v).Role, version = GameInfo.Version,
+        shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(), species = m.Species.ToString(), variant = v,
+        // La forme d'avant tes commentaires, gardée sur cet ordinateur pour comparer.
+        before = v == 0 && File.Exists(Path.Combine(root, "gallery", "anciennes", $"{m.Species}.json")) ? $"/anciennes/{m.Species}.json" : null,
+    }));
     var sounds = Enum.GetValues<Sound>().Select(sound => new
     {
         id = $"son:{sound}", kind = "Sons", name = Sounds.Name(sound),
@@ -104,10 +108,17 @@ app.MapGet("/api/items", () =>
 });
 
 // La forme d'un animal est lourde : elle n'est envoyée que lorsqu'on le regarde.
-app.MapGet("/api/creature/{name}", (string name) =>
+app.MapGet("/anciennes/{name}.json", (string name) =>
 {
     if (!Enum.TryParse<Species>(name, out var species) || !Enum.IsDefined(species)) return Results.NotFound();
-    var m = Creatures.Get(species);
+    var path = Path.Combine(root, "gallery", "anciennes", $"{species}.json");
+    return File.Exists(path) ? Results.File(path, "application/json") : Results.NotFound();
+});
+
+app.MapGet("/api/creature/{name}", (string name, int? v) =>
+{
+    if (!Enum.TryParse<Species>(name, out var species) || !Enum.IsDefined(species)) return Results.NotFound();
+    var m = Creatures.Get(species, v ?? 0);
     return Results.Json(new
     {
         parents = m.Pivots.Keys.Where(l => Creatures.Parent(l) is not null).ToDictionary(l => l.ToString(), l => Creatures.Parent(l).ToString()),

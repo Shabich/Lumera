@@ -175,7 +175,7 @@ function creature(item, W = 200, H = 130) {
   return view;
 }
 
-const load = item => item.loading ??= fetch(`/api/creature/${item.species}`).then(r => r.json()).then(data => Object.assign(item, data));
+const load = item => item.loading ??= fetch(item.url ?? `/api/creature/${item.species}?v=${item.variant}`).then(r => r.json()).then(data => Object.assign(item, data));
 
 // La place d'un animal : sa forme n'est demandée que lorsqu'il arrive à l'écran.
 const watcher = new IntersectionObserver(entries => {
@@ -273,6 +273,9 @@ function card(item, note = { text: "", status: "", reply: "" }) {
     el("h3", { textContent: item.name }), el("small", { textContent: `${item.role} · version ${item.version}` }));
   for (const old of item.older)
     box.append(el("div", {}, el("small", { textContent: `avant (${old.version}) ` }), el("img", { src: old.url, width: 48, height: 48 })));
+  if (item.before)
+    box.append(el("button", { textContent: "Voir l'ancienne version", onclick: () =>
+      enlarge({ shape: "Creature", name: `${item.name} (avant)`, role: "La forme d'avant tes commentaires.", url: item.before }) }));
   box.append(text, status, " ", publish, info);
   if (note.reply) box.append(el("div", { className: "reply", textContent: note.reply }));
   return box;
