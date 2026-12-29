@@ -61,11 +61,11 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 
 ## Avis sur les vues (2026-12-29)
 
-- [ ] Ciel : changer la planète, sur toutes les vues (elle ne plaît pas).
+- [x] Ciel : changer la planète, sur toutes les vues (elle ne plaît pas).
 - [ ] Feuillages : nouvelles textures de feuilles (lacs, forêts).
 - [ ] Arbres bien plus détaillés (grandes forêts, crépuscule), couleurs mieux accordées au soir.
 - [ ] Hauteurs variées : relief et cimes, pas tout au même niveau.
-- [ ] Arbre-Monde : à refaire, aussi détaillé que l'image de référence.
+- [x] Arbre-Monde : à refaire, aussi détaillé que l'image de référence.
 - [ ] Fonds marins : écosystème vivant (bancs de poissons, prédateurs qui chassent, crabes qui marchent).
 - [ ] Village Orune : architecture à refaire, couleurs contrastées.
 - [ ] Ruine des Veilleurs : à refaire, détaillée.
