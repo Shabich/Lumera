@@ -249,6 +249,12 @@ public sealed partial class Main
             ("Oui", _settings.Fullscreen, () => _settings with { Fullscreen = true }),
             ("Non", !_settings.Fullscreen, () => _settings with { Fullscreen = false }),
         ]);
+        Choice(comfort, "Netteté", [
+            ("Auto", _settings.Sharpness == 0, () => _settings with { Sharpness = 0 }),
+            ("Maximale", _settings.Sharpness == 100, () => _settings with { Sharpness = 100 }),
+            ("Moyenne", _settings.Sharpness == 67, () => _settings with { Sharpness = 67 }),
+            ("Légère", _settings.Sharpness == 50, () => _settings with { Sharpness = 50 }),
+        ]);
         Slide(comfort, $"Champ de vision : {_settings.Fov}°",
             new HSlider { MinValue = Settings.MinFov, MaxValue = Settings.MaxFov, Step = 5, Value = _settings.Fov },
             v => $"Champ de vision : {v}°", v => _settings with { Fov = v },

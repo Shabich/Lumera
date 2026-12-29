@@ -385,3 +385,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Un coffre au trésor dans la cabine des navires pirates. Testé par un test.
 - Course et vol moins rapides (nausée) : marche 4,3, course 5,6, vol 11 (22 en vol rapide). Testé par dotnet test, à sentir en jouant.
 - Images par seconde, 1re passe (carte, repères de navires, arrivée du terrain, sauvegarde en arrière-plan). En 3024x1900, distance 12, le pire 1 % passe de 50 à 85 au départ, de 25 à 67 au village, de 46 à 73 en mouvement.
+- Plein écran : netteté automatique (le grand écran demandait 6880×2880). De 30-38 à environ 141 images par seconde, pire 1 % de 28-37 à 68-81.

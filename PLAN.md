@@ -96,3 +96,11 @@ Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels s
 - [x] Coffre et four : serrure et gueule seulement devant, tournés vers le joueur qui pose.
 - [x] Passer en revue les blocs qui ont un avant : bibliothèques, stèles, appliques, chaises et bancs se
       tournaient déjà bien ; établi, tonneau et portes sont pareils de tous les côtés.
+
+## Nuit du 2026-12-30 : réparti entre assistants Sonnet
+
+- Coups ressentis, fissures sur les blocs, animation des consommables (branche `nuit/ressenti`).
+- Navires qui naviguent (branche `nuit/navires`).
+- Menus et interfaces plus travaillés (branche `nuit/menus`).
+- Animations d'attaque par monstre : faites (autre Claude).
+- Coordination, relecture, mesures en plein écran (`--plein=0`) et suite de l'optimisation : session principale.

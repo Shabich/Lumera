@@ -12,7 +12,7 @@ public sealed partial class AutoCapture : Node
 {
     public sealed record Options(
         string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
-        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest, bool Friends, bool Map, bool Settings, string? Zoo, bool Alive, bool Farm, string? Ride, string? Whistle, bool Profile, string? Trial, string? Magic, bool Altar, int Jungle, int Canyon, string? At, int Village, bool Talk, bool Rain, int Mist, string? Model, int Lake, string? Farewell, int Island, string? People, int Kit, bool Moving, int Held, int Friend, bool Photo, bool Controls, bool Invite, bool Sea, bool Whale, bool Facings, bool Echos, bool Worlds, bool NewWorld, bool Creative, bool Skin, double Run);
+        string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest, bool Friends, bool Map, bool Settings, string? Zoo, bool Alive, bool Farm, string? Ride, string? Whistle, bool Profile, string? Trial, string? Magic, bool Altar, int Jungle, int Canyon, string? At, int Village, bool Talk, bool Rain, int Mist, string? Model, int Lake, string? Farewell, int Island, string? People, int Kit, bool Moving, int Held, int Friend, bool Photo, bool Controls, bool Invite, bool Sea, bool Whale, bool Facings, bool Echos, bool Worlds, bool NewWorld, bool Creative, bool Skin, double Run, int FullScreen);
 
     public static Options? Parse(string[] args)
     {
@@ -30,7 +30,7 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0));
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1));
     }
 
     private readonly Game _game;
@@ -45,6 +45,13 @@ public sealed partial class AutoCapture : Node
     {
         var visit = _options.Capture.Length == 0;
         if (!visit) DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
+        // --plein=N : en vrai plein écran sur l'écran N, comme un joueur.
+        if (_options.FullScreen >= 0)
+        {
+            var window = GetWindow();
+            window.CurrentScreen = _options.FullScreen;
+            window.Mode = Window.ModeEnum.Fullscreen;
+        }
         // Un invité garde la position d'arrivée et recule un peu pour voir l'hôte.
         _game.Look(_options.Yaw, _options.Pitch, _options.Height);
         _game.Paused = !_options.Dig && !_options.Alive;
@@ -134,7 +141,7 @@ public sealed partial class AutoCapture : Node
             GD.Print($"RESULTAT course images_lentes={_frames.Count(f => f > 0.0167)}/{_frames.Count} pire={_frames.Max() * 1000:F0}ms");
         GD.Print($"RESULTAT chargement={_ready:F1}s sections={_game.SectionCount} " +
                  $"fps_moyen={_frames.Count / _frames.Sum():F0} fps_1pourcent={1 / worst:F0} " +
-                 $"appels_dessin={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} rayon={_game.Radius} fusionnés={_game.Merged} animaux={_game.AnimalCount}");
+                 $"image={GetWindow().Size} netteté={GetViewport().Scaling3DScale:F2} appels_dessin={Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame)} rayon={_game.Radius} fusionnés={_game.Merged} animaux={_game.AnimalCount}");
         _game.Save();
         SetProcess(false);
         GetTree().Quit();

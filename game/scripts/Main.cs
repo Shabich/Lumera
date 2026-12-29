@@ -37,6 +37,7 @@ public sealed partial class Main : Node
         GetTree().AutoAcceptQuit = false;
         GetWindow().Theme = Theming.Build();
         _settings = Settings.Load(SettingsFile);
+        GetWindow().SizeChanged += ApplySharpness;
         _playerName = _settings.Name;
         _materials = new BlockMaterials(_settings.TextureSize);
         ApplyMotion();
@@ -369,8 +370,18 @@ public sealed partial class Main : Node
         if (full != _settings.Fullscreen) window.Mode = _settings.Fullscreen ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
     }
 
+    /// <summary>Sur un très grand écran, le monde est dessiné plus petit puis agrandi ; menus et textes restent nets.</summary>
+    private void ApplySharpness()
+    {
+        var window = GetWindow();
+        var scale = _settings.RenderScale(window.Size.X, window.Size.Y);
+        window.Scaling3DScale = scale;
+        window.Scaling3DMode = scale < 1 ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
+    }
+
     private void ApplyMotion()
     {
+        ApplySharpness();
         _materials.Fine = _settings.Quality != Quality.Bas;
         _materials.Set("mouvement", _materials.Fine ? 1f : 0f);
         _materials.Set("effets", _materials.Fine ? 1f : 0f);
