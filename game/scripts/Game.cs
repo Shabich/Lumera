@@ -60,6 +60,9 @@ public sealed partial class Game : Node3D
     public int SectionCount => _view.SectionCount;
     public World World => _world;
     private readonly Clouds _clouds;
+    private readonly Hands _hands;
+    private Color _handLight = Colors.White;
+    private (double X, double Z) _previous;
 
     public Game(World world, BlockMaterials materials, int radius)
     {
@@ -68,6 +71,7 @@ public sealed partial class Game : Node3D
         _view = new WorldView(world, materials, radius);
         _outline = BuildOutline();
         _clouds = new Clouds(world.Generator);
+        _hands = new Hands(materials);
         _wildlife = new Wildlife(new Random(),
             new Livestock(world.Storage is { } s ? System.IO.Path.Combine(s.Folder, "animals.json") : null));
     }
@@ -84,6 +88,8 @@ public sealed partial class Game : Node3D
         AddChild(_clouds);
         AddChild(_merge);
         AddChild(_camera);
+        _camera.AddChild(_hands);
+        _camera.Near = 0.05f;
         AddChild(_outline);
         AddChild(_hud);
         _environment.GlowIntensity = 0.55f;
@@ -694,6 +700,10 @@ public sealed partial class Game : Node3D
 
         PlaceCamera();
         UpdateWeather(delta);
+        // La main suit la marche, et s'éclaire comme le paysage.
+        var moved = Math.Sqrt((_body.X - _previous.X) * (_body.X - _previous.X) + (_body.Z - _previous.Z) * (_body.Z - _previous.Z));
+        _previous = (_body.X, _body.Z);
+        _hands.Update(delta, Held, _body.OnGround && delta > 0 ? (float)(moved / delta) : 0, _handLight);
         UpdateSky();
 
         var hit = Target();
@@ -738,11 +748,19 @@ public sealed partial class Game : Node3D
 
         _actionCooldown -= delta;
         if (Input.MouseMode != Input.MouseModeEnum.Captured) return;
-        if (Input.IsMouseButtonPressed(MouseButton.Left)) Mine(delta);
+        if (Input.IsMouseButtonPressed(MouseButton.Left))
+        {
+            _hands.Swing();
+            Mine(delta);
+        }
         else
         {
             StopMining();
-            if (_actionCooldown <= 0 && Input.IsMouseButtonPressed(MouseButton.Right)) Use();
+            if (_actionCooldown <= 0 && Input.IsMouseButtonPressed(MouseButton.Right))
+            {
+                _hands.Swing();
+                Use();
+            }
         }
     }
 
@@ -867,6 +885,7 @@ public sealed partial class Game : Node3D
         var sap = Held == Items.Nectar && _magic.Any && _magic.Sap < Magic.MaxSap - 1;
         if (_vitals.Eat(Held) || sap)
         {
+            _hands.Eat();
             var item = Held;
             if (item == Items.Nectar) _magic.Drink();
             else _magic.Eat();
@@ -1127,6 +1146,7 @@ public sealed partial class Game : Node3D
         // Un léger halo autour de ce qui luit.
         _environment.GlowEnabled = _materials.Fine;
         _materials.Set("lumiere", light);
+        _handLight = light.Darkened(flat * 0.45f);
         _materials.Set("brume", sky);
         _materials.Set("nuit", 1 - day);
         _materials.Set("brume_debut", begin);

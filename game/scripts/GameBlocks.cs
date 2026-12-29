@@ -173,6 +173,13 @@ public sealed partial class Game
         }
     }
 
+    /// <summary>Test : un objet en main.</summary>
+    public void TestHold(int item)
+    {
+        _bag.Slots[_slot] = new Stack(item, 1);
+        _hud.Refresh();
+    }
+
     /// <summary>Test : un coffre ouvert et une porte en train de s'ouvrir, juste devant.</summary>
     public void TestMoving()
     {

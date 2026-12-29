@@ -297,3 +297,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Jungle : colosses à contreforts et maîtresses branches, palmiers-fougères et buissons dessous. Brumes : pins plus grands, tordus, à plateaux étagés. Racines qui suivent le sol. Vu en capture, pas encore joué.
 - Arbres flottants corrigés : rien ne pousse sur l'emprise d'une construction ; ruines et entrées souterraines évitent les pentes raides. Test ajouté. Des zones déjà modifiées d'un ancien monde peuvent garder le défaut.
 - Même règle pour toute la végétation, dans tous les biomes : un dernier passage retire les plantes, rochers et champignons sans sol ; les champignons géants des grottes évitent les lieux bâtis. Test sur plusieurs biomes.
+- Mains visibles à la première personne, avec l'objet tenu en volume et des gestes (marche, coup, repas). Vu en capture ; gestes pas encore joués.
