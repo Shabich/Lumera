@@ -236,7 +236,8 @@ function creature(data, W, H) {
         const [x, y, z] = turn(w, 0.28, 0, 0);
         positions[at++] = x * scale * zoom / (W / 2);
         positions[at++] = (base + y * scale * zoom) / (H / 2) - 1;
-        positions[at++] = -z / 20;
+        // Assez de profondeur pour les géants : au-delà, ils semblaient transparents.
+        positions[at++] = -z / 80;
       }
     }
     pen.clearRect(0, 0, canvas.width, canvas.height);

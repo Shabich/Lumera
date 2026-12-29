@@ -9,6 +9,9 @@ public sealed partial class Game
 {
     private const float SaddleHeight = 0.9f;
 
+    /// <summary>La hauteur de la selle selon la monture : la fée-dragon est très grande.</summary>
+    private static float Saddle(Species? mount) => mount == Species.FeeDragon ? 2.8f : SaddleHeight;
+
     private readonly CompanionWalker _walker = new(new Random());
     private CompanionData? _companion;
     private CreatureView? _mountView, _walkerView;
@@ -271,7 +274,7 @@ public sealed partial class Game
             _camera.Position = eye;
             return;
         }
-        eye.Y += SaddleHeight;
+        eye.Y += Saddle(_body.Mount);
         if (_behind)
         {
             // Recule tant qu'aucun bloc ne gêne.

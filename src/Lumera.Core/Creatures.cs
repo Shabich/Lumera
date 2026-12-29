@@ -12,7 +12,7 @@ public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balanci
     RaieNuages, ColibriPrisme, LionAile, Ballonneau, Phenix,
     ChauveSouris, TaupeGeode, AraigneeTisseuse, FeuFollet, TortueMontagne }
 
-public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR }
+public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR }
 
 public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol }
 
@@ -82,13 +82,15 @@ public static partial class Creatures
         {
             Anim.Sommeil => s switch
                 {
-                    Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
+                    Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f * FairySize,
                     Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Orune => -0.8f, Species.Airan => -0.45f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine or Species.Etincelle or Species.Hippocampe or Species.Plumet or Species.Aiguillette or Species.Requin or Species.Crabe => 0, Species.Colosse => -0.96f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             _ when s == Species.Meduse => MathF.Sin(f * 1.3f) * 0.16f,
             // La baleine ne tressaute pas : on marche dessus.
             _ when s == Species.Baleine => 0,
+            // Le grand corps monte et descend au rythme lent de ses ailes.
+            Anim.Vol when s == Species.FeeDragon => MathF.Sin(f * MathF.PI - 1.2f) * 0.22f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
             Anim.Marche when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 6)) * 0.14f,
             Anim.Fuite when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 10)) * 0.3f,
@@ -112,7 +114,7 @@ public static partial class Creatures
         if (s != Species.FeeDragon) return true;
         return limb switch
         {
-            Limb.WingL or Limb.WingR => flying,
+            Limb.WingL or Limb.WingR or Limb.WingTipL or Limb.WingTipR => flying,
             Limb.LegFL or Limb.LegFR or Limb.KneeFL or Limb.KneeFR or Limb.PawFL or Limb.PawFR => !flying,
             _ => true,
         };
@@ -126,7 +128,7 @@ public static partial class Creatures
     {
         Limb.Neck2 => Limb.Head, Limb.Neck3 => Limb.Neck2, Limb.Skull => Limb.Neck3, Limb.Tail2 => Limb.Tail,
         >= Limb.Tail3 and <= Limb.Tail9 => limb - 1,
-        Limb.KneeFL => Limb.LegFL, Limb.KneeFR => Limb.LegFR, Limb.KneeBL => Limb.LegBL, Limb.KneeBR => Limb.LegBR,
+        Limb.WingTipL => Limb.WingL, Limb.WingTipR => Limb.WingR, Limb.KneeFL => Limb.LegFL, Limb.KneeFR => Limb.LegFR, Limb.KneeBL => Limb.LegBL, Limb.KneeBR => Limb.LegBR,
         >= Limb.PawFL and <= Limb.PawBR => limb - 4, _ => null,
     };
 
@@ -152,7 +154,14 @@ public static partial class Creatures
 
     // Des propriétés : la liste des modèles est construite avant les champs déclarés plus bas.
     /// <summary>La fée-dragon s'appuie sur ses ailes repliées.</summary>
-    internal static Rig FairyRig => new(new(-0.24f, 1.08f), new(0.03f, 0.82f), new(-0.45f, 0.11f), new(0.34f, 0.93f), new(0.16f, 0.6f), new(0.455f, 0.3f), 1.4f);
+    internal static Rig FairyDesign => new(new(-0.24f, 1.08f), new(0.03f, 0.82f), new(-0.45f, 0.11f), new(0.34f, 0.93f), new(0.16f, 0.6f), new(0.455f, 0.3f), 1.4f);
+
+    /// <summary>La taille de la fée-dragon par rapport à son dessin : trois fois un veilleur.</summary>
+    public const float FairySize = 2.6f;
+
+    private static Rig FairyRig => FairyDesign is var d
+        ? new(d.Shoulder * FairySize, d.Elbow * FairySize, d.Wrist * FairySize, d.Hip * FairySize, d.Knee * FairySize, d.Ankle * FairySize, d.Speed * 2)
+        : d;
 
     internal static Rig DrakeRig => new(new(-0.36f, 0.86f), new(-0.2f, 0.52f), new(-0.48f, 0.17f), new(0.44f, 0.84f), new(0.24f, 0.5f), new(0.56f, 0.28f), 1.3f);
 
@@ -206,7 +215,7 @@ public static partial class Creatures
         if (anim != Anim.Marche && !folding) return part == 0 ? null : default(LimbPose);
         var (back, up) = (0f, 0f);
         // Un géant lève les pattes à la mesure de sa taille.
-        var size = s == Species.Dragon ? GreatSize : s == Species.Colosse ? ColossusSize : 1;
+        var size = s == Species.FeeDragon ? FairySize : s == Species.Dragon ? GreatSize : s == Species.Colosse ? ColossusSize : 1;
         if (anim == Anim.Marche)
         {
             var phase = f * Step / MathF.Tau + index switch { 0 => 0.75f, 1 => 0.25f, 2 => 0f, _ => 0.5f };
@@ -339,6 +348,19 @@ public static partial class Creatures
             // Les ailes de raie battent large ; la tête suit à peine.
             if (wing != 0) return new(0, 0, wing * MathF.Sin(f * beat * 0.6f) * (anim == Anim.Sommeil ? 0.08f : 0.32f));
             return limb == Limb.Head ? new(MathF.Sin(f * beat * 0.6f - 1.2f) * 0.04f, 0) : default;
+        }
+        // La fée-dragon bat lentement ; le bout de l'aile suit avec un temps de retard et se plie en remontant.
+        if (s == Species.FeeDragon)
+        {
+            var side = limb is Limb.WingL or Limb.WingTipL ? -1f : limb is Limb.WingR or Limb.WingTipR ? 1f : 0;
+            if (side != 0)
+            {
+                if (anim is not (Anim.Vol or Anim.Fuite)) return default;
+                var beat = f * (anim == Anim.Fuite ? MathF.PI * 1.5f : MathF.PI);
+                return limb is Limb.WingL or Limb.WingR
+                    ? new(0, 0, side * (0.08f + MathF.Sin(beat) * 0.42f))
+                    : new(0, side * MathF.Max(0, MathF.Cos(beat)) * -0.16f, side * (MathF.Sin(beat - 1.1f) * 0.4f - 0.05f));
+            }
         }
         // Les membranes du drake ondulent quand il plane.
         if (wing != 0 && s == Species.Drake) return new(0, 0, wing * (0.12f + MathF.Sin(f * 3) * 0.16f));
@@ -474,6 +496,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (c.Species == Species.Requin) Hunt(world, c, dt);
             else if (c.Species == Species.Crabe) Scuttle(world, c, players, dt);
             else if (c.Species is Species.Orque or Species.Carpe) Swim(world, c, players, dt);
+            else if (Homes.TryGetValue(c.Species, out var habitat)) Roam(world, c, habitat, players, night, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
         foreach (var gone in _eaten) _creatures.Remove(gone);
@@ -490,11 +513,12 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             SummonShoal(world, p);
             SummonSea(world, p);
             SummonFlock(world, p);
+            SummonBeasts(world, p, night);
             if (IsDeep(world, p))
             {
                 if (_creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
             }
-            else if (_creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet &&
+            else if (_creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet && !Homes.ContainsKey(c.Species) &&
                 Distance2(c, p) < 56 * 56) < PerPlayer)
                 Spawn(world, p);
         }
@@ -524,6 +548,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     public Interaction Interact(int creatureId, int held)
     {
         if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
+        // Les présents du bestiaire viendront ensuite : pour l'instant on fait connaissance.
+        if (Homes.ContainsKey(c.Species)) return new(false, 0, 0, $"{Creatures.Get(c.Species).Name} te regarde un instant.");
         if (held == PetrifyGesture)
         {
             if (c.Species is not (Species.Rodeur or Species.Colosse)) return default;

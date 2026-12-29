@@ -473,7 +473,7 @@ public sealed partial class Game : Node3D
             avatar.Rotation = new Vector3(0, other.Yaw, 0);
             ShowOthersMounts(id, other, avatar.Position, delta);
             // En selle : assis au-dessus de sa monture.
-            if (other.Mounting.Ride is not null) avatar.Position = avatar.Position with { Y = avatar.Position.Y + SaddleHeight * 0.3f };
+            if (other.Mounting.Ride is not null) avatar.Position = avatar.Position with { Y = avatar.Position.Y + Saddle(other.Mounting.Ride) - SaddleHeight * 0.7f };
         }
     }
 

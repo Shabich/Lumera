@@ -155,9 +155,9 @@ public static partial class Creatures
                  [(Limb.LegBL, Limb.KneeBL, Limb.PawBL, -1), (Limb.LegBR, Limb.KneeBR, Limb.PawBR, 1)])
         {
             Vector3 At(Vector2 v) => P(side * 0.23f, v.Y, v.X);
-            m.Pivots[thigh] = P(side * 0.14f, FairyRig.Hip.Y, FairyRig.Hip.X);
-            m.Pivots[shin] = At(FairyRig.Knee);
-            m.Pivots[paw] = At(FairyRig.Ankle);
+            m.Pivots[thigh] = P(side * 0.14f, FairyDesign.Hip.Y, FairyDesign.Hip.X);
+            m.Pivots[shin] = At(FairyDesign.Knee);
+            m.Pivots[paw] = At(FairyDesign.Ankle);
             m.Beam(thigh, P(side * 0.17f, 1.0f, 0.38f), P(side * 0.23f, 0.57f, 0.145f), 0.14f, 0.19f, pelt.Limbs(1));
             m.Beam(shin, P(side * 0.23f, 0.62f, 0.17f), P(side * 0.23f, 0.28f, 0.47f), 0.092f, 0.11f, pelt.Limbs(2));
             m.Beam(paw, P(side * 0.23f, 0.33f, 0.455f), P(side * 0.23f, 0.05f, 0.32f), 0.072f, 0.078f, Solid(Deep, Night, 3));
@@ -197,9 +197,9 @@ public static partial class Creatures
         foreach (var (arm, fore, limb, side) in ((Limb, Limb, Limb, float)[])
                  [(Limb.LegFL, Limb.KneeFL, Limb.PawFL, -1), (Limb.LegFR, Limb.KneeFR, Limb.PawFR, 1)])
         {
-            var shoulder = P(side * 0.17f, FairyRig.Shoulder.Y, FairyRig.Shoulder.X);
-            var elbow = P(side * 0.37f, FairyRig.Elbow.Y, FairyRig.Elbow.X);
-            var wrist = P(side * 0.34f, FairyRig.Wrist.Y, FairyRig.Wrist.X);
+            var shoulder = P(side * 0.17f, FairyDesign.Shoulder.Y, FairyDesign.Shoulder.X);
+            var elbow = P(side * 0.37f, FairyDesign.Elbow.Y, FairyDesign.Elbow.X);
+            var wrist = P(side * 0.34f, FairyDesign.Wrist.Y, FairyDesign.Wrist.X);
             m.Pivots[arm] = shoulder;
             m.Pivots[fore] = elbow;
             m.Pivots[limb] = wrist;
@@ -233,8 +233,8 @@ public static partial class Creatures
                 });
         }
 
-        // Ailes déployées pour le vol.
-        foreach (var (limb, side) in ((Limb, float)[])[(Limb.WingL, -1), (Limb.WingR, 1)])
+        // Ailes déployées pour le vol, en deux parties : le bras, puis la main qui se plie au poignet.
+        foreach (var (limb, tipLimb, side) in ((Limb, Limb, float)[])[(Limb.WingL, Limb.WingTipL, -1), (Limb.WingR, Limb.WingTipR, 1)])
         {
             Vector3 At(Vector2 v, float y = 1.13f) => P(side * v.X, y, v.Y);
             Vector2 S = new(0.14f, -0.24f);
@@ -242,33 +242,43 @@ public static partial class Creatures
             Vector2 E = Big(0.64f, -0.12f), W = Big(1.12f, -0.62f),
                 T1 = Big(2.75f, -0.8f), T2 = Big(2.6f, 0.12f), T3 = Big(2.12f, 0.86f), T4 = Big(1.25f, 1.12f);
             m.Pivots[limb] = At(S, 1.1f);
+            // La charnière suit le doigt qui va du poignet à l'arrière de l'aile.
+            m.Pivots[tipLimb] = P(side * (W.X + T4.X) / 2, 1.12f, W.Y);
             m.Beam(limb, At(S, 1.1f), At(E), 0.11f, 0.1f, pelt.Limbs(5));
             m.Beam(limb, At(E), At(W), 0.085f, 0.08f, pelt.Limbs(6));
             foreach (var tip in (Vector2[])[T1, T2, T3, T4])
             {
+                var bone = tip == T4 ? limb : tipLimb;
                 var knuckle = Vector2.Lerp(W, tip, 0.52f);
-                m.Beam(limb, At(W), At(knuckle), 0.052f, 0.05f, Bone(Deep, Night));
-                m.Beam(limb, At(knuckle), At(tip), 0.032f, 0.032f, Bone(Teal, Deep));
+                m.Beam(bone, At(W), At(knuckle), 0.052f, 0.05f, Bone(Deep, Night));
+                m.Beam(bone, At(knuckle), At(tip), 0.032f, 0.032f, Bone(Teal, Deep));
             }
-            m.Beam(limb, At(W), At(Big(1.2f, -0.86f), 1.16f), 0.045f, 0.045f, Solid(Claw, HornTip));
+            m.Beam(tipLimb, At(W), At(Big(1.2f, -0.86f), 1.16f), 0.045f, 0.045f, Solid(Claw, HornTip));
             (Vector2, float)[] eyes =
                 [(Big(1.98f, -0.32f), 0.19f), (Big(1.8f, 0.24f), 0.16f), (Big(1.36f, 0.55f), 0.135f), (Big(2.3f, -0.56f), 0.095f)];
             Vector3 flat = P(side, 0, 0);
+            Paint Membrane(Vector2 p, float edge, float seam)
+            {
+                // Près du corps, la membrane reste bleu-vert ; au-delà, elle s'embrase.
+                var inner = (p.X + p.Y * 0.45f) / 1.45f;
+                if (inner < 0.86f)
+                    return MathF.Min(edge, seam) < 0.05f && edge < seam ? Deep : Pelt.Grain((int)(p.X * 32) / 2, (int)(p.Y * 32) / 2, 7, 9) == 0 ? Spot
+                        : inner < 0.5f ? Night : inner < 0.68f ? Deep : Teal;
+                // La couture entre les deux parties ne doit pas faire un liseré.
+                return Sail(p, seam < 0.09f ? MathF.Max(edge, 0.09f) : edge, W, eyes, [T1, T2, T3, T4], 0.68f);
+            }
+            float Seam2(Vector2 p) => Vector2.Distance(p, W + (T4 - W) * Math.Clamp(Vector2.Dot(p - W, T4 - W) / Vector2.DistanceSquared(W, T4), 0, 1));
+            m.Sheet(tipLimb, P(0, 1.12f, 0), flat, Vector3.UnitZ,
+                [W, T1, Big(2.2f, -0.34f), T2, Big(1.92f, 0.22f), T3, Big(1.42f, 0.56f), T4],
+                (p, edge) => Membrane(p, edge, Seam2(p)));
             m.Sheet(limb, P(0, 1.12f, 0), flat, Vector3.UnitZ,
-                [W, T1, Big(2.2f, -0.34f), T2, Big(1.92f, 0.22f), T3, Big(1.42f, 0.56f), T4, Big(0.86f, 0.62f), Big(0.5f, 0.42f), Big(0.14f, 0.5f), S, E],
-                (p, edge) =>
-                {
-                    // Près du corps, la membrane reste bleu-vert ; au-delà, elle s'embrase.
-                    var inner = (p.X + p.Y * 0.45f) / 1.45f;
-                    if (inner < 0.86f)
-                        return edge < 0.05f ? Deep : Pelt.Grain((int)(p.X * 32) / 2, (int)(p.Y * 32) / 2, 7, 9) == 0 ? Spot
-                            : inner < 0.5f ? Night : inner < 0.68f ? Deep : Teal;
-                    return Sail(p, edge, W, eyes, [T1, T2, T3, T4], 0.68f);
-                });
+                [W, T4, Big(0.86f, 0.62f), Big(0.5f, 0.42f), Big(0.14f, 0.5f), S, E],
+                (p, edge) => Membrane(p, edge, Seam2(p)));
         }
 
+        m.Scale(FairySize);
         return new(Species.FeeDragon, "Fée-dragon",
-            "Vouivre fine et vive : elle marche sur ses ailes repliées et les déploie pour voler. Aime les baies-lanternes.",
-            1.4f, 14f, m.Pivots) { Triangles = m.Tris };
+            "Grande vouivre : elle marche sur ses ailes repliées et les déploie pour voler. Aime les baies-lanternes.",
+            2.8f, 14f, m.Pivots) { Triangles = m.Tris };
     }
 }

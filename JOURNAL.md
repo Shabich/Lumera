@@ -327,3 +327,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Cristaux taillés en grappes de pointes (vers le bas quand ils pendent).
 - À surveiller : `dotnet test` a pris deux fois 3 à 5 minutes au lieu de 20 secondes, et une fois plus de 11 minutes sans finir ; non reproduit en 10 essais, cause inconnue.
 - Retours créatures : pieuvre naturelle, panthère ailée, feu-follet sans visage, ver des sables qui jaillit ; léviathan coupé par la galerie (à corriger côté web).
+- Retours sur les créatures : fée-dragon trois fois plus grande qu'un veilleur, ailes articulées et battements lents ; baleine aux nageoires arrondies ; la galerie ne coupe plus les géants (ils semblaient transparents).

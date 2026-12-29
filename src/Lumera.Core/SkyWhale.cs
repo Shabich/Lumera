@@ -87,23 +87,40 @@ public static partial class Creatures
             Block(Limb.Body, x - 0.15f, x + 0.3f, 10 + tall, 10 + tall + 0.35f, z - 0.15f, z + 0.3f, _ => new Paint(color, true));
         }
 
+        // Les nageoires : des volumes pleins, larges, au bout arrondi (pas de pointes).
+        Func<Pixel, Paint> Fin(int salt) => px =>
+        {
+            var tone = Pelt.Grain(px.X / 4, px.Y / 4, salt, 5) == 0 ? Pelt.Tone(Side, 1.15f) : Side;
+            if (px.Face == Face.Top) return px.Y % 10 < 2 ? new Paint(Violet, true) : (Paint)tone;
+            if (px.Face == Face.Bottom) return px.Y % 8 < 2 ? Pelt.Tone(Belly, 0.8f) : Belly;
+            return px.Y == 0 && px.X % 12 < 7 ? new Paint(Glow, true) : (Paint)tone;
+        };
+        // Des tronçons bout à bout : la largeur et l'épaisseur disent la forme.
+        void Paddle(Limb limb, Vector3 from, Vector3 to, int salt, params (float Wide, float Thick)[] steps)
+        {
+            for (var i = 0; i < steps.Length; i++)
+            {
+                // Les deux derniers tronçons sont plus courts, pour un bout arrondi.
+                float At(int k) => k == steps.Length ? 1 : k == steps.Length - 1 ? 0.92f : k * 0.82f / (steps.Length - 2);
+                m.Beam(limb, Vector3.Lerp(from, to, At(i)), Vector3.Lerp(from, to, At(i + 1)), steps[i].Wide * K, steps[i].Thick * K, Fin(salt + i));
+            }
+        }
+
         // La queue, qui ondule doucement, et la grande nageoire à plat.
-        Func<float, float, float, Paint> Veil = (t, s, edge) =>
-            edge < 0.035f ? new(Glow, true) : MathF.Abs(MathF.IEEERemainder(s - t * s * 0.4f, 0.22f)) < 0.025f ? new(Violet, true) : (Paint)Pelt.Tone(Side, 0.85f + t * 0.4f);
         m.Pivots[Limb.Tail] = V(0, 5.5f, 11);
         Round(Limb.Tail, new WhaleDeck.Slice(10.2f, 17.5f, 4.5f, 3, 8.4f), 131);
         m.Pivots[Limb.Tail2] = V(0, 5.5f, 17);
         Round(Limb.Tail2, new WhaleDeck.Slice(16.6f, 23, 2.8f, 4, 7.2f), 135);
         foreach (var side in (float[])[-1, 1])
-        {
-            m.Flap(Limb.Tail2, V(0, 5.6f, 21.5f), V(side * 12, 6.2f, 29), V(0, 0, 1), 6.5f * K, Veil);
-        }
-        // Les immenses nageoires : l'aile d'un oiseau autant que d'une baleine.
+            // Les deux lobes sont à peine décalés en hauteur : deux faces confondues scintilleraient.
+            Paddle(Limb.Tail2, V(side * 0.6f, 5.6f + side * 0.02f, 21.8f), V(side * 12.5f, 5.9f + side * 0.02f, 27.5f), 151,
+                (4.6f, 1.2f), (6, 1), (6.6f, 0.85f), (5.6f, 0.7f), (3.8f, 0.55f));
+        // Les immenses nageoires : de longues rames, comme celles des baleines à bosse.
         foreach (var (limb, side) in ((Limb, float)[])[(Limb.WingL, -1), (Limb.WingR, 1)])
         {
             m.Pivots[limb] = V(side * 7, 3, -8);
-            m.Flap(limb, V(side * 7, 3, -8), V(side * 23, 0.5f, 4), V(0, 0.08f, 1), 8 * K, Veil);
-            m.Beam(limb, V(side * 7, 3.2f, -10.5f), V(side * 16, 2, -5), 1.4f * K, 0.7f * K, Skin(141, false));
+            Paddle(limb, V(side * 6.8f, 3, -8), V(side * 23, 0.6f, 2), 171,
+                (5, 1.8f), (6.4f, 1.5f), (7, 1.25f), (6.2f, 1), (4.8f, 0.8f), (2.8f, 0.6f));
         }
         m.Scale(1 / K);
         return new(Species.Baleine, "Baleine céleste",
