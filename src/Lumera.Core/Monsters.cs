@@ -23,6 +23,8 @@ public sealed record Menace(double Sight, double Reach, double Damage, int Healt
     public bool Lift { get; init; }
     /// <summary>Cuirassé : à mains nues, les coups comptent moitié.</summary>
     public bool Armored { get; init; }
+    /// <summary>Il chaparde dans le sac à chaque assaut réussi.</summary>
+    public bool Steals { get; init; }
     /// <summary>Couleur de ce qu'il lance (pour les tireurs).</summary>
     public int Shot { get; init; } = 0x9B6CFF;
 }
@@ -40,6 +42,9 @@ public sealed partial class Wildlife
     {
         // Pour les tireurs, la portée est la distance du tir.
         [Species.Rodeur] = new(16, 1.4, 2.5, 4, (int)Block.Cristal, 1) { Tactic = Tactic.Leap, Pace = 0.45 },
+        // Les écumeurs, sur leurs navires : le sabreur pille, le capitaine tire de loin.
+        [Species.Ecumeur] = new(18, 1.8, 2.5, 5, (int)Block.Cristal, 1) { Pace = 0.6, Steals = true },
+        [Species.CapitaineEcumeur] = new(22, 14, 2, 12, (int)Block.Cristal, 6) { Tactic = Tactic.Shoot, Shot = 0x9040E0 },
         // Les cauchemars de la nuit.
         [Species.Songecreux] = new(18, 2.6, 3.5, 14, (int)Block.Cristal, 4) { Pace = 0.4, Slow = 0.45 },
         [Species.Chuchoteur] = new(20, 9, 0.8, 3, (int)Block.Cristal, 1) { Tactic = Tactic.Shoot, Shot = 0xC8C0F0, Hunger = 0.6 },
@@ -136,6 +141,9 @@ public sealed partial class Wildlife
         c.Wounds += tool ? 4 : menace.Armored ? 1 : 2;
         if (c.Wounds < menace.Health * 2) return new(false, 0, 0, $"{name} encaisse le coup.");
         _creatures.Remove(c);
+        // Le dernier écumeur tombé, le navire reste libre.
+        if (IsPirate(c.Species) && c.Home is { } post && !_creatures.Any(o => IsPirate(o.Species) && o.Home is { } n && SameShip(n, post)))
+            _fallen.Add(post);
         return new(false, menace.Drop, menace.Count, $"{name} est vaincu.");
     }
 

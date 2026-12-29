@@ -172,6 +172,7 @@ Gestes : « Curieux » = menace (rugissement, écoute), « Fuite » = attaque.
 ## Pacifiques et monstres (survie)
 
 **Monstres** (ils t'attaquent ; clic gauche pour frapper) :
+- En mer, sur leurs navires (voiles sombres, repères rouges sur la carte) : les écumeurs, qui pillent ton sac, et leur capitaine, qui tire de loin.
 - La nuit, partout en surface : les cauchemars (le rôdeur d'ombre, puis ceux à venir).
 - Sous terre : rôdeur et colosse d'ombre, chauve-souris, araignée tisseuse.
 - Canyons : scorpion d'ambre, ver des sables.
@@ -207,3 +208,12 @@ Leur comportement est dans `Monsters.cs`. Geste « Curieux » = attaque.
 | Mange-rêves | bête trapue, un coussin déchiré sur le dos | ouvre sa gueule d'ombre, aspire, claque |
 | Brame-nuit | grand cerf décharné, bois en ronces, lueur entre les côtes | gratte le sol, baisse les bois et charge |
 | Main rampante | main d'ombre qui court sur ses doigts | se ramasse, bondit et agrippe |
+
+## Écumeurs
+
+Les pirates du rêve. Modèles dans `src/Lumera.Core/Bestiary/Pirates.cs`, une voix chacun. Geste « Curieux » = attaque.
+
+| Écumeur | Signe particulier | Attaque |
+|---|---|---|
+| Écumeur | foulard sur le visage, cape taillée dans une voile violette, lanterne à la ceinture | taille au sabre à lame courbe |
+| Capitaine écumeur | plus grand, chapeau à bords relevés, barbe couleur d'écume | tire de loin avec sa pièce à lanterne |

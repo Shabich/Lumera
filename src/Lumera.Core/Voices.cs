@@ -87,6 +87,10 @@ public static partial class Sounds
         Sound.VoixBrameNuit => Mix(2.4, 9500, (m, r) => { m.Tone(0, 0.9, 150, 330, 0.8, 0.6); m.Tone(0.85, 1.4, 330, 110, 1, 1.2); m.Tone(0.85, 1.4, 349, 104, 0.6, 1.2); m.Noise(r, 0.2, 1.6, 800, 2); }),
         // Des ongles qui courent sur la pierre.
         Sound.VoixMainRampante => Mix(0.9, 5000, (m, r) => { for (var i = 0; i < 11; i++) m.Noise(r, i * 0.055 + (i % 2) * 0.015, 0.02, 2800 + (i % 3) * 600, 140); m.Noise(r, 0.55, 0.3, 500, 9); }),
+        // Un sifflement de gabier.
+        Sound.VoixEcumeur => Mix(0.8, 5500, (m, r) => { m.Tone(0, 0.2, 900, 1500, 1, 5); m.Tone(0.24, 0.45, 1500, 800, 0.9, 4); m.Noise(r, 0, 0.6, 1800, 6); }),
+        // Une corne de brume grave, puis un grondement de houle.
+        Sound.VoixCapitaineEcumeur => Mix(2.0, 9000, (m, r) => { m.Tone(0, 1.3, 98, 92, 1, 0.8); m.Tone(0, 1.3, 147, 139, 0.5, 1); m.Noise(r, 0.9, 1.0, 350, 2.5); }),
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 }

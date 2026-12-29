@@ -11,7 +11,9 @@ public sealed class HabitatTests
         var missing = Enum.GetValues<Species>().Where(s => s > Species.Crabe && !Wildlife.Homes.ContainsKey(s));
         Assert.Equal([Species.Leviathan, Species.GolemMontagne, Species.GuivreCavernes, Species.HarpieOrage, Species.LeviathanNuages, Species.HydreRoseaux,
             // Les cauchemars apparaissent la nuit, sans pays à eux.
-            Species.Songecreux, Species.Chuchoteur, Species.Pantin, Species.MangeReves, Species.BrameNuit, Species.MainRampante], missing);
+            Species.Songecreux, Species.Chuchoteur, Species.Pantin, Species.MangeReves, Species.BrameNuit, Species.MainRampante,
+            // Les Écumeurs viennent de leurs navires.
+            Species.Ecumeur, Species.CapitaineEcumeur], missing);
     }
 
     [Fact]

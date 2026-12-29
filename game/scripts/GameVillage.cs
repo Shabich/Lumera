@@ -8,6 +8,20 @@ public sealed partial class Game
 {
     private void Talk(Creature kitsa)
     {
+        if (_world.Generator.ShipAt(kitsa.X, kitsa.Z) is { Kind: not ShipKind.Pirate } ship)
+        {
+            var post = ship.Crew.MinBy(n => (n.X - kitsa.X) * (n.X - kitsa.X) + (n.Z - kitsa.Z) * (n.Z - kitsa.Z)).Job;
+            var (role, greeting) = ship.Kind == ShipKind.Peche
+                ? post == Job.Cuisine ? ("Pêcheur au large", "La mer a été généreuse. Du poisson ?") : ("Ramendeur de filets", "Un filet neuf ? Il m'en reste.")
+                : post switch
+                {
+                    Job.Cuisine => ("Coq du navire", "Monte, monte ! Ça vient des îles."),
+                    Job.Tissage => ("Maîtresse voilière", "Toiles, graines, duvet : tout se troque."),
+                    _ => ("Capitaine marchand", "J'ai vu des rivages que tu rêves encore."),
+                };
+            Trade(kitsa, role, greeting, Ship.Offers(ship.Kind, post));
+            return;
+        }
         var (vx, vz) = ((int)Math.Floor(kitsa.X / 256), (int)Math.Floor(kitsa.Z / 256));
         if (_world.Generator.VillageIn(vx, vz) is not { } village) return;
         var job = village.NestAt(kitsa.X, kitsa.Z).Job;
@@ -42,11 +56,16 @@ public sealed partial class Game
                 Job.Memoire => ("Kitsa conteuse", "Nos lanternes se sont perdues autour du village. En rapporterais-tu trois ?"),
                 _ => ("Kitsa bâtisseur", "Le bois de voûte garde bien la lumière."),
             };
-        _sounds.PlayAt(Sounds.Voice(kitsa.Species), new Vector3((float)kitsa.X, (float)kitsa.Y + 1, (float)kitsa.Z));
+        Trade(kitsa, title, words, Village.Offers(job, village.People));
+    }
+
+    private void Trade(Creature who, string title, string words, IReadOnlyList<Recipe> offers)
+    {
+        _sounds.PlayAt(Sounds.Voice(who.Species), new Vector3((float)who.X, (float)who.Y + 1, (float)who.Z));
         _hud.Announce(words);
         _chest = null;
         _hud.ShowChest(null);
-        _hud.ShowOffers($"Échanges · {title}", Village.Offers(job, village.People));
+        _hud.ShowOffers($"Échanges · {title}", offers);
         _hud.TogglePanel();
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }
@@ -59,6 +78,14 @@ public sealed partial class Game
         for (var dx = -2; dx <= 2; dx++)
             if (_world.Generator.VillageIn(vx + dx, vz + dz) is { } v && _map.ColorAt(v.X, v.Z) != WorldMap.Unknown)
                 yield return (v.X, v.Z, new Color("f2a446"));
+    }
+
+    /// <summary>Les navires déjà vus : bleu pour les marchands et les pêcheurs, rouge pour les pirates.</summary>
+    private IEnumerable<(double X, double Z, Color Color)> ShipMarks()
+    {
+        foreach (var s in _world.Generator.ShipsAround(_body.X, _body.Z, 4))
+            if (_map.ColorAt(s.X, s.Z) != WorldMap.Unknown)
+                yield return (s.X, s.Z, s.Kind == ShipKind.Pirate ? new Color("ff4040") : new Color("6ad0ff"));
     }
 
     private List<(int X, int Z, bool Nest)> _secrets = [];

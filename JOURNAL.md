@@ -381,3 +381,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Frappées, la plupart des bêtes paisibles s'enfuient ; les dragons, les grandes bêtes et les bêtes à cornes ripostent. Les peuples ne peuvent pas être frappés.
 - Code : `Monsters.cs` et `Tactics.cs` (règles), `GameMonsters.cs` (projectiles). Testé par `dotnet test`, pas encore essayé manette en main.
 - Version 0.35.0 publiée.
+- En mer : navires marchands et de pêche (échanges à bord), navires pirates avec écumeurs et capitaine qui attaquent et pillent le sac. Testé par des tests et la compilation, pas encore vu en jeu.

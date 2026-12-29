@@ -20,6 +20,7 @@ public enum Sound
     VoixTortueMontagne,
     VoixGolemMontagne, VoixGuivreCavernes, VoixHarpieOrage, VoixLeviathanNuages, VoixHydreRoseaux,
     VoixSongecreux, VoixChuchoteur, VoixPantin, VoixMangeReves, VoixBrameNuit, VoixMainRampante,
+    VoixEcumeur, VoixCapitaineEcumeur,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>

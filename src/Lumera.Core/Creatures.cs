@@ -12,7 +12,8 @@ public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balanci
     RaieNuages, ColibriPrisme, LionAile, Ballonneau, Phenix,
     ChauveSouris, TaupeGeode, AraigneeTisseuse, FeuFollet, TortueMontagne,
     GolemMontagne, GuivreCavernes, HarpieOrage, LeviathanNuages, HydreRoseaux,
-    Songecreux, Chuchoteur, Pantin, MangeReves, BrameNuit, MainRampante }
+    Songecreux, Chuchoteur, Pantin, MangeReves, BrameNuit, MainRampante,
+    Ecumeur, CapitaineEcumeur }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR }
 
@@ -47,7 +48,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 public static partial class Creatures
 {
     public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant(), SkyFolk(), Needlefish(), Shark(), Crab(),
-        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts(), .. BossBeasts(), .. NightmareBeasts()];
+        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts(), .. BossBeasts(), .. NightmareBeasts(), .. PirateBeasts()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -514,6 +515,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (c.Species == Species.Crabe) Scuttle(world, c, players, dt);
             else if (c.Species is Species.Orque or Species.Carpe) Swim(world, c, players, dt);
             else if (Homes.TryGetValue(c.Species, out var habitat)) Roam(world, c, habitat, players, night, dt);
+            else if (IsPirate(c.Species) && c.Home is { } post) Guard(world, c, post, players, night, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
         foreach (var gone in _eaten) _creatures.Remove(gone);
@@ -528,6 +530,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         {
             // Les villageois restent : ils font partie des constructions, pas de la faune.
             SettleVillage(world, p);
+            SettleShips(world, p);
             if (options.Creatures == Amount.Aucun) continue;
             if (options.Dragons) SummonDragon(world, p);
             if (options.SeaLife)
@@ -806,6 +809,22 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                 _creatures.Any(c => c.Home == nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
                 continue;
             Add(village.People switch { People.Neli => Species.Neli, People.Orune => Species.Orune, People.Airan => Species.Airan, _ => Species.Kitsa }, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
+        }
+    }
+
+    /// <summary>Les équipages des navires proches : marchands kitsas, pêcheurs nélis.</summary>
+    private void SettleShips(World world, Presence near)
+    {
+        foreach (var ship in world.Generator.ShipsAround(near.X, near.Z, 1))
+        {
+        if (ship.Kind == ShipKind.Pirate) Muster(world, ship, near);
+        foreach (var nest in ship.Crew)
+        {
+            if ((nest.X - near.X) * (nest.X - near.X) + (nest.Z - near.Z) * (nest.Z - near.Z) > 60 * 60 ||
+                _creatures.Any(c => c.Home == nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
+                continue;
+            Add(ship.Kind == ShipKind.Peche ? Species.Neli : Species.Kitsa, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
+        }
         }
     }
 

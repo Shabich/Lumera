@@ -331,6 +331,7 @@ public sealed partial class Game : Node3D
     {
         if (_home is { } home) yield return (home.X + 0.5, home.Z + 0.5, new Color("f2c46d"));
         foreach (var village in VillageMarks()) yield return village;
+        foreach (var ship in ShipMarks()) yield return ship;
         foreach (var secret in SecretMarks()) yield return secret;
         if (Session is null) yield break;
         foreach (var other in Session.Others.Values) yield return (other.X, other.Z, new Color("38e8d0"));
@@ -406,8 +407,10 @@ public sealed partial class Game : Node3D
                 {
                     _bite = 1;
                     _sounds.Play(Sound.Choc);
+                    if (menace.Steals) Plunder();
                 }
             }
+        Recover();
         Volleys(delta);
         _vitals.Update(delta, running, Blocks.IsWater(_world.Peek(eye)), Saddles.Swims(_body.Mount));
         if (_vitals.Dead)

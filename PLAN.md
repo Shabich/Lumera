@@ -78,6 +78,10 @@ Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels s
 - [x] Village Orune : architecture à refaire, couleurs contrastées.
 - [x] Ruine des Veilleurs : à refaire, détaillée.
 
+## Demandes du 2026-12-30
+
+- [x] Navires en mer : marchands, pêcheurs, pirates qui pillent et attaquent. (à voir en jeu)
+
 ## Faces des blocs (demande du 2026-12-29)
 
 - [x] Coffre et four : serrure et gueule seulement devant, tournés vers le joueur qui pose.
