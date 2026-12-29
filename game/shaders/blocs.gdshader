@@ -45,6 +45,15 @@ void vertex() {
 		vec3 monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		VERTEX.x += sin(TIME * 1.1 + monde.y * 0.7 + floor(monde.x / 3.0) + floor(monde.z / 3.0)) * 0.16 * mouvement;
 	}
+	// Le vent dans les feuilles : les touffes du bord frémissent, par grandes rafales qui traversent la forêt.
+	if (UV.x > 1.5) {
+		vec3 monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float rafale = 0.55 + 0.45 * sin(TIME * 0.6 + (monde.x + monde.z) * 0.09);
+		float pousse = rafale * 0.07 * mouvement;
+		VERTEX.x += sin(TIME * 2.1 + monde.z * 1.7 + monde.y * 1.3) * pousse;
+		VERTEX.z += sin(TIME * 1.7 + monde.x * 1.9 + monde.y * 1.1) * pousse * 0.8;
+		VERTEX.y += sin(TIME * 2.6 + monde.x + monde.z) * pousse * 0.35;
+	}
 	position_monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	normale_monde = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }

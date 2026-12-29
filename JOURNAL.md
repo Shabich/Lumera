@@ -335,3 +335,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Publication : créatures dans le monde et leurs présents, relief, cristaux, fée-dragon géante.
 - Les tests « très lents » ou bloqués de ce jour : le Mac était en veille pendant qu'ils tournaient (journal de veille du système). Rien à corriger.
 - Le four s'allume (flammes et fumée) quelques secondes quand on y cuit ; visible seulement par celui qui cuit.
+- Vent dans les feuillages (touffes du bord), coupé en qualité basse ; mouvement non vérifiable sur photo, à juger en jouant.
