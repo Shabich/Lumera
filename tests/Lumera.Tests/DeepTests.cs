@@ -59,3 +59,16 @@ public class SkyNestTests
         Console.WriteLine($"NID {n.X} {n.Y} {n.Z}");
     }
 }
+
+public class SecretMarkTests
+{
+    [Fact]
+    public void LaCarteConnaitLesLieuxCachesAlentour()
+    {
+        var g = new World(1).Generator;
+        var all = g.SecretsNear(0, 0).ToList();
+        Assert.Contains(all, s => !s.Nest);
+        var nests = Enumerable.Range(-10, 20).SelectMany(x => g.SecretsNear(x * 500, 0)).Where(s => s.Nest);
+        Assert.NotEmpty(nests);
+    }
+}

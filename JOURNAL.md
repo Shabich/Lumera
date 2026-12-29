@@ -289,3 +289,4 @@ Flûte à dragon.
 ## Version 0.28.1 (2026-12-29)
 Correction : pierre de rappel et évanouissement pendant une balade ou un grappin.
 - 0.28.1 : hôte et invité réessayés sur un seul Mac, l'invité rejoint et voit l'hôte.
+- Carte : les lieux enfouis (violet) et les nids de dragons (rose) apparaissent une fois leur terrain vu. Test automatique ; pas vérifié à l'image. Pas encore dans une release.

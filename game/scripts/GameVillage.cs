@@ -61,6 +61,20 @@ public sealed partial class Game
                 yield return (v.X, v.Z, new Color("f2a446"));
     }
 
+    private List<(int X, int Z, bool Nest)> _secrets = [];
+    private (int, int) _secretsAt = (int.MinValue, 0);
+
+    /// <summary>Les lieux cachés apparaissent une fois leur terrain vu : violet sous terre, rose pour un nid.</summary>
+    private IEnumerable<(double X, double Z, Color Color)> SecretMarks()
+    {
+        var here = ((int)Math.Floor(_body.X / 96), (int)Math.Floor(_body.Z / 96));
+        if (here != _secretsAt)
+            (_secretsAt, _secrets) = (here, _world.Generator.SecretsNear(_body.X, _body.Z).ToList());
+        foreach (var (x, z, nest) in _secrets)
+            if (_map.ColorAt(x, z) != WorldMap.Unknown)
+                yield return (x, z, nest ? new Color("ff6a9c") : new Color("9b6cff"));
+    }
+
     /// <summary>Test : se place au bord du village le plus proche du départ, ou devant un Kitsa.</summary>
     public void GoToVillage(double distance, People people = People.Kitsa)
     {

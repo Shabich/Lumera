@@ -27,6 +27,19 @@ public sealed partial class TerrainGenerator
         return new((DeepKind)((r >> 40) % 4), x, floor, z, ground, r);
     }
 
+    /// <summary>Les lieux enfouis et les nids de dragons autour d'un point, pour la carte.</summary>
+    public IEnumerable<(int X, int Z, bool Nest)> SecretsNear(double px, double pz)
+    {
+        var (dx0, dz0) = ((int)Math.Floor(px / DeepCell), (int)Math.Floor(pz / DeepCell));
+        for (var cz = dz0 - 3; cz <= dz0 + 3; cz++)
+        for (var cx = dx0 - 3; cx <= dx0 + 3; cx++)
+            if (DeepIn(cx, cz) is { } p) yield return (p.X, p.Z, false);
+        var (ix, iz) = ((int)Math.Floor(px / IslandCell), (int)Math.Floor(pz / IslandCell));
+        for (var cz = iz - 7; cz <= iz + 7; cz++)
+        for (var cx = ix - 7; cx <= ix + 7; cx++)
+            if (IslandIn(cx, cz) is { } island && DragonNestOn(island) is { } nest) yield return (nest.X, nest.Z, true);
+    }
+
     private void PlaceDeep(Chunk chunk, int ox, int oz)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)DeepCell);
