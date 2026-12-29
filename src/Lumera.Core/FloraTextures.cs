@@ -5,7 +5,7 @@ public static partial class Textures
 {
     private static bool DrawFlora(Tile tile, Image32 color, Image32 glow)
     {
-        if (tile is < Tile.Fougere or >= Tile.Grappin) return false; // au-delà : des objets
+        if (tile is < Tile.Fougere or Tile.Grappin or Tile.BottesPlume) return false; // ceux-là sont des objets
         uint Rnd(int a, int b = 0) => Dice(tile, 80, a, b);
 
         void Put(int x, int y, int rgb, bool shine = false)
@@ -89,6 +89,25 @@ public static partial class Textures
                 Dot(16, 27, 6, 0x4A3C8A);
                 Dot(16, 25.5f, 3.5f, 0x8A6CE0, true);
                 for (var i = 0; i < 5; i++) Dot(12 + i * 2, 29 + i % 2, 0.7f, 0x8FFFF0, true);
+                break;
+            case Tile.PlanteMachoire:
+                // Trois tiges épaisses, chacune finie par une gueule ouverte bordée de dents.
+                Frond(16, 31, 2, 24, 6, 0x2F7A4A, 4, 0x58A468, false);
+                Frond(16, 31, 30, 24, 6, 0x2F7A4A, 4, 0x58A468, false);
+                foreach (var (x, y, bend, r) in ((int, int, int, float)[])[(16, 9, 0, 6.5f), (7, 18, -3, 4.5f), (25, 17, 3, 4.5f)])
+                {
+                    Stem(16, 31, x, y + r, bend, 0x3A8C50, 2);
+                    Dot(x, y, r, 0x9A2A5C);
+                    // La gueule : une fente sombre, des dents claires en haut et en bas.
+                    for (var dx = -(int)r; dx <= (int)r; dx++)
+                    {
+                        var half = (int)MathF.Round((r - MathF.Abs(dx)) * 0.45f);
+                        for (var dy = -half; dy <= half; dy++) Put(x + dx, y + dy, 0x2A0C20);
+                        if (dx % 2 == 0 && half > 0) { Put(x + dx, y - half, 0xF5ECD9, true); Put(x + dx, y + half, 0xF5ECD9, true); }
+                    }
+                    Dot(x - r / 2, y - r * 0.65f, 0.9f, 0xFF8AB8, true);
+                    Dot(x + r / 2, y - r * 0.65f, 0.9f, 0xFF8AB8, true);
+                }
                 break;
             case Tile.Clochette:
                 for (var s = 0; s < 3; s++)

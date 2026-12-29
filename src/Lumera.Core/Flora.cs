@@ -48,6 +48,8 @@ public sealed partial class TerrainGenerator
         // Un sur cinq vient du catalogue : des touffes, fleurs et buissons propres au pays.
         if ((h >> 40) % 5 == 0)
             plant = Decor(FamilyOfSoil(soil, ground), ((h >> 44) % 10) switch { < 4 => "Touffe", < 6 => "Parterre", < 8 => "Haute fleur", _ => "Buisson" });
+        // En jungle, çà et là, une plante qui mord.
+        if (soil == Block.Mousse && (h >> 24) % 90 == 0) plant = Block.PlanteMachoire;
         chunk.Set(x, ground + 1, z, plant);
     }
 

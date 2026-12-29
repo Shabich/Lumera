@@ -354,6 +354,16 @@ public sealed partial class Game : Node3D
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
         var running = Input.IsPhysicalKeyPressed(Key.Shift) && !_body.Flying;
         if (Under(0.3) == Block.Lave && !_bag.Slots.Any(s => s?.Item == Items.Talisman)) _vitals.Hurt(delta * 7);
+        if (_body.Mount is null && _body.Bitten(_world.Peek))
+        {
+            _vitals.Hurt(delta * 3);
+            if ((_bite -= delta) <= 0)
+            {
+                _bite = 1;
+                _sounds.Play(Sound.Choc);
+                _hud.Announce("Une plante-mâchoire te mord !");
+            }
+        }
         // Les rôdeurs qui nous touchent blessent ; chacun le calcule chez soi.
         foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
             if (animal.Species is Species.Rodeur or Species.Colosse && animal.Anim == Anim.Curieux &&
@@ -1036,6 +1046,7 @@ public sealed partial class Game : Node3D
     }
 
     private float _haze, _blue;
+    private double _bite;
 
     private void UpdateSky()
     {

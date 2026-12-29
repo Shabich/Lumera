@@ -93,6 +93,7 @@ public enum Block : ushort
     HerbeNuage = 87,
     FleurAzur = 88,
     CristalAzur = 89,
+    PlanteMachoire = 90,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -126,7 +127,7 @@ public enum Tile
     Calcaire, Basalte, OsFossile, RacineAncienne, MousseLueur, ChapeauLueur,
     // Le ciel.
     HerbeNuage, FleurAzur, CristalAzur,
-    Grappin, BottesPlume,
+    Grappin, BottesPlume, PlanteMachoire,
 }
 
 public sealed record BlockInfo(
@@ -248,6 +249,7 @@ public static class Blocks
         Plant(Block.HerbeNuage, "Herbe-nuage", "Duveteuse et pâle ; ne pousse que sur les îles flottantes.", Tile.HerbeNuage),
         Plant(Block.FleurAzur, "Fleur d'azur", "Ses pétales bleus luisent, tout là-haut.", Tile.FleurAzur),
         Cube(Block.CristalAzur, "Cristal d'azur", "Pend sous les îles ; une belle lampe bleue pour la maison.", Tile.CristalAzur),
+        Plant(Block.PlanteMachoire, "Plante-mâchoire", "Elle claque des dents : casse-la de loin, ou passe au large.", Tile.PlanteMachoire),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>

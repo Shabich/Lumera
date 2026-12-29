@@ -297,6 +297,7 @@ public static class Mesher
             Block.GrandeFeuille => (1.7f, 1.4f),
             Block.Fougere => (1.45f, 1.1f),
             Block.Anemone => (1.25f, 1.2f),
+            Block.PlanteMachoire => (1.6f, 1.5f),
             Block.Clochette => (1.15f, 1.35f),
             Block.CorailRose or Block.CorailBleu or Block.CorailBraise => (1.35f, 1.2f),
             _ => (1f, 1f),

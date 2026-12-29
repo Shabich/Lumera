@@ -61,6 +61,18 @@ public sealed class PlayerBody
     /// <summary>Vitesse de chute au dernier atterrissage de cette image (0 sinon).</summary>
     public double LandingSpeed { get; private set; }
 
+    /// <summary>Une plante-mâchoire est-elle à portée de morsure ?</summary>
+    public bool Bitten(Func<BlockPos, Block?> blockAt)
+    {
+        for (var y = (int)Math.Floor(Y) - 1; y <= (int)Math.Floor(Y) + 1; y++)
+        for (var z = (int)Math.Floor(Z - 1.2); z <= (int)Math.Floor(Z + 1.2); z++)
+        for (var x = (int)Math.Floor(X - 1.2); x <= (int)Math.Floor(X + 1.2); x++)
+            if (blockAt(new BlockPos(x, y, z)) == Block.PlanteMachoire &&
+                (x + 0.5 - X) * (x + 0.5 - X) + (z + 0.5 - Z) * (z + 0.5 - Z) < 1.3 * 1.3 && Y < y + 1.3 && Y > y - 1)
+                return true;
+        return false;
+    }
+
     /// <summary>X et Z de l'entrée sont la direction voulue dans le monde.</summary>
     public void Step(Func<BlockPos, Block?> blockAt, MoveInput input, double dt)
     {

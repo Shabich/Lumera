@@ -136,3 +136,33 @@ public class GrappleTests
         Assert.True(Jump(true) > Jump(false) + 0.7);
     }
 }
+
+public class SnapPlantTests
+{
+    [Fact]
+    public void LaPlanteMachoireNeMordQueDePres()
+    {
+        static Block? At(BlockPos p) => p == new BlockPos(5, 11, 0) ? Block.PlanteMachoire : p.Y <= 10 ? Block.Pierre : Block.Air;
+        Assert.True(new PlayerBody { X = 4.6, Y = 11, Z = 0.5 }.Bitten(At));
+        Assert.False(new PlayerBody { X = 3.5, Y = 11, Z = 0.5 }.Bitten(At));
+        Assert.False(new PlayerBody { X = 4.6, Y = 14, Z = 0.5 }.Bitten(At));
+    }
+
+    [Fact]
+    public void LaJungleEnCacheQuelquesUnes()
+    {
+        var world = new World(1);
+        var found = 0;
+        // La jungle d'essai, près de (858, 420).
+        for (var cz = 20; cz <= 32 && found == 0; cz++)
+        for (var cx = 48; cx <= 60 && found == 0; cx++)
+        {
+            var chunk = world.Create(new ChunkPos(cx, cz));
+            for (var x = 0; x < 16; x++)
+            for (var z = 0; z < 16; z++)
+            for (var y = 190; y < 260; y++)
+                if (chunk.Get(x, y, z) == Block.PlanteMachoire) found++;
+        }
+        Assert.True(found > 0);
+    }
+}

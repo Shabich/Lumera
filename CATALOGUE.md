@@ -266,3 +266,6 @@ La main vide : le grand cerf-lanterne emmène 45 secondes, la baleine céleste 9
 ## Objets de déplacement
 - **Grappin de lianes** : clic droit sur un bloc au loin (6 lianes, 1 lunargent, 2 bâtons, à l'établi).
 - **Bottes en pierre-plume** : dans le sac, saut plus haut et chutes sans mal (4 pierres-plumes, 2 duvets, à l'établi).
+
+## Plante dangereuse
+**Plante-mâchoire** (jungle) : elle mord quand on passe tout près. Casse-la, ou passe au large.
