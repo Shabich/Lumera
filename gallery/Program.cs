@@ -150,12 +150,11 @@ app.MapGet("/api/items", () =>
 
 app.MapGet("/vue/{file}", (string file) =>
 {
-    // Seules les photos inscrites dans vues.json sont servies.
-    if (!ReadViews().Any(v => v.Fichier == file)) return Results.NotFound();
+    // Seules les images présentes dans le dossier vues/ sont servies.
+    if (!ViewFiles().Contains(file)) return Results.NotFound();
     var path = Path.Combine(root, "vues", file);
-    return File.Exists(path)
-        ? Results.File(path, "image/jpeg", lastModified: File.GetLastWriteTimeUtc(path))
-        : Results.NotFound();
+    var type = file.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
+    return Results.File(path, type, lastModified: File.GetLastWriteTimeUtc(path));
 });
 
 // La forme d'un animal est lourde : elle n'est envoyée que lorsqu'on le regarde.
@@ -245,31 +244,45 @@ app.MapPost("/api/notes", (NoteRequest request) =>
 Console.WriteLine($"Galerie ouverte : {address}   (Ctrl+C pour arrêter)");
 app.Run();
 
-// Les captures d'écran des paysages, prises par tools/vues.sh.
+// Toute image posée dans le dossier vues/ est une capture à montrer.
+string[] ViewFiles()
+{
+    var folder = Path.Combine(root, "vues");
+    return Directory.Exists(folder)
+        ? Directory.GetFiles(folder).Select(f => Path.GetFileName(f))
+            .Where(f => f.Length < 90 && Path.GetExtension(f).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png")
+            .Order().ToArray()
+        : [];
+}
+
+// vues.json donne un titre et une description aux photos de tools/vues.sh, et leur ordre.
 View[] ReadViews()
 {
     var list = Path.Combine(root, "vues", "vues.json");
     if (!File.Exists(list)) return [];
-    try
-    {
-        return (JsonSerializer.Deserialize<View[]>(File.ReadAllText(list), compact) ?? [])
-            .Where(v => v.Fichier is not null && v.Fichier == Path.GetFileName(v.Fichier) && v.Fichier.EndsWith(".jpg"))
-            .ToArray();
-    }
+    try { return JsonSerializer.Deserialize<View[]>(File.ReadAllText(list), compact) ?? []; }
     catch (JsonException) { return []; } // liste en cours d'écriture
 }
 
-IEnumerable<object> Views() => ReadViews().Select(v =>
+IEnumerable<object> Views()
 {
-    var path = Path.Combine(root, "vues", v.Fichier);
-    var taken = File.Exists(path) ? File.GetLastWriteTime(path) : (DateTime?)null;
-    return (object)new
-    {
-        id = $"vue:{Path.GetFileNameWithoutExtension(v.Fichier)}", kind = "Vues", name = v.Titre, role = v.Texte,
-        version = taken is { } t ? $"du {t:yyyy-MM-dd HH:mm}" : "pas encore prise",
-        shape = "Photo", side = taken is { } d ? $"/vue/{v.Fichier}?t={d.Ticks}" : "", older = Array.Empty<object>(),
-    };
-});
+    var described = ReadViews();
+    var order = described.Select(v => v.Fichier).ToList();
+    return ViewFiles()
+        .OrderBy(f => order.IndexOf(f) is var i && i < 0 ? int.MaxValue : i)
+        .Select(file =>
+        {
+            var view = described.FirstOrDefault(v => v.Fichier == file);
+            var taken = File.GetLastWriteTime(Path.Combine(root, "vues", file));
+            var name = file.EndsWith(".jpg") ? Path.GetFileNameWithoutExtension(file) : file;
+            return (object)new
+            {
+                id = $"vue:{name}", kind = "Vues", name = view?.Titre ?? Path.GetFileNameWithoutExtension(file),
+                role = view?.Texte ?? "Capture d'écran.", version = $"du {taken:yyyy-MM-dd HH:mm}",
+                shape = "Photo", side = $"/vue/{Uri.EscapeDataString(file)}?t={taken.Ticks}", older = Array.Empty<object>(),
+            };
+        });
+}
 
 static string FindRoot()
 {

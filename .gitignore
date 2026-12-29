@@ -35,3 +35,5 @@ gallery/anciennes/
 
 # Photos des paysages : reprises par tools/vues.sh, gardées sur la machine.
 vues/*.jpg
+vues/*.jpeg
+vues/*.png
