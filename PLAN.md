@@ -50,3 +50,10 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 4. [x] (forêts, jungle, pins des brumes ; à juger en jouant) **Priorité** — Arbres : bien plus grands et détaillés (les îles volantes, jugées magnifiques, donnent le niveau
       à atteindre partout). Hauteurs différentes, plusieurs espèces cohérentes par région, racines, branches,
       feuillages étagés, sous-bois généreux.
+
+## Demandes du 2026-12-29, après-midi : rendre le jeu jouable
+5. [ ] Voir ses mains (et l'objet tenu), avec des gestes pour frapper, poser, manger. Style proche des jeux de blocs, mais à nous.
+6. [ ] Interfaces belles et qui s'adaptent à la taille de la fenêtre : inventaire, coffre, établi, four, barre rapide.
+7. [ ] Menus améliorés (accueil, pause, réglages).
+8. [ ] Finir les points 1 et 2 (four allumé, lit, lanternes, shaders renforcés).
+9. [ ] Canyons, lacs, océans et reliefs au niveau de détail des îles volantes.
