@@ -172,7 +172,7 @@ Gestes : « Curieux » = menace (rugissement, écoute), « Fuite » = attaque.
 ## Pacifiques et monstres (survie)
 
 **Monstres** (ils t'attaquent ; clic gauche pour frapper) :
-- En mer, sur leurs navires (voiles sombres, repères rouges sur la carte) : les écumeurs, qui pillent ton sac, et leur capitaine, qui tire de loin.
+- En mer, sur leurs navires (voiles sombres, repères rouges sur la carte) : les écumeurs, qui pillent ton sac, et leur capitaine, qui tire de loin. Un coffre au trésor attend dans leur cabine.
 - La nuit, partout en surface : les cauchemars (le rôdeur d'ombre, puis ceux à venir).
 - Sous terre : rôdeur et colosse d'ombre, chauve-souris, araignée tisseuse.
 - Canyons : scorpion d'ambre, ver des sables.

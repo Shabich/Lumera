@@ -49,6 +49,9 @@ public sealed class ShipTests
         var near = ChunkPos.Of(ship.X, ship.Z);
         for (var cz = -2; cz <= 2; cz++)
         for (var cx = -2; cx <= 2; cx++) world.GetOrCreate(new ChunkPos(near.X + cx, near.Z + cz));
+        var chest = new BlockPos(ship.X - ship.Half + 2, Ship.Deck + 1, ship.Z - 1);
+        Assert.Equal(Block.Coffre, world.GetBlock(chest));
+        Assert.Contains(world.ChestAt(chest)!, s => s?.Item == Items.Rappel);
         var wildlife = new Wildlife(new Random(5));
         var player = new Presence(0, ship.X + 0.5, Ship.Deck + 1, ship.Z + 0.5, 0);
         var attacked = false;

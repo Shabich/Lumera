@@ -140,6 +140,10 @@ public sealed partial class TerrainGenerator
             a.Put(-half + 3, 3, 0, "Lanterne suspendue");
             a.Put(-half + 2, 1, 0, "Table");
             a.Put(-half + 2, 1, 1, "Tonneau");
+            // Le butin des écumeurs, au fond de leur cabine.
+            if (s.Kind == ShipKind.Pirate)
+                Treasure(chunk, ox, oz, s.X - half + 2, Ship.Deck + 1, s.Z - 1,
+                    ((int)Block.Lunargent, 6), ((int)Block.Cristal, 5), (Items.Rappel, 3), (Items.PoissonGrille, 6));
         }
 
         // La proue : un beaupré et son fanal.
