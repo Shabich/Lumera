@@ -8,6 +8,10 @@ public sealed partial class CreatureView : Node3D
 {
     private readonly CreatureModel _model;
     private readonly Node3D _body = new();
+    /// <summary>Porte le corps : c'est lui qui recule quand on est frappé.</summary>
+    private readonly Node3D _recoil = new();
+    private double _struck = 1;
+    private Vector3 _away;
     private readonly Dictionary<Limb, Node3D> _limbs = [];
     private double _time, _since;
     private Anim _anim;
@@ -42,7 +46,8 @@ public sealed partial class CreatureView : Node3D
         _model = Creatures.Get(species, _variant);
         // Chacun démarre à un moment différent de son animation.
         _time = id * 1.37;
-        AddChild(_body);
+        AddChild(_recoil);
+        _recoil.AddChild(_body);
         // Dans l'ordre des membres, un porteur est toujours créé avant ce qu'il porte.
         foreach (var (limb, pivot) in _model.Pivots.OrderBy(p => p.Key))
         {
@@ -70,8 +75,38 @@ public sealed partial class CreatureView : Node3D
             });
     }
 
+    private static readonly StandardMaterial3D Red = new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        AlbedoColor = new Color(1, 0.1f, 0.1f, 0.6f),
+        CullMode = BaseMaterial3D.CullModeEnum.Disabled,
+    };
+
+    /// <summary>Un coup reçu : elle rougit et recule dans cette direction (du monde).</summary>
+    public void Struck(Vector3 away)
+    {
+        _away = away.Rotated(Vector3.Up, -Rotation.Y) / Scale.X;
+        _struck = 0;
+        Tint(Red);
+    }
+
+    private void Tint(Material? overlay)
+    {
+        foreach (var limb in _limbs.Values)
+        foreach (var part in limb.GetChildren().OfType<MeshInstance3D>())
+            part.MaterialOverlay = overlay;
+    }
+
     public void Animate(Anim anim, double delta, bool young = false)
     {
+        if (_struck < 1)
+        {
+            _struck = Math.Min(1, _struck + delta / 0.28);
+            var push = Mathf.Sin((float)Math.Sqrt(_struck) * Mathf.Pi);
+            _recoil.Position = _away * (0.45f * push) + Vector3.Up * (0.12f * push);
+            if (_struck >= 0.7) Tint(null);
+        }
         Scale = Vector3.One * (young ? 0.6f : 1);
         _time += delta;
         // Transitions douces d'une animation à l'autre, puis la pose exacte : sinon les pieds patinent.

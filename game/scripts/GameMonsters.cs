@@ -39,7 +39,12 @@ public partial class Game
             AddChild(shot);
             var flight = CreateTween();
             flight.TweenProperty(shot, "position", me, 0.45);
-            flight.TweenCallback(Callable.From(shot.QueueFree));
+            flight.TweenCallback(Callable.From(() =>
+            {
+                shot.QueueFree();
+                // La douleur arrive avec la boule, si le tireur nous atteint bien.
+                if (Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out _)) Ouch(from);
+            }));
         }
     }
 }

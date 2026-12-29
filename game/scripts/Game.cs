@@ -379,22 +379,31 @@ public sealed partial class Game : Node3D
 
     private void Live(double delta)
     {
+        Feel(delta);
         if (_body.LandingSpeed > 0)
         {
             var before = _vitals.Health;
             _vitals.Land(_body.LandingSpeed);
-            if (_vitals.Health < before) _sounds.Play(Sound.Choc);
+            if (_vitals.Health < before)
+            {
+                _sounds.Play(Sound.Choc);
+                Ouch();
+            }
         }
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
         var running = Pressed(Act.Run) && !_body.Flying;
-        if (Under(0.3) == Block.Lave && !_bag.Slots.Any(s => s?.Item == Items.Talisman)) _vitals.Hurt(delta * 7);
-        if (_body.Mount is null && _body.Bitten(_world.Peek))
+        if (Under(0.3) == Block.Lave && !_bag.Slots.Any(s => s?.Item == Items.Talisman))
+        {
+            _vitals.Hurt(delta * 7);
+            Ouch();
+        }
+        if (_body.Mount is null && _body.Bitten(_world.Peek, out var plant))
         {
             _vitals.Hurt(delta * 3);
-            if ((_bite -= delta) <= 0)
+            Ouch(Center(plant));
+            if (_bite <= 0)
             {
                 _bite = 1;
-                _sounds.Play(Sound.Choc);
                 _hud.Announce("Une plante-mâchoire te mord !");
             }
         }
@@ -403,11 +412,12 @@ public sealed partial class Game : Node3D
             if (!Creative && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out var menace))
             {
                 Wildlife.Afflict(animal, menace, _vitals, _body, _world.Peek, delta);
-                if (_bite <= 0)
+                // Les tirs se font sentir quand la boule arrive (voir Volleys).
+                if (menace.Tactic != Tactic.Shoot) Ouch(new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z));
+                if (menace.Steals && _plunder <= 0)
                 {
-                    _bite = 1;
-                    _sounds.Play(Sound.Choc);
-                    if (menace.Steals) Plunder();
+                    _plunder = 6;
+                    Plunder();
                 }
             }
         Recover();
@@ -419,6 +429,7 @@ public sealed partial class Game : Node3D
             LeaveEverything();
             (_body.X, _body.Y, _body.Z, _body.VelocityY) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
             _vitals.Revive();
+            _knock.Stop();
             _hud.Announce("Tu t'es évanoui. Ton rêve te ramène à l'arrivée, sac intact.");
         }
     }
@@ -761,6 +772,7 @@ public sealed partial class Game : Node3D
         DrawMaps(delta);
 
         PlaceCamera();
+        Jolt(delta);
         UpdateWeather(delta);
         // La main suit la marche, et s'éclaire comme le paysage.
         var moved = Math.Sqrt((_body.X - _previous.X) * (_body.X - _previous.X) + (_body.Z - _previous.Z) * (_body.Z - _previous.Z));
@@ -844,6 +856,8 @@ public sealed partial class Game : Node3D
     {
         _mining = null;
         _mined = 0;
+        _knockSound = 0;
+        _fxNode?.HideCracks();
         _hud.SetProgress(0);
     }
 
@@ -857,7 +871,7 @@ public sealed partial class Game : Node3D
             StopMining();
             if (_actionCooldown > 0) return;
             _actionCooldown = 0.45;
-            _sounds.PlayAt(Sound.Choc, new Vector3((float)shadow.X, (float)shadow.Y, (float)shadow.Z));
+            ShowStrike(shadow);
             if (shadow.Species is Species.Rodeur or Species.Colosse) Touch(shadow);
             else Hit(shadow);
             return;
@@ -871,7 +885,11 @@ public sealed partial class Game : Node3D
         _mined += delta;
         var needed = Creative ? 0.18 : Items.BreakSeconds(block, Held);
         _hud.SetProgress(_mined / needed);
-        if (_mined < needed) return;
+        if (_mined < needed)
+        {
+            Chipping(hit, block, _mined / needed, delta);
+            return;
+        }
 
         var held = Held;
         StopMining();
@@ -899,6 +917,7 @@ public sealed partial class Game : Node3D
             ? (Block?)top : null;
         if (!Edit(pos, Block.Air)) return;
         _sounds.PlayAt(Sound.Casser, new Vector3(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f));
+        Shatter(pos, block);
         // En créatif on a déjà tout : rien à ramasser.
         if (!Creative)
         {
@@ -983,6 +1002,8 @@ public sealed partial class Game : Node3D
     /// <summary>Clic droit : manger, ouvrir une porte, labourer, arroser, semer ou poser.</summary>
     private void Use()
     {
+        // Pas d'autre geste tant qu'on mange ou qu'on boit.
+        if (_hands.Eating) return;
         _actionCooldown = 0.22;
         if (Held == Items.Flute)
         {
@@ -1016,15 +1037,12 @@ public sealed partial class Game : Node3D
         var feeding = TargetCreature() is { } guestOfHonour && Wildlife.Takes(guestOfHonour.Species, Held);
         if (!feeding && (_vitals.Eat(Held) || sap))
         {
-            _hands.Eat();
             var item = Held;
             if (item == Items.Nectar) _magic.Drink();
             else _magic.Eat();
-            _sounds.Play(Sound.Manger);
             _bag.Slots[_slot] = _bag.Slots[_slot]!.Count > 1 ? _bag.Slots[_slot]! with { Count = _bag.Slots[_slot]!.Count - 1 } : null;
-            _hud.Announce($"Tu manges : {Items.Get(item).Name}.");
             _hud.Refresh();
-            _actionCooldown = 0.8;
+            Consume(item);
             return;
         }
         if (TargetCreature() is { } animal)
@@ -1273,6 +1291,7 @@ public sealed partial class Game : Node3D
     private void Select(int slot)
     {
         _slot = (slot + Bag.HotbarSize) % Bag.HotbarSize;
+        _hands.StopEating();
         _hud.Select(_slot);
     }
 

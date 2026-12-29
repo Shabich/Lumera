@@ -87,14 +87,21 @@ public sealed class PlayerBody
     }
 
     /// <summary>Une plante-mâchoire est-elle à portée de morsure ?</summary>
-    public bool Bitten(Func<BlockPos, Block?> blockAt)
+    public bool Bitten(Func<BlockPos, Block?> blockAt) => Bitten(blockAt, out _);
+
+    /// <summary>Et laquelle, pour savoir d'où vient la morsure.</summary>
+    public bool Bitten(Func<BlockPos, Block?> blockAt, out BlockPos plant)
     {
+        plant = default;
         for (var y = (int)Math.Floor(Y) - 1; y <= (int)Math.Floor(Y) + 1; y++)
         for (var z = (int)Math.Floor(Z - 1.2); z <= (int)Math.Floor(Z + 1.2); z++)
         for (var x = (int)Math.Floor(X - 1.2); x <= (int)Math.Floor(X + 1.2); x++)
             if (blockAt(new BlockPos(x, y, z)) == Block.PlanteMachoire &&
                 (x + 0.5 - X) * (x + 0.5 - X) + (z + 0.5 - Z) * (z + 0.5 - Z) < 1.3 * 1.3 && Y < y + 1.3 && Y > y - 1)
+            {
+                plant = new BlockPos(x, y, z);
                 return true;
+            }
         return false;
     }
 
