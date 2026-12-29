@@ -23,6 +23,8 @@ public sealed partial class TerrainGenerator
         if (InVillage(x, z) || Lake(x, z) > 0.4) return null;
         if (h <= WorldConst.SeaLevel - 12) return new(RuinKind.CiteEngloutie, x, h, z, r);
         if (h <= WorldConst.SeaLevel + 2 || h > 235 || Canyon(x, z) > 0.4 || Mist(x, z) > 0.4) return null;
+        // Pas de temple ni de tête de géant à cheval sur une pente.
+        if (!Level(x, z, 10, 6)) return null;
         return new(IsJungle(x, z) ? RuinKind.Temple : RuinKind.Statue, x, h, z, r);
     }
 

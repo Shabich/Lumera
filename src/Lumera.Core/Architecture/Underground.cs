@@ -21,7 +21,7 @@ public sealed partial class TerrainGenerator
         var ground = HeightAt(x, z);
         // Sous la terre ferme, loin des villages et des lacs.
         if (ground is < 200 or > 250 || InVillage(x, z) || Lake(x, z) > 0.2 || Lake(x + 20, z) > 0.2 || Lake(x - 20, z) > 0.2 ||
-            Canyon(x, z) > 0.4)
+            Canyon(x, z) > 0.4 || !Level(x, z, 5, 4))
             return null;
         var floor = ground - 34 - (int)((r >> 32) % 18);
         return new((DeepKind)((r >> 40) % 4), x, floor, z, ground, r);

@@ -41,15 +41,15 @@ public sealed partial class TerrainGenerator
         // En jungle, sous les colosses : des palmiers-fougères et d'épais buissons.
         if (IsJungle(x, z, ground))
         {
-            if (InVillage(x, z) || NearRuin(x, z) || NearGiant(x, z) || r % 100 >= 55) return null;
+            if (r % 100 >= 55 || NearGiant(x, z) || Built(x, z)) return null;
             var young = (r >> 25) % 100 < 60;
             return new TreeSpot(young ? TreeKind.Palmier : TreeKind.Buisson, x, ground, z,
                 young ? 4 + (int)((r >> 8) % 9) : 1 + (int)((r >> 8) % 3), Noise.Hash(Seed + 131, x, 0, z));
         }
-        if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || Canyon(x, z) > 0.3 || Mist(x, z) > 0.3 || Lake(x, z) > 0.3 || InVillage(x, z))
+        if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || Canyon(x, z) > 0.3 || Mist(x, z) > 0.3 || Lake(x, z) > 0.3)
             return null;
         if (Math.Abs(x - Start.X) < 9 && Math.Abs(z - Start.Z) < 9) return null;
-        if (NearRuin(x, z)) return null;
+        if (Built(x, z)) return null;
 
         // Les essences se tiennent en bosquets ; l'altitude et l'eau décident d'abord.
         var stand = Noise.Value2(Seed + 130, x, z, 190) + (int)((r >> 22) % 16000) - 8000;

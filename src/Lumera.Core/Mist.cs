@@ -99,7 +99,7 @@ public sealed partial class TerrainGenerator
             var z = cz * PineCell + 1 + (int)((r >> 8) % 5);
             if (Mist(x, z) <= 0.5) continue;
             var ground = HeightAt(x, z);
-            if (ground <= WorldConst.SeaLevel + 2 || Math.Abs(HeightAt(x + 1, z) - ground) > 1 ||
+            if (ground <= WorldConst.SeaLevel + 2 || Built(x, z) || Math.Abs(HeightAt(x + 1, z) - ground) > 1 ||
                 Math.Abs(HeightAt(x, z + 1) - ground) > 1 || Math.Abs(HeightAt(x - 1, z) - ground) > 1) continue;
             var (dx, dz) = ((r >> 12) % 4) switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) };
             // Au sommet des aiguilles, les pins restent bas : le ciel des îles commence à 300.

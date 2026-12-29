@@ -295,3 +295,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Nuages en volume : bancs qui tournent autour des îles volantes (coupés en qualité basse). Vus en capture de jour ; fluidité à juger sur la machine de chacun.
 - Forêts refaites : chênes, bouleaux argentés, sapins, saules, arbres fleuris et dorés, rares géants, buissons ; hauteurs de 7 à 34 blocs. Dans un monde existant, les zones déjà modifiées gardent les anciens arbres : des coupures sont possibles à leur bord.
 - Jungle : colosses à contreforts et maîtresses branches, palmiers-fougères et buissons dessous. Brumes : pins plus grands, tordus, à plateaux étagés. Racines qui suivent le sol. Vu en capture, pas encore joué.
+- Arbres flottants corrigés : rien ne pousse sur l'emprise d'une construction ; ruines et entrées souterraines évitent les pentes raides. Test ajouté. Des zones déjà modifiées d'un ancien monde peuvent garder le défaut.
