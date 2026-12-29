@@ -420,9 +420,9 @@ public static partial class Creatures
         m.Pivots[Limb.Head] = At(0, 0.82f, -0.38f);
         m.Beam(Limb.Head, At(0, 0.86f, -0.34f), At(0, 0.89f, -0.64f), 0.34f, 0.26f, px =>
         {
-            // Des yeux en amande, blancs et brûlants.
-            if (px.Face is Face.Left or Face.Right && (px.Y == 4 && px.X is >= 5 and <= 8 || px.Y == 5 && px.X is >= 3 and <= 6)) return new(Eye, true);
-            if (px.Face == Face.Far && px.Y is 4 or 5 && px.X is 1 or 2 or 8 or 9) return new(Eye, true);
+            // Une seule paire d'yeux, de face, en amande : blancs et brûlants.
+            var edge = Math.Min(px.X, px.Columns - 1 - px.X);
+            if (px.Face == Face.Far && (px.Y == 4 && edge is 1 or 2 || px.Y == 5 && edge is 2 or 3)) return new(Eye, true);
             return dark(px);
         });
         m.Beam(Limb.Head, At(0, 0.85f, -0.62f), At(0, 0.83f, -0.87f), 0.18f, 0.1f, px =>
