@@ -323,3 +323,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 ## 2026-12-29 (0.30.0)
 - Publication : créatures, mer vivante, baleine, constructions refaites, faces avant, lit.
 - Relief des nouveaux mondes : grandes collines, buttes et vallons, avec des plaines calmes et les hauts plateaux inchangés. Les anciens mondes gardent leur relief.
+- Grottes : plus de cristaux ni de stalagmites accrochés dans le vide ; vue des profondeurs prise dans une vraie salle.

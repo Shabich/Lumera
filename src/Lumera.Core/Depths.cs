@@ -21,7 +21,10 @@ public sealed partial class TerrainGenerator
             chunk.Set(x, y, z, y <= LavaLevel ? Block.Lave : Block.Air);
 
         var r = Noise.Hash(Seed + 31, wx, 0, wz);
-        if (floor > LavaLevel)
+        // Une grotte a pu emporter la voûte ou le sol : on n'y accroche alors rien.
+        var roofed = !IsCave(wx, floor + room + 1, wz);
+        var grounded = !IsCave(wx, floor - 1, wz);
+        if (floor > LavaLevel && grounded)
         {
             if (r % 41 == 0)
                 for (var k = 0; k <= (int)((r >> 8) % 3) && k < room; k++) chunk.Set(x, floor + k, z, Block.Cristal);
@@ -29,11 +32,11 @@ public sealed partial class TerrainGenerator
                 chunk.Set(x, floor, z, Block.ChampignonPhare);
         }
         // Quelques cristaux pendent aussi de la voûte.
-        if ((r >> 12) % 67 == 0 && room > 5)
+        if ((r >> 12) % 67 == 0 && room > 5 && roofed)
             for (var k = 0; k <= (int)((r >> 20) % 3); k++) chunk.Set(x, floor + room - k, z, Block.Cristal);
 
         // Le sol prend la couleur de sa grotte ; ailleurs, des stalagmites de calcaire.
-        if (floor <= LavaLevel) return;
+        if (floor <= LavaLevel || !grounded) return;
         var kind = GrottoAt(wx, wz);
         if (kind == Grotto.Champignons && (r >> 5) % 3 != 0) chunk.Set(x, floor - 1, z, Block.MousseLueur);
         else if (kind is Grotto.Cristaux or Grotto.Racines && (r >> 14) % 61 == 0 && r % 41 != 0)
