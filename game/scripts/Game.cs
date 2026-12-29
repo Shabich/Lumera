@@ -397,12 +397,19 @@ public sealed partial class Game : Node3D
                 _hud.Announce("Une plante-mâchoire te mord !");
             }
         }
-        // Les rôdeurs qui nous touchent blessent ; chacun le calcule chez soi.
+        // Les monstres qui nous touchent blessent ; chacun le calcule chez soi.
         foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
-            if (animal.Species is Species.Rodeur or Species.Colosse && animal.Anim == Anim.Curieux &&
-                Math.Abs(animal.X - _body.X) < (animal.Species == Species.Colosse ? 2.6 : 1.4) &&
-                Math.Abs(animal.Z - _body.Z) < (animal.Species == Species.Colosse ? 2.6 : 1.4) && Math.Abs(animal.Y - _body.Y) < 1.8)
-                _vitals.Hurt(delta * (animal.Species == Species.Colosse ? 4.5 : 2.5));
+            if (!Creative && animal.Anim == Anim.Curieux && Wildlife.Monsters.TryGetValue(animal.Species, out var menace) &&
+                Math.Abs(animal.X - _body.X) < menace.Reach && Math.Abs(animal.Z - _body.Z) < menace.Reach &&
+                Math.Abs(animal.Y - _body.Y) < 1.8)
+            {
+                _vitals.Hurt(delta * menace.Damage);
+                if (_bite <= 0)
+                {
+                    _bite = 1;
+                    _sounds.Play(Sound.Choc);
+                }
+            }
         _vitals.Update(delta, running, Blocks.IsWater(_world.Peek(eye)), _body.Mount == Species.Orque);
         if (_vitals.Dead)
         {
@@ -840,14 +847,15 @@ public sealed partial class Game : Node3D
     private void Mine(double delta)
     {
         if (_actionCooldown <= 0 && Petrify()) return;
-        // Devant un rôdeur, le clic gauche frappe.
-        if (TargetCreature() is { Species: Species.Rodeur or Species.Colosse } shadow)
+        // Devant un monstre, le clic gauche frappe.
+        if (TargetCreature() is { } shadow && Wildlife.IsMonster(shadow.Species))
         {
             StopMining();
             if (_actionCooldown > 0) return;
             _actionCooldown = 0.45;
             _sounds.PlayAt(Sound.Choc, new Vector3((float)shadow.X, (float)shadow.Y, (float)shadow.Z));
-            Touch(shadow);
+            if (shadow.Species is Species.Rodeur or Species.Colosse) Touch(shadow);
+            else Hit(shadow);
             return;
         }
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } block || !Blocks.Get(block).Breakable)
@@ -864,6 +872,18 @@ public sealed partial class Game : Node3D
         var held = Held;
         StopMining();
         BreakBlock(hit.Block, held);
+    }
+
+    private void Hit(Creature monster)
+    {
+        if (Session is ClientSession client)
+        {
+            client.Interact(monster.Id, Wildlife.Strike(Held));
+            return;
+        }
+        var result = _wildlife.Interact(monster.Id, Wildlife.Strike(Held));
+        if (result.Count > 0) Receive(result.Item, result.Count);
+        if (result.Message is { } text) _hud.Announce(text);
     }
 
     /// <summary>Casse le bloc, ramasse ce qu'il donne (et la plante ou l'autre moitié de porte).</summary>

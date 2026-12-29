@@ -103,6 +103,7 @@ public sealed partial class Wildlife
 
     private Interaction Meet(Creature c, int held)
     {
+        if (held <= Strike(0)) return Fight(c, Strike(0) - held);
         var name = Creatures.Get(c.Species).Name;
         if (!Gifts.TryGetValue(c.Species, out var gift)) return new(false, 0, 0, $"{name} te regarde un instant.");
         if (gift.Want != 0 && held != gift.Want) return new(false, 0, 0, $"{name} attend quelque chose : {Items.Get(gift.Want).Name} ?");
@@ -189,6 +190,14 @@ public sealed partial class Wildlife
 
     /// <summary>Flâner, regarder le veilleur, fuir s'il arrive en courant ; les fonds, l'eau et le ciel ont leurs règles.</summary>
     private void Roam(World world, Creature c, Habitat home, IReadOnlyList<Presence> players, bool night, double dt)
+    {
+        if (Stalk(world, c, home, players, night, dt)) return;
+        Wander(world, c, home, players, night, dt);
+        // « Curieux » tout près, c'est la pose d'attaque : un monstre au repos ne la prend pas.
+        if (IsMonster(c.Species) && c.Anim == Anim.Curieux) c.Anim = Anim.Repos;
+    }
+
+    private void Wander(World world, Creature c, Habitat home, IReadOnlyList<Presence> players, bool night, double dt)
     {
         var model = Creatures.Get(c.Species);
         var nearest = players.OrderBy(p => Distance2(c, p)).First();
