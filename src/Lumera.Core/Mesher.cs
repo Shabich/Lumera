@@ -90,7 +90,7 @@ public sealed class SectionSnapshot
     }
 }
 
-public static class Mesher
+public static partial class Mesher
 {
     private readonly record struct Face(Vector3 Normal, Vector3 Origin, Vector3 U, Vector3 V, float Light);
 

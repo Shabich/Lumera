@@ -1,0 +1,172 @@
+using Godot;
+using Lumera.Core;
+
+namespace Lumera.Game;
+
+/// <summary>Les blocs qui bougent : le coffre qui s'ouvre, la porte qui pivote.</summary>
+public sealed partial class Game
+{
+    private sealed class MovingBlock
+    {
+        public required BlockPos At;
+        public required Node3D Root;
+        public Node3D? Lid;
+        public Block Was;
+        public float Progress;
+        public bool Closing;
+        public bool WallAlongX;
+    }
+
+    private readonly System.Collections.Generic.Dictionary<BlockPos, MovingBlock> _moving = [];
+
+    private MeshInstance3D Piece(MeshData data, BlockPos at)
+    {
+        // La pièce prend la lumière de l'endroit où elle est.
+        var chunk = at.Chunk;
+        var snapshot = SectionSnapshot.Capture(_world, chunk, at.Y >> 4);
+        int x = at.X & 15, y = at.Y & 15, z = at.Z & 15;
+        var lamp = (snapshot?.Light?.At(x, y, z) ?? 0) / (float)LightField.Max;
+        Mesher.Lit(data, lamp, snapshot?.Sky(x, y, z) ?? 1);
+        return new MeshInstance3D { Mesh = WorldView.ToMesh(data, _materials.Solid) };
+    }
+
+    private void Hide(BlockPos p)
+    {
+        _view.Hidden.Add(p);
+        _view.Refresh(p);
+    }
+
+    private void Finish(MovingBlock m)
+    {
+        _moving.Remove(m.At);
+        m.Root.QueueFree();
+        _view.Hidden.Remove(m.At);
+        _view.Refresh(m.At);
+    }
+
+    /// <summary>Le couvercle bascule vers l'arrière, à l'opposé de celui qui ouvre.</summary>
+    private void SwingChest(BlockPos p)
+    {
+        if (_moving.TryGetValue(p, out var already))
+        {
+            already.Closing = false;
+            return;
+        }
+        var root = new Node3D { Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f) };
+        AddChild(root);
+        double dx = _body.X - (p.X + 0.5), dz = _body.Z - (p.Z + 0.5);
+        // Un quart de tour entier, pour que la caisse reste alignée sur la grille.
+        root.Rotation = new Vector3(0, Math.Abs(dx) > Math.Abs(dz) ? (dx > 0 ? Mathf.Pi / 2 : -Mathf.Pi / 2) : dz > 0 ? 0 : Mathf.Pi, 0);
+        var body = Piece(Mesher.ChestBody(), p);
+        body.Position = new Vector3(-0.5f, 0, -0.5f);
+        root.AddChild(body);
+        var lid = new Node3D { Position = new Vector3(0, Mesher.ChestHinge, -0.5f + 1 / 16f) };
+        lid.AddChild(Piece(Mesher.ChestLid(), p));
+        root.AddChild(lid);
+        Hide(p);
+        _moving[p] = new MovingBlock { At = p, Root = root, Lid = lid, Was = Block.Coffre };
+        _sounds.Play(Sound.Poser);
+    }
+
+    /// <summary>La porte vient de changer d'état : on la montre pivoter de l'ancien au nouveau.</summary>
+    private void SwingDoor(BlockPos p)
+    {
+        if (_world.Peek(p) is not { } block || !Rules.IsDoor(block) || _moving.ContainsKey(p)) return;
+        bool Wall(int dx) => _world.Peek(p.Offset(dx, 0, 0)) is { } b && Blocks.IsOpaque(b);
+        var alongX = Wall(-1) || Wall(1);
+        var root = new Node3D();
+        AddChild(root);
+        root.AddChild(Piece(Mesher.DoorPanel(alongX), p));
+        Hide(p);
+        var moving = new MovingBlock { At = p, Root = root, Was = block, WallAlongX = alongX };
+        _moving[p] = moving;
+        Pose(moving);
+    }
+
+    private static void Pose(MovingBlock m)
+    {
+        var t = Mathf.SmoothStep(0, 1, m.Progress);
+        if (m.Lid is { } lid)
+        {
+            // Vers l'arrière : le bout du couvercle monte puis passe derrière la charnière.
+            lid.Rotation = new Vector3(-t * 1.9f, 0, 0);
+            return;
+        }
+        var opening = m.Was == Block.PorteOuverte;
+        var amount = opening ? t : 1 - t;
+        var from = Mesher.DoorCenter(m.WallAlongX, false);
+        var to = Mesher.DoorCenter(m.WallAlongX, true);
+        m.Root.Position = new Vector3(m.At.X + Mathf.Lerp(from.X, to.X, amount), m.At.Y, m.At.Z + Mathf.Lerp(from.Y, to.Y, amount));
+        m.Root.Rotation = new Vector3(0, amount * Mathf.Pi / 2, 0);
+    }
+
+    private void UpdateMoving(double delta)
+    {
+        if (_moving.Count == 0) return;
+        // En essai, on fige à mi-course pour la photo.
+        if (_testHold)
+        {
+            foreach (var m in _moving.Values)
+            {
+                m.Progress = m.Lid is null ? 0.5f : 1;
+                Pose(m);
+            }
+            return;
+        }
+        foreach (var m in _moving.Values.ToArray())
+        {
+            // Cassé entre-temps : on laisse le décor reprendre.
+            if (_world.Peek(m.At) != m.Was)
+            {
+                Finish(m);
+                continue;
+            }
+            if (m.Lid is not null)
+            {
+                if (_chest != m.At || !_hud.PanelOpen) m.Closing = true;
+                m.Progress = Mathf.Clamp(m.Progress + (float)delta * (m.Closing ? -4 : 3), 0, 1);
+                Pose(m);
+                if (m.Closing && m.Progress <= 0) Finish(m);
+            }
+            else
+            {
+                m.Progress = Mathf.Min(1, m.Progress + (float)delta * 4);
+                Pose(m);
+                if (m.Progress >= 1) Finish(m);
+            }
+        }
+    }
+
+    /// <summary>Test : un coffre ouvert et une porte en train de s'ouvrir, juste devant.</summary>
+    public void TestMoving()
+    {
+        var sin = -Math.Sin(_yaw);
+        var cos = -Math.Cos(_yaw);
+        var at = new BlockPos((int)Math.Floor(_body.X + sin * 3), (int)Math.Floor(_body.Y), (int)Math.Floor(_body.Z + cos * 3));
+        // Un petit décor d'essai, posé de force dans le monde.
+        void Set(int dx, int dy, int dz, Block b)
+        {
+            _world.SetBlock(at.Offset(dx, dy, dz), b);
+            _view.Refresh(at.Offset(dx, dy, dz));
+        }
+        for (var dx = -2; dx <= 2; dx++)
+        for (var dz = -2; dz <= 3; dz++)
+        {
+            Set(dx, -1, dz, Block.Planches);
+            for (var dy = 0; dy <= 2; dy++) Set(dx, dy, dz, Block.Air);
+        }
+        Set(-1, 0, 0, Block.Coffre);
+        for (var dy = 0; dy <= 1; dy++)
+        {
+            Set(1, dy, 0, Block.PorteOuverte);
+            Set(2, dy, 0, Block.Planches);
+        }
+        SwingChest(at.Offset(-1, 0, 0));
+        _chest = at.Offset(-1, 0, 0);
+        SwingDoor(at.Offset(1, 0, 0));
+        SwingDoor(at.Offset(1, 1, 0));
+        _testHold = true;
+    }
+
+    private bool _testHold;
+}

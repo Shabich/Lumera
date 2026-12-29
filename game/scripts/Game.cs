@@ -240,6 +240,7 @@ public sealed partial class Game : Node3D
         _chest = p;
         (Session as ClientSession)?.OpenChest(p);
         _hud.ShowChest(slots);
+        SwingChest(p);
         _hud.TogglePanel();
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }
@@ -394,6 +395,7 @@ public sealed partial class Game : Node3D
         {
             _view.Refresh(p);
             UpdateMap(p.Chunk);
+            SwingDoor(p);
         };
         session.ChunkReplaced += OnMerged;
         session.ChunkShared += _bag.Share;
@@ -667,6 +669,7 @@ public sealed partial class Game : Node3D
         Time = (Time + delta / DayLength) % 1;
         var p = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
         _view.Update(p);
+        UpdateMoving(delta);
         if (!Paused && !_hud.PanelOpen) Control(delta);
         else StopMining();
         UpdateSession(delta);
@@ -908,10 +911,12 @@ public sealed partial class Game : Node3D
             var next = target == Block.PorteFermee ? Block.PorteOuverte : Block.PorteFermee;
             if (next == Block.PorteFermee && _body.Overlaps(hit.Block)) return;
             Edit(hit.Block, next);
+            SwingDoor(hit.Block);
             foreach (var half in (BlockPos[])[above, hit.Block.Offset(0, -1, 0)])
                 if (_world.Peek(half) == target)
                 {
                     Edit(half, next);
+                    SwingDoor(half);
                     break;
                 }
         }

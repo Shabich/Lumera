@@ -38,6 +38,19 @@ public sealed partial class WorldView : Node3D
 
     public event Action<Chunk>? ChunkLoaded;
 
+    /// <summary>Blocs retirés du décor pendant qu'une pièce animée les remplace.</summary>
+    public readonly HashSet<BlockPos> Hidden = [];
+
+    private SectionSnapshot? Capture(SectionKey key)
+    {
+        var snapshot = SectionSnapshot.Capture(_world, key.Pos, key.Index);
+        if (snapshot is not null)
+            foreach (var p in Hidden)
+                if (ChunkPos.Of(p.X, p.Z) == key.Pos && p.Y >> 4 == key.Index)
+                    snapshot[p.X & 15, p.Y & 15, p.Z & 15] = Block.Air;
+        return snapshot;
+    }
+
     public int Radius
     {
         get => _radius;
@@ -145,7 +158,7 @@ public sealed partial class WorldView : Node3D
                 _displayed.Remove(key.Pos);
                 continue;
             }
-            var snapshot = SectionSnapshot.Capture(_world, key.Pos, key.Index);
+            var snapshot = Capture(key);
             if (snapshot is null)
             {
                 // Une section devenue vide ou enfouie ne doit pas garder son ancien dessin.
@@ -188,7 +201,7 @@ public sealed partial class WorldView : Node3D
             if (!_displayed.Contains(key.Pos) || !done.Add(key)) continue;
             var view = ViewOf(key);
             view.Version++;
-            var snapshot = SectionSnapshot.Capture(_world, key.Pos, key.Index);
+            var snapshot = Capture(key);
             var (solid, water) = snapshot is null ? (new MeshData(), new MeshData()) : Mesher.Build(snapshot);
             MarkLit(key, snapshot?.Light is not null);
             Show(key, view, solid, water);
@@ -252,6 +265,18 @@ public sealed partial class WorldView : Node3D
             node?.QueueFree();
             return null;
         }
+        var mesh = ToMesh(data, material);
+        if (node is null)
+        {
+            node = new MeshInstance3D { Position = new Vector3(key.Pos.X * 16, key.Index * 16, key.Pos.Z * 16) };
+            AddChild(node);
+        }
+        node.Mesh = mesh;
+        return node;
+    }
+
+    public static ArrayMesh ToMesh(MeshData data, Material material)
+    {
         var count = data.Positions.Count;
         var positions = new Vector3[count];
         var normals = new Vector3[count];
@@ -279,14 +304,7 @@ public sealed partial class WorldView : Node3D
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         mesh.SurfaceSetMaterial(0, material);
-
-        if (node is null)
-        {
-            node = new MeshInstance3D { Position = new Vector3(key.Pos.X * 16, key.Index * 16, key.Pos.Z * 16) };
-            AddChild(node);
-        }
-        node.Mesh = mesh;
-        return node;
+        return mesh;
     }
 
     private void Recenter(ChunkPos center)
