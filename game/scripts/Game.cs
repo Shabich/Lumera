@@ -133,6 +133,39 @@ public sealed partial class Game : Node3D
     }
 
     /// <summary>Test : bâtit un petit jardin avec une porte, des vitres, un four et les cultures.</summary>
+    /// <summary>Vitrine de test : toute une famille du catalogue, en gradins, devant le joueur.</summary>
+    public void ShowKit(int family)
+    {
+        int x0 = (int)Math.Floor(_body.X) - 13, z0 = (int)Math.Floor(_body.Z) - 6, y = (int)Math.Floor(_body.Y) + 6;
+        var floor = Blocks.List.First(b => b.Family == Kit.Families[family]).Id;
+        for (var dx = -2; dx <= 28; dx++)
+        for (var dz = -18; dz <= 6; dz++)
+        {
+            for (var h = 1; h <= 14; h++) Show(new BlockPos(x0 + dx, y + h, z0 + dz), Block.Air);
+            Show(new BlockPos(x0 + dx, y, z0 + dz), Block.Planches);
+        }
+        var list = Blocks.List.Where(b => b.Family == Kit.Families[family] && b.Id == b.Item).ToList();
+        for (var i = 0; i < list.Count; i++)
+        {
+            int x = x0 + i % 13 * 2, row = i / 13, z = z0 - row * 2;
+            // Les rangées du fond montent : tout reste visible.
+            for (var h = 1; h <= row; h++)
+            for (var k = 0; k < 2; k++) Show(new BlockPos(x + k, y + h, z), floor);
+            var block = list[i].Id;
+            Show(new BlockPos(x, y + row + 1, z), block);
+        }
+        _body.X = x0 + 12.5;
+        _body.Z = z0 + 7.5;
+        _body.Y = y + 7;
+        _body.Flying = true;
+
+        void Show(BlockPos p, Block b)
+        {
+            _world.SetBlock(p, b);
+            _view.Refresh(p);
+        }
+    }
+
     public void BuildTestGarden()
     {
         int x0 = (int)Math.Floor(_body.X), z0 = (int)Math.Floor(_body.Z) - 6, y = (int)Math.Floor(_body.Y) - 1;
@@ -857,6 +890,9 @@ public sealed partial class Game : Node3D
             var pos = hit.Previous;
             if (Blocks.IsSolid(block) && _body.Overlaps(pos)) return;
             if (block == Block.EscalierNord) block = StairFacing();
+            // Sous un plafond, ou dans la moitié haute d'un mur : la dalle monte, l'escalier se renverse.
+            var upper = pos.Y < hit.Block.Y || pos.Y == hit.Block.Y && AimHeight(hit) > 0.5;
+            block = Kit.Oriented(block, _yaw, upper);
             var top = pos.Offset(0, 1, 0);
             var door = block == Block.PorteFermee;
             if (door && (_world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
@@ -864,6 +900,19 @@ public sealed partial class Game : Node3D
             if (door) Edit(top, block);
             Spend(pos.Chunk);
         }
+    }
+
+    /// <summary>À quelle hauteur (0 à 1) le regard touche le côté du bloc visé.</summary>
+    private double AimHeight(RayHit hit)
+    {
+        var eye = _body.Y + PlayerBody.EyeHeight;
+        var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
+        double Plane(double from, float speed, int cell) =>
+            Math.Abs(speed) < 1e-5 ? double.MaxValue : (cell - from) / speed;
+        var t = hit.Previous.X != hit.Block.X
+            ? Plane(_body.X, d.X, Math.Max(hit.Previous.X, hit.Block.X))
+            : Plane(_body.Z, d.Z, Math.Max(hit.Previous.Z, hit.Block.Z));
+        return eye + d.Y * t - hit.Block.Y;
     }
 
     /// <summary>La marche haute de l'escalier est du côté vers lequel on regarde.</summary>

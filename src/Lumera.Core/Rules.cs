@@ -4,7 +4,7 @@ namespace Lumera.Core;
 public static class Rules
 {
     /// <summary>Blocs qui peuvent être posés dans le vide ou dans l'eau.</summary>
-    private static bool Placeable(Block b) => b is
+    private static bool Placeable(Block b) => (int)b >= Kit.FirstId || b is
         Block.Herbe or Block.Terre or Block.Pierre or Block.Ardoise or Block.Sable or Block.Tronc or
         Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
         Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or

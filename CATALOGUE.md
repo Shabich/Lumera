@@ -168,6 +168,23 @@ Sur certaines grandes îles : terrasse, quatre tours à voiles, port des monture
 | Grotte aux racines anciennes | grandes cavernes |
 | Grotte aux fossiles (cages thoraciques) | grandes cavernes |
 
+## Catalogue de construction (910 blocs)
+91 modèles, chacun dans 10 familles : Prés, Jungle, Canyon, Brume, Lacs, Profondeurs, Mer, Ciel, Vallées, Veilleurs.
+Chaque famille a sa roche, son bois, son étoffe, ses couleurs et son emblème.
+
+| Rubrique | Modèles |
+|---|---|
+| Blocs pleins (24) | pierre brute, pavés, briques, petites briques, grandes dalles, polie, ciselée, gravée, mosaïque, moussue, fissurée, carrelage, frise, tuiles, planches, lambris, parquet, rondin, colombage (2), étoffe (2), verre, vitrail |
+| Dalles et escaliers (11) | 6 dalles (en bas ou en haut), 5 escaliers (tournés, renversables) |
+| Qui se relient (8) | 3 murets, clôture, balustrade, vitre, vitre en vitrail, treillis |
+| Pierre ouvragée (16) | pilier, colonne cannelée, colonnette, socle, chapiteau, corniche, arches, créneau, panneau sculpté, borne, vasque, urne, stèle, marche basse, dallage |
+| Menuiserie (14) | poutre, poteau, trappe, volets, portillon, table, chaise, banc, tabouret, tonneau, caisse, bibliothèque, fenêtre, jardinière |
+| Étoffes (4) | tapis, coussin, bannière, auvent |
+| Lumières (5) | lampadaire, lanterne suspendue, brasero, bougies, applique |
+| Nature (10) | rocher, galets, grand champignon, cristaux, stalagmite, touffe, haute fleur, parterre, buisson, liane |
+
+Pour les fabriquer : à l'établi, onglet « Construction » du livre de recettes.
+
 ## Lieux rares
 | Lieu | Ce qu'on y trouve |
 |---|---|

@@ -130,6 +130,13 @@ public static class Mesher
                 Fill(solid, own, s.Sky(x, y, z));
                 continue;
             }
+            if (info.Shape == Shape.Boxes && info.Family is not null)
+            {
+                foreach (var box in Blocks.BoxesAt(block, (dx, dz) => s[x + dx, y, z + dz]))
+                    Piece(solid, at, box, info);
+                Fill(solid, own, s.Sky(x, y, z));
+                continue;
+            }
             if (info.Shape == Shape.Boxes)
             {
                 foreach (var box in Blocks.BoxesOf(block))
@@ -227,6 +234,33 @@ public static class Mesher
         Cuboid(m, origin, size, tile);
     }
 
+    /// <summary>
+    /// Un volume du catalogue : la texture n'est pas écrasée, chaque face montre la partie qui lui correspond.
+    /// </summary>
+    private static void Piece(MeshData m, Vector3 at, Box box, BlockInfo info)
+    {
+        var low = new Vector3(box.X0, box.Y0, box.Z0);
+        var size = new Vector3(box.X1, box.Y1, box.Z1) - low;
+        for (var f = 0; f < 6; f++)
+        {
+            var face = Faces[f];
+            var tile = (int)(box.Tile > 0 && info.Extra is { } extra ? extra[box.Tile - 1] : f == 0 ? info.Top : f == 1 ? info.Bottom : info.Side);
+            var first = m.Positions.Count;
+            for (var i = 0; i < 4; i++)
+            {
+                int u = i is 1 or 2 ? 1 : 0, v = i >= 2 ? 1 : 0;
+                var local = low + (face.Origin + face.U * u + face.V * v) * size;
+                var from = local - face.Origin;
+                m.Positions.Add(at + local);
+                m.Normals.Add(face.Normal);
+                m.Uvs.Add(new Vector2(Vector3.Dot(from, face.U), Vector3.Dot(from, face.V)));
+                m.Layers.Add(tile);
+                m.Shade.Add(face.Light);
+            }
+            foreach (var i in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3]) m.Indices.Add(first + i);
+        }
+    }
+
     private static void Cuboid(MeshData m, Vector3 origin, Vector3 size, int tile)
     {
         foreach (var face in Faces)
@@ -267,8 +301,9 @@ public static class Mesher
             Block.CorailRose or Block.CorailBleu or Block.CorailBraise => (1.35f, 1.2f),
             _ => (1f, 1f),
         };
+        var kitPlant = Blocks.Get(block).Family is not null;
         var free = block is Block.Fougere or Block.FleurEtoile or Block.Anemone or Block.Clochette or
-            Block.GrandeFeuille or Block.Corolle or Block.Mycene or Block.HerbeHaute or
+            Block.GrandeFeuille or Block.Corolle or Block.Mycene or Block.HerbeHaute || kitPlant || block is
             Block.HerbeMarine or Block.CorailRose or Block.CorailBleu or Block.CorailBraise;
         if (free)
         {

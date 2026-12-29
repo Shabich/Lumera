@@ -23,7 +23,7 @@ public sealed class LightField
         Block.MousseLueur => 6,
         Block.ChapeauLueur => 9,
         Block.CristalAzur => 11,
-        _ => 0,
+        _ => (int)b >= Kit.FirstId ? Blocks.Get(b).Light : 0,
     };
 
     private static int Index(int x, int y, int z) => ((y + Reach) * Size + z + Reach) * Size + x + Reach;

@@ -152,7 +152,7 @@ public sealed class PlayerBody
         for (var x = (int)Math.Floor(X - HalfWidth); x <= (int)Math.Floor(X + HalfWidth); x++)
         {
             if (blockAt(new BlockPos(x, y, z)) is not { } b || !Blocks.IsSolid(b)) continue;
-            foreach (var box in Blocks.BoxesOf(b))
+            foreach (var box in Blocks.BoxesAt(b, (dx, dz) => blockAt(new BlockPos(x + dx, y, z + dz)) ?? Block.Air))
                 if (x + box.X1 > X - HalfWidth && x + box.X0 < X + HalfWidth &&
                     y + box.Y1 > Y && y + box.Y0 < Y + BodyHeight &&
                     z + box.Z1 > Z - HalfWidth && z + box.Z0 < Z + HalfWidth)

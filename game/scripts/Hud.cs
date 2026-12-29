@@ -14,6 +14,7 @@ public sealed partial class Hud : CanvasLayer
     private readonly Label _name = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ProgressBar _progress = new() { ShowPercentage = false, Visible = false };
     private readonly PanelContainer _panel = new() { Visible = false };
+    private readonly OptionButton _family = new();
     private readonly VBoxContainer _recipes = new(), _recipeColumn = new(), _chestColumn = new() { Visible = false };
     private readonly List<Button> _chestCells = [];
     private Stack?[]? _chest;
@@ -226,6 +227,12 @@ public sealed partial class Hud : CanvasLayer
         var right = _recipeColumn;
         columns.AddChild(right);
         right.AddChild(_bookTitle);
+        _family.AddItem("Essentiel");
+        foreach (var family in Kit.Families) _family.AddItem($"Construction : {family.Stone}");
+        _family.Selected = 0;
+        _family.FocusMode = Control.FocusModeEnum.None;
+        _family.ItemSelected += _ => Refresh();
+        right.AddChild(_family);
         var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(360, 330) };
         right.AddChild(scroll);
         _recipes.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -286,7 +293,7 @@ public sealed partial class Hud : CanvasLayer
 
     private void Fill(Button cell, Stack? stack, bool highlight)
     {
-        cell.Icon = stack is null ? null : _materials.Icons[(int)Items.Get(stack.Item).Icon];
+        cell.Icon = stack is null ? null : _materials.IconOf(stack.Item);
         cell.TooltipText = stack is null ? "" : $"{Items.Get(stack.Item).Name}\n{Items.Get(stack.Item).Role}";
         cell.GetNode<Label>("count").Text = stack is { Count: > 1 } ? stack.Count.ToString() : "";
         var box = Theming.Panel(highlight ? Theming.Turquoise : new Color(1, 1, 1, 0.15f), 5);
@@ -311,7 +318,8 @@ public sealed partial class Hud : CanvasLayer
             _recipes.RemoveChild(child);
             child.QueueFree();
         }
-        foreach (var recipe in _offers ?? Recipes.List.Where(_bag.Knows))
+        _family.Visible = _offers is null;
+        foreach (var recipe in _offers ?? Recipes.List.Where(r => Kit.FamilyOf(r.Result) == _family.Selected - 1 && _bag.Knows(r)))
         {
             var needs = string.Join(", ", recipe.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}"));
             var missing = recipe.Station != Station.Hand && !Near(recipe.Station);
@@ -319,7 +327,7 @@ public sealed partial class Hud : CanvasLayer
             var button = new Button
             {
                 Text = $"{Items.Get(recipe.Result).Name} ×{recipe.Count}{station}\n{needs}",
-                Icon = _materials.Icons[(int)Items.Get(recipe.Result).Icon],
+                Icon = _materials.IconOf(recipe.Result),
                 Alignment = HorizontalAlignment.Left,
                 Disabled = !_bag.CanCraft(recipe, Near),
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest,

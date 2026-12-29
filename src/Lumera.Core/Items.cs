@@ -17,7 +17,7 @@ public static class Items
     private static Dictionary<int, ItemInfo> Build()
     {
         var items = Blocks.List
-            .Where(b => b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
+            .Where(b => b.Id == b.Item && b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
                 Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
                 Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.Lueur or Block.LanternePendante or Block.RonceBraise or Block.Lave))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch
@@ -63,11 +63,13 @@ public static class Items
     public static ItemInfo Get(int id) => All[id];
 
     /// <summary>Le bloc que cet objet pose, ou null si ce n'est pas un bloc.</summary>
-    public static Block? AsBlock(int id) => id < 1000 && All.ContainsKey(id) ? (Block)id : null;
+    public static Block? AsBlock(int id) =>
+        (id < 1000 || id >= Kit.FirstId) && All.ContainsKey(id) ? (Block)id : null;
 
     /// <summary>Dureté (secondes à la main), outil efficace, et niveau de pioche exigé pour récupérer le bloc.</summary>
     private static (double Hardness, ToolKind Tool, int Required) Mining(Block block) => block switch
     {
+        >= (Block)Kit.FirstId => Kit.Mining(Blocks.Get(block)),
         Block.Pierre or Block.PierrePlume or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte or Block.CristalAzur => (2.5, ToolKind.Pickaxe, 1),
         Block.GresAmbre or Block.GresRose or Block.GresSombre => (2, ToolKind.Pickaxe, 1),
         Block.Cristal => (2.5, ToolKind.Pickaxe, 1),
@@ -112,6 +114,7 @@ public static class Items
             Block.LanternePendante => [(Nectar, 1)],
             Block.RonceBraise => [(Baume, 1)],
             >= Block.EscalierEst and <= Block.EscalierOuest => [((int)Block.EscalierNord, 1)],
+            >= (Block)Kit.FirstId => [((int)Blocks.Get(block).Item, 1)],
             _ => IsKnown((int)block) ? [((int)block, 1)] : [],
         };
     }

@@ -10,7 +10,7 @@ if (args.Contains("--archive"))
 {
     var folder = Path.Combine(history, GameInfo.Version);
     Directory.CreateDirectory(folder);
-    foreach (var tile in Enum.GetValues<Tile>())
+    foreach (var tile in Textures.All)
         File.WriteAllBytes(Path.Combine(folder, $"{tile}.png"), Png.Encode(Textures.Draw(tile).Color));
     Console.WriteLine($"Textures archivées dans {folder}");
     return;
@@ -63,7 +63,7 @@ app.MapGet("/api/items", () =>
             .ToArray();
     }
 
-    var blocks = Blocks.List.Where(b => b.Id != Block.Air).Select(b => new
+    var blocks = Blocks.List.Where(b => b.Id != Block.Air && b.Family is null).Select(b => new
     {
         id = $"bloc:{b.Id}", kind = "Blocs", name = b.Name, role = b.Role, version = GameInfo.Version,
         shape = b.Shape.ToString(),
@@ -71,9 +71,18 @@ app.MapGet("/api/items", () =>
         boxes = Blocks.BoxesOf(b.Id).Select(x => new[] { x.X0, x.Y0, x.Z0, x.X1, x.Y1, x.Z1 }),
         older = Older(b.Side),
     });
-    var textures = Enum.GetValues<Tile>().Select(t => new
+    // Le catalogue de construction : une rubrique par famille ; l'icône dans la carte, le volume en grand.
+    var building = Blocks.List.Where(b => b.Family is not null && b.Id == b.Item).Select(b => new
     {
-        id = $"texture:{t}", kind = "Textures", name = t.ToString(), role = "Texture 32×32.", version = GameInfo.Version,
+        id = $"bloc:{(int)b.Id}", kind = $"Construction : {b.Family!.Stone}", name = b.Name, role = b.Role, version = GameInfo.Version,
+        shape = "Icon", full = b.Shape.ToString(), icon = $"/icon/{(int)b.Id}.png",
+        top = $"/texture/{(int)b.Top}.png", side = $"/texture/{(int)b.Side}.png", bottom = $"/texture/{(int)b.Bottom}.png",
+        boxes = Blocks.BoxesOf(b.Id).Select(x => new[] { x.X0, x.Y0, x.Z0, x.X1, x.Y1, x.Z1 }),
+        older = Array.Empty<object>(),
+    });
+    var textures = Textures.All.Select(t => new
+    {
+        id = $"texture:{t}", kind = "Textures", name = Textures.NameOf(t), role = "Texture 32×32.", version = GameInfo.Version,
         shape = "Flat", top = $"/texture/{t}.png", side = $"/texture/{t}.png", bottom = $"/texture/{t}.png",
         older = Older(t),
     });
@@ -104,7 +113,7 @@ app.MapGet("/api/items", () =>
         version = GameInfo.Version, shape = "Sound", top = "", side = $"/sound/{sound}.wav", bottom = "", older = Array.Empty<object>(),
     });
     lock (gate)
-        return Results.Json(new { items = creatures.Concat<object>(blocks).Concat(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, compact);
+        return Results.Json(new { items = creatures.Concat<object>(blocks).Concat(building).Concat(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, compact);
 });
 
 // La forme d'un animal est lourde : elle n'est envoyée que lorsqu'on le regarde.
@@ -144,8 +153,13 @@ app.MapGet("/api/creature/{name}", (string name, int? v) =>
 });
 
 app.MapGet("/texture/{name}.png", (string name) =>
-    Enum.TryParse<Tile>(name, out var tile) && Enum.IsDefined(tile)
+    Enum.TryParse<Tile>(name, out var tile) && Textures.All.Contains(tile)
         ? Results.File(Png.Encode(Textures.Draw(tile).Color), "image/png")
+        : Results.NotFound());
+
+app.MapGet("/icon/{id:int}.png", (int id) =>
+    id >= Kit.FirstId && id <= ushort.MaxValue && Blocks.IsKnown((ushort)id)
+        ? Results.File(Png.Encode(Kit.Icon((Block)id)), "image/png")
         : Results.NotFound());
 
 app.MapGet("/sound/{name}.wav", (string name) =>

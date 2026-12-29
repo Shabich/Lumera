@@ -17,7 +17,7 @@ public sealed class Section
         : _blocks.AsSpan().IndexOfAny(Lamps) >= 0;
 
     private static readonly ushort[] Lamps =
-        [.. Enum.GetValues<Block>().Where(b => LightField.Emission(b) > 0).Select(b => (ushort)b)];
+        [.. Blocks.List.Where(b => LightField.Emission(b.Id) > 0).Select(b => (ushort)b.Id)];
 
     private static int Index(int x, int y, int z) => (y << 8) | (z << 4) | x;
 

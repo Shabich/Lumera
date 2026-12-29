@@ -65,6 +65,11 @@ public static partial class Textures
         return result;
     }
 
+    /// <summary>Toutes les couches de texture : celles du jeu, puis celles du catalogue.</summary>
+    public static IEnumerable<Tile> All => Enumerable.Range(0, Kit.FirstTile + Kit.TileCount).Select(i => (Tile)i);
+
+    public static string NameOf(Tile tile) => (int)tile < Kit.FirstTile ? tile.ToString() : Kit.TileName(tile);
+
     public static (Image32 Color, Image32 Glow) Draw(Tile tile)
     {
         var color = new Image32();
@@ -72,6 +77,11 @@ public static partial class Textures
         for (var y = 0; y < 32; y++)
         for (var x = 0; x < 32; x++) glow.Set(x, y, 0);
 
+        if ((int)tile >= Kit.FirstTile)
+        {
+            Kit.Paint(tile, color, glow);
+            return (color, glow);
+        }
         if (!DrawFlora(tile, color, glow) && !DrawIcon(tile, color, glow) && !DrawRich(tile, color, glow)) DrawBlock(tile, color, glow);
         return (color, glow);
     }

@@ -8,14 +8,24 @@ public sealed class BlockMaterials
 {
     public readonly ShaderMaterial Solid = new() { Shader = GD.Load<Shader>("res://shaders/blocs.gdshader") };
     public readonly ShaderMaterial Water = new() { Shader = GD.Load<Shader>("res://shaders/eau.gdshader") };
-    public readonly ImageTexture[] Icons;
+    private readonly ImageTexture[] _icons;
+    private readonly System.Collections.Generic.Dictionary<int, ImageTexture> _shapes = [];
+
+    /// <summary>L'image d'un objet dans le sac ; les blocs du catalogue sont vus en volume.</summary>
+    public ImageTexture IconOf(int item)
+    {
+        if (item < Kit.FirstId) return _icons[(int)Items.Get(item).Icon];
+        if (!_shapes.TryGetValue(item, out var icon))
+            _shapes[item] = icon = ImageTexture.CreateFromImage(ToImage(Kit.Icon((Block)item)));
+        return icon;
+    }
 
     public BlockMaterials(int textureSize = Image32.Size)
     {
-        var tiles = System.Enum.GetValues<Tile>();
-        Icons = new ImageTexture[tiles.Length];
+        var tiles = System.Linq.Enumerable.ToArray(Textures.All);
+        _icons = new ImageTexture[tiles.Length];
         // Les icônes du sac gardent tous leurs détails.
-        foreach (var tile in tiles) Icons[(int)tile] = ImageTexture.CreateFromImage(ToImage(Textures.Draw(tile).Color));
+        foreach (var tile in tiles) _icons[(int)tile] = ImageTexture.CreateFromImage(ToImage(Textures.Draw(tile).Color));
         Solid.SetShaderParameter("couche_plante", (float)Tile.HerbeLueur);
         // Les huit premières plantes de décor ondulent aussi.
         Solid.SetShaderParameter("couche_flore", (float)Tile.Fougere);
@@ -28,7 +38,7 @@ public sealed class BlockMaterials
     {
         var colors = new Godot.Collections.Array<Image>();
         var glows = new Godot.Collections.Array<Image>();
-        foreach (var tile in System.Enum.GetValues<Tile>())
+        foreach (var tile in Textures.All)
         {
             var (color, glow) = Textures.Draw(tile);
             var image = ToImage(Textures.Simplify(color, textureSize));

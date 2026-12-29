@@ -98,7 +98,7 @@ public enum Block : ushort
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
 
 /// <summary>Un pavé à l'intérieur d'une case, coordonnées de 0 à 1.</summary>
-public readonly record struct Box(float X0, float Y0, float Z0, float X1, float Y1, float Z1);
+public readonly record struct Box(float X0, float Y0, float Z0, float X1, float Y1, float Z1, int Tile = -1);
 
 /// <summary>Indices des textures 32×32, dans l'ordre des couches envoyées à la carte graphique.</summary>
 public enum Tile
@@ -130,7 +130,19 @@ public enum Tile
 
 public sealed record BlockInfo(
     Block Id, string Name, string Role, Shape Shape, bool Solid, bool Opaque, bool Breakable,
-    Tile Top, Tile Side, Tile Bottom);
+    Tile Top, Tile Side, Tile Bottom)
+{
+    // Ce qui suit ne sert qu'aux blocs du catalogue de construction (Kit).
+    public Box[]? Shapes { get; init; }
+    public Connect Connect { get; init; }
+    /// <summary>Le bloc « objet » : celui qu'on tient en main, quelle que soit son orientation.</summary>
+    public Block Item { get; init; } = Id;
+    public int Facings { get; init; } = 1;
+    public int Light { get; init; }
+    /// <summary>Les autres textures de la famille, désignées par Box.Tile = 1, 2 ou 3.</summary>
+    public Tile[]? Extra { get; init; }
+    public Family? Family { get; init; }
+}
 
 public static class Blocks
 {
@@ -278,8 +290,16 @@ public static class Blocks
         Block.LanternePerdue => GlowBoxes,
         Block.Nenuphar => LilyBoxes,
         Block.EtoileDeMer or Block.Coquillage => SeabedBoxes,
-        _ => Full,
+        _ => Get(id).Shapes ?? Full,
     };
+
+    /// <summary>La forme à cet endroit : les clôtures, murets et vitres tendent des bras vers leurs voisins.</summary>
+    public static IEnumerable<Box> BoxesAt(Block id, Func<int, int, Block> neighbor)
+    {
+        var info = Get(id);
+        var boxes = BoxesOf(id);
+        return info.Connect == Connect.None ? boxes : boxes.Concat(Kit.Arms(info, neighbor));
+    }
 
     private static readonly Box[] SeabedBoxes = [new(0.08f, 0, 0.08f, 0.92f, 0.07f, 0.92f)];
 
@@ -298,10 +318,21 @@ public static class Blocks
     private static BlockInfo Cube(Block id, string name, string role, Tile top, Tile side, Tile bottom) =>
         new(id, name, role, Shape.Cube, true, true, true, top, side, bottom);
 
-    public static int Count => All.Length;
-    public static IReadOnlyList<BlockInfo> List => All;
-    public static bool IsKnown(ushort id) => id < All.Length;
-    public static BlockInfo Get(Block id) => All[(int)id];
-    public static bool IsSolid(Block id) => All[(int)id].Solid;
-    public static bool IsOpaque(Block id) => All[(int)id].Opaque;
+    /// <summary>Tous les blocs, ceux du jeu puis ceux du catalogue ; la table est creuse.</summary>
+    private static readonly BlockInfo[] Registered = [.. All, .. Kit.Build()];
+    private static readonly BlockInfo?[] Table = BuildTable();
+
+    private static BlockInfo?[] BuildTable()
+    {
+        var table = new BlockInfo?[Registered.Max(b => (int)b.Id) + 1];
+        foreach (var b in Registered) table[(int)b.Id] = b;
+        return table;
+    }
+
+    public static int Count => Registered.Length;
+    public static IReadOnlyList<BlockInfo> List => Registered;
+    public static bool IsKnown(ushort id) => id < Table.Length && Table[id] is not null;
+    public static BlockInfo Get(Block id) => Table[(int)id]!;
+    public static bool IsSolid(Block id) => Table[(int)id]!.Solid;
+    public static bool IsOpaque(Block id) => Table[(int)id]!.Opaque;
 }

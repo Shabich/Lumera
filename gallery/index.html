@@ -202,6 +202,7 @@ function preview(item) {
   const image = (src, transform = "") => el("img", { src, alt: item.name, style: transform && `transform:${transform}` });
   if (item.shape === "Sound") return el("audio", { src: item.side, controls: true, style: "width:100%" });
   if (item.shape === "Flat") return Object.assign(image(item.side), { width: 96, height: 96 });
+  if (item.shape === "Icon") return Object.assign(image(item.icon), { width: 96, height: 96, loading: "lazy" });
   const cube = el("div", { className: "cube" });
   if (item.shape === "Boxes") {
     for (const [x0, y0, z0, x1, y1, z1] of item.boxes) {
@@ -245,7 +246,7 @@ async function enlarge(item, anim) {
     big.append(showing);
     header.querySelector("small").textContent += " · Glisse pour tourner, molette pour zoomer.";
     showing.play();
-  } else big.append(el("div", { className: "zoomed" }, preview(item)));
+  } else big.append(el("div", { className: "zoomed" }, preview(item.shape === "Icon" ? { ...item, shape: item.full } : item)));
 }
 
 function card(item, note = { text: "", status: "", reply: "" }) {
@@ -283,9 +284,20 @@ function card(item, note = { text: "", status: "", reply: "" }) {
 
 fetch("/api/items").then(r => r.json()).then(({ items, notes }) => {
   const main = document.getElementById("main");
-  for (const kind of [...new Set(items.map(i => i.kind))])
-    main.append(el("h2", { textContent: kind }),
-      el("div", { className: "grid" }, ...items.filter(i => i.kind === kind).map(i => card(i, notes[i.id]))));
+  // Une rubrique à la fois : avec plus de mille assets, tout afficher d'un coup serait lent.
+  const kinds = [...new Set(items.map(i => i.kind))];
+  const count = kind => items.filter(i => i.kind === kind).length;
+  const pick = el("select", {}, ...kinds.map(k => el("option", { value: k, textContent: `${k} (${count(k)})` })));
+  const shelf = el("div");
+  const show = () => {
+    localStorage.rubrique = pick.value;
+    shelf.replaceChildren(el("h2", { textContent: pick.value }),
+      el("div", { className: "grid" }, ...items.filter(i => i.kind === pick.value).map(i => card(i, notes[i.id]))));
+  };
+  pick.onchange = show;
+  if (kinds.includes(localStorage.rubrique)) pick.value = localStorage.rubrique;
+  main.append(el("p", {}, `${items.length} assets. Rubrique : `, pick), shelf);
+  show();
 });
 </script>
 </html>

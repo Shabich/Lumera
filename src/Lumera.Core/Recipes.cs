@@ -6,7 +6,9 @@ public sealed record Recipe(int Result, int Count, (int Item, int Count)[] Needs
 
 public static class Recipes
 {
-    public static readonly IReadOnlyList<Recipe> List =
+    public static readonly IReadOnlyList<Recipe> List = [.. Basics(), .. Kit.Recipes()];
+
+    private static Recipe[] Basics() =>
     [
         new((int)Block.Planches, 4, [((int)Block.Tronc, 1)], Station.Hand),
         new((int)Block.Planches, 4, [((int)Block.TroncVoute, 1)], Station.Hand),
