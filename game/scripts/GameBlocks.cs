@@ -173,6 +173,9 @@ public sealed partial class Game
         }
     }
 
+    /// <summary>Pour les vues : le paysage seul, sans interface ni main.</summary>
+    public void PhotoMode() => _hud.Visible = _hands.Visible = _outline.Visible = false;
+
     /// <summary>Test : un ami devant soi, de trois quarts, avec l'objet en main.</summary>
     public void TestFriend(int item)
     {

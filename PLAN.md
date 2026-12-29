@@ -57,4 +57,4 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 7. [ ] Menus améliorés (accueil, pause, réglages).
 8. [ ] Finir les points 1 et 2 (four allumé, lit, lanternes, shaders renforcés).
 9. [ ] Canyons, lacs, océans et reliefs au niveau de détail des îles volantes.
-10. [ ] Une belle capture de chaque paysage, à voir sans ouvrir le jeu, et tenue à jour à chaque changement.
+10. [x] Une belle capture de chaque paysage, à voir sans ouvrir le jeu, et tenue à jour à chaque changement.

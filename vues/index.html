@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Lumera — vues</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;padding:24px;background:#141414;color:#e8e8e8;font:15px/1.5 system-ui,sans-serif}
+h1{font-weight:600}p{color:#a0a0a0}
+main{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+figure{margin:0;background:#1f1f1f;border-radius:10px;overflow:hidden}
+img{width:100%;display:block;cursor:zoom-in}figcaption{padding:10px 14px}
+dialog{border:0;padding:0;background:#000;max-width:96vw;max-height:96vh}dialog::backdrop{background:#000d}
+dialog img{max-width:96vw;max-height:96vh;width:auto;cursor:zoom-out}
+</style></head><body>
+<h1>Vues de Lumera</h1>
+<p>Les ambiances des paysages, sans ouvrir le jeu. Clique une photo pour l'agrandir. Pour les reprendre : <code>./tools/vues.sh</code></p>
+<main>
+<figure><img src="clairieres.jpg" alt="Clairières" loading="lazy"><figcaption><b>Clairières</b> — La futaie au niveau du sol.</figcaption></figure>
+<figure><img src="grandes-forets.jpg" alt="Grandes forêts" loading="lazy"><figcaption><b>Grandes forêts</b> — Les essences en bosquets, vues d'en haut.</figcaption></figure>
+<figure><img src="jungle.jpg" alt="Jungle-Cathédrale" loading="lazy"><figcaption><b>Jungle-Cathédrale</b> — Colosses, palmiers et lianes.</figcaption></figure>
+<figure><img src="pics-de-brume.jpg" alt="Pics de brume" loading="lazy"><figcaption><b>Pics de brume</b> — Aiguilles de pierre et pins tordus.</figcaption></figure>
+<figure><img src="canyons.jpg" alt="Canyons" loading="lazy"><figcaption><b>Canyons</b> — Grès ambre et arches.</figcaption></figure>
+<figure><img src="lacs-miroirs.jpg" alt="Lacs miroirs" loading="lazy"><figcaption><b>Lacs miroirs</b> — Eau calme et îlots.</figcaption></figure>
+<figure><img src="fonds-marins.jpg" alt="Fonds marins" loading="lazy"><figcaption><b>Fonds marins</b> — Algues et récifs.</figcaption></figure>
+<figure><img src="iles-volantes.jpg" alt="Îles volantes" loading="lazy"><figcaption><b>Îles volantes</b> — La référence de détail.</figcaption></figure>
+<figure><img src="crepuscule.jpg" alt="Crépuscule" loading="lazy"><figcaption><b>Crépuscule</b> — La forêt au soir.</figcaption></figure>
+<figure><img src="nuit-en-foret.jpg" alt="Nuit en forêt" loading="lazy"><figcaption><b>Nuit en forêt</b> — Ce qui luit dans le noir.</figcaption></figure>
+<figure><img src="village-orune.jpg" alt="Village Orune" loading="lazy"><figcaption><b>Village Orune</b> — Les halles des géants.</figcaption></figure>
+<figure><img src="ruine-des-veilleurs.jpg" alt="Ruine des Veilleurs" loading="lazy"><figcaption><b>Ruine des Veilleurs</b> — Un vestige dans les prés.</figcaption></figure>
+<figure><img src="arbre-monde.jpg" alt="Arbre-Monde" loading="lazy"><figcaption><b>Arbre-Monde</b> — L'unique, vu de loin.</figcaption></figure>
+<figure><img src="profondeurs.jpg" alt="Profondeurs" loading="lazy"><figcaption><b>Profondeurs</b> — Un lieu enfoui.</figcaption></figure>
+</main>
+<dialog id="d"><img alt=""></dialog>
+<script>
+const d=document.getElementById('d');
+document.querySelectorAll('main img').forEach(i=>i.onclick=()=>{d.firstChild.src=i.src;d.showModal()});
+d.onclick=()=>d.close();
+</script>
+</body></html>

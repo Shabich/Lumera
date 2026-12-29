@@ -1,0 +1,39 @@
+#!/bin/sh
+# Reprend les photos des paysages (dossier vues/). Une fenêtre s'ouvre pour chacune : ne pas jouer en même temps.
+# Usage : ./tools/vues.sh            toutes les vues
+#         ./tools/vues.sh jungle     seulement celles dont le nom contient « jungle »
+set -e
+cd "$(dirname "$0")/.."
+GODOT="${GODOT:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
+TMP="$(mktemp -d)"
+(cd game && dotnet build Lumera.csproj >/dev/null)
+# nom | position | cap | inclinaison | heure
+while IFS='|' read -r name at yaw pitch time; do
+  case "$name" in *"${1:-}"*) ;; *) continue ;; esac
+  "$GODOT" --path game --windowed --resolution 1600x900 -- --capture="$TMP/$name.png" --world="vue-tmp-$name-$$" \
+    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --wait=9 </dev/null >/dev/null 2>&1 || true
+  if [ -f "$TMP/$name.png" ]; then
+    sips -s format jpeg -s formatOptions 82 "$TMP/$name.png" --out "vues/$name.jpg" >/dev/null
+    echo "ok   $name"
+  else
+    echo "raté $name"
+  fi
+  # Le monde provisoire créé pour la photo.
+  rm -rf "$HOME/Library/Application Support/Lumera/worlds/vue-tmp-$name-$$"
+done <<'LIST'
+clairieres|-312,206,-470|0|0.02|0.36
+grandes-forets|312,232,330|0|-0.3|0.33
+jungle|920,222,425|0.15|-0.05|0.38
+pics-de-brume|500,252,330|0|-0.06|0.34
+canyons|115,238,480|0|-0.22|0.62
+lacs-miroirs|-895,208,45|0|-0.18|0.3
+fonds-marins|-185,186,-49|0.6|-0.25|0.4
+iles-volantes|-18,385,55|0|-0.03|0.35
+crepuscule|312,232,330|1.2|-0.12|0.735
+nuit-en-foret|-312,206,-470|0.4|0.08|0.02
+village-orune|458,232,-355|0|-0.3|0.36
+ruine-des-veilleurs|48,210,352|0|-0.28|0.34
+arbre-monde|0,285,840|3.14|0.05|0.38
+profondeurs|326,174,645|1.57|0|0.5
+LIST
+rm -rf "$TMP"
