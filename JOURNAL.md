@@ -314,3 +314,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Ruine des Veilleurs refaite : colosse endormi aux yeux clos, anneau de bronze brisé, mains tenant une vasque, parvis et colonnade.
 - Forêts : cimes en bouquets, hauteurs très variées avec de très grands arbres, branches basses et lianes. Soir et matin : ciel or, rose et bleu profond, lumière chaude. Le relief du terrain n'a pas changé.
 - Baleine céleste refaite : près de 50 blocs, jardins sur le dos, on peut s'y poser et marcher (elle ne nous emporte plus au clic). Liste de 48 créatures à faire dans CREATURES.md.
+- Méduse de vent repensée : une fleur de lumière à pétales ajourés, rubans et petites lanternes.
