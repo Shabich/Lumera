@@ -78,5 +78,20 @@
   "fichier": "baleine-celeste.jpg",
   "titre": "Baleine céleste",
   "texte": "Près de cinquante blocs, un dos où l'on marche."
+ },
+ {
+  "fichier": "navire-marchand.jpg",
+  "titre": "Navire marchand",
+  "texte": "Voiles claires ; des Kitsas y troquent."
+ },
+ {
+  "fichier": "navire-pirate.jpg",
+  "titre": "Navire pirate",
+  "texte": "Voiles de nuit en lambeaux, écumeurs et trésor."
+ },
+ {
+  "fichier": "barque-de-peche.jpg",
+  "titre": "Barque de pêche",
+  "texte": "Petite barque et filets ; pêcheurs nélis."
  }
 ]
