@@ -21,6 +21,8 @@ public enum Sound
     VoixGolemMontagne, VoixGuivreCavernes, VoixHarpieOrage, VoixLeviathanNuages, VoixHydreRoseaux,
     VoixSongecreux, VoixChuchoteur, VoixPantin, VoixMangeReves, VoixBrameNuit, VoixMainRampante,
     VoixEcumeur, VoixCapitaineEcumeur,
+    // Les sensations : coup reçu, coup donné, bloc qu'on frappe, repas, boisson.
+    Aie, Impact, Toc, Croque, Gorgee,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -43,6 +45,8 @@ public static partial class Sounds
         Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
         Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des lagons", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie", Sound.Cabri => "Cabri de brume", Sound.AmbiancePics => "Pics de Brume", Sound.Dragon => "Dragon carmin", Sound.AmbianceLacs => "Lacs Miroirs", Sound.Carpe => "Carpe-lune", Sound.Neli => "Nélis", Sound.Clochette => "Clochette d'écho",
         Sound.MusiqueNuit => "Thème de Lumera, nuit",
+        Sound.Aie => "Coup reçu", Sound.Impact => "Coup porté", Sound.Toc => "Bloc frappé",
+        Sound.Croque => "Bouchée", Sound.Gorgee => "Gorgée",
         _ => VoiceName(s),
     };
 
@@ -199,6 +203,11 @@ public static partial class Sounds
             m.Tone(0, 1.3, 75, 48, 1, 2);
         }),
         Sound.MusiqueNuit => Music(night: true),
+        Sound.Aie => Mix(0.28, 9000, (m, r) => { m.Noise(r, 0, 0.07, 1200, 40); m.Tone(0, 0.24, 330, 150, 1, 11); m.Tone(0, 0.2, 247, 110, 0.5, 14); }),
+        Sound.Impact => Mix(0.18, 10000, (m, r) => { m.Noise(r, 0, 0.09, 2600, 45); m.Tone(0, 0.16, 190, 80, 1, 24); }),
+        Sound.Toc => Mix(0.09, 5000, (m, r) => { m.Noise(r, 0, 0.05, 1500, 80); m.Tone(0, 0.08, 170, 120, 0.8, 50); }),
+        Sound.Croque => Mix(0.14, 7000, (m, r) => { m.Noise(r, 0, 0.05, 2400, 45); m.Noise(r, 0.05, 0.07, 1100, 40); }),
+        Sound.Gorgee => Mix(0.2, 6000, (m, r) => { m.Tone(0, 0.09, 260, 520, 1, 18); m.Tone(0.09, 0.09, 220, 460, 0.7, 20); m.Noise(r, 0, 0.1, 600, 30); }),
         _ => MakeVoice(s),
     };
 

@@ -18,6 +18,14 @@ public sealed partial class Hands : Node3D
     private double _swing = 1, _raise = 1, _walk, _eat = 1;
     private float _pace;
 
+    public const double EatSeconds = 1.2;
+    private int _eaten, _bites;
+    private bool _drinking;
+    private readonly CpuParticles3D _crumbs;
+    /// <summary>Appelé à chaque bouchée ou gorgée.</summary>
+    public Action? Chew;
+    public bool Eating => _eat < 1;
+
     public Hands(BlockMaterials materials)
     {
         _materials = materials;
@@ -25,18 +33,36 @@ public sealed partial class Hands : Node3D
         _arm.AddChild(Arm());
         _arm.AddChild(_holder);
         _arm.Scale = Vector3.One * 0.88f;
+        // Les miettes tombent de la bouche, devant les yeux.
+        _crumbs = Effects.Burst(Effects.Chip(0.009f), 6, 0.35);
+        _crumbs.LocalCoords = true;
+        _crumbs.Position = new Vector3(0.02f, -0.13f, -0.3f);
+        _crumbs.Direction = Vector3.Up;
+        _crumbs.EmissionSphereRadius = 0.035f;
+        _crumbs.Gravity = new Vector3(0, -1.6f, 0);
+        (_crumbs.InitialVelocityMin, _crumbs.InitialVelocityMax) = (0.1f, 0.3f);
+        AddChild(_crumbs);
     }
 
     /// <summary>Un coup : casser, poser, utiliser. Rien ne recommence tant que le précédent n'est pas fini à moitié.</summary>
     public void Swing()
     {
-        if (_swing > 0.55) _swing = 0;
+        if (_swing > 0.55 && !Eating) _swing = 0;
     }
 
-    public void Eat() => _eat = 0;
+    /// <summary>Porte l'objet à la bouche ; il reste dans la main jusqu'à la fin, même si c'était le dernier.</summary>
+    public void Eat(int item, bool drink, Color crumbs)
+    {
+        (_eaten, _drinking, _eat, _bites, _swing) = (item, drink, 0, 0, 1);
+        _crumbs.Color = crumbs;
+        Hold(item);
+    }
+
+    public void StopEating() => _eat = 1;
 
     public void Update(double delta, int item, float speed, Color light)
     {
+        if (Eating) item = _eaten;
         // Changer d'objet : la main descend, puis remonte avec le nouveau.
         if (item != _shown)
         {
@@ -45,7 +71,14 @@ public sealed partial class Hands : Node3D
         }
         else _raise = Math.Min(1, _raise + delta * 7);
         _swing = Math.Min(1, _swing + delta * 3.6);
-        _eat = Math.Min(1, _eat + delta * 1.8);
+        _eat = Math.Min(1, _eat + delta / EatSeconds);
+        // Quatre bouchées (ou gorgées), une fois la main arrivée à la bouche.
+        if (Eating && _bites < 4 && _eat >= 0.2 + _bites * 0.19)
+        {
+            _bites++;
+            Chew?.Invoke();
+            if (!_drinking) _crumbs.Restart();
+        }
         _pace = Mathf.MoveToward(_pace, Math.Clamp(speed / 4.3f, 0, 1.4f), (float)delta * 6);
         _walk += delta * 9 * _pace;
         _paint.AlbedoColor = light;
@@ -56,11 +89,16 @@ public sealed partial class Hands : Node3D
         var place = new Vector3(0.23f, -0.19f - (1 - (float)_raise) * 0.22f, -0.32f) + bob;
         place += new Vector3(-0.11f * sweep, 0.05f * sweep, -0.06f * hit);
         var turn = new Vector3(-0.9f * sweep, 0.35f * hit, 0.25f * sweep);
-        if (_eat < 1)
+        if (Eating)
         {
-            // Vers la bouche, en tremblant un peu.
-            var near = Mathf.Sin((float)_eat * Mathf.Pi);
-            place = place.Lerp(new Vector3(0.02f, -0.1f + Mathf.Sin((float)_eat * 40) * 0.008f, -0.24f), near);
+            // Monte à la bouche, y reste, puis redescend.
+            var near = Mathf.SmoothStep(0, 0.2f, (float)_eat) * (1 - Mathf.SmoothStep(0.85f, 1, (float)_eat));
+            var mouth = new Vector3(0.09f, -0.18f, -0.28f);
+            // Manger : de petits coups répétés. Boire : on penche de plus en plus.
+            if (!_drinking) mouth.Y += Mathf.Sin((float)(_eat - 0.2) / 0.19f * Mathf.Tau) * 0.018f;
+            place = place.Lerp(mouth, near);
+            var tilt = _drinking ? new Vector3(0.45f + 0.5f * (float)_eat, 0.35f, 0.3f) : new Vector3(0.2f, 0.55f, 0);
+            turn = turn.Lerp(tilt, near);
         }
         _arm.Position = place;
         _arm.Rotation = turn;
