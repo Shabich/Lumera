@@ -11,7 +11,7 @@ TMP="$(mktemp -d)"
 while IFS='|' read -r name at yaw pitch time radius; do
   case "$name" in *"${1:-}"*) ;; *) continue ;; esac
   "$GODOT" --path game --windowed --resolution 1600x900 -- --capture="$TMP/$name.png" --world="vue-tmp-$name-$$" \
-    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --radius="${radius:-10}" --wait=18 $( [ "$name" = fonds-marins ] && echo --banc=1 ) $( [ "$name" = baleine-celeste ] && echo --baleine=1 ) $( [ "$name" = lumera ] && echo --lumera=1 ) </dev/null >/dev/null 2>&1 || true
+    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --radius="${radius:-10}" --wait=18 $( [ "$name" = fonds-marins ] && echo --banc=1 ) $( [ "$name" = baleine-celeste ] && echo --baleine=1 ) </dev/null >/dev/null 2>&1 || true
   if [ -f "$TMP/$name.png" ]; then
     sips -s format jpeg -s formatOptions 82 "$TMP/$name.png" --out "vues/$name.jpg" >/dev/null
     echo "ok   $name"
@@ -37,6 +37,5 @@ village-orune|428,252,-371|-0.785|-0.62|0.36
 ruine-des-veilleurs|59,224,353|0.42|-0.25|0.36
 arbre-monde|390,282,766|3.14|0.03|0.4|20
 profondeurs|226,102,602|0|-0.05|0.5
-lumera|0,230,0|-2.42|0.5|0.999
 LIST
 rm -rf "$TMP"

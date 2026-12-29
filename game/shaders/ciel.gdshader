@@ -7,7 +7,6 @@ uniform float soir = 0.0;               // 1 au lever et au coucher
 uniform float couchant = -1.0;          // de quel côté est le soleil (est : 1, ouest : -1)
 uniform float pluie = 0.0;
 uniform float uni = 0.0;               // sous l'eau ou sous terre : plus rien qu'une couleur
-uniform float visage = 0.0;            // le visage de Lumera, qui ne paraît que rarement
 
 float hasard(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -37,43 +36,6 @@ vec4 astre(vec3 dir, vec3 centre, float rayon, vec3 teinte, vec3 bande, float ra
 	float raie = sin((p.y + tourbillon * 0.35) * rayures) * 0.5 + 0.5;
 	vec3 c = mix(teinte, bande, raie);
 	return vec4(c * jour, smoothstep(1.0, 0.97, d));
-}
-
-// Distance d'un point à un arc de parabole : y = base + courbe·x², entre -large et +large.
-float arc(vec2 p, vec2 centre, float large, float courbe) {
-	vec2 q = p - centre;
-	float x = clamp(q.x, -large, large);
-	return length(q - vec2(x, courbe * x * x));
-}
-
-float trait(float d, float fin) { return 1.0 - smoothstep(fin * 0.4, fin, d); }
-
-// Lumera : un visage de femme aux yeux clos, fait de fils de lumière. x vers la droite, y vers le haut, de -1 à 1.
-float lumera(vec2 p) {
-	vec2 m = vec2(abs(p.x), p.y);
-	// L'ovale : plus étroit vers le menton, ouvert au front où commencent les cheveux.
-	float large = 0.56 + 0.10 * clamp(p.y + 0.2, -0.5, 0.5);
-	float ovale = abs(length(vec2(p.x / large, (p.y + 0.05) / 0.82)) - 1.0) * 0.6;
-	float v = trait(ovale, 0.020) * smoothstep(0.62, 0.30, p.y) * 0.55;
-	// Paupières closes, cils et sourcils.
-	v += trait(arc(m, vec2(0.24, 0.07), 0.13, 2.6), 0.022);
-	v += trait(arc(m, vec2(0.25, 0.04), 0.09, 3.4), 0.014) * 0.45;
-	v += trait(arc(m, vec2(0.25, 0.27), 0.17, -1.6), 0.018) * 0.6;
-	// Le nez : une seule ligne et sa base.
-	v += trait(arc(vec2(p.y, p.x), vec2(0.02, 0.035), 0.17, 0.5), 0.012) * step(-0.19, p.y) * 0.45;
-	v += trait(arc(p, vec2(0.0, -0.22), 0.07, 2.0), 0.016) * 0.6;
-	// Les lèvres.
-	v += trait(arc(m, vec2(0.07, -0.41), 0.09, -2.2), 0.018) * 0.8;
-	v += trait(arc(p, vec2(0.0, -0.44), 0.16, 0.9), 0.016) * 0.7;
-	v += trait(arc(p, vec2(0.0, -0.53), 0.11, 2.4), 0.018) * 0.6;
-	// La chevelure : de longues mèches qui s'écartent et se perdent dans le ciel.
-	for (int i = 0; i < 5; i++) {
-		float f = float(i);
-		float x = 0.60 + f * 0.13 + 0.09 * sin(p.y * (3.1 - f * 0.3) + f * 1.7 + TIME * 0.12) - 0.55 * p.y * p.y * step(0.0, p.y);
-		float fil = trait(abs(m.x - x), 0.020) * smoothstep(-1.45 + f * 0.1, -0.5, p.y) * smoothstep(0.95 - f * 0.05, 0.6, p.y);
-		v += fil * (0.55 - f * 0.08);
-	}
-	return clamp(v, 0.0, 1.0);
 }
 
 void sky() {
@@ -123,22 +85,6 @@ void sky() {
 	}
 	vec4 l2 = astre(dir, normalize(vec3(-0.72, 0.62, -0.3)), 0.016, vec3(0.98, 0.82, 0.70), vec3(0.88, 0.66, 0.66), 4.0);
 	c = mix(c, l2.rgb, l2.a * presence);
-
-	// Son visage : derrière les nuages, si pâle qu'on doute de l'avoir vu.
-	if (visage > 0.0) {
-		vec3 centre = normalize(vec3(0.55, 0.55, 0.63));
-		if (dot(dir, centre) > 0.0) {
-			vec3 droite = normalize(cross(centre, vec3(0, 1, 0)));
-			vec3 haut = cross(droite, centre);
-			vec2 p = vec2(dot(dir, droite), dot(dir, haut)) / 0.30;
-			if (max(abs(p.x), abs(p.y)) < 1.5) {
-				// Les fils scintillent comme des poussières d'étoiles.
-				float grain = 0.7 + 0.3 * nuage(p * 14.0 + vec2(0.0, -TIME * 0.15));
-				float halo = exp(-dot(p, p) * 1.8) * 0.05;
-				c += vec3(0.45, 0.75, 0.95) * (lumera(p) * grain * 0.24 + halo) * visage * (1.0 - pluie);
-			}
-		}
-	}
 
 	// Les nuages, en perspective vers l'horizon.
 	if (dir.y > 0.0) {

@@ -16,8 +16,6 @@ public sealed partial class Game : Node3D
     private readonly PlayerBody _body = new();
     private readonly Camera3D _camera = new() { Fov = 75, Far = 1500 };
     public float Fov { set => _camera.Fov = value; }
-    /// <summary>Test : montre le visage de Lumera.</summary>
-    public bool ForceFace { get; set; }
     private bool _showFriends;
     private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
     /// <summary>1 = vitesse normale de la souris.</summary>
@@ -1213,8 +1211,6 @@ public sealed partial class Game : Node3D
         _skyMaterial.SetShaderParameter("soir", dusk * (1 - _rain) * (1 - flat));
         _skyMaterial.SetShaderParameter("couchant", Math.Cos((Time - 0.25) * Math.Tau) > 0 ? 1f : -1f);
         _skyMaterial.SetShaderParameter("pluie", _rain);
-        _skyMaterial.SetShaderParameter("visage", ForceFace ? 1f
-            : (float)Apparition.Glow(_world.Seed, Time, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
         // Le soleil se lève à l'est, passe au zénith un peu au sud et se couche à l'ouest ; la nuit, les lunes.
         var angle = (Time - 0.25) * Math.Tau;
         var sunward = new Vector3((float)Math.Cos(angle), (float)Math.Abs(Math.Sin(angle)) + 0.12f, 0.42f).Normalized();
