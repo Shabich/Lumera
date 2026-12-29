@@ -330,3 +330,7 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Retours sur les créatures : fée-dragon trois fois plus grande qu'un veilleur, ailes articulées et battements lents ; baleine aux nageoires arrondies ; la galerie ne coupe plus les géants (ils semblaient transparents).
 - Les créatures du bestiaire apparaissent dans le monde, chacune dans son pays (Habitat.cs) ; pas encore de cadeaux ni d'apprivoisement.
 - Cadeaux de 17 créatures du bestiaire ; la nourriture tenue les fait approcher ; un ami récupère son offrande refusée.
+
+## 2026-12-29 (0.31.0)
+- Publication : créatures dans le monde et leurs présents, relief, cristaux, fée-dragon géante.
+- Les tests « très lents » ou bloqués de ce jour : le Mac était en veille pendant qu'ils tournaient (journal de veille du système). Rien à corriger.
