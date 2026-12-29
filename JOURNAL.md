@@ -360,3 +360,10 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Guide des premiers pas en survie (une étape à la fois, en haut à gauche ; Options pour le cacher). Vu en capture, pas joué.
 - Les touches se changent dans « Commandes » (clic, puis la nouvelle touche ; échange si déjà prise). Testé par un test et vu en capture, pas en jouant.
 - 2e lot de défauts corrigés (sac plein, cultures d'un invité, monde chargé autour des amis, chunk illisible, portes empilées, montures, chute au retour…). Testé : tests et compilation ; pas en jouant ni à deux.
+
+## 29 décembre : relecture, voix et paysages
+- Relecture du jeu par plusieurs agents : bugs corrigés (terrain daté par la résonance, coffres des invités,
+  liaisons muettes, montures, compagnon, petits fichiers). Reste : objets doublés ou perdus quand l'hôte refuse le geste d'un invité.
+- Une voix propre à chaque créature.
+- Petites scènes dans le paysage (`Details.cs`) : troncs couchés, ronds de champignons, rochers, bois flotté.
+  Le terrain généré change : les zones jamais modifiées des mondes existants les verront apparaître.

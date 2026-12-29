@@ -141,6 +141,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         PlaceDeep(chunk, ox, oz);
         if (Options.Structures) PlaceRarePlaces(chunk, ox, oz);
         PlaceFlora(chunk, ox, oz);
+        PlaceDetails(chunk, ox, oz);
         if (Options.Structures) PlaceVillage(chunk, ox, oz);
         PlaceAltar(chunk);
         DropFloating(chunk);
