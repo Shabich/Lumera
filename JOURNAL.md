@@ -316,3 +316,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Baleine céleste refaite : près de 50 blocs, jardins sur le dos, on peut s'y poser et marcher (elle ne nous emporte plus au clic). Liste de 48 créatures à faire dans CREATURES.md.
 - Méduse de vent repensée : une fleur de lumière à pétales ajourés, rubans et petites lanternes.
 - Requin refait en requin-marteau : nageoires en faux sans liseré clair.
+- Bestiaire : les 48 créatures de CREATURES.md sont dessinées et visibles dans la galerie ; elles n'apparaissent pas encore dans le monde, et leurs usages restent à programmer.

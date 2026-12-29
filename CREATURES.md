@@ -24,52 +24,111 @@ Liste proposée le 2026-12-29. Cocher celles qui sont faites ; à l'utilisateur 
 
 ## Canyons
 
-- [ ] 15. Lézard-cristal
-- [ ] 16. Scorpion d'ambre
-- [ ] 17. Vautour-voile
-- [ ] 18. Bélier-roc
-- [ ] 19. Ver des sables
-- [ ] 20. Fennec-écho
+- [x] 15. Lézard-cristal
+- [x] 16. Scorpion d'ambre
+- [x] 17. Vautour-voile
+- [x] 18. Bélier-roc
+- [x] 19. Ver des sables
+- [x] 20. Fennec-écho
 
 ## Pics et brume
 
-- [ ] 21. Yéti doux
-- [ ] 22. Chèvre-nuage
-- [ ] 23. Aigle-tonnerre
-- [ ] 24. Loup de givre
-- [ ] 25. Salamandre de brume
+- [x] 21. Yéti doux
+- [x] 22. Chèvre-nuage
+- [x] 23. Aigle-tonnerre
+- [x] 24. Loup de givre
+- [x] 25. Salamandre de brume
 
 ## Lacs
 
-- [ ] 26. Cygne-lune
-- [ ] 27. Loutre-perle
-- [ ] 28. Libellule géante
-- [ ] 29. Axolotl royal
-- [ ] 30. Héron-roseau
+- [x] 26. Cygne-lune
+- [x] 27. Loutre-perle
+- [x] 28. Libellule géante
+- [x] 29. Axolotl royal
+- [x] 30. Héron-roseau
 
 ## Mers
 
-- [ ] 31. Raie-manteau
-- [ ] 32. Pieuvre-peintre
-- [ ] 33. Murène-ruban
-- [ ] 34. Tortue marine
-- [ ] 35. Dauphin-comète
-- [ ] 36. Poisson-lanterne des abysses
-- [ ] 37. Homard-forteresse
-- [ ] 38. Léviathan
+- [x] 31. Raie-manteau
+- [x] 32. Pieuvre-peintre
+- [x] 33. Murène-ruban
+- [x] 34. Tortue marine
+- [x] 35. Dauphin-comète
+- [x] 36. Poisson-lanterne des abysses
+- [x] 37. Homard-forteresse
+- [x] 38. Léviathan
 
 ## Ciel et îles
 
-- [ ] 39. Raie des nuages (monture)
-- [ ] 40. Colibri-prisme
-- [ ] 41. Lion ailé
-- [ ] 42. Ballonneau
-- [ ] 43. Phénix
+- [x] 39. Raie des nuages (monture)
+- [x] 40. Colibri-prisme
+- [x] 41. Lion ailé
+- [x] 42. Ballonneau
+- [x] 43. Phénix
 
 ## Grottes et nuit
 
-- [ ] 44. Chauve-souris velours
-- [ ] 45. Taupe-géode
-- [ ] 46. Araignée tisse-lumière
-- [ ] 47. Feu-follet
-- [ ] 48. Tortue-montagne
+- [x] 44. Chauve-souris velours
+- [x] 45. Taupe-géode
+- [x] 46. Araignée tisse-lumière
+- [x] 47. Feu-follet
+- [x] 48. Tortue-montagne
+
+## Fiches des assets
+
+Modèles dans `src/Lumera.Core/Bestiary/` (un fichier par région), visibles dans la galerie, rubrique « Créatures ».
+Image d'une créature sans ouvrir le jeu : `dotnet run --project tools/apercu -- <dossier> NomEspece`.
+
+**Pas encore fait :** ces créatures n'apparaissent pas dans le monde du jeu. Les usages décrits dans leur rôle
+(dons, montures, combats) restent à programmer.
+
+| N° | Créature | Rôle | Triangles |
+|---|---|---|---|
+| 1 | Mousseron | Un hérisson qui cultive des champignons sur son dos. Il trottine dans la mousse et se roule pour dormir. | 6720 |
+| 2 | Renard-braise | Vif et joueur. La flamme de sa queue réchauffe sans jamais brûler. | 3198 |
+| 3 | Hibou-écorce | Il se tient si immobile qu'on le prend pour une souche, jusqu'à ce que ses yeux d'ambre s'ouvrent. | 2578 |
+| 4 | Lièvre-pissenlit | Il bondit dans les prés en semant des aigrettes. Détale si on lui court après. | 5504 |
+| 5 | Ours-ruche | Lent et débonnaire. Des abeilles ont bâti leur ruche sur son dos : il sent le miel et les fleurs. | 15712 |
+| 6 | Cerf-cerisier | Ses bois fleurissent toute l'année. Il marche sans bruit et laisse des pétales derrière lui. | 7100 |
+| 7 | Écureuil-planeur | Il saute de branche en branche et plane avec ses membranes. Son panache est plus gros que lui. | 2480 |
+| 8 | Papillon-vitrail | Ses ailes sont des vitraux qui éclairent doucement le sous-bois. | 1406 |
+| 9 | Panthère-liane | Elle se coule entre les troncs sans un bruit. Des lianes fleuries vivent sur elle. | 5996 |
+| 10 | Paresseux-jardin | Il bouge si peu qu'un jardin a poussé sur son dos, avec un arbre et un petit oiseau. | 5628 |
+| 11 | Grenouille-cloche | Quand sa gorge de verre se balance, toute la jungle entend sonner. | 4116 |
+| 12 | Toucan-lanterne | Son bec luit comme un lampion de papier. La nuit, la jungle en est constellée. | 2514 |
+| 13 | Serpent-arc à plumes | Un arc-en-ciel qui ondule dans les fougères. On dit qu'il suit les averses. | 4682 |
+| 14 | Gorille de pierre moussue | Un gardien de pierre très doux. Un cœur de cristal bat sous sa mousse. | 12338 |
+| 15 | Lézard-cristal | Se chauffe sur les rebords des Canyons d'Ambre. La nuit, ses cristaux éclairent les gorges et trahissent les filons. | 6456 |
+| 16 | Scorpion d'ambre | Rôde au pied des arches des Canyons d'Ambre. Susceptible : sa lanterne s'embrase avant qu'il pique. Il garde les veines d'ambre de braise. | 7352 |
+| 17 | Vautour-voile | Plane entre les gorges des Canyons d'Ambre, porté par l'air chaud. Là où il tournoie, un souvenir attend souvent d'être retrouvé. | 7650 |
+| 18 | Bélier-roc | Grimpe les corniches des Canyons d'Ambre. Paisible tant qu'on ne le bouscule pas ; ses cornes fendent la roche et mettent l'ambre à nu. | 7572 |
+| 19 | Ver des sables | Dort sous le sable des Canyons d'Ambre et surgit quand on marche trop fort. En replongeant, il retourne la terre et remonte de l'ambre. | 16244 |
+| 20 | Fennec-écho | Petit veilleur des sables des Canyons d'Ambre. Ses oreilles entendent sous la roche : il dresse la queue près d'une grotte ou d'un souvenir enfoui. | 2058 |
+| 21 | Yéti doux | Géant jardinier des hautes vallées. Offre-lui des baies : il te donne du lunargent et porte un pin sur l'épaule. | 8010 |
+| 22 | Chèvre-nuage | Broute les corniches dans la brume. Offre-lui du blé-lune : elle laisse une laine légère qui amortit les chutes. | 11364 |
+| 23 | Aigle-tonnerre | Niche sur les aiguilles et annonce l'orage. Offre-lui un poisson : ses plumes-éclairs font de belles lanternes. | 9316 |
+| 24 | Loup de givre | Veille en meute sur les crêtes. Offre-lui du poisson : il te suit et ses cristaux éclairent la nuit. | 7328 |
+| 25 | Salamandre de brume | Se glisse près des cascades et fume de la brume. Offre-lui des baies : elle te montre les filons de lunargent. | 3752 |
+| 26 | Cygne-lune | Glisse la nuit sur les Lacs Miroirs en éclairant l'eau. Offre-lui une baie : il te laisse une plume de lune. | 5972 |
+| 27 | Loutre-perle | Joueuse des rives et des eaux claires. Offre-lui un poisson : elle plonge et te rapporte une perle. | 3676 |
+| 28 | Libellule géante | Vole au ras des roseaux et ne se pose que sur les nénuphars-lampes. Les Nélis suivent son éclat pour trouver les plantes rares. | 2864 |
+| 29 | Axolotl royal | Sommeille dans la vase des eaux peu profondes. Reste près de lui : sa couronne veille et ta sève revient plus vite. | 3008 |
+| 30 | Héron-roseau | Immobile parmi les roseaux, il guette les poissons. Là où il pêche, ton filet se remplit : suis-le. | 4978 |
+| 31 | Raie-manteau | Plane au large des récifs en déployant son manteau étoilé. On s'accroche à ses cornes pour traverser l'océan. | 4050 |
+| 32 | Pieuvre-peintre | Décore les rochers des hauts-fonds. Apporte-lui des coquillages : elle offre des teintures. | 9170 |
+| 33 | Murène-ruban | Ondule hors des crevasses des récifs. Vive et curieuse, elle indique les grottes sous-marines. | 5032 |
+| 34 | Tortue marine | Broute les prairies sous-marines. Nage à côté d'elle : ses écailles tombées donnent de la nacre. | 7078 |
+| 35 | Dauphin-comète | Bondit au-dessus des vagues en laissant une traînée d'étoiles. Il guide les barques vers les îles. | 5222 |
+| 36 | Poisson-lanterne des abysses | Veille dans le noir des fosses. Sa lampe éclaire les épaves et les souvenirs engloutis. | 4434 |
+| 37 | Homard-forteresse | Géant paisible des bas-fonds qui porte une cité de corail. Qui le nourrit peut s'abriter dans ses tours. | 16116 |
+| 38 | Léviathan | Maître des grands fonds, gardien d'un souvenir de Lumera. Il ne s'affronte qu'avec les trois dons. | 49702 |
+| 39 | Raie des nuages | Grande monture des Aïrans, entre les Îles Flottantes. Elle porte un veilleur et ses sacoches d'île en île. | 11144 |
+| 40 | Colibri-prisme | Butine les fleurs-voiles des Îles Flottantes. Le suivre mène aux bosquets cachés ; il aime le nectar. | 1936 |
+| 41 | Lion ailé | Gardien des ports du ciel. Les Aïrans le prient de veiller sur leurs montures ; apprivoisé, il porte un veilleur. | 14580 |
+| 42 | Ballonneau | Flotte autour des îles, porté par sa poche d'air. Les Aïrans l'élèvent comme lanterne volante. | 4582 |
+| 43 | Phénix | Niche sur les plus hautes îles. Sa lumière réchauffe et chasse les ombres ; il sème des plumes de clarté. | 9444 |
+| 44 | Chauve-souris velours | Douce boule de velours des grottes. Elle mange les moucherons de cristal ; son cri fait tinter les filons cachés. | 3162 |
+| 45 | Taupe-géode | Elle creuse les Profondeurs et porte sa géode sur le dos. Apporte-lui des racines : elle montre les veines de cristal. | 5844 |
+| 46 | Araignée tisse-lumière | Douce tisseuse des grottes. Ses toiles éclairent les passages ; offre-lui une fleur et elle te laisse un fil de soie. | 5300 |
+| 47 | Feu-follet | Petite flamme curieuse qui ne brûle pas. Elle éclaire les grottes et mène parfois vers un souvenir oublié. | 1022 |
+| 48 | Tortue-montagne | Une colline qui marche. Elle dort des jours entiers ; grimpe sur son dos pour cueillir cristaux et fleurs rares. | 22678 |

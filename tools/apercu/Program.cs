@@ -5,6 +5,14 @@ using System.IO.Compression;
 using System.Numerics;
 using Lumera.Core;
 
+// « --fiches » : la fiche de chaque créature du bestiaire, pour CREATURES.md.
+if (args[0] == "--fiches")
+{
+    var number = 0;
+    foreach (var s in Enum.GetValues<Species>().Where(s => s > Species.Crabe))
+        Console.WriteLine($"| {++number} | {Creatures.Get(s).Name} | {Creatures.Get(s).Role} | {Creatures.Get(s).Triangles.Count} |");
+    return;
+}
 var folder = args[0];
 Directory.CreateDirectory(folder);
 const int Cell = 420;
