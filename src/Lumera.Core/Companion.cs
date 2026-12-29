@@ -16,11 +16,17 @@ public sealed record CompanionData(Species Species, string Name, long BondedMs, 
         1 => "naissant", 2 => "confiant", 3 => "complice", 4 => "profond", _ => "inséparable",
     };
 
-    public static bool IsMount(Species s) => s is Species.FeeDragon or Species.Drake or Species.Orque or Species.Basilic;
+    public static bool IsMount(Species s) => Saddles.All.ContainsKey(s);
 
     public static int FavoriteFood(Species s) => s switch
     {
-        Species.FeeDragon => Items.Baie, Species.Orque => Items.Nectar, Species.Basilic => Items.Ragout, _ => Items.Galette,
+        Species.FeeDragon or Species.CerfCerisier => Items.Baie,
+        Species.Orque or Species.RaieNuages => Items.Nectar,
+        Species.Basilic or Species.AigleTonnerre or Species.LoupGivre or Species.PanthereLiane => Items.Ragout,
+        Species.LionAile or Species.DauphinComete => Items.Poisson,
+        Species.RaieManteau or Species.HomardForteresse => Items.PoissonGrille,
+        Species.TortueMarine => Items.Graines,
+        _ => Items.Galette,
     };
 
     public static CompanionData? Load(string path)
@@ -83,11 +89,11 @@ public sealed class Farewell
         double dx = -Math.Sin(Body.Yaw) * speed, dz = -Math.Cos(Body.Yaw) * speed;
         switch (Body.Species)
         {
-            case Species.FeeDragon:
+            case var s when Saddles.Flies(s):
                 Body.Anim = Anim.Vol;
                 (Body.X, Body.Y, Body.Z) = (Body.X + dx, Body.Y + Math.Min(gone, 3) * 1.6 * dt, Body.Z + dz);
                 break;
-            case Species.Orque:
+            case var s when Saddles.Swims(s):
                 // Elle plonge tant qu'il y a de l'eau sous elle.
                 Body.Anim = Anim.Marche;
                 Body.X += dx;
@@ -186,8 +192,8 @@ public sealed class CompanionWalker(Random random)
         {
             var angle = !Present || distance < 1 ? random.NextDouble() * Math.Tau : Math.Atan2(dz, dx);
             Body.Species = species;
-            (Body.X, Body.Y, Body.Z) = (px + Math.Cos(angle) * 30, py + (species == Species.FeeDragon ? 8 : 2), pz + Math.Sin(angle) * 30);
-            _land = species is not (Species.FeeDragon or Species.Orque);
+            (Body.X, Body.Y, Body.Z) = (px + Math.Cos(angle) * 30, py + (Saddles.Flies(species) ? 8 : 2), pz + Math.Sin(angle) * 30);
+            _land = !Saddles.Flies(species) && !Saddles.Swims(species);
         }
         (Present, Coming, _coming) = (true, true, 0);
     }
@@ -197,9 +203,9 @@ public sealed class CompanionWalker(Random random)
     {
         if (!Present || dt <= 0) return null;
         dt = Math.Min(dt, 0.1);
-        var flying = Body.Species == Species.FeeDragon;
+        var flying = Saddles.Flies(Body.Species);
         var model = Creatures.Get(Body.Species);
-        if (Body.Species == Species.Orque) return Swim(world, px, py, pz, dt);
+        if (Saddles.Swims(Body.Species)) return Swim(world, px, py, pz, dt);
         if (Coming && _land) Land(world, px, py, pz);
         if (Coming)
         {

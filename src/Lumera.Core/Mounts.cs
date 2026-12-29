@@ -7,8 +7,7 @@ public enum MountWay { Pied, Vol, Nage }
 public sealed record Saddle(double Height, MountWay Way);
 
 /// <summary>
-/// Les montures et leurs selles. Les quatre premières se montent déjà ; les suivantes sont prêtes à l'être
-/// (leurs hauteurs sont mesurées sur les modèles, l'apprivoisement reste à programmer).
+/// Les montures et leurs selles (hauteurs mesurées sur les modèles).
 /// </summary>
 public static class Saddles
 {
@@ -31,6 +30,9 @@ public static class Saddles
         [Species.DauphinComete] = new(1.3, MountWay.Nage),
         [Species.HomardForteresse] = new(1.7, MountWay.Nage),
     };
+
+    public static bool Flies(Species? mount) => mount is { } s && All.TryGetValue(s, out var saddle) && saddle.Way == MountWay.Vol;
+    public static bool Swims(Species? mount) => mount is { } s && All.TryGetValue(s, out var saddle) && saddle.Way == MountWay.Nage;
 
     public static double Height(Species? mount) => mount is { } s && All.TryGetValue(s, out var saddle) ? saddle.Height : 0.9;
 }

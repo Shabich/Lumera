@@ -104,7 +104,7 @@ public sealed class PlayerBody
 
         var here = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z)));
         var inWater = here == Block.Lave || Blocks.IsWater(here);
-        var flying = Flying || Mount == Species.FeeDragon;
+        var flying = Flying || Saddles.Flies(Mount);
         if (_hook is { } to)
         {
             // Sauter ou se baisser lâche la liane ; une mauvaise prise aussi, au bout de trois secondes.
@@ -124,26 +124,27 @@ public sealed class PlayerBody
             VelocityY = 5;
         }
         var drake = Mount == Species.Drake;
-        var speed = Mount == Species.FeeDragon ? 13.0 : Flying ? 14.0 : inWater ? 3.0 : drake ? 9.0 : 4.6;
-        var orca = Mount == Species.Orque;
-        if (orca) speed = inWater ? 11 : 1.5;
+        // Les montures à pied sont plus rapides que la marche.
+        var speed = Saddles.Flies(Mount) ? 13.0 : Flying ? 14.0 : inWater ? 3.0 : drake ? 9.0 : Mount is null ? 4.6 : 8.0;
+        var swimmer = Saddles.Swims(Mount);
+        if (swimmer) speed = inWater ? 11 : 1.5;
         if (Mount == Species.Basilic) speed = inWater ? 3 : 6;
         if (Mount is not null) speed *= 1 + 0.06 * (Math.Clamp(Bond, 1, 5) - 1);
-        if (input.Sprint) speed *= Flying ? 2.5 : Mount == Species.FeeDragon ? 1.7 : 1.45;
+        if (input.Sprint) speed *= Flying ? 2.5 : Saddles.Flies(Mount) ? 1.7 : 1.45;
 
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
         double scale = length > 1 ? speed / length : speed;
 
         if (flying)
             VelocityY = input.Jump ? speed * 0.7 : input.Down ? -speed * 0.7 : 0;
-        else if (orca && inWater)
+        else if (swimmer && inWater)
             VelocityY = input.Jump ? 6 : input.Down ? -6 : 0;
         else if (inWater)
             VelocityY = input.Jump ? 3.2 : Math.Max(VelocityY - 8 * dt, -2.5);
         else
         {
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
-            if (input.Jump && OnGround && !orca) VelocityY = drake ? 11 : Weightless ? 14 : Boots ? 11.5 : 8.6;
+            if (input.Jump && OnGround && !swimmer) VelocityY = drake ? 11 : Weightless ? 14 : Boots ? 11.5 : 8.6;
             if (Weightless) VelocityY = Math.Max(VelocityY, -4);
             if (_cradled) VelocityY = Math.Max(VelocityY, -6);
         }

@@ -105,7 +105,10 @@ public sealed partial class Wildlife
     {
         if (held <= Strike(0)) return Fight(c, Strike(0) - held);
         var name = Creatures.Get(c.Species).Name;
-        if (!Gifts.TryGetValue(c.Species, out var gift)) return new(false, 0, 0, $"{name} te regarde un instant.");
+        if (!Gifts.TryGetValue(c.Species, out var gift))
+            return new(false, 0, 0, CompanionData.IsMount(c.Species)
+                ? $"{name} te jauge. Il aimerait peut-être : {Items.Get(CompanionData.FavoriteFood(c.Species)).Name} ?"
+                : $"{name} te regarde un instant.");
         if (gift.Want != 0 && held != gift.Want) return new(false, 0, 0, $"{name} attend quelque chose : {Items.Get(gift.Want).Name} ?");
         if (_clock() < c.NextGiftMs) return new(false, 0, 0, $"{name} n'a plus rien pour l'instant.");
         c.NextGiftMs = _clock() + DownMs;

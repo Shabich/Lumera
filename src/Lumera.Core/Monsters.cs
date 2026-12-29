@@ -104,6 +104,7 @@ public sealed partial class Wildlife
         // Ce qu'il aime, tenu en main, le calme ; la lumière d'une lanterne tient les monstres à distance.
         if (Gifts.TryGetValue(c.Species, out var gift) && gift.Want != 0 && prey.Held == gift.Want) return false;
         if (home.Land != Land.Cave && NearLamp(world, prey.X, prey.Y, prey.Z)) return false;
+        if (CompanionData.IsMount(c.Species) && prey.Held == CompanionData.FavoriteFood(c.Species)) return false;
         var sea = home.Way is Motion.Swim or Motion.Seabed;
         if (sea && !Water(world, prey.X, prey.Y + 0.4, prey.Z)) return false;
 

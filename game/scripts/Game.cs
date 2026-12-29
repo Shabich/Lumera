@@ -410,7 +410,7 @@ public sealed partial class Game : Node3D
                     _sounds.Play(Sound.Choc);
                 }
             }
-        _vitals.Update(delta, running, Blocks.IsWater(_world.Peek(eye)), _body.Mount == Species.Orque);
+        _vitals.Update(delta, running, Blocks.IsWater(_world.Peek(eye)), Saddles.Swims(_body.Mount));
         if (_vitals.Dead)
         {
             var spawn = _home ?? _world.Generator.FindSpawn();
@@ -1000,7 +1000,8 @@ public sealed partial class Game : Node3D
             _actionCooldown = 0.6;
             if (animal == _walker.Body) Mount();
             else if (animal.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan) Talk(animal);
-            else if (CompanionData.IsMount(animal.Species)) Offer(animal);
+            else if (CompanionData.IsMount(animal.Species) &&
+                     (Held == CompanionData.FavoriteFood(animal.Species) || !Wildlife.Homes.ContainsKey(animal.Species))) Offer(animal);
             else Touch(animal);
             return;
         }

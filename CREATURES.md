@@ -184,3 +184,12 @@ Gestes : « Curieux » = menace (rugissement, écoute), « Fuite » = attaque.
 
 Se protéger : une lanterne tient les monstres à distance ; certains se calment si tu tiens ce qu'ils aiment.
 Les boss viendront avec leurs combats. Le mode créatif n'a ni attaques ni cauchemars.
+
+## Montures (16) et ce qu'il faut leur offrir
+
+Offre la nourriture (clic droit), puis tiens l'équilibre quelques secondes.
+- **Au sol** : drake (galette), basilic (ragoût), cerf-cerisier (baie), ours-ruche (galette), loup de givre (ragoût), bélier-roc (galette), panthère-liane (ragoût).
+- **En vol** : fée-dragon (baie), lion ailé (poisson), raie des nuages (nectar), aigle-tonnerre (ragoût).
+- **Dans l'eau** : orque (nectar), tortue marine (graines), raie manta (poisson grillé), dauphin-comète (poisson), homard-forteresse (poisson grillé).
+
+Tenir la nourriture d'un monstre le calme.

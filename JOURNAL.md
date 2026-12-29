@@ -368,3 +368,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Petites scènes dans le paysage (`Details.cs`) : troncs couchés, ronds de champignons, rochers, bois flotté.
   Le terrain généré change : les zones jamais modifiées des mondes existants les verront apparaître.
 - Monstres : douze créatures attaquent en survie (clic gauche pour frapper), cauchemars la nuit loin des lampes. Testé par des tests et la compilation, pas en jouant.
+- Douze nouvelles montures (seize en tout). Testé par des tests et vu en capture ; l'épreuve et le pilotage pas joués.

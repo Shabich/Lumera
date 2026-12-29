@@ -10,7 +10,7 @@ public sealed partial class Game
     private const float SaddleHeight = 0.9f;
 
     /// <summary>La hauteur de la selle selon la monture : la fée-dragon est très grande.</summary>
-    private static float Saddle(Species? mount) => mount == Species.FeeDragon ? 2.8f : SaddleHeight;
+    private static float Saddle(Species? mount) => (float)Saddles.Height(mount);
 
     private readonly CompanionWalker _walker = new(new Random());
     private CompanionData? _companion;
@@ -58,9 +58,9 @@ public sealed partial class Game
         trial.Update(delta, side);
         var turn = (float)(trial.Elapsed * 1.3);
         _yaw += (float)(trial.Balance * delta * 0.8);
-        var flying = _trialSpecies == Species.FeeDragon;
+        var flying = Saddles.Flies(_trialSpecies);
         _body.Step(_world.Peek, new MoveInput(MathF.Cos(turn) * 0.5f, MathF.Sin(turn) * 0.5f,
-            flying ? trial.Elapsed < 2.5 : _trialSpecies != Species.Orque && (int)(trial.Elapsed * 2) % 3 == 0, false, false), delta);
+            flying ? trial.Elapsed < 2.5 : !Saddles.Swims(_trialSpecies) && (int)(trial.Elapsed * 2) % 3 == 0, false, false), delta);
         if (trial.Lost) FailTrial();
         else if (trial.Won) Bond();
     }
@@ -78,7 +78,10 @@ public sealed partial class Game
         _trial = null;
         var name = _trialSpecies switch
         {
-            Species.FeeDragon => "Sylphe", Species.Orque => "Marée", Species.Basilic => "Roc", _ => "Braise",
+            Species.FeeDragon => "Sylphe", Species.Orque => "Marée", Species.Basilic => "Roc", Species.Drake => "Braise",
+            Species.LionAile => "Zéphyr", Species.RaieNuages => "Nuée", Species.AigleTonnerre => "Orage", Species.CerfCerisier => "Pétale",
+            Species.OursRuche => "Miel", Species.LoupGivre => "Givre", Species.BelierRoc => "Silex", Species.PanthereLiane => "Ombre",
+            Species.TortueMarine => "Nacre", Species.RaieManteau => "Voile", Species.DauphinComete => "Comète", _ => "Rempart",
         };
         _companion = new CompanionData(_trialSpecies, name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         _companion.Save(CompanionFile);
@@ -124,7 +127,7 @@ public sealed partial class Game
     private void CatchFall(Func<BlockPos, Block?> blockAt)
     {
         if (_trial is not null || !_body.NeedsCatch(blockAt)) return;
-        if (_companion is { Species: Species.FeeDragon } c)
+        if (_companion is { } c && Saddles.Flies(c.Species))
         {
             _body.Mount = c.Species;
             _body.VelocityY = 0;
@@ -214,7 +217,7 @@ public sealed partial class Game
 
         var riding = _body.Mount;
         Show(ref _mountView, riding, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z), _yaw,
-            _body.Flying || riding == Species.FeeDragon || _body.Gliding ? Anim.Vol
+            _body.Flying || Saddles.Flies(riding) || _body.Gliding ? Anim.Vol
             : _body.Climbing ? Anim.Marche
             : MovingKeys ? Anim.Fuite : Anim.Repos, delta);
         UpdateFarewell(delta);
@@ -257,7 +260,7 @@ public sealed partial class Game
     {
         _others.TryGetValue(id, out var views);
         var m = other.Mounting;
-        Show(ref views.Ride, m.Ride, at, other.Yaw, m.Ride == Species.FeeDragon ? Anim.Vol : Anim.Marche, delta);
+        Show(ref views.Ride, m.Ride, at, other.Yaw, Saddles.Flies(m.Ride) ? Anim.Vol : Anim.Marche, delta);
         Show(ref views.Companion, m.Companion, new Vector3(m.X, m.Y, m.Z), m.Yaw, m.Anim, delta);
         _others[id] = views;
     }
@@ -310,7 +313,7 @@ public sealed partial class Game
         var near = _walker.Present && Math.Pow(here.X - _body.X, 2) + Math.Pow(here.Z - _body.Z, 2) < 144;
         (double X, double Y, double Z) at = near ? (here.X, here.Y, here.Z)
             : (_body.X - Math.Sin(_yaw) * (riding ? 3 : 5), _body.Y, _body.Z - Math.Cos(_yaw) * (riding ? 3 : 5));
-        if (released.Species == Species.Orque && !near)
+        if (Saddles.Swims(released.Species) && !near)
         {
             if (CompanionWalker.WaterNear(_world, at.X, at.Y, at.Z) is not { } water)
             {
@@ -326,10 +329,7 @@ public sealed partial class Game
         // On se tourne vers lui.
         _yaw = (float)Math.Atan2(_body.X - at.X, _body.Z - at.Z);
         _pitch = -0.15f;
-        _sounds.Play(released.Species switch
-        {
-            Species.FeeDragon => Sound.FeeDragon, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, _ => Sound.Drake,
-        });
+        _sounds.Play(Sounds.Voice(released.Species));
         _hud.Announce($"Adieu, {released.Name}…");
     }
 
