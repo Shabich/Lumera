@@ -1,0 +1,41 @@
+using Lumera.Core;
+using Xunit;
+
+namespace Lumera.Tests;
+
+public class DeepTests
+{
+    [Fact]
+    public void ChaqueLieuEnfouiSeDescendEtCacheUnTresor()
+    {
+        var world = new World(1);
+        var generator = world.Generator;
+        var found = new Dictionary<DeepKind, TerrainGenerator.DeepPlace>();
+        for (var cz = -12; cz <= 12; cz++)
+        for (var cx = -12; cx <= 12; cx++)
+            if (generator.DeepIn(cx, cz) is { } place) found.TryAdd(place.Kind, place);
+        Assert.Equal(4, found.Count);
+
+        foreach (var p in found.Values)
+        {
+            var chests = 0;
+            var lianas = 0;
+            for (var cz = (p.Z - 26) >> 4; cz <= (p.Z + 26) >> 4; cz++)
+            for (var cx = (p.X - 26) >> 4; cx <= (p.X + 26) >> 4; cx++)
+            {
+                var chunk = world.Create(new ChunkPos(cx, cz));
+                foreach (var ((x, y, z), slots) in chunk.Chests)
+                {
+                    Assert.Equal(Block.Coffre, chunk.Get(x, y, z));
+                    Assert.Contains(slots, s => s is not null);
+                    chests++;
+                }
+                for (var x = 0; x < 16; x++)
+                for (var z = 0; z < 16; z++)
+                    if (chunk.Get(x, p.Floor + 6, z) == Block.Liane) lianas++;
+            }
+            Assert.True(chests > 0, $"{p.Kind} sans coffre en {p.X},{p.Floor},{p.Z}");
+            Assert.True(lianas > 0, $"{p.Kind} sans puits en {p.X},{p.Floor},{p.Z}");
+        }
+    }
+}
