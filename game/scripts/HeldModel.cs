@@ -9,7 +9,7 @@ namespace Lumera.Game;
 /// </summary>
 public static class HeldModel
 {
-    private enum Grip { Block, Tool, Plant, Thing }
+    private enum Grip { Block, Tool, Plant, Thing, Can }
 
     private static readonly System.Collections.Generic.Dictionary<(int, Material), (Mesh Mesh, Grip Grip, float Size, Vector3 Anchor)> Known = [];
 
@@ -44,6 +44,11 @@ public static class HeldModel
                     : Turn(Vector3.Back, 6) * Turn(Vector3.Right, -26) * Turn(Vector3.Up, -68) * Turn(Vector3.Back, 45);
                 offset = new(0, 0, 0);
                 break;
+            case Grip.Can:
+                // Posé sur le poing, le bec vers l'avant.
+                basis = Turn(Vector3.Up, others ? 80 : 148);
+                offset = others ? new(0, -0.01f, -0.04f) : new(-0.02f, 0.022f, -0.02f);
+                break;
             default:
                 basis = Turn(Vector3.Right, others ? -28 : -8) * Turn(Vector3.Up, others ? -90 : -32);
                 offset = new(0, 0.012f, 0);
@@ -73,6 +78,7 @@ public static class HeldModel
                     0.105f / Math.Max(0.6f, Math.Max(size.X, Math.Max(size.Y, size.Z))), anchor);
             }
         }
+        if (item == Items.Arrosoir) return (Can(paint), Grip.Can, 0.14f, new Vector3(0.45f, 0.08f, 0.5f));
         var tile = Items.Get(item).Icon;
         var grip = Tools.Contains(item) ? Grip.Tool
             : Items.AsBlock(item) is { } plant && Blocks.Get(plant).Shape == Shape.Cross ? Grip.Plant
@@ -122,6 +128,25 @@ public static class HeldModel
             px = (int)Math.Round((full.Min(p => p.X) + full.Max(p => p.X)) / 2.0);
         }
         return (mesh, new Vector3((px + 0.5f) * P - 0.5f, 0.5f - (py + 0.5f) * P, 0));
+    }
+
+    private static Mesh Can(StandardMaterial3D paint)
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        foreach (var (rgb, x0, y0, z0, x1, y1, z1) in Items.WateringCan)
+        {
+            var c = new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
+            Quad(st, new(x0, y0, z1), new(x1, y0, z1), new(x1, y1, z1), new(x0, y1, z1), c);
+            Quad(st, new(x1, y0, z0), new(x0, y0, z0), new(x0, y1, z0), new(x1, y1, z0), c.Darkened(0.12f));
+            Quad(st, new(x0, y0, z0), new(x0, y0, z1), new(x0, y1, z1), new(x0, y1, z0), c.Darkened(0.25f));
+            Quad(st, new(x1, y0, z1), new(x1, y0, z0), new(x1, y1, z0), new(x1, y1, z1), c.Darkened(0.25f));
+            Quad(st, new(x0, y1, z1), new(x1, y1, z1), new(x1, y1, z0), new(x0, y1, z0), c.Lightened(0.15f));
+            Quad(st, new(x0, y0, z0), new(x1, y0, z0), new(x1, y0, z1), new(x0, y0, z1), c.Darkened(0.4f));
+        }
+        var mesh = st.Commit();
+        mesh.SurfaceSetMaterial(0, paint);
+        return mesh;
     }
 
     /// <summary>Godot dessine la face avant dans le sens des aiguilles d'une montre.</summary>

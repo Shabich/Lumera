@@ -109,27 +109,76 @@ public static partial class Textures
             s.Ball(4.6f, 27.6f, 2.2f, 2.2f, Leather);
         }
 
+        // Un fer fin en croissant, pointu aux deux bouts, à cheval sur le haut du manche.
         void Pickaxe(int head, bool shine)
         {
             Handle(23, 9);
-            s.Polygon([(5, 9), (10, 5), (17, 3), (23, 5), (27, 9), (29, 15), (28, 22), (26, 27), (24, 20), (23, 15), (20, 12), (16, 9), (11, 8)], (x, y) =>
-                Tone(head, Rnd(x / 2, y / 2) % 7 == 0 ? 0.86f : x + y < 30 ? 1.25f : x + y > 42 ? 0.8f : 1f), shine);
-            // La ligature et un rivet.
-            s.Bar(19, 9.5f, 23.5f, 14, 3.4f, Leather);
-            s.Ball(21.5f, 11.5f, 1.4f, 1.4f, Gold);
+            const float Cx = 12, Cy = 20, Radius = 15.5f, Span = 1.05f;
+            float Turn(float x, float y) => MathF.Atan2(y - Cy, x - Cx) + MathF.PI / 4;
+            float Out(float x, float y) => MathF.Sqrt((x - Cx) * (x - Cx) + (y - Cy) * (y - Cy)) - Radius;
+            s.Fill((x, y) =>
+            {
+                var t = MathF.Abs(Turn(x, y)) / Span;
+                return t <= 1 && MathF.Abs(Out(x, y)) <= 0.7f + 2 * (1 - t * t);
+            }, (x, y) => Tone(head, Out(x + 0.5f, y + 0.5f) > 0.8f ? 1.3f : Out(x + 0.5f, y + 0.5f) < -0.9f ? 0.72f
+                : Rnd(x / 2, y / 2) % 7 == 0 ? 0.88f : 1f), shine);
+            // La douille qui serre le fer, et son rivet.
+            s.Bar(20.5f, 8.5f, 23.5f, 11.5f, 4.4f, Leather);
+            s.Ball(22, 10, 1.3f, 1.3f, Gold);
             if (shine)
-                foreach (var (x, y) in ((int, int)[])[(8, 7), (15, 4), (27, 18)]) s.Dot(x, y, 0xFFFFFF, true);
+                foreach (var (x, y) in ((int, int)[])[(9, 5), (19, 7), (27, 20)]) s.Dot(x, y, 0xFFFFFF, true);
         }
 
+        // Une hache à barbe : un tranchant évasé et courbe d'un côté du manche, un petit talon de l'autre.
         void Axe(int head)
         {
             Handle(24, 8);
-            s.Polygon([(17, 4), (24, 9), (22, 13), (20, 19), (12, 17), (9, 12), (10, 7), (13, 5)], (x, y) =>
-                Tone(head, Rnd(x / 2, y / 2) % 6 == 0 ? 0.85f : x + y < 22 ? 1.2f : 1f));
-            // Le tranchant affûté, clair.
-            s.Bar(9.6f, 12, 12.6f, 6, 2.2f, 0xF5ECD9);
-            s.Bar(10, 13, 13, 16.5f, 2.2f, 0xF5ECD9);
-            s.Bar(20, 6.5f, 23, 11.5f, 3, Leather);
+            const float Half = 0.7071f;
+            // « along » suit le manche vers le haut, « out » s'en écarte vers le tranchant.
+            (float Along, float Out) Local(float x, float y) => ((x - 21 - (y - 11)) * Half, (-(x - 21) - (y - 11)) * Half);
+            float Edge(float along) => 11.5f - (along + 1.5f) * (along + 1.5f) / 14f;
+            s.Fill((x, y) =>
+            {
+                var (along, outward) = Local(x, y);
+                if (outward is < -4 and > -6) return false;
+                if (outward < 0) return outward > -4 && MathF.Abs(along) <= 2.4f;
+                var top = 2.6f + outward * 0.22f;
+                var bottom = -2.6f - MathF.Max(0, outward - 2) * 0.75f;
+                return along <= top && along >= bottom && outward <= Edge(along);
+            }, (x, y) =>
+            {
+                var (along, outward) = Local(x + 0.5f, y + 0.5f);
+                if (outward > Edge(along) - 2) return Tone(head, 1.45f);
+                return Tone(head, along > 1.5f ? 1.15f : along < -3 ? 0.78f : Rnd(x / 2, y / 2) % 6 == 0 ? 0.88f : 0.96f);
+            });
+            s.Bar(19, 9.5f, 22.5f, 13, 3.2f, Leather);
+            s.Ball(21, 11, 1.3f, 1.3f, Gold);
+        }
+
+        // Des boîtes de couleur vues de trois quarts, comme les blocs dans le sac.
+        void Volume((int Color, float X0, float Y0, float Z0, float X1, float Y1, float Z1)[] boxes)
+        {
+            var depth = new float[32, 32];
+            for (var x = 0; x < 32; x++)
+            for (var y = 0; y < 32; y++)
+                depth[x, y] = float.MinValue;
+            foreach (var b in boxes)
+            for (var i = 0; i <= 48; i++)
+            for (var j = 0; j <= 48; j++)
+            {
+                float u = i / 48f, v = j / 48f;
+                foreach (var (x, y, z, shade) in ((float, float, float, float)[])[
+                    (b.X0 + u * (b.X1 - b.X0), b.Y1, b.Z0 + v * (b.Z1 - b.Z0), 1.18f),
+                    (b.X0 + u * (b.X1 - b.X0), b.Y0 + v * (b.Y1 - b.Y0), b.Z1, 0.94f),
+                    (b.X1, b.Y0 + v * (b.Y1 - b.Y0), b.Z0 + u * (b.Z1 - b.Z0), 0.68f)])
+                {
+                    var sx = (int)(16 + (x - z) * 19);
+                    var sy = (int)(17 + (x + z - 1) * 9.6f - (y - 0.45f) * 20);
+                    if (sx is < 0 or > 31 || sy is < 0 or > 31 || x + y + z <= depth[sx, sy]) continue;
+                    depth[sx, sy] = x + y + z;
+                    s.Dot(sx, sy, Tone(b.Color, shade));
+                }
+            }
         }
 
         void Board(float x0, float y0, float x1, float y1) =>
@@ -182,17 +231,15 @@ public static partial class Textures
             case Tile.HachePierre: Axe(Stone); break;
             case Tile.Houe:
                 Handle(23, 9);
-                s.Polygon([(8, 7), (22, 4), (27, 9), (24, 12), (20, 9), (13, 11), (11, 16), (7, 15)], (x, y) => Tone(Stone, y < 8 ? 1.22f : x > 22 ? 0.8f : 1));
-                s.Bar(20.5f, 7, 24, 11.5f, 2.6f, Leather);
+                // Un col, puis une lame plate qui redescend en équerre.
+                s.Bar(22.5f, 9.5f, 15, 3.5f, 3, Stone);
+                s.Polygon([(16.5f, 1.5f), (17.5f, 5), (10.5f, 13.5f), (5.5f, 9)], (x, y) => Tone(Stone, x + y < 17 ? 1.3f : y - x > -2 ? 0.8f : 1.05f));
+                s.Bar(5.8f, 9, 10.5f, 13.2f, 1.6f, 0xF5ECD9);
+                s.Bar(20.5f, 8, 23.5f, 11, 4, Leather);
                 break;
             case Tile.Arrosoir:
-                s.Bar(8, 9, 12, 5, 2, 0x8A5A3C); s.Bar(12, 5, 17, 5, 2, 0x8A5A3C); s.Bar(17, 5, 20, 10, 2, 0x8A5A3C);
-                s.Bar(20, 22, 28, 11, 3, 0x3E86C8);
-                s.Ball(28.5f, 10, 3, 3, 0x9FD0F0);
-                s.Fill((x, y) => x >= 6 && x < 22 && y >= 11 && y < 28, (x, y) =>
-                    Tone(0x4AA8FF, y is 13 or 25 ? 0.68f : x < 9 ? 1.35f : x > 18 ? 0.78f : 1));
-                s.Ball(14, 11, 8, 2.2f, 0x2A6AA8);
-                foreach (var (x, y) in ((int, int)[])[(29, 16), (27, 19), (30, 21)]) { s.Dot(x, y, 0xC8F0FF); s.Dot(x, y + 1, 0x6FC7E0); }
+                Volume(Items.WateringCan);
+                foreach (var (x, y) in ((int, int)[])[(29, 19), (28, 22), (30, 24)]) { s.Dot(x, y, 0xC8F0FF, true); s.Dot(x, y + 1, 0x6FC7E0); }
                 break;
             case Tile.Graines:
                 foreach (var (x, y) in ((int, int)[])[(9, 9), (20, 7), (15, 16), (24, 18), (7, 22), (17, 25)])

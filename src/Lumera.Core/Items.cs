@@ -8,6 +8,25 @@ public sealed record ItemInfo(
 
 public static class Items
 {
+    /// <summary>L'arrosoir en volume (cube de 0 à 1, bec vers +x) : le même en main et dans le sac.</summary>
+    public static readonly (int Color, float X0, float Y0, float Z0, float X1, float Y1, float Z1)[] WateringCan =
+    [
+        // La cuve, ses deux cercles et l'eau qu'on voit par le dessus.
+        (0x4AA8FF, 0.18f, 0.08f, 0.28f, 0.66f, 0.56f, 0.72f),
+        (0x2A6AA8, 0.16f, 0.12f, 0.26f, 0.68f, 0.18f, 0.74f),
+        (0x2A6AA8, 0.16f, 0.48f, 0.26f, 0.68f, 0.54f, 0.74f),
+        (0x1E4A78, 0.24f, 0.56f, 0.34f, 0.60f, 0.575f, 0.66f),
+        // L'anse de bois au-dessus.
+        (0x8A5A3C, 0.20f, 0.56f, 0.46f, 0.27f, 0.80f, 0.54f),
+        (0x8A5A3C, 0.57f, 0.56f, 0.46f, 0.64f, 0.80f, 0.54f),
+        (0x8A5A3C, 0.20f, 0.78f, 0.46f, 0.64f, 0.86f, 0.54f),
+        // Le bec qui monte, et sa pomme percée.
+        (0x2F6FAE, 0.66f, 0.18f, 0.44f, 0.76f, 0.30f, 0.56f),
+        (0x2F6FAE, 0.74f, 0.26f, 0.45f, 0.84f, 0.40f, 0.56f),
+        (0x2F6FAE, 0.80f, 0.36f, 0.44f, 0.90f, 0.50f, 0.56f),
+        (0xBFE4F8, 0.84f, 0.46f, 0.38f, 0.98f, 0.60f, 0.62f),
+    ];
+
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
         Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019, Poisson = 1020, PoissonGrille = 1021, Filet = 1022, Grappin = 1023, Bottes = 1024, Flute = 1025;

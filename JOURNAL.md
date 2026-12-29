@@ -303,3 +303,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Menus refaits : accueil sur un paysage du jeu, pause, rejoindre, commandes, options en deux colonnes ; le style des boutons s'applique enfin partout. Vus en captures.
 
 ## Version 0.29.0 (2026-12-29)
+- Outils redessinés d'après les notes : pioche en croissant fin, hache à barbe, houe en équerre, arrosoir en volume (dans la main et dans le sac). Anciennes images : galerie, archive des textures.
