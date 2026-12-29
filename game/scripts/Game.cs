@@ -580,12 +580,11 @@ public sealed partial class Game : Node3D
         if (held == 0 && Wildlife.CanCarry(creature.Species)) _ride = new Ride(creature.Id, creature.Species);
         // La brise d'une méduse rend léger un moment : chacun le vit chez soi.
         if (creature.Species == Species.Meduse) _weightless = WeightlessSeconds;
-        // Le blé part du sac tout de suite ; il revient si l'animal n'en a pas voulu.
-        var wheat = held == Items.Ble || (held == Items.Baie && creature.Species == Species.Balancin) ||
-                    (held == Items.Graines && creature.Species == Species.Fouisseur);
+        // Chez un ami, l'offrande part du sac tout de suite ; elle revient si l'animal n'en a pas voulu.
+        var offered = Wildlife.Takes(creature.Species, held);
         if (Session is ClientSession client)
         {
-            if (wheat) TakeOne();
+            if (offered) TakeOne();
             client.Interact(creature.Id, held);
             return;
         }
@@ -886,7 +885,9 @@ public sealed partial class Game : Node3D
         }
         // Le nectar se boit aussi quand on n'a pas faim, pour la sève.
         var sap = Held == Items.Nectar && _magic.Any && _magic.Sap < Magic.MaxSap - 1;
-        if (_vitals.Eat(Held) || sap)
+        // Ce qu'une créature attend lui est offert, même si l'on a faim.
+        var feeding = TargetCreature() is { } guestOfHonour && Wildlife.Takes(guestOfHonour.Species, Held);
+        if (!feeding && (_vitals.Eat(Held) || sap))
         {
             _hands.Eat();
             var item = Held;

@@ -9,7 +9,10 @@ public enum Motion { Walk, Float, Swim, Seabed, Fly }
 /// <summary>Où vit une créature. Rare : on n'en croise qu'une, de temps en temps.</summary>
 public readonly record struct Habitat(Land Land, Motion Way, int Group = 1, bool Rare = false, double Height = 0);
 
-/// <summary>Les créatures du bestiaire dans le monde : apparition par pays, et petite vie.</summary>
+/// <summary>Ce qu'une créature offre : en échange de « Want » (0 : la main vide suffit).</summary>
+public readonly record struct BeastGift(int Want, int Item, int Count, string Thanks);
+
+/// <summary>Les créatures du bestiaire dans le monde : apparition par pays, petite vie et cadeaux.</summary>
 public sealed partial class Wildlife
 {
     /// <summary>Créatures du bestiaire au plus autour d'un joueur.</summary>
@@ -66,6 +69,44 @@ public sealed partial class Wildlife
         [Species.AraigneeTisseuse] = new(Land.Cave, Motion.Walk),
         [Species.FeuFollet] = new(Land.Cave, Motion.Fly, 2, Height: 2),
     };
+
+    public static readonly IReadOnlyDictionary<Species, BeastGift> Gifts = new Dictionary<Species, BeastGift>
+    {
+        [Species.Mousseron] = new(Items.Graines, (int)Block.ChampignonPhare, 1, "Le mousseron te cède un champignon de son dos."),
+        [Species.OursRuche] = new(0, Items.Nectar, 1, "L'ours te laisse goûter le miel de sa ruche."),
+        [Species.ParesseuxJardin] = new(0, Items.Baie, 2, "Tu cueilles des baies dans le jardin du paresseux."),
+        [Species.BelierRoc] = new(Items.Ble, (int)Block.AmbreBraise, 1, "Le bélier fend la roche et dégage un peu d'ambre."),
+        [Species.YetiDoux] = new(Items.Baie, (int)Block.Lunargent, 2, "Le yéti te tend deux éclats de lunargent."),
+        [Species.ChevreNuage] = new(Items.Ble, Items.Duvet, 2, "La chèvre te laisse de sa laine légère."),
+        [Species.AigleTonnerre] = new(Items.Poisson, (int)Block.Lanterne, 1, "L'aigle te laisse une plume-éclair : elle fait une lanterne."),
+        [Species.LoupGivre] = new(Items.Poisson, (int)Block.Cristal, 1, "Le loup gratte la neige et découvre un cristal."),
+        [Species.SalamandreBrume] = new(Items.Baie, (int)Block.Lunargent, 1, "La salamandre te montre un filon de lunargent."),
+        [Species.CygneLune] = new(Items.Baie, Items.Duvet, 1, "Le cygne te laisse une plume de lune."),
+        [Species.LoutrePerle] = new(Items.Poisson, (int)Block.Coquillage, 1, "La loutre plonge et te rapporte une perle."),
+        [Species.TortueMarine] = new(0, (int)Block.Coquillage, 1, "Une écaille de nacre tombe dans ta main."),
+        [Species.ColibriPrisme] = new(Items.Nectar, Items.Graines, 3, "Le colibri te mène à des graines."),
+        [Species.Phenix] = new(0, (int)Block.AmbreBraise, 2, "Le phénix sème deux plumes de braise."),
+        [Species.TaupeGeode] = new((int)Block.Racines, (int)Block.Cristal, 2, "La taupe te cède deux cristaux de sa géode."),
+        [Species.AraigneeTisseuse] = new((int)Block.FleurEtoile, Items.Duvet, 2, "L'araignée te laisse un fil de soie."),
+        [Species.TortueMontagne] = new(0, (int)Block.Cristal, 3, "Tu cueilles des cristaux sur la tortue-montagne."),
+    };
+
+    /// <summary>Vrai si cette créature prend vraiment cet objet : il quitte alors le sac le temps de la réponse.</summary>
+    public static bool Takes(Species s, int held) => held != 0 && (held, s) switch
+    {
+        (Items.Ble, Species.Pelotin) or (Items.Baie, Species.Balancin or Species.Cabri) or (Items.Graines, Species.Fouisseur) => true,
+        _ => Gifts.TryGetValue(s, out var gift) && gift.Want == held,
+    };
+
+    private Interaction Meet(Creature c, int held)
+    {
+        var name = Creatures.Get(c.Species).Name;
+        if (!Gifts.TryGetValue(c.Species, out var gift)) return new(false, 0, 0, $"{name} te regarde un instant.");
+        if (gift.Want != 0 && held != gift.Want) return new(false, 0, 0, $"{name} attend quelque chose : {Items.Get(gift.Want).Name} ?");
+        if (_clock() < c.NextGiftMs) return new(false, 0, 0, $"{name} n'a plus rien pour l'instant.");
+        c.NextGiftMs = _clock() + DownMs;
+        return new(gift.Want != 0, gift.Item, gift.Count, gift.Thanks);
+    }
 
     private Land LandAt(World world, int x, int z)
     {
@@ -161,6 +202,16 @@ public sealed partial class Wildlife
             return;
         }
 
+        // Qui tient ce qu'elle aime la fait venir, même du haut du ciel.
+        if (Gifts.TryGetValue(c.Species, out var gift) && gift.Want != 0 && nearest.Held == gift.Want && distance < 24)
+        {
+            c.Yaw = towards;
+            c.Timer = 1;
+            (c.AnchorX, c.AnchorZ) = (nearest.X, nearest.Z);
+            if (home.Way == Motion.Fly) c.AnchorY += Math.Clamp(nearest.Y + 1.2 - c.AnchorY, -4 * dt, 4 * dt);
+            c.Anim = distance > 2.5 || home.Way == Motion.Fly && c.Y - nearest.Y > 2.5 ? home.Way == Motion.Fly ? Anim.Vol : Anim.Marche : Anim.Curieux;
+            if (c.Anim == Anim.Curieux) return;
+        }
         var scared = home.Way == Motion.Walk && !home.Rare && distance < 5 && _players[nearest.Id].Speed > 5.2;
         if (scared) (c.Anim, c.Yaw, c.Timer) = (Anim.Fuite, towards + MathF.PI, 1.5);
         else if (c.Timer <= 0)

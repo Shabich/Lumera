@@ -104,7 +104,7 @@ public sealed class NetTests : IDisposable
     public async Task LInviteRecupereSonBleSiLAnimalNEnVeutPasEtPartageLElevage()
     {
         _host.Farm = new Livestock();
-        _host.Interact = (_, _, _) => new Interaction(false, 0, 0, "Non.");
+        _host.Interact = (_, _, _) => new Interaction(false, 0, 0, "Non.", true);
         var client = await ClientSession.ConnectAsync("127.0.0.1", _host.Port, "ABCD2345", "Brume");
         _clients.Add(client);
         var given = new List<(int, int)>();

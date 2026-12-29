@@ -79,8 +79,31 @@ Liste proposée le 2026-12-29. Cocher celles qui sont faites ; à l'utilisateur 
 Modèles dans `src/Lumera.Core/Bestiary/` (un fichier par région), visibles dans la galerie, rubrique « Créatures ».
 Image d'une créature sans ouvrir le jeu : `dotnet run --project tools/apercu -- <dossier> NomEspece`.
 
-**Pas encore fait :** ces créatures n'apparaissent pas dans le monde du jeu. Les usages décrits dans leur rôle
-(dons, montures, combats) restent à programmer.
+**Dans le monde :** elles apparaissent chacune dans son pays (sauf le Léviathan, un boss). Clic droit avec
+ce qu'elle aime (ou la main vide) pour recevoir un présent ; la tenir en main la fait approcher.
+
+| Créature | Ce qu'elle attend | Ce qu'elle donne |
+|---|---|---|
+| Mousseron | graines | un champignon-phare |
+| Ours-ruche | main vide | nectar |
+| Paresseux-jardin | main vide | baies |
+| Bélier-roc | blé-lune | ambre de braise |
+| Yéti doux | baie | lunargent |
+| Chèvre-nuage | blé-lune | duvet |
+| Aigle-tonnerre | carpe | une lanterne |
+| Loup de givre | carpe | un cristal |
+| Salamandre de brume | baie | lunargent |
+| Cygne-lune | baie | duvet |
+| Loutre-perle | carpe | un coquillage nacré |
+| Tortue marine | main vide | un coquillage nacré |
+| Colibri-prisme | nectar | graines |
+| Phénix | main vide | ambre de braise |
+| Taupe-géode | racines pendantes | cristaux |
+| Araignée tisse-lumière | fleur-étoile | duvet |
+| Tortue-montagne | main vide | cristaux |
+
+**Pas encore fait :** monter ou se faire suivre par les nouvelles créatures, leurs combats, et les autres
+usages de leur description (filons indiqués, grottes, traînées…).
 
 | N° | Créature | Rôle | Triangles |
 |---|---|---|---|

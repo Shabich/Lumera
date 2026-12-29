@@ -431,7 +431,8 @@ public sealed class Creature
 }
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
-public readonly record struct Interaction(bool Consumed, int Item, int Count, string Message);
+/// <summary>« Refund » : un ami avait sorti l'objet de son sac et la créature n'en a pas voulu.</summary>
+public readonly record struct Interaction(bool Consumed, int Item, int Count, string Message, bool Refund = false);
 
 /// <summary>Ce qu'une créature sait d'un joueur.</summary>
 public readonly record struct Presence(int Id, double X, double Y, double Z, int Held);
@@ -547,9 +548,17 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     /// <summary>Un geste envers un animal : le nourrir avec du blé, ou ramasser son duvet.</summary>
     public Interaction Interact(int creatureId, int held)
     {
-        if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c) return default;
-        // Les présents du bestiaire viendront ensuite : pour l'instant on fait connaissance.
-        if (Homes.ContainsKey(c.Species)) return new(false, 0, 0, $"{Creatures.Get(c.Species).Name} te regarde un instant.");
+        // Partie avant la réponse : on rend ce qui a pu être offert.
+        if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c)
+            return new(false, 0, 0, null!, Enum.GetValues<Species>().Any(s => Takes(s, held)));
+        var species = c.Species;
+        var result = Respond(c, held);
+        return result with { Refund = !result.Consumed && Takes(species, held) };
+    }
+
+    private Interaction Respond(Creature c, int held)
+    {
+        if (Homes.ContainsKey(c.Species)) return Meet(c, held);
         if (held == PetrifyGesture)
         {
             if (c.Species is not (Species.Rodeur or Species.Colosse)) return default;

@@ -13,6 +13,25 @@ public sealed class HabitatTests
     }
 
     [Fact]
+    public void UnCadeauDemandeLaBonneOffrandePuisSeFaitAttendre()
+    {
+        var now = 0L;
+        var life = new Wildlife(new Random(1), clock: () => now);
+        var yeti = life.Add(Species.YetiDoux, 0, 200, 0);
+        Assert.Equal(0, life.Interact(yeti.Id, 0).Count);
+        var gift = life.Interact(yeti.Id, Items.Baie);
+        Assert.True(gift.Consumed && gift.Count == 2 && gift.Item == (int)Block.Lunargent);
+        var again = life.Interact(yeti.Id, Items.Baie);
+        Assert.True(again.Count == 0 && again.Refund);
+        now += Wildlife.DownMs;
+        Assert.Equal(2, life.Interact(yeti.Id, Items.Baie).Count);
+        // La tortue marine donne à la main vide, et ne prend rien.
+        var turtle = life.Add(Species.TortueMarine, 0, 180, 0);
+        Assert.True(life.Interact(turtle.Id, 0) is { Count: 1, Consumed: false });
+        Assert.All(Wildlife.Gifts.Values, g => Assert.NotNull(Items.Get(g.Item).Name));
+    }
+
+    [Fact]
     public void DesCreaturesDuBestiaireApparaissentEtRestentHorsDeLaRoche()
     {
         var world = new World(1);

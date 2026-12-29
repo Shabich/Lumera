@@ -136,8 +136,8 @@ public sealed class HostSession : Session
                 // Seul le cavalier d'un basilic peut pétrifier.
                 if (offered == Wildlife.PetrifyGesture && guest.Player!.Mounting.Ride != Species.Basilic) break;
                 var result = Interact?.Invoke(guest.Player!, creature, offered) ?? default;
-                // L'invité a déjà sorti son blé : on le lui rend s'il n'a pas servi.
-                if (!result.Consumed && offered == Items.Ble) guest.Link.Send(GiveMessage(Items.Ble, 1));
+                // L'invité a déjà sorti son offrande : on la lui rend si elle n'a pas servi.
+                if (result.Refund) guest.Link.Send(GiveMessage(offered, 1));
                 if (result.Count > 0) guest.Link.Send(GiveMessage(result.Item, result.Count));
                 if (result.Message is { } text) guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write(text)));
                 ShareFarm();
