@@ -380,3 +380,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Chaque monstre a sa tactique (tir à distance, charge, saccades, bond, pique-et-repart), avec parfois venin, ralentissement, recul ou carapace.
 - Frappées, la plupart des bêtes paisibles s'enfuient ; les dragons, les grandes bêtes et les bêtes à cornes ripostent. Les peuples ne peuvent pas être frappés.
 - Code : `Monsters.cs` et `Tactics.cs` (règles), `GameMonsters.cs` (projectiles). Testé par `dotnet test`, pas encore essayé manette en main.
+- Version 0.35.0 publiée.
