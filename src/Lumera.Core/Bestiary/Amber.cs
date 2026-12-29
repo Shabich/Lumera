@@ -553,6 +553,18 @@ public static partial class Creatures
 
     // ---------- Ver des sables ----------
 
+    /// <summary>Le jeu du ver, toutes les quatre secondes : dressé, il plonge, attend, puis jaillit plus haut que sa place.</summary>
+    private static float Surgit(float f)
+    {
+        var t = f % 4;
+        static float Doux(float x) => x * x * (3 - 2 * x);
+        if (t < 1.6f) return 0;
+        if (t < 2.2f) return -1.9f * Doux((t - 1.6f) / 0.6f);
+        if (t < 3.1f) return -1.9f;
+        if (t < 3.4f) return -1.9f + 2.35f * Doux((t - 3.1f) / 0.3f);
+        return 0.45f * (1 - Doux((t - 3.4f) / 0.6f));
+    }
+
     private static CreatureModel VerSablesModel()
     {
         const int Hide = 0xE88C74, HideLight = 0xF8B898, Groove = 0x7C2458, Plate = 0xA8366C, PlateDark = 0x6A1C52, Belly = 0xF8E4C0,
@@ -697,7 +709,9 @@ public static partial class Creatures
             // Il s'enfonce pour dormir, plonge pour fuir et ondule pour avancer.
             Bob = (anim, f) => anim switch
             {
-                Anim.Sommeil => -0.1f + MathF.Sin(f * 1.2f) * 0.01f,
+                // Caché : seuls le haut de son dos et ses antennes dépassent du sable.
+                Anim.Sommeil => -1.55f + MathF.Sin(f * 1.2f) * 0.02f,
+                Anim.Curieux => Surgit(f),
                 Anim.Fuite or Anim.Vol => -0.08f + MathF.Sin(f * 7) * 0.05f,
                 Anim.Marche => -MathF.Abs(MathF.Sin(f * 4)) * 0.05f,
                 _ => 0f,

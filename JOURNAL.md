@@ -326,3 +326,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Grottes : plus de cristaux ni de stalagmites accrochés dans le vide ; vue des profondeurs prise dans une vraie salle.
 - Cristaux taillés en grappes de pointes (vers le bas quand ils pendent).
 - À surveiller : `dotnet test` a pris deux fois 3 à 5 minutes au lieu de 20 secondes, et une fois plus de 11 minutes sans finir ; non reproduit en 10 essais, cause inconnue.
+- Retours créatures : pieuvre naturelle, panthère ailée, feu-follet sans visage, ver des sables qui jaillit ; léviathan coupé par la galerie (à corriger côté web).

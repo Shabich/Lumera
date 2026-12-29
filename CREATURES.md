@@ -50,7 +50,7 @@ Liste proposée le 2026-12-29. Cocher celles qui sont faites ; à l'utilisateur 
 ## Mers
 
 - [x] 31. Raie-manteau
-- [x] 32. Pieuvre-peintre
+- [x] 32. Pieuvre des récifs
 - [x] 33. Murène-ruban
 - [x] 34. Tortue marine
 - [x] 35. Dauphin-comète
@@ -62,7 +62,7 @@ Liste proposée le 2026-12-29. Cocher celles qui sont faites ; à l'utilisateur 
 
 - [x] 39. Raie des nuages (monture)
 - [x] 40. Colibri-prisme
-- [x] 41. Lion ailé
+- [x] 41. Panthère ailée
 - [x] 42. Ballonneau
 - [x] 43. Phénix
 
@@ -115,7 +115,7 @@ Image d'une créature sans ouvrir le jeu : `dotnet run --project tools/apercu --
 | 29 | Axolotl royal | Sommeille dans la vase des eaux peu profondes. Reste près de lui : sa couronne veille et ta sève revient plus vite. | 3008 |
 | 30 | Héron-roseau | Immobile parmi les roseaux, il guette les poissons. Là où il pêche, ton filet se remplit : suis-le. | 4978 |
 | 31 | Raie-manteau | Plane au large des récifs en déployant son manteau étoilé. On s'accroche à ses cornes pour traverser l'océan. | 4050 |
-| 32 | Pieuvre-peintre | Décore les rochers des hauts-fonds. Apporte-lui des coquillages : elle offre des teintures. | 9170 |
+| 32 | Pieuvre des récifs | Vit entre les rochers des hauts-fonds et fait luire ses anneaux quand on l'approche. | 5012 |
 | 33 | Murène-ruban | Ondule hors des crevasses des récifs. Vive et curieuse, elle indique les grottes sous-marines. | 5032 |
 | 34 | Tortue marine | Broute les prairies sous-marines. Nage à côté d'elle : ses écailles tombées donnent de la nacre. | 7078 |
 | 35 | Dauphin-comète | Bondit au-dessus des vagues en laissant une traînée d'étoiles. Il guide les barques vers les îles. | 5222 |
@@ -124,7 +124,7 @@ Image d'une créature sans ouvrir le jeu : `dotnet run --project tools/apercu --
 | 38 | Léviathan | Maître des grands fonds, gardien d'un souvenir de Lumera. Il ne s'affronte qu'avec les trois dons. | 49702 |
 | 39 | Raie des nuages | Grande monture des Aïrans, entre les Îles Flottantes. Elle porte un veilleur et ses sacoches d'île en île. | 11144 |
 | 40 | Colibri-prisme | Butine les fleurs-voiles des Îles Flottantes. Le suivre mène aux bosquets cachés ; il aime le nectar. | 1936 |
-| 41 | Lion ailé | Gardien des ports du ciel. Les Aïrans le prient de veiller sur leurs montures ; apprivoisé, il porte un veilleur. | 14580 |
+| 41 | Panthère ailée | Gardien des ports du ciel. Les Aïrans le prient de veiller sur leurs montures ; apprivoisé, il porte un veilleur. | 14338 |
 | 42 | Ballonneau | Flotte autour des îles, porté par sa poche d'air. Les Aïrans l'élèvent comme lanterne volante. | 4582 |
 | 43 | Phénix | Niche sur les plus hautes îles. Sa lumière réchauffe et chasse les ombres ; il sème des plumes de clarté. | 9444 |
 | 44 | Chauve-souris velours | Douce boule de velours des grottes. Elle mange les moucherons de cristal ; son cri fait tinter les filons cachés. | 3162 |

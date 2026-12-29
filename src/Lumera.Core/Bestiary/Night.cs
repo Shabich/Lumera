@@ -502,8 +502,7 @@ public static partial class Creatures
 
     private static CreatureModel FeuFolletModel()
     {
-        const int Heart = 0xFFFBE0, Butter = 0xFFE88A, Mint = 0x9CFFD8, Cyan = 0x38E8D0, Blue = 0x4AA8FF, Violet = 0x9B6CFF,
-            Ink = 0x1E3A5A, Cheek = 0xFFA8C0;
+        const int Heart = 0xFFFBE0, Butter = 0xFFE88A, Mint = 0x9CFFD8, Cyan = 0x38E8D0, Blue = 0x4AA8FF, Violet = 0x9B6CFF;
         var m = new Model();
 
         // Une langue de flamme : claire au cœur, turquoise puis violette à la pointe, et toute en lumière.
@@ -534,19 +533,11 @@ public static partial class Creatures
             Flame(limb, root, tip, Vector3.UnitZ + Vector3.UnitY * 0.02f, width * 0.86f, warmth);
         }
 
-        // ---------- Le cœur et son visage : une goutte de lumière, large en bas ----------
+        // ---------- Le cœur : une goutte de lumière, large en bas, sans visage ----------
         m.Pivots[Limb.Body] = At(0, 0.45f, 0);
         m.Box(Limb.Body, At(0, 0.45f, 0), At(0.4f, 0.28f, 0.3f), px =>
         {
-            if (px.Face == Face.Near)
-            {
-                if (Craft.Gaze(px, 2, 4, 0x20C8E8, Ink) is { } eye) return eye;
-                var u = Math.Min(px.X, px.Columns - 1 - px.X);
-                if (px.Y == 2 && u is 1 or 2) return new(Cheek, true);
-                // Un petit sourire.
-                if (px.Y == 2 && u == 4 || px.Y == 1 && u >= 5) return Ink;
-            }
-            var ring = Math.Min(Math.Min(px.X, px.Columns - 1 - px.X), px.Y);
+            var ring = Math.Min(Math.Min(px.X, px.Columns - 1 - px.X), Math.Min(px.Y, px.Rows - 1 - px.Y));
             return new(ring == 0 ? Mint : ring == 1 ? Butter : Heart, true);
         });
         m.Box(Limb.Body, At(0, 0.63f, 0.01f), At(0.3f, 0.09f, 0.25f), px => new(px.Y == 0 ? Heart : Butter, true));

@@ -471,11 +471,22 @@ public static partial class Creatures
 
     private static CreatureModel LionAileModel()
     {
-        const int Coat = 0xF0B04C, Light = 0xFFD27A, Dark = 0xC07A2C, Night = 0x84481E, Cream = 0xFFF0CC, Claw = 0x4A2C50,
-            Mane = 0xC0392E, ManeDeep = 0x7E1E3C, ManeLight = 0xF46A2C, Gold = 0xFFDC5A, Nose = 0x7A2C44, Turquoise = 0x38E8D0,
+        const int Coat = 0xE8A23C, Light = 0xFFC668, Dark = 0xB86E24, Night = 0x2E1A14, Cream = 0xFFF0CC, Claw = 0x4A2C50,
+            Gold = 0xFFDC5A, Nose = 0x7A2C44, Turquoise = 0x38E8D0,
             Ivory = 0xF8F4FF, IvoryDark = 0xC8BCE8, Blue = 0x3E7CE8, Violet = 0x7A48D8, Glow = 0xA8FFF0;
         var m = new Model();
-        var fur = Craft.Fur(Coat, Light, Dark, Cream, 41);
+        var plain = Craft.Fur(Coat, Light, Dark, Cream, 41);
+        // La robe du jaguar : des rosettes sombres au cœur doré, semées un peu de travers.
+        Func<Pixel, Paint> fur = px =>
+        {
+            if (px.Face == Face.Bottom) return plain(px);
+            int gx = px.X + (int)px.Face * 17, gy = px.Y, row = gy / 6, cx = (gx + row % 2 * 3) % 6, cy = gy % 6;
+            var cell = Pelt.Grain((gx + row % 2 * 3) / 6, row, 47, 8);
+            if (cell == 0) return plain(px);
+            var ring = cx is 1 or 4 && cy is 2 or 3 || cy is 1 or 4 && cx is 2 or 3;
+            if (ring && !(cell < 4 && cx + cy == 5)) return Night;
+            return cx is 2 or 3 && cy is 2 or 3 ? (Paint)Dark : plain(px);
+        };
         var legs = new Pelt(Coat, Light, Dark, Night, Cream, Cream, Dark, Dark, Gold, Gold) { Glows = false };
         var plumage = new CielPlumage(Coat, Dark, Ivory, IvoryDark, Blue, Cream, Glow, Ivory, Violet);
 
@@ -484,32 +495,9 @@ public static partial class Creatures
         m.Beam(Limb.Body, At(0, 0.93f, -0.52f), At(0, 0.9f, -0.08f), 0.54f, 0.54f, fur);
         m.Beam(Limb.Body, At(0, 0.89f, -0.14f), At(0, 0.9f, 0.3f), 0.42f, 0.42f, fur);
         m.Beam(Limb.Body, At(0, 0.9f, 0.24f), At(0, 0.93f, 0.6f), 0.48f, 0.47f, fur);
-        foreach (var side in (float[])[-1, 0, 1])
-            m.Tuft(Limb.Body, At(side * 0.13f, 0.82f - MathF.Abs(side) * 0.03f, -0.5f - side * 0.004f), At(side * 0.18f, 0.44f, -0.62f - MathF.Abs(side) * 0.01f), Vector3.UnitX, 0.2f, Mane, ManeLight);
-
-        // ---------- Tête : couronne de crinière en deux rangs, museau carré ----------
+        // ---------- Le cou et la tête, sans crinière ----------
         m.Pivots[Limb.Head] = At(0, 1.08f, -0.46f);
-        Func<Pixel, Paint> maneBox = px =>
-        {
-            var strand = Pelt.Grain(px.X + (int)px.Face * 13, (px.Y + Pelt.Grain(px.X, 0, 43, 4)) / 4, 43, 6);
-            return strand == 0 ? ManeLight : strand == 1 ? ManeDeep : Mane;
-        };
-        m.Beam(Limb.Head, At(0, 1.0f, -0.38f), At(0, 1.22f, -0.66f), 0.42f, 0.44f, maneBox);
-        m.Box(Limb.Head, At(0, 1.28f, -0.67f), At(0.58f, 0.56f, 0.22f), maneBox);
-        // Les mèches rayonnent autour de la face : un rang rouge, puis un rang d'or lumineux.
-        Vector3 center = At(0, 1.28f, -0.66f);
-        for (var i = 0; i < 14; i++)
-        {
-            var a = i * MathF.Tau / 14 + 0.22f;
-            var radial = new Vector3(MathF.Cos(a), MathF.Sin(a), 0);
-            var tangent = new Vector3(-radial.Y, radial.X, 0);
-            var reach = 0.52f + (MathF.Sin(a) < -0.5f ? 0.06f : 0) + (i % 2) * 0.05f;
-            m.Tuft(Limb.Head, center + radial * 0.2f + At(0, 0, (i % 3) * 0.011f), center + radial * reach + At(0, 0, 0.13f), tangent, 0.25f, Mane, ManeLight);
-            var b = a + MathF.Tau / 28;
-            var out_ = new Vector3(MathF.Cos(b), MathF.Sin(b), 0);
-            m.Tuft(Limb.Head, center + out_ * 0.2f + At(0, 0, -0.08f - (i % 3) * 0.009f), center + out_ * 0.42f + At(0, 0, -0.05f),
-                new Vector3(-out_.Y, out_.X, 0), 0.19f, ManeLight, Gold, i % 2 == 0);
-        }
+        m.Beam(Limb.Head, At(0, 0.98f, -0.4f), At(0, 1.24f, -0.72f), 0.3f, 0.32f, fur);
         m.Beam(Limb.Head, At(0, 1.3f, -0.68f), At(0, 1.29f, -0.98f), 0.38f, 0.36f, px =>
         {
             if (CielOeil(px, 4, 6, Turquoise, Night) is { } eye) return eye;
@@ -520,7 +508,7 @@ public static partial class Creatures
                 if (px.Y == 8 && x is >= 1 and <= 4) return Night;
                 if (px.Y == 7 && x == 2) return new(0xFFFFFF, true);
                 if (px.Y is 6 or 7 && x is 2 or 3) return x == 3 && px.Y == 6 ? (Paint)0x150E22 : new Paint(Turquoise, true);
-                return x >= 5 && px.Y > 5 ? Light : Coat;
+                return px.Y > 8 && px.X % 3 == 1 ? Night : x >= 5 && px.Y > 5 ? Light : Coat;
             }
             if (px.Face == Face.Top) return px.Y is 5 or 6 && px.X > 3 ? Light : Coat;
             return fur(px);
@@ -541,37 +529,26 @@ public static partial class Creatures
         m.Box(Limb.Head, At(0, 1.105f, -1.03f), At(0.16f, 0.07f, 0.16f), px => px.Face == Face.Top ? Nose : Cream);
         foreach (var side in (float[])[-1, 1])
         {
-            // Oreilles en volume, et longues moustaches.
-            m.Beam(Limb.Head, At(side * 0.15f, 1.44f, -0.76f), At(side * 0.23f, 1.63f, -0.74f), 0.13f, 0.07f,
-                px => px.Face == Face.Bottom && px.X > 1 && px.Y > 0 && px.Y < px.Rows - 1 ? Nose : Coat);
-            m.Beam(Limb.Head, At(side * 0.22f, 1.61f, -0.74f), At(side * 0.25f, 1.69f, -0.73f), 0.06f, 0.05f, _ => ManeDeep);
+            // Petites oreilles rondes au dos sombre, et longues moustaches.
+            m.Box(Limb.Head, At(side * 0.15f, 1.5f, -0.76f), At(0.13f, 0.11f, 0.07f),
+                px => px.Face == Face.Near ? (px.X > 0 && px.X < px.Columns - 1 && px.Y < px.Rows - 1 ? Nose : Coat) : Night);
             for (var i = 0; i < 2; i++)
                 m.Beam(Limb.Head, At(side * 0.09f, 1.2f - i * 0.04f, -1.1f), At(side * 0.34f, 1.21f - i * 0.09f, -1.04f), 0.012f, 0.012f, _ => Cream);
         }
-        // La crinière retombe en mèches épaisses sur la nuque et les épaules, pour le profil.
-        foreach (var side in (float[])[-1, 1])
-            for (var i = 0; i < 4; i++)
-            {
-                var from = At(side * (0.22f + i * 0.006f), 1.46f - i * 0.15f, -0.64f + i * 0.015f);
-                m.Tuft(Limb.Head, from, from + At(side * 0.14f, -0.1f - i * 0.015f, 0.36f - i * 0.02f), At(side * 0.35f, 1, 0), 0.22f, i % 2 == 0 ? Mane : ManeDeep, ManeLight);
-            }
-        for (var i = -1; i <= 1; i++)
-            m.Tuft(Limb.Head, At(i * 0.13f, 1.48f - MathF.Abs(i) * 0.03f, -0.62f), At(i * 0.19f, 1.55f - MathF.Abs(i) * 0.08f, -0.18f), Vector3.UnitX, 0.21f, Mane, ManeLight);
         // La gemme de clarté au front.
         m.Box(Limb.Head, At(0, 1.445f, -0.975f), At(0.07f, 0.09f, 0.035f), px => new Paint(px.Y > 1 ? Glow : Turquoise, true));
 
-        // ---------- Queue en trois tronçons, terminée par un panache ----------
-        Vector3[] tail = [At(0, 0.98f, 0.58f), At(0, 0.8f, 0.92f), At(0, 0.82f, 1.26f), At(0, 1.08f, 1.46f)];
+        // ---------- Une longue queue souple, annelée, au bout sombre ----------
+        Vector3[] tail = [At(0, 0.98f, 0.58f), At(0, 0.72f, 0.98f), At(0, 0.66f, 1.42f), At(0, 0.94f, 1.76f)];
         Limb[] joints = [Limb.Tail, Limb.Tail2, Limb.Tail3];
         for (var i = 0; i < 3; i++)
         {
             m.Pivots[joints[i]] = tail[i];
             var d = Vector3.Normalize(tail[i + 1] - tail[i]);
-            m.Beam(joints[i], tail[i] - d * 0.025f, tail[i + 1] + d * 0.025f, 0.11f - i * 0.02f, 0.11f - i * 0.02f, fur);
+            var part = i;
+            m.Beam(joints[i], tail[i] - d * 0.025f, tail[i + 1] + d * 0.025f, 0.13f - i * 0.012f, 0.13f - i * 0.012f,
+                px => part == 2 && px.Along > 0.55f ? Night : (int)(px.Along * 9) % 3 == 2 ? (Paint)Night : plain(px));
         }
-        m.Box(Limb.Tail3, tail[3], At(0.13f, 0.13f, 0.13f), maneBox);
-        foreach (var (x, y, z) in ((float, float, float)[])[(0, 0.36f, 0.14f), (-0.17f, 0.26f, 0.12f), (0.17f, 0.26f, 0.12f), (0, 0.1f, 0.33f)])
-            m.Tuft(Limb.Tail3, tail[3] + At(x * 0.1f, 0, 0), tail[3] + At(x, y, z), x == 0 && y < 0.2f ? Vector3.UnitY : Vector3.UnitX, 0.17f, Mane, Gold, true);
 
         // ---------- Ailes : repliées au repos, grandes ouvertes en vol ----------
         foreach (var (folded, open, side) in ((Limb, Limb, float)[])[(Limb.ArmL, Limb.WingL, -1), (Limb.ArmR, Limb.WingR, 1)])
@@ -582,7 +559,7 @@ public static partial class Creatures
 
         m.Legs(LionAileRig, 0.2f, 0.22f, 1.22f, legs, Claw, Night);
 
-        return new(Species.LionAile, "Lion ailé",
+        return new(Species.LionAile, "Panthère ailée",
             "Gardien des ports du ciel. Les Aïrans le prient de veiller sur leurs montures ; apprivoisé, il porte un veilleur.", 1.1f, 8f, m.Pivots)
         {
             Triangles = m.Tris,

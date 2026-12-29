@@ -197,110 +197,82 @@ public static partial class Creatures
 
     private static CreatureModel PieuvrePeintreModel()
     {
-        const int Coral = 0xF0644E, Deep = 0xB83A52, Peach = 0xFFA878, Cream = 0xFFE6C8, Ink = 0x2A1030,
-            Turquoise = 0x2CE0D0, Yellow = 0xFFD830, Violet = 0x8A50F0, Blue = 0x3490FF, Pink = 0xFF4CB0, Green = 0x7CE04A,
-            Beret = 0x2E3C9C, BeretDark = 0x1E2868;
+        const int Coral = 0xD8604C, Deep = 0x9C3448, Peach = 0xF09878, Cream = 0xFFE0C8, Ink = 0x1C0A20,
+            Turquoise = 0x40D8CC, Amber = 0xF0B040;
         var m = new Model();
-        int[] paints = [Turquoise, Yellow, Violet, Blue, Pink, Green];
 
-        // La peau corail, éclaboussée de taches de peinture de toutes les couleurs.
+        // Une peau marbrée, avec quelques anneaux qui luisent comme chez les pieuvres des récifs.
         Func<Pixel, Paint> Peau(int salt) => px =>
         {
             int gx = px.X + (int)px.Face * 37, gy = px.Y;
-            // De grandes éclaboussures aux bords irréguliers.
-            var cell = Pelt.Grain(gx / 10, gy / 10, salt, 9);
-            if (cell < 3)
+            if (Pelt.Grain(gx / 9, gy / 9, salt, 9) < 2)
             {
-                float dx = gx % 10 - 4.5f, dy = gy % 10 - 4.5f;
-                if (dx * dx + dy * dy < 7 + Pelt.Grain(gx, gy, salt + 1, 3) * 5) return paints[Pelt.Grain(gx / 10, gy / 10, salt + 2, 6)];
+                float dx = gx % 9 - 4, dy = gy % 9 - 4, d = dx * dx + dy * dy;
+                if (d is > 3 and < 9) return new Paint(Turquoise, true);
             }
-            if (MerTache(px, salt + 3, 1, 60)) return paints[Pelt.Grain(px.X, px.Y, salt + 4, 6)];
-            return MerTache(px, salt + 5, 3, 6) ? Peach : Coral;
+            var g = Pelt.Grain(gx / 3, gy / 3, salt + 1, 7);
+            return g == 0 ? Peach : g == 1 ? Deep : Coral;
         };
 
+        // Le manteau : une poche souple qui monte et retombe en arrière.
         m.Pivots[Limb.Body] = At(0, 0.6f, 0);
-        MerBloc(m, Limb.Body, -0.46f, 0.46f, 0.55f, 1.34f, -0.34f, 0.52f, Peau(31));
-        MerBloc(m, Limb.Body, -0.56f, 0.56f, 0.7f, 1.2f, -0.24f, 0.44f, Peau(37));
-        MerBloc(m, Limb.Body, -0.36f, 0.36f, 0.44f, 1.52f, -0.24f, 0.46f, Peau(43));
-        m.Beam(Limb.Body, At(0, 1.12f, 0.36f), At(0, 1.36f, 0.86f), 0.56f, 0.5f, Peau(47));
-        // La bouche : un petit sourire et des joues roses.
-        MerBloc(m, Limb.Body, -0.24f, 0.24f, 0.55f, 0.74f, -0.38f, -0.33f, px =>
-            px.Face != Face.Near ? Peach
-            : px.Y == 1 && px.X >= 5 && px.X <= px.Columns - 6 || px.Y == 2 && (px.X == 4 || px.X == px.Columns - 5) ? Ink
-            : px.Y is 2 or 3 && (px.X < 3 || px.X > px.Columns - 4) ? Pink : Peach);
+        MerBloc(m, Limb.Body, -0.34f, 0.34f, 0.46f, 0.86f, -0.3f, 0.32f, Peau(31));
+        m.Beam(Limb.Body, At(0, 0.74f, 0.02f), At(0, 1.2f, 0.36f), 0.56f, 0.52f, Peau(37));
+        m.Beam(Limb.Body, At(0, 1.1f, 0.28f), At(0, 1.36f, 0.82f), 0.64f, 0.58f, Peau(43));
+        m.Beam(Limb.Body, At(0, 1.33f, 0.74f), At(0, 1.34f, 1.08f), 0.46f, 0.4f, Peau(47));
 
-        // Les yeux, posés sur deux bosses, sous une paupière lourde de rêveuse.
+        // Deux yeux sur les côtés, à la pupille en barre.
         foreach (var side in (float[])[-1, 1])
         {
-            MerBloc(m, Limb.Body, side * 0.13f, side * 0.4f, 0.79f, 1.06f, -0.45f, -0.3f, px =>
+            MerBloc(m, Limb.Body, side * 0.26f, side * 0.44f, 0.72f, 0.94f, -0.24f, 0f, px =>
             {
-                if (px.Face == Face.Near)
+                if (px.Face is Face.Left or Face.Right or Face.Near)
                 {
-                    int u = px.X - 2, v = px.Y - 1;
-                    if (v == 5 && u is >= -1 and <= 4 || v == 4 && u is -1 or 4) return Ink;
-                    if (u is >= 0 and <= 3 && v is >= 0 and <= 4)
-                        return u == 1 && v == 3 ? new Paint(0xFFFFFF, true) : u is 1 or 2 && v is 1 or 2 ? Ink : v == 4 ? Deep : new Paint(Yellow, true);
-                    return Peach;
+                    int v = px.Y - px.Rows / 2;
+                    if (px.X > 0 && px.X < px.Columns - 1 && v is >= -1 and <= 1) return v == 0 ? Ink : new Paint(Amber, true);
+                    return Deep;
                 }
                 return px.Face == Face.Top ? Deep : Coral;
             });
-            MerBloc(m, Limb.Body, side * 0.11f, side * 0.42f, 1.055f, 1.12f, -0.49f, -0.3f, _ => Deep);
         }
 
-        // Le béret, penché, avec son pompon d'or, et un pinceau coincé dedans.
-        m.Beam(Limb.Body, At(-0.5f, 1.5f, 0.06f), At(0.16f, 1.66f, 0.06f), 0.7f, 0.11f, px => MerTache(px, 51, 2, 6) ? BeretDark : Beret);
-        m.Beam(Limb.Body, At(-0.42f, 1.6f, 0.06f), At(0.04f, 1.71f, 0.06f), 0.5f, 0.1f, px => MerTache(px, 53, 2, 6) ? BeretDark : Beret);
-        MerBloc(m, Limb.Body, -0.26f, -0.14f, 1.68f, 1.8f, 0f, 0.12f, _ => new Paint(Yellow, true));
-        m.Beam(Limb.Body, At(0.18f, 1.46f, -0.2f), At(0.62f, 1.82f, -0.3f), 0.055f, 0.055f, px => px.Along > 0.82f ? Cream : (int)(px.Along * 12) % 4 == 0 ? Yellow : 0x8A5A3A);
-        m.Flap(Limb.Body, At(0.6f, 1.805f, -0.295f), At(0.86f, 2.02f, -0.34f), At(-1, 1, 0), 0.19f,
-            (t, _, edge) => t > 0.5f || edge < 0.02f ? new Paint(Turquoise, true) : (Paint)Cream);
-
-        // Huit bras : chacun finit en pinceau trempé d'une couleur.
-        void Bras(Limb[] limbs, Vector3[] points, int color, Vector3 across)
+        void Bras(Limb[] limbs, Vector3[] points)
         {
             for (var i = 0; i < points.Length - 1; i++)
             {
                 var limb = limbs[Math.Min(i, limbs.Length - 1)];
                 if (i < limbs.Length) m.Pivots[limb] = points[i];
                 var d = Vector3.Normalize(points[i + 1] - points[i]);
-                var w = 0.25f - i * 0.055f;
+                var w = 0.26f - i * 0.058f;
                 var last = i == points.Length - 2;
                 var part = i;
                 m.Beam(limb, points[i] - d * w * 0.3f, points[i + 1] + d * w * 0.3f, w, w, px =>
                 {
                     // Dessous : des ventouses claires ; au bout, la peinture a déteint.
                     if (px.Face == Face.Bottom) return px.X % 4 is 1 or 2 && px.Y > 0 && px.Y < px.Rows - 1 ? Cream : Peach;
-                    if (last && px.Along > 0.35f + Pelt.Grain(px.Y, (int)px.Face, 61, 4) * 0.08f) return new Paint(color, true);
+                    if (last && px.Along > 0.6f) return Deep;
                     if (px.Face is Face.Left or Face.Right && px.Y == 0) return px.X % 4 is 1 or 2 ? Cream : Peach;
-                    if (px.Face == Face.Top && px.X % 7 == 3 && px.Y == px.Rows / 2) return new Paint(color, true);
                     return Peau(63 + part)(px);
                 });
             }
-            var end = points[^1];
-            var dir = Vector3.Normalize(end - points[^2]);
-            var tip = limbs[Math.Min(points.Length - 2, limbs.Length - 1)];
-            m.Box(tip, end, At(0.11f, 0.11f, 0.11f), _ => Cream);
-            m.Flap(tip, end, end + dir * 0.3f, across, 0.2f, (t, _, edge) => t > 0.3f || edge < 0.02f ? new Paint(color, true) : (Paint)Cream);
         }
 
         foreach (var side in (float[])[-1, 1])
         {
             var left = side < 0;
             Vector3 P(float x, float y, float z) => At(side * x, y, z);
-            // Les deux bras de devant se lèvent comme pour peindre.
-            Bras([left ? Limb.ArmL : Limb.ArmR], [P(0.24f, 0.6f, -0.22f), P(0.52f, 0.28f, -0.66f), P(0.7f, 0.34f, -1.02f), P(0.66f, 0.72f, -1.14f)],
-                left ? Turquoise : Pink, Vector3.UnitX);
-            Bras([left ? Limb.WingL : Limb.WingR], [P(0.34f, 0.62f, 0.08f), P(0.8f, 0.3f, 0f), P(1.18f, 0.14f, -0.2f), P(1.46f, 0.36f, -0.34f)],
-                left ? Yellow : Violet, Vector3.UnitZ);
+            // Huit bras qui s'affinent, le bout enroulé.
+            Bras([left ? Limb.ArmL : Limb.ArmR], [P(0.24f, 0.6f, -0.22f), P(0.52f, 0.28f, -0.66f), P(0.7f, 0.34f, -1.02f), P(0.66f, 0.62f, -1.02f)]);
+            Bras([left ? Limb.WingL : Limb.WingR], [P(0.34f, 0.62f, 0.08f), P(0.8f, 0.3f, 0f), P(1.18f, 0.14f, -0.2f), P(1.46f, 0.36f, -0.34f)]);
             Bras(left ? [Limb.LegFL, Limb.KneeFL, Limb.PawFL] : [Limb.LegFR, Limb.KneeFR, Limb.PawFR],
-                [P(0.3f, 0.58f, 0.28f), P(0.66f, 0.2f, 0.52f), P(1.04f, 0.1f, 0.56f), P(1.24f, 0.3f, 0.34f)], left ? Blue : Green, Vector3.UnitZ);
+                [P(0.3f, 0.58f, 0.28f), P(0.66f, 0.2f, 0.52f), P(1.04f, 0.1f, 0.56f), P(1.24f, 0.3f, 0.34f)]);
             Bras(left ? [Limb.LegBL, Limb.KneeBL, Limb.PawBL] : [Limb.LegBR, Limb.KneeBR, Limb.PawBR],
-                [P(0.16f, 0.58f, 0.36f), P(0.34f, 0.2f, 0.82f), P(0.4f, 0.1f, 1.24f), P(0.66f, 0.3f, 1.38f)], left ? Pink : Turquoise, Vector3.UnitX);
+                [P(0.16f, 0.58f, 0.36f), P(0.34f, 0.2f, 0.82f), P(0.4f, 0.1f, 1.24f), P(0.66f, 0.3f, 1.38f)]);
         }
 
         MerAuSol(m);
-        return new(Species.PieuvrePeintre, "Pieuvre-peintre",
-            "Décore les rochers des hauts-fonds. Apporte-lui des coquillages : elle offre des teintures.", 0.5f, 3f, m.Pivots)
+        return new(Species.PieuvrePeintre, "Pieuvre des récifs",
+            "Vit entre les rochers des hauts-fonds et fait luire ses anneaux quand on l'approche.", 0.5f, 3f, m.Pivots)
         {
             Triangles = m.Tris,
             Moves = (limb, anim, f) =>
