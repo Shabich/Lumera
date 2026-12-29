@@ -142,9 +142,20 @@ var catalogue = new Lazy<JsonElement>(() =>
 
 app.MapGet("/api/items", () =>
 {
-    var items = catalogue.Value;
+    // Les vues sont relues à chaque fois : les photos peuvent être reprises sans redémarrer.
+    var items = Views().Concat(catalogue.Value.EnumerateArray().Cast<object>()).ToArray();
     lock (gate)
         return Results.Json(new { items, notes = ReadNotes() }, compact);
+});
+
+app.MapGet("/vue/{file}", (string file) =>
+{
+    // Seules les photos inscrites dans vues.json sont servies.
+    if (!ReadViews().Any(v => v.Fichier == file)) return Results.NotFound();
+    var path = Path.Combine(root, "vues", file);
+    return File.Exists(path)
+        ? Results.File(path, "image/jpeg", lastModified: File.GetLastWriteTimeUtc(path))
+        : Results.NotFound();
 });
 
 // La forme d'un animal est lourde : elle n'est envoyée que lorsqu'on le regarde.
@@ -234,6 +245,32 @@ app.MapPost("/api/notes", (NoteRequest request) =>
 Console.WriteLine($"Galerie ouverte : {address}   (Ctrl+C pour arrêter)");
 app.Run();
 
+// Les captures d'écran des paysages, prises par tools/vues.sh.
+View[] ReadViews()
+{
+    var list = Path.Combine(root, "vues", "vues.json");
+    if (!File.Exists(list)) return [];
+    try
+    {
+        return (JsonSerializer.Deserialize<View[]>(File.ReadAllText(list), compact) ?? [])
+            .Where(v => v.Fichier is not null && v.Fichier == Path.GetFileName(v.Fichier) && v.Fichier.EndsWith(".jpg"))
+            .ToArray();
+    }
+    catch (JsonException) { return []; } // liste en cours d'écriture
+}
+
+IEnumerable<object> Views() => ReadViews().Select(v =>
+{
+    var path = Path.Combine(root, "vues", v.Fichier);
+    var taken = File.Exists(path) ? File.GetLastWriteTime(path) : (DateTime?)null;
+    return (object)new
+    {
+        id = $"vue:{Path.GetFileNameWithoutExtension(v.Fichier)}", kind = "Vues", name = v.Titre, role = v.Texte,
+        version = taken is { } t ? $"du {t:yyyy-MM-dd HH:mm}" : "pas encore prise",
+        shape = "Photo", side = taken is { } d ? $"/vue/{v.Fichier}?t={d.Ticks}" : "", older = Array.Empty<object>(),
+    };
+});
+
 static string FindRoot()
 {
     var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
@@ -242,5 +279,7 @@ static string FindRoot()
 }
 
 public sealed record Note(string Text, string Status, string Date, string Reply);
+
+public sealed record View(string Fichier, string Titre, string Texte);
 
 public sealed record NoteRequest(string Id, string Text, string Status);
