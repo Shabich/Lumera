@@ -57,7 +57,8 @@ public static partial class Creatures
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             _ when s == Species.Meduse => MathF.Sin(f * 1.3f) * 0.16f,
-            _ when s == Species.Baleine => MathF.Sin(f * 0.6f) * 0.3f,
+            // La baleine ne tressaute pas : on marche dessus.
+            _ when s == Species.Baleine => 0,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
             Anim.Marche when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 6)) * 0.14f,
             Anim.Fuite when s == Species.Pelotin => MathF.Abs(MathF.Sin(f * 10)) * 0.3f,
@@ -262,9 +263,9 @@ public static partial class Creatures
         if (s == Species.Baleine)
         {
             // Une grande onde lente, de haut en bas, et les nageoires qui rament.
-            if (wing != 0) return new(0, 0, wing * (-0.1f + MathF.Sin(f * 0.9f) * 0.32f));
-            return limb == Limb.Tail ? new(MathF.Sin(f * 0.9f + 1) * 0.2f, 0)
-                : limb == Limb.Tail2 ? new(MathF.Sin(f * 0.9f + 2) * 0.28f, 0) : default;
+            if (wing != 0) return new(0, 0, wing * (-0.08f + MathF.Sin(f * 0.6f) * 0.2f));
+            return limb == Limb.Tail ? new(MathF.Sin(f * 0.6f + 1) * 0.05f, 0)
+                : limb == Limb.Tail2 ? new(MathF.Sin(f * 0.6f + 1.4f) * 0.09f, 0) : default;
         }
         if (s == Species.Etincelle)
             return limb == Limb.Tail ? new(0, MathF.Sin(f * (anim == Anim.Fuite ? 24 : 13)) * 0.55f) : default;
@@ -424,7 +425,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             _players[p.Id] = (p.X, p.Z, speed);
         }
 
-        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > (c.Species is Species.Dragon or Species.Baleine ? 150 * 150 : 72 * 72)) ||
+        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > (c.Species is Species.Dragon or Species.Baleine ? 190 * 190 : 72 * 72)) ||
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
@@ -508,10 +509,9 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         if (held == 0 && CanCarry(c.Species))
         {
             c.Carry = Ride.Duration(c.Species);
-            return new(false, 0, 0, c.Species == Species.Baleine
-                ? "La baleine céleste t'emporte. (X pour descendre)" : "Le cerf-lanterne t'emmène. (X pour descendre)");
+            return new(false, 0, 0, "Le cerf-lanterne t'emmène. (X pour descendre)");
         }
-        if (c.Species == Species.Baleine) return new(false, 0, 0, "Elle chante, loin au-dessus de toi.");
+        if (c.Species == Species.Baleine) return new(false, 0, 0, "Elle chante. Pose-toi sur son dos pour t'y promener.");
         if (c.Species == Species.Meduse) return new(false, 0, 0, "Sa brise te soulève : te voilà léger.");
         if (c.Species is Species.Tortue or Species.Golem)
         {
@@ -859,7 +859,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     {
         if (_creatures.Any(c => c.Species == Species.Baleine) || random.Next(20) != 0) return;
         var angle = random.NextDouble() * Math.Tau;
-        var whale = Add(Species.Baleine, near.X + Math.Cos(angle) * 70, 300 + random.NextDouble() * 60, near.Z + Math.Sin(angle) * 70);
+        var whale = Add(Species.Baleine, near.X + Math.Cos(angle) * 90, 300 + random.NextDouble() * 50, near.Z + Math.Sin(angle) * 90);
         (whale.AnchorX, whale.AnchorZ, whale.Anim) = (near.X, near.Z, Anim.Vol);
     }
 
@@ -894,7 +894,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         c.Anim = Anim.Vol;
     }
 
-    public static bool CanCarry(Species s) => s is Species.CerfLanterne or Species.Baleine;
+    public static bool CanCarry(Species s) => s is Species.CerfLanterne;
 
     /// <summary>Un cerf en voyage trotte droit devant lui et contourne ce qui le gêne.</summary>
     private static void Trot(World world, Creature c, double dt)
@@ -908,7 +908,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     private static void Cruise(Creature c, double dt)
     {
         double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ, radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
-        var pull = Math.Clamp((radius - 75) / 60, -1, 1);
+        var pull = Math.Clamp((radius - 100) / 60, -1, 1);
         double vx = -dz / radius - dx / radius * pull, vz = dx / radius - dz / radius * pull;
         var length = Math.Sqrt(vx * vx + vz * vz);
         c.Yaw = (float)Math.Atan2(-vx, -vz);

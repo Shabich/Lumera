@@ -183,6 +183,19 @@ public sealed partial class Game
 
     private bool _filming;
 
+    /// <summary>Pour la vue de la baleine : elle passe de trois quarts devant le photographe.</summary>
+    public void StageWhale()
+    {
+        var forward = new Vector3(-Mathf.Sin(_yaw), 0, -Mathf.Cos(_yaw));
+        var view = new CreatureView(Species.Baleine)
+        {
+            Position = new Vector3((float)_body.X, (float)_body.Y - 17, (float)_body.Z) + forward * 46,
+            Rotation = new Vector3(0, _yaw + 1.1f, 0),
+        };
+        AddChild(view);
+        view.Animate(Anim.Vol, 0.4);
+    }
+
     /// <summary>Pour la vue des fonds : un banc qui file, le requin derrière lui, des crabes au premier plan.</summary>
     public void StageSea()
     {

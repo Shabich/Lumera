@@ -11,7 +11,7 @@ TMP="$(mktemp -d)"
 while IFS='|' read -r name at yaw pitch time radius; do
   case "$name" in *"${1:-}"*) ;; *) continue ;; esac
   "$GODOT" --path game --windowed --resolution 1600x900 -- --capture="$TMP/$name.png" --world="vue-tmp-$name-$$" \
-    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --radius="${radius:-10}" --wait=18 $( [ "$name" = fonds-marins ] && echo --banc=1 ) </dev/null >/dev/null 2>&1 || true
+    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --radius="${radius:-10}" --wait=18 $( [ "$name" = fonds-marins ] && echo --banc=1 ) $( [ "$name" = baleine-celeste ] && echo --baleine=1 ) </dev/null >/dev/null 2>&1 || true
   if [ -f "$TMP/$name.png" ]; then
     sips -s format jpeg -s formatOptions 82 "$TMP/$name.png" --out "vues/$name.jpg" >/dev/null
     echo "ok   $name"
@@ -21,6 +21,7 @@ while IFS='|' read -r name at yaw pitch time radius; do
   # Le monde provisoire créé pour la photo.
   rm -rf "$HOME/Library/Application Support/Lumera/worlds/vue-tmp-$name-$$"
 done <<'LIST'
+baleine-celeste|312,300,330|0.3|-0.16|0.4
 clairieres|-312,206,-470|0|0.02|0.36
 grandes-forets|312,232,330|0|-0.3|0.33
 jungle|920,222,425|0.15|-0.05|0.38

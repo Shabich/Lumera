@@ -87,7 +87,6 @@ public class RideCallTests
 {
     [Theory]
     [InlineData(Species.CerfLanterne)]
-    [InlineData(Species.Baleine)]
     public void LaMainVideLeCerfEtLaBaleineEmmenent(Species species)
     {
         var wild = new Wildlife(new Random(1));

@@ -738,12 +738,14 @@ public sealed partial class Game : Node3D
         }
         var sin = MathF.Sin(_yaw);
         var cos = MathF.Cos(_yaw);
+        _deck.Carry(_body, Wild);
         _body.Step(_world.Peek, new MoveInput(
             cos * side - sin * forward,
             -sin * side - cos * forward,
             Input.IsPhysicalKeyPressed(Key.Space),
             Input.IsPhysicalKeyPressed(Key.Shift),
             Input.IsPhysicalKeyPressed(Key.C)), delta);
+        _deck.Settle(_body, Wild);
         CatchFall(_world.Peek);
         Live(delta);
 
@@ -1159,6 +1161,8 @@ public sealed partial class Game : Node3D
         _clouds.Update(GetProcessDeltaTime(), _camera.GlobalPosition, day, _rain, sky,
             buried > 0.5f || HeadInWater || !_materials.Fine, !Paused);
     }
+
+    private readonly WhaleDeck _deck = new();
 
     private static MeshInstance3D BuildOutline()
     {

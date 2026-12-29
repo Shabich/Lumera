@@ -80,6 +80,13 @@ public sealed class PlayerBody
         return false;
     }
 
+    /// <summary>Posé sur un sol qui n'est pas fait de blocs (le dos d'une baleine).</summary>
+    public void Land(double y)
+    {
+        (Y, VelocityY, OnGround) = (y, 0, true);
+        _dropping = _cradled = false;
+    }
+
     /// <summary>X et Z de l'entrée sont la direction voulue dans le monde.</summary>
     public void Step(Func<BlockPos, Block?> blockAt, MoveInput input, double dt)
     {
