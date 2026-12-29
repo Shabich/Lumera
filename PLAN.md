@@ -73,5 +73,5 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 ## Faces des blocs (demande du 2026-12-29)
 
 - [x] Coffre et four : serrure et gueule seulement devant, tournés vers le joueur qui pose.
-- [ ] Passer en revue tous les blocs qui ont un avant : four, établi, portes, bibliothèque, stèles,
-      appliques, panneaux, tonneaux, etc.
+- [x] Passer en revue les blocs qui ont un avant : bibliothèques, stèles, appliques, chaises et bancs se
+      tournaient déjà bien ; établi, tonneau et portes sont pareils de tous les côtés.

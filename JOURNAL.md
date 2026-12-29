@@ -318,3 +318,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Requin refait en requin-marteau : nageoires en faux sans liseré clair.
 - Bestiaire : les 48 créatures de CREATURES.md sont dessinées et visibles dans la galerie ; elles n'apparaissent pas encore dans le monde, et leurs usages restent à programmer.
 - Coffre et four ont une face avant, tournée vers celui qui les pose.
+- Lit : la nuit, on dort jusqu'au matin (seul dans le monde). Pas essayé en jouant.

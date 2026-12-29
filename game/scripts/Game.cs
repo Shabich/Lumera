@@ -932,7 +932,7 @@ public sealed partial class Game : Node3D
         if (target == Block.Lit)
         {
             _home = hit.Block;
-            _hud.Announce("Ton rêve te ramènera à ce lit.");
+            Sleep();
             return;
         }
 
