@@ -12,6 +12,8 @@ public sealed class HostSession : Session
     {
         public readonly Connection Link = link;
         public Veilleur? Player;
+        /// <summary>Quand il s'est couché pour la dernière fois.</summary>
+        public long? LayDown;
         /// <summary>Date de la version de chaque chunk que possède l'invité (absent = terrain généré).</summary>
         public readonly Dictionary<ChunkPos, long> Has = [];
         public readonly HashSet<ChunkPos> Wanted = [], Asked = [];
@@ -63,8 +65,47 @@ public sealed class HostSession : Session
     public static string NewCode() =>
         new(RandomNumberGenerator.GetItems<char>("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 8));
 
+    /// <summary>Un veilleur reste couché ce temps : les autres ont le temps de rejoindre leur lit.</summary>
+    private const long BedMs = 60_000;
+    private long? _hostLayDown;
+    private double _timeOfDay;
+
+    /// <summary>Tout le monde est couché : le matin peut venir.</summary>
+    public event Action? Slept;
+
+    /// <summary>L'hôte se couche.</summary>
+    public void LieDown()
+    {
+        _hostLayDown = Environment.TickCount64;
+        CheckBeds();
+    }
+
+    private void CheckBeds()
+    {
+        if (Math.Sin((_timeOfDay - 0.25) * Math.Tau) >= -0.1) return;
+        var now = Environment.TickCount64;
+        bool Down(long? since) => since is { } t && now - t < BedMs;
+        var players = _guests.Where(g => g.Player is not null).ToList();
+        var awake = players.Count(g => !Down(g.LayDown)) + (Down(_hostLayDown) ? 0 : 1);
+        if (awake == 0)
+        {
+            _hostLayDown = null;
+            foreach (var g in players) g.LayDown = null;
+            Tell("Tout le monde dort : voici le matin.");
+            Slept?.Invoke();
+        }
+        else Tell($"{players.Count + 1 - awake} veilleur(s) au lit, {awake} encore debout.");
+
+        void Tell(string text)
+        {
+            Broadcast(Protocol.Build(Msg.Say, w => w.Write(text)));
+            OnNotice(text);
+        }
+    }
+
     public override void Poll(double timeOfDay)
     {
+        _timeOfDay = timeOfDay;
         while (_listener.Pending())
         {
             var client = _listener.AcceptTcpClient();
@@ -137,6 +178,12 @@ public sealed class HostSession : Session
                 break;
             case Msg.Interact:
                 int creature = r.ReadInt32(), offered = r.ReadInt32();
+                if (offered == Wildlife.BedGesture)
+                {
+                    guest.LayDown = Environment.TickCount64;
+                    CheckBeds();
+                    break;
+                }
                 // Seul le cavalier d'un basilic peut pétrifier.
                 if (offered == Wildlife.PetrifyGesture && guest.Player!.Mounting.Ride != Species.Basilic) break;
                 var result = Interact?.Invoke(guest.Player!, creature, offered) ?? default;

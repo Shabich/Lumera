@@ -373,3 +373,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Version 0.34.0 publiée.
 - Colosse des veilleurs : il flotte (plus de trou carré dans le sol), escalier de pierres pour monter, beaucoup plus rare (avis de la vue).
 - Quand l'hôte refuse le geste d'un invité (un ami plus rapide), l'objet ramassé est repris et le bloc posé est rendu. Testé par un test réseau, pas à deux.
+- À plusieurs, la nuit passe quand tout le monde s'est couché (dans la minute). Testé par un test réseau, pas à deux.

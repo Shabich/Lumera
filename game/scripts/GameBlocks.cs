@@ -253,7 +253,7 @@ public sealed partial class Game
     }
 
     /// <summary>Test : un coffre ouvert et une porte en train de s'ouvrir, juste devant.</summary>
-    /// <summary>La nuit, le lit fait passer jusqu'au matin. À plusieurs, il retient seulement le retour.</summary>
+    /// <summary>La nuit, le lit fait passer jusqu'au matin ; à plusieurs, quand tout le monde est couché.</summary>
     private void Sleep()
     {
         var night = Math.Sin((Time - 0.25) * Math.Tau) < -0.1;
@@ -263,8 +263,10 @@ public sealed partial class Game
             Time = 0.27;
             _hud.Announce("Tu dors jusqu'au matin. Ton rêve te ramènera à ce lit.");
         }
+        else if (night && Session is Lumera.Core.Net.HostSession host) host.LieDown();
+        else if (night && Session is Lumera.Core.Net.ClientSession guest) guest.Interact(-1, Wildlife.BedGesture);
         else
-            _hud.Announce(night ? "Ton rêve te ramènera à ce lit. (On ne dort que seul dans le monde.)"
+            _hud.Announce(night ? "Ton rêve te ramènera à ce lit."
                 : "Ton rêve te ramènera à ce lit. Reviens la nuit pour dormir.");
     }
 

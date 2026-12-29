@@ -441,6 +441,7 @@ public sealed partial class Game : Node3D
         session.ChunkReplaced += OnMerged;
         session.ChunkShared += _bag.Share;
         session.Received += Receive;
+        if (session is HostSession hosting) hosting.Slept += () => Time = 0.27;
         if (session is ClientSession joined) joined.Refused += Undo;
         session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
         session.Notice += text => _hud.Announce(text);
