@@ -289,6 +289,7 @@ public sealed partial class Game
         Set(-1, 0, 0, Block.CoffreEst);
         Set(1, 0, 0, Block.Four);
         Set(3, 0, 0, Block.FourEst);
+        Kindle(at.Offset(1, 0, 0));
     }
 
     public void TestMoving()

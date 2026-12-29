@@ -83,7 +83,7 @@ public sealed partial class InventoryPanel : Control
     private int _picked = -1;
 
     public Action<int>? ChestClicked, BagClicked;
-    public Action? Changed, Traded;
+    public Action? Changed, Traded, Cooked;
 
     public InventoryPanel(BlockMaterials materials, Bag bag, Func<Station, bool> near)
     {
@@ -339,8 +339,9 @@ public sealed partial class InventoryPanel : Control
             };
             button.Pressed += () =>
             {
-                for (var k = 0; k < times; k++)
-                    if (!_bag.Craft(recipe, _near)) break;
+                var made = 0;
+                while (made < times && _bag.Craft(recipe, _near)) made++;
+                if (made > 0 && recipe.Station == Station.Furnace) Cooked?.Invoke();
                 Refresh();
                 Changed?.Invoke();
                 Traded?.Invoke();

@@ -78,7 +78,7 @@ public sealed partial class Game : Node3D
 
     public override void _Ready()
     {
-        _hud = new Hud(_materials, _bag) { Near = NearStation };
+        _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle };
         _view.ChunkLoaded += _farming.Scan;
         if (MapFile is { } file) _map = WorldMap.Load(file);
         _view.ChunkLoaded += _map.Update;
@@ -684,6 +684,7 @@ public sealed partial class Game : Node3D
         var p = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
         _view.Update(p);
         UpdateMoving(delta);
+        UpdateBlazes(delta);
         if (!Paused && !_hud.PanelOpen) Control(delta);
         else StopMining();
         UpdateSession(delta);

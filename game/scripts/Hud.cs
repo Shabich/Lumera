@@ -29,7 +29,7 @@ public sealed partial class Hud : CanvasLayer
     private readonly ColorRect _marker = new() { Size = new Vector2(8, 24), Color = new Color("38e8d0") };
 
     public Action<int>? ChestClicked, BagClicked;
-    public Action? Traded;
+    public Action? Traded, Cooked;
     private int _selected;
 
     private readonly Gauge _health = new(Gauge.Heart, new Color("ef5d73")), _food = new(Gauge.Berry, new Color("f2b64d")),
@@ -109,6 +109,7 @@ public sealed partial class Hud : CanvasLayer
             BagClicked = index => BagClicked?.Invoke(index),
             Changed = Refresh,
             Traded = () => Traded?.Invoke(),
+            Cooked = () => Cooked?.Invoke(),
         };
         root.AddChild(_inventory);
     }
