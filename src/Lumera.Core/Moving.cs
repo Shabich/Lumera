@@ -36,7 +36,9 @@ public static partial class Mesher
         var m = new MeshData();
         var info = Blocks.Get(Block.Coffre);
         const float In = 1 / 16f, High = 6 / 16f;
-        Volume(m, new(-0.5f + In, 0, 0), new(0.5f - In, High, 1 - 2 * In), (int)info.Side, (int)info.Top, (int)info.Side);
+        // Dessous du couvercle : du bois nu, comme l'intérieur de la caisse.
+        Volume(m, new(-0.5f + In, 0, 0), new(0.5f - In, High, 1 - 2 * In), (int)info.Side, (int)info.Top, (int)Tile.Planches,
+            shift: new(0.5f, ChestHinge, In));
         // La face avant du couvercle porte le haut de la serrure.
         for (var i = 0; i < 16; i++) m.Layers[2 * 4 + i] = (int)info.SideTile(2 + i / 4);
         return m;
@@ -65,7 +67,7 @@ public static partial class Mesher
         !open ? new(0.5f, 0.5f) : wallAlongX ? new(0.08f, 0.5f) : new(0.5f, 0.08f);
 
     /// <summary>Un pavé dont la texture n'est pas écrasée : chaque face montre la partie qui lui correspond.</summary>
-    private static void Volume(MeshData m, Vector3 low, Vector3 high, int side, int top, int bottom, float topShade = 1)
+    private static void Volume(MeshData m, Vector3 low, Vector3 high, int side, int top, int bottom, float topShade = 1, Vector3 shift = default)
     {
         var size = high - low;
         for (var f = 0; f < 6; f++)
@@ -76,7 +78,8 @@ public static partial class Mesher
             {
                 int u = i is 1 or 2 ? 1 : 0, v = i >= 2 ? 1 : 0;
                 var local = low + (face.Origin + face.U * u + face.V * v) * size;
-                var from = local - face.Origin;
+                // « shift » replace la pièce dans sa case : sa texture tombe comme sur le bloc fermé.
+                var from = local + shift - face.Origin;
                 m.Positions.Add(local);
                 m.Normals.Add(face.Normal);
                 m.Uvs.Add(new Vector2(Vector3.Dot(from, face.U), Vector3.Dot(from, face.V)));

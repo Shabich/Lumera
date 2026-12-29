@@ -106,3 +106,17 @@ public class DoorTests
         Assert.Equal((Block)((int)open + 4), world.GetBlock(new BlockPos(4, 201, 0)));
     }
 }
+
+public class ChestLidTests
+{
+    [Fact]
+    public void La_texture_du_couvercle_reste_dans_sa_case()
+    {
+        // Hors de 0 à 1, la carte graphique étire le bord : une moitié du couvercle devenait unie.
+        Assert.All(Mesher.ChestLid().Uvs, uv =>
+        {
+            Assert.InRange(uv.X, -0.001f, 1.001f);
+            Assert.InRange(uv.Y, -0.001f, 1.001f);
+        });
+    }
+}
