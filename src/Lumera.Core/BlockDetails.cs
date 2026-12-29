@@ -141,13 +141,19 @@ public static partial class Textures
             case Tile.Pousse: Crop(12, 0x6FBF63, 0x8FD97A, 5, false, false); break;
             case Tile.BleJeune: Crop(18, 0x6FBF63, 0xB9D97A, 5, false, false); break;
             case Tile.BleMur: Crop(27, 0xC9A94E, 0xF2D47C, 5, true, true); break;
-            case Tile.FourDessus or Tile.FourCote:
+            case Tile.FourDessus or Tile.FourCote or Tile.FourFlanc:
                 Stones(color, tile, 9, 0x4A4C56, 0x72747E, 0x80828C, 0x686A74);
                 if (tile == Tile.FourDessus)
                 {
                     Panel(9, 9, 23, 23, (_, _) => Iron);
                     Panel(11, 11, 21, 21, (x, y) => (x + y) % 3 == 0 ? 0x1F1A22 : 0x2E2830, false);
                     foreach (var (x, y) in ((int, int)[])[(14, 14), (17, 17), (13, 18), (18, 13)]) Put(x, y, 0xF08A2E, true);
+                    break;
+                }
+                if (tile == Tile.FourFlanc)
+                {
+                    Panel(4, 3, 28, 7, (_, _) => Iron);
+                    Nail(6, 4); Nail(24, 4);
                     break;
                 }
                 // La gueule du four : arche de fonte, braises et flammes.
@@ -210,7 +216,7 @@ public static partial class Textures
                     Put(x, y - 3, 0x2F5A38);
                 }
                 break;
-            case Tile.CoffreCote or Tile.CoffreDessus:
+            case Tile.CoffreCote or Tile.CoffreDessus or Tile.CoffreFlanc:
                 Each((x, y) => Grained(x, y, WoodDeep));
                 for (var row = 0; row < 4; row++) Panel(1, 1 + row * 8, 31, 8 + row * 8, (x, y) => Grained(x, y, 0xB89068));
                 // Deux cerclages de fer cloutés.

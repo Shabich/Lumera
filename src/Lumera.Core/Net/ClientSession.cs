@@ -184,7 +184,8 @@ public sealed class ClientSession : Session
                         throw new InvalidDataException("Coffre invalide.");
                     content[i] = new Stack(id, n);
                 }
-                _world.ApplyRemote(at, Block.Coffre, date);
+                // Le coffre garde son orientation.
+                _world.ApplyRemote(at, _world.Peek(at) is { } there && Blocks.IsChest(there) ? there : Block.Coffre, date);
                 if (_world.ChestAt(at) is { } mineSlots) content.CopyTo(mineSlots, 0);
                 OnChest(at);
                 break;

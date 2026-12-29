@@ -334,12 +334,12 @@ public sealed partial class Game : Node3D
 
     private bool NearStation(Station station)
     {
-        var wanted = station == Station.Furnace ? Block.Four : Block.Etabli;
+        bool Wanted(Block? b) => station == Station.Furnace ? Blocks.IsFurnace(b) : b == Block.Etabli;
         int x = (int)Math.Floor(_body.X), y = (int)Math.Floor(_body.Y), z = (int)Math.Floor(_body.Z);
         for (var dy = -2; dy <= 3; dy++)
         for (var dz = -4; dz <= 4; dz++)
         for (var dx = -4; dx <= 4; dx++)
-            if (_world.Peek(new BlockPos(x + dx, y + dy, z + dz)) == wanted)
+            if (Wanted(_world.Peek(new BlockPos(x + dx, y + dy, z + dz))))
                 return true;
         return false;
     }
@@ -924,7 +924,7 @@ public sealed partial class Game : Node3D
             Learn(hit.Block);
             return;
         }
-        if (target == Block.Coffre)
+        if (Blocks.IsChest(target))
         {
             OpenChest(hit.Block);
             return;

@@ -17,7 +17,7 @@ public sealed class LightField
     public static int Emission(Block b) => b switch
     {
         Block.Lanterne => Max,
-        Block.Four => 9,
+        Block.Four or Block.FourOuest or Block.FourNord or Block.FourEst => 9,
         Block.Lueur => 12,
         Block.Autel => 8,
         Block.MousseLueur => 6,

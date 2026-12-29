@@ -317,3 +317,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Méduse de vent repensée : une fleur de lumière à pétales ajourés, rubans et petites lanternes.
 - Requin refait en requin-marteau : nageoires en faux sans liseré clair.
 - Bestiaire : les 48 créatures de CREATURES.md sont dessinées et visibles dans la galerie ; elles n'apparaissent pas encore dans le monde, et leurs usages restent à programmer.
+- Coffre et four ont une face avant, tournée vers celui qui les pose.

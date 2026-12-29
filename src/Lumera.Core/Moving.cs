@@ -12,13 +12,16 @@ public static partial class Mesher
     {
         var m = new MeshData();
         var info = Blocks.Get(Block.Coffre);
-        int side = (int)info.Side, wood = (int)Tile.Planches;
+        // La caisse est dessinée l'avant vers +Z ; le jeu la tourne ensuite comme le coffre posé.
+        int side = (int)info.Side, front = (int)info.Front, wood = (int)Tile.Planches;
         const float In = 1 / 16f, Wall = 2 / 16f, Floor = 4 / 16f;
         // Quatre parois et un fond : on voit dedans.
         // Dehors, le décor du coffre ; dedans, du bois nu et sombre.
+        var foot = m.Layers.Count;
         Volume(m, new(In, 0, In), new(1 - In, Floor, 1 - In), side, wood, side, 0.5f);
+        for (var i = 0; i < 4; i++) m.Layers[foot + 4 * 4 + i] = front;
         Wallboard(m, new(In, Floor, In), new(1 - In, ChestHinge, In + Wall), 5, side, wood);
-        Wallboard(m, new(In, Floor, 1 - In - Wall), new(1 - In, ChestHinge, 1 - In), 4, side, wood);
+        Wallboard(m, new(In, Floor, 1 - In - Wall), new(1 - In, ChestHinge, 1 - In), 4, front, wood);
         Wallboard(m, new(In, Floor, In + Wall), new(In + Wall, ChestHinge, 1 - In - Wall), 3, side, wood);
         Wallboard(m, new(1 - In - Wall, Floor, In + Wall), new(1 - In, ChestHinge, 1 - In - Wall), 2, side, wood);
         var glint = (int)Blocks.Get(Block.Lanterne).Side;
@@ -34,6 +37,8 @@ public static partial class Mesher
         var info = Blocks.Get(Block.Coffre);
         const float In = 1 / 16f, High = 6 / 16f;
         Volume(m, new(-0.5f + In, 0, 0), new(0.5f - In, High, 1 - 2 * In), (int)info.Side, (int)info.Top, (int)info.Side);
+        // La face avant du couvercle porte le haut de la serrure.
+        for (var i = 0; i < 4; i++) m.Layers[4 * 4 + i] = (int)info.Front;
         return m;
     }
 

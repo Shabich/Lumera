@@ -211,7 +211,7 @@ public static class ChunkCodec
         for (var c = 0; c < count; c++)
         {
             int x = r.ReadByte(), y = r.ReadInt16(), z = r.ReadByte();
-            if (x > 15 || z > 15 || chunk.Get(x, y, z) != Block.Coffre) throw new InvalidDataException("Coffre invalide.");
+            if (x > 15 || z > 15 || !Blocks.IsChest(chunk.Get(x, y, z))) throw new InvalidDataException("Coffre invalide.");
             var slots = new Stack?[Chunk.ChestSlots];
             for (var i = 0; i < slots.Length; i++)
             {

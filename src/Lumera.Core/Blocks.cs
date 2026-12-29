@@ -98,6 +98,13 @@ public enum Block : ushort
     FeuillageClair = 92,
     TroncSombre = 93,
     FeuillageDore = 94,
+    // Coffres et fours tournés : la face avant regarde celui qui les a posés (sans suffixe : vers le sud).
+    CoffreOuest = 95,
+    CoffreNord = 96,
+    CoffreEst = 97,
+    FourOuest = 98,
+    FourNord = 99,
+    FourEst = 100,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -134,6 +141,7 @@ public enum Tile
     Grappin, BottesPlume, PlanteMachoire, Flute,
     // Les grandes forêts.
     TroncArgentCote, TroncSombreCote, FeuillageClair, FeuillageDore,
+    CoffreFlanc, FourFlanc,
 }
 
 public sealed record BlockInfo(
@@ -147,6 +155,9 @@ public sealed record BlockInfo(
     public Block Item { get; init; } = Id;
     public int Facings { get; init; } = 1;
     public int Light { get; init; }
+    /// <summary>Pour un bloc qui a un avant : la face du maillage (2 est, 3 ouest, 4 sud, 5 nord) et sa texture.</summary>
+    public int FrontFace { get; init; } = -1;
+    public Tile Front { get; init; }
     /// <summary>Les autres textures de la famille, désignées par Box.Tile = 1, 2 ou 3.</summary>
     public Tile[]? Extra { get; init; }
     public Family? Family { get; init; }
@@ -181,14 +192,14 @@ public static class Blocks
         Plant(Block.Pousse, "Pousse de blé-lune", "Vient d'être semée.", Tile.Pousse),
         Plant(Block.BleJeune, "Blé-lune jeune", "Grandit encore.", Tile.BleJeune),
         Plant(Block.BleMur, "Blé-lune mûr", "Se récolte.", Tile.BleMur),
-        Cube(Block.Four, "Four de pierre", "À côté de lui, on cuit la nourriture et le verre.", Tile.FourDessus, Tile.FourCote, Tile.FourDessus),
+        .. Fronted(Block.Four, Block.FourOuest, "Four de pierre", "À côté de lui, on cuit la nourriture et le verre.", Tile.FourDessus, Tile.FourFlanc, Tile.FourCote),
         new(Block.Verre, "Verre de sable", "Fenêtres.", Shape.Cube, true, false, true, Tile.Verre, Tile.Verre, Tile.Verre),
         new(Block.PorteFermee, "Porte", "Ferme la maison. Clic droit pour l'ouvrir.",
             Shape.Door, true, false, true, Tile.Porte, Tile.Porte, Tile.Porte),
         new(Block.PorteOuverte, "Porte ouverte", "Clic droit pour la refermer.",
             Shape.Door, false, false, true, Tile.Porte, Tile.Porte, Tile.Porte),
         Plant(Block.BuissonBaies, "Buisson de baies-lanternes", "Donne des baies à manger.", Tile.BuissonBaies),
-        Cube(Block.Coffre, "Coffre", "Range des objets. Clic droit pour l'ouvrir.", Tile.CoffreDessus, Tile.CoffreCote, Tile.CoffreDessus),
+        .. Fronted(Block.Coffre, Block.CoffreOuest, "Coffre", "Range des objets. Clic droit pour l'ouvrir.", Tile.CoffreDessus, Tile.CoffreFlanc, Tile.CoffreCote),
         Shaped(Block.Dalle, "Dalle de planches", "Demi-bloc pour les toits et les marches.", Tile.Planches),
         Shaped(Block.EscalierNord, "Escalier de planches", "Toits et escaliers.", Tile.Planches),
         Shaped(Block.EscalierEst, "Escalier de planches", "Toits et escaliers.", Tile.Planches),
@@ -322,6 +333,20 @@ public static class Blocks
     public static bool IsWater(Block? b) => b == Block.Eau || IsAquatic(b);
 
     public static bool IsStair(Block b) => b is >= Block.EscalierNord and <= Block.EscalierOuest;
+
+    /// <summary>Les quatre orientations d'un bloc qui a un avant : sud (l'objet), puis ouest, nord, est.</summary>
+    private static IEnumerable<BlockInfo> Fronted(Block item, Block west, string name, string role, Tile top, Tile side, Tile front)
+    {
+        ReadOnlySpan<int> faces = [4, 3, 5, 2];
+        var all = new BlockInfo[4];
+        for (var i = 0; i < 4; i++)
+            all[i] = Cube(i == 0 ? item : (Block)((int)west + i - 1), name, role, top, side, top) with { Item = item, FrontFace = faces[i], Front = front };
+        return all;
+    }
+
+    public static bool IsChest(Block? b) => b == Block.Coffre || b is >= Block.CoffreOuest and <= Block.CoffreEst;
+
+    public static bool IsFurnace(Block? b) => b == Block.Four || b is >= Block.FourOuest and <= Block.FourEst;
 
     private static BlockInfo Plant(Block id, string name, string role, Tile tile) =>
         new(id, name, role, Shape.Cross, false, false, true, tile, tile, tile);

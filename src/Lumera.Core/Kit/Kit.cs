@@ -23,7 +23,7 @@ public static partial class Kit
     /// <summary>Premier numéro de bloc du catalogue ; chaque famille dispose de 512 numéros.</summary>
     public const int FirstId = 4096;
     public const int PerFamily = 512;
-    public const int FirstTile = (int)Tile.FeuillageDore + 1;
+    public const int FirstTile = (int)Tile.FourFlanc + 1;
     public static int Mats => Enum.GetValues<Mat>().Length;
     public static int TileCount => Families.Length * Mats;
 
@@ -244,6 +244,14 @@ public static partial class Kit
     /// </summary>
     public static Block Oriented(Block item, double yaw, bool upper)
     {
+        if (item is Block.Coffre or Block.Four)
+        {
+            // La face avant regarde celui qui pose : s'il regarde vers le nord, elle est au sud.
+            double lx = -Math.Sin(yaw), lz = -Math.Cos(yaw);
+            var facing = Math.Abs(lx) > Math.Abs(lz) ? lx > 0 ? 1 : 3 : lz > 0 ? 2 : 0;
+            var west = item == Block.Coffre ? Block.CoffreOuest : Block.FourOuest;
+            return facing == 0 ? item : (Block)((int)west + facing - 1);
+        }
         if ((int)item < FirstId) return item;
         var info = Blocks.Get(item);
         double fx = -Math.Sin(yaw), fz = -Math.Cos(yaw);

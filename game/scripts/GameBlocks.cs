@@ -56,9 +56,15 @@ public sealed partial class Game
         }
         var root = new Node3D { Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f) };
         AddChild(root);
-        double dx = _body.X - (p.X + 0.5), dz = _body.Z - (p.Z + 0.5);
-        // Un quart de tour entier, pour que la caisse reste alignée sur la grille.
-        root.Rotation = new Vector3(0, Math.Abs(dx) > Math.Abs(dz) ? (dx > 0 ? Mathf.Pi / 2 : -Mathf.Pi / 2) : dz > 0 ? 0 : Mathf.Pi, 0);
+        // La caisse reste tournée comme le coffre posé : l'avant ne change pas de côté.
+        var chest = _world.Peek(p) ?? Block.Coffre;
+        root.Rotation = new Vector3(0, chest switch
+        {
+            Block.CoffreOuest => -Mathf.Pi / 2,
+            Block.CoffreNord => Mathf.Pi,
+            Block.CoffreEst => Mathf.Pi / 2,
+            _ => 0,
+        }, 0);
         var body = Piece(Mesher.ChestBody(), p);
         body.Position = new Vector3(-0.5f, 0, -0.5f);
         root.AddChild(body);
@@ -66,7 +72,7 @@ public sealed partial class Game
         lid.AddChild(Piece(Mesher.ChestLid(), p));
         root.AddChild(lid);
         Hide(p);
-        _moving[p] = new MovingBlock { At = p, Root = root, Lid = lid, Was = Block.Coffre };
+        _moving[p] = new MovingBlock { At = p, Root = root, Lid = lid, Was = chest };
         _sounds.Play(Sound.Poser);
     }
 
@@ -247,6 +253,29 @@ public sealed partial class Game
     }
 
     /// <summary>Test : un coffre ouvert et une porte en train de s'ouvrir, juste devant.</summary>
+    public void TestFacings()
+    {
+        var sin = -Math.Sin(_yaw);
+        var cos = -Math.Cos(_yaw);
+        var at = new BlockPos((int)Math.Floor(_body.X + sin * 4), (int)Math.Floor(_body.Y), (int)Math.Floor(_body.Z + cos * 4));
+        void Set(int dx, int dy, int dz, Block b)
+        {
+            _world.SetBlock(at.Offset(dx, dy, dz), b);
+            _view.Refresh(at.Offset(dx, dy, dz));
+        }
+        for (var dx = -5; dx <= 5; dx++)
+        for (var dz = -3; dz <= 3; dz++)
+        {
+            Set(dx, -1, dz, Block.Planches);
+            for (var dy = 0; dy <= 3; dy++) Set(dx, dy, dz, Block.Air);
+        }
+        // L'avant au sud (vers nous), puis le côté, puis l'arrière.
+        Set(-3, 0, 0, Block.Coffre);
+        Set(-1, 0, 0, Block.CoffreEst);
+        Set(1, 0, 0, Block.Four);
+        Set(3, 0, 0, Block.FourEst);
+    }
+
     public void TestMoving()
     {
         var sin = -Math.Sin(_yaw);

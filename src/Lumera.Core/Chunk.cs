@@ -103,7 +103,7 @@ public sealed class Chunk
     {
         if ((uint)y >= WorldConst.Height) return;
         _sections[y >> 4].Set(x, y & 15, z, block);
-        if (block != Block.Coffre) Chests.Remove((x, y, z));
+        if (!Blocks.IsChest(block)) Chests.Remove((x, y, z));
     }
 
     private int[]? _ground;

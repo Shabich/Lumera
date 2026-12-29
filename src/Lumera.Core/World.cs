@@ -93,7 +93,7 @@ public sealed class World
         var b = GetBlock(p);
         if (!Blocks.Get(b).Breakable) return false;
         // Un coffre plein ne se casse pas : rien ne disparaît.
-        if (b == Block.Coffre && ChestAt(p)!.Any(s => s is not null)) return false;
+        if (Blocks.IsChest(b) && ChestAt(p)!.Any(s => s is not null)) return false;
         if (!SetBlock(p, Block.Air)) return false;
         var above = p.Offset(0, 1, 0);
         if (above.Y < WorldConst.Height && Blocks.Get(GetBlock(above)).Shape == Shape.Cross) SetBlock(above, Block.Air);
@@ -130,7 +130,7 @@ public sealed class World
     /// <summary>Le contenu du coffre à cet endroit, ou null s'il n'y a pas de coffre.</summary>
     public Stack?[]? ChestAt(BlockPos p)
     {
-        if (GetBlock(p) != Block.Coffre) return null;
+        if (!Blocks.IsChest(GetBlock(p))) return null;
         var chunk = GetOrCreate(p.Chunk);
         var key = (p.X & 15, p.Y, p.Z & 15);
         if (!chunk.Chests.TryGetValue(key, out var slots)) chunk.Chests[key] = slots = new Stack?[Chunk.ChestSlots];

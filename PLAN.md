@@ -72,7 +72,6 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 
 ## Faces des blocs (demande du 2026-12-29)
 
-- [ ] Des textures différentes selon le côté, et orientées vers le joueur qui pose : la serrure du coffre
-      n'apparaît que sur la face avant (elle est aujourd'hui sur les 4 faces).
+- [x] Coffre et four : serrure et gueule seulement devant, tournés vers le joueur qui pose.
 - [ ] Passer en revue tous les blocs qui ont un avant : four, établi, portes, bibliothèque, stèles,
       appliques, panneaux, tonneaux, etc.

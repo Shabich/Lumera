@@ -18,9 +18,9 @@ public sealed partial class Game
 
     private static Sound StepOn(Block block) => block switch
     {
-        Block.Pierre or Block.Ardoise or Block.Cristal or Block.GresAmbre or Block.GresRose or Block.GresSombre or Block.PierrePlume or Block.Four or Block.Verre or Block.Autel => Sound.PasPierre,
+        Block.Pierre or Block.Ardoise or Block.Cristal or Block.GresAmbre or Block.GresRose or Block.GresSombre or Block.PierrePlume or Block.Four or Block.FourOuest or Block.FourNord or Block.FourEst or Block.Verre or Block.Autel => Sound.PasPierre,
         Block.Sable or Block.SableAmbre => Sound.PasSable,
-        Block.Tronc or Block.TroncVoute or Block.Planches or Block.Etabli or Block.Coffre or
+        Block.Tronc or Block.TroncVoute or Block.Planches or Block.Etabli or Block.Coffre or Block.CoffreOuest or Block.CoffreNord or Block.CoffreEst or
             (>= Block.Dalle and <= Block.Lit) => Sound.PasBois,
         _ => Sound.PasHerbe,
     };
