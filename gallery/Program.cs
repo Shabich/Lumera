@@ -88,11 +88,16 @@ var catalogue = new Lazy<JsonElement>(() =>
             .ToArray();
     }
 
-    var blocks = Blocks.List.Where(b => b.Id != Block.Air && b.Family is null && (!Resonance.Is(b.Id) || b.Id == b.Item)).Select(b => new
+    var blocks = Blocks.List.Where(b => b.Id != Block.Air && b.Family is null &&
+        // Un seul exemplaire par objet : pas les orientations, les réglages ni les couleurs de pont.
+        b.Id == b.Item && b.Id is not (Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest) &&
+        (!Resonance.Is(b.Id) || b.Id == Block.PontDeLumiere || Resonance.Read(b.Id).Kind != Echo.Pont)).Select(b => new
     {
         id = $"bloc:{b.Id}", kind = "Blocs", name = b.Name, role = b.Role, version = GameInfo.Version,
         // Les appareils d'écho ont des volumes à deux textures : on montre leur icône et leur forme.
         shape = Resonance.Is(b.Id) ? "Icon" : b.Shape.ToString(), full = b.Shape.ToString(), icon = $"/icon/{(int)b.Id}.png",
+        // Coffre et four : la face avant est différente des flancs.
+        front = b.FrontFace >= 0 ? $"/texture/{b.Front}.png" : null,
         top = $"/texture/{b.Top}.png", side = $"/texture/{b.Side}.png", bottom = $"/texture/{b.Bottom}.png",
         boxes = Blocks.BoxesOf(b.Id).Select(x => new[] { x.X0, x.Y0, x.Z0, x.X1, x.Y1, x.Z1 }),
         older = Older(b.Side),
