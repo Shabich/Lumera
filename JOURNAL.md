@@ -304,3 +304,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 
 ## Version 0.29.0 (2026-12-29)
 - Outils redessinés d'après les notes : pioche en croissant fin, hache à barbe, houe en équerre, arrosoir en volume (dans la main et dans le sac). Anciennes images : galerie, archive des textures.
+- Canyons habillés : cheminées de fée, arbres secs à touffes d'or, blocs éboulés, plus de ronces. Restent les lacs, les océans et les reliefs.

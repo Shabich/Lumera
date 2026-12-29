@@ -72,7 +72,7 @@ public sealed partial class TerrainGenerator(long seed)
                 chunk.Set(x, h + 1, z, Block.HerbeLueur);
             else if (canyon)
             {
-                if (Noise.Hash(Seed + 28, wx, 0, wz) % 90 == 0) chunk.Set(x, h + 1, z, Block.RonceBraise);
+                if (Noise.Hash(Seed + 28, wx, 0, wz) % 40 == 0) chunk.Set(x, h + 1, z, Block.RonceBraise);
             }
             else if (!beach && !jungle && !mist && !lake && h > WorldConst.SeaLevel + 1)
             {
@@ -87,6 +87,7 @@ public sealed partial class TerrainGenerator(long seed)
         PlaceTrees(chunk, ox, oz);
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);
+        PlaceCanyonDecor(chunk, ox, oz);
         PlaceMist(chunk, ox, oz);
         PlaceIslands(chunk, ox, oz);
         PlaceSkyNests(chunk, ox, oz);

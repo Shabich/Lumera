@@ -64,4 +64,86 @@ public sealed partial class TerrainGenerator
             }
         }
     }
+
+    private const int DecorCell = 11;
+
+    /// <summary>
+    /// Ce qui habille les plateaux et le fond des gorges : cheminées de fée coiffées d'un chapeau,
+    /// arbres secs aux dernières feuilles d'or, blocs éboulés. Au plus un par case de 11×11.
+    /// </summary>
+    private void PlaceCanyonDecor(Chunk chunk, int ox, int oz)
+    {
+        static int Cell(int a) => (int)Math.Floor(a / (double)DecorCell);
+        for (var cz = Cell(oz - 3); cz <= Cell(oz + 18); cz++)
+        for (var cx = Cell(ox - 3); cx <= Cell(ox + 18); cx++)
+        {
+            var r = Noise.Hash(Seed + 29, cx, 0, cz);
+            var kind = r % 10;
+            if (kind > 6) continue;
+            var x = cx * DecorCell + 2 + (int)((r >> 8) % 7);
+            var z = cz * DecorCell + 2 + (int)((r >> 12) % 7);
+            if (!IsCanyon(x, z) || Built(x, z)) continue;
+            var ground = HeightAt(x, z);
+            // Sur du plat seulement : rien qui pende au bord d'une gorge.
+            if (Math.Abs(HeightAt(x - 2, z) - ground) > 2 || Math.Abs(HeightAt(x + 2, z) - ground) > 2 ||
+                Math.Abs(HeightAt(x, z - 2) - ground) > 2 || Math.Abs(HeightAt(x, z + 2) - ground) > 2) continue;
+
+            void Set(int dx, int dy, int dz, Block block)
+            {
+                int lx = x + dx - ox, lz = z + dz - oz, y = ground + dy;
+                if ((uint)lx >= 16 || (uint)lz >= 16) return;
+                var there = chunk.Get(lx, y, lz);
+                if (there is Block.Air or Block.RonceBraise) chunk.Set(lx, y, lz, block);
+            }
+            // Un disque dont le bord suit la pente du sol.
+            void Disc(int dx, int dz, int dy, double radius, Block block)
+            {
+                for (var i = -3; i <= 3; i++)
+                for (var j = -3; j <= 3; j++)
+                    if (i * i + j * j <= radius * radius) Set(dx + i, dy, dz + j, block);
+            }
+
+            if (kind < 3)
+            {
+                // Cheminée de fée : un pied large, un fût qui s'affine, un chapeau sombre.
+                var tall = 6 + (int)((r >> 16) % 9);
+                for (var dy = -2; dy <= tall; dy++)
+                    Disc(0, 0, dy, dy < 2 ? 2.2 : dy < tall / 2 ? 1.5 : 1, Stratum(ground + dy));
+                Disc(0, 0, tall + 1, 2.3, Block.GresSombre);
+                Disc(0, 0, tall + 2, 1.5, Block.GresSombre);
+                Set(0, tall + 3, 0, (r >> 24) % 4 == 0 ? Block.Cristal : Block.GresRose);
+            }
+            else if (kind < 5)
+            {
+                // Arbre sec : un tronc tordu, des branches nues, une touffe d'or au bout de certaines.
+                var tall = 4 + (int)((r >> 16) % 4);
+                var lean = (r >> 20) % 2 == 0 ? 1 : -1;
+                for (var dy = -1; dy <= tall; dy++) Set(dy > tall / 2 ? lean : 0, dy, 0, Block.TroncSombre);
+                Set(lean, tall / 2, 0, Block.TroncSombre);
+                foreach (var (ax, az, at) in ((int, int, int)[])[(-1, 0, tall - 1), (0, 1, tall), (0, -1, tall - 2)])
+                {
+                    var start = at > tall / 2 ? lean : 0;
+                    Set(start + ax, at, az, Block.TroncSombre);
+                    Set(start + 2 * ax, at + 1, 2 * az, Block.TroncSombre);
+                    if ((Noise.Hash(Seed + 30, x + ax, at, z + az) & 1) == 0)
+                    {
+                        Set(start + 2 * ax, at + 2, 2 * az, Block.FeuillageDore);
+                        Set(start + 2 * ax + az, at + 2, 2 * az + ax, Block.FeuillageDore);
+                    }
+                }
+                Set(lean, tall + 1, 0, Block.FeuillageDore);
+            }
+            else
+            {
+                // Blocs éboulés, à demi enterrés.
+                var (sx, sz) = ((r >> 16) % 2 == 0 ? 1 : -1, (r >> 17) % 2 == 0 ? 1 : -1);
+                Disc(0, 0, 0, 1.5, Block.GresSombre);
+                Disc(0, 0, -1, 1.5, Block.GresSombre);
+                Disc(0, 0, 1, 1, Block.GresRose);
+                Set(2 * sx, 1, 0, Block.GresAmbre);
+                Set(2 * sx, 0, 0, Block.GresAmbre);
+                Set(0, 0, 2 * sz, Block.GresRose);
+            }
+        }
+    }
 }
