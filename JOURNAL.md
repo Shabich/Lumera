@@ -312,3 +312,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - La mer vit : aiguillettes en grands bancs, requin-lanterne qui les chasse et en mange, crabes corail sur le fond. Testé par un test automatique et en photo ; pas encore en jouant.
 - Village Orune reconstruit : soubassements violets, marbre blanc à colombages, toits pentus rouges et verts, lucarnes, cheminées, portails à gardiens, deux tours de guet.
 - Ruine des Veilleurs refaite : colosse endormi aux yeux clos, anneau de bronze brisé, mains tenant une vasque, parvis et colonnade.
+- Forêts : cimes en bouquets, hauteurs très variées avec de très grands arbres, branches basses et lianes. Soir et matin : ciel or, rose et bleu profond, lumière chaude. Le relief du terrain n'a pas changé.

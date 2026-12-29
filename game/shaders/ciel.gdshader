@@ -3,6 +3,8 @@ shader_type sky;
 
 uniform vec3 couleur : source_color;   // la même que le lointain, pour que l'horizon se fonde
 uniform float nuit = 0.0;
+uniform float soir = 0.0;               // 1 au lever et au coucher
+uniform float couchant = -1.0;          // de quel côté est le soleil (est : 1, ouest : -1)
 uniform float pluie = 0.0;
 uniform float uni = 0.0;               // sous l'eau ou sous terre : plus rien qu'une couleur
 
@@ -41,6 +43,12 @@ void sky() {
 	float h = max(dir.y, 0.0);
 	vec3 zenith = couleur * mix(vec3(0.55, 0.72, 0.98), vec3(0.42, 0.40, 0.72), nuit);
 	vec3 c = mix(couleur, zenith, smoothstep(0.0, 0.75, h));
+	// Le soir : or à l'horizon du soleil, rose au-dessus, puis un bleu profond.
+	float vers = max(0.0, dot(normalize(vec3(dir.x, 0.0, dir.z)), vec3(couchant, 0.0, 0.0)));
+	vec3 crepuscule = mix(couleur, vec3(0.86, 0.36, 0.50), smoothstep(0.02, 0.24, h));
+	crepuscule = mix(crepuscule, vec3(0.13, 0.17, 0.46), smoothstep(0.18, 0.62, h));
+	crepuscule += vec3(0.55, 0.30, 0.02) * pow(vers, 3.0) * (1.0 - smoothstep(0.0, 0.3, h));
+	c = mix(c, crepuscule, soir);
 
 	// Une voie lumineuse et des étoiles.
 	if (dir.y > -0.05) {

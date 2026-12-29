@@ -1109,7 +1109,8 @@ public sealed partial class Game : Node3D
         var day = (float)Math.Clamp(sun * 3 + 0.5, 0, 1);
         var sky = new Color("151a3d").Lerp(new Color("8fc9ee"), day);
         var dusk = (float)Math.Clamp(1 - Math.Abs(sun) * 4, 0, 1);
-        sky = sky.Lerp(new Color("d98aa6"), dusk * 0.6f);
+        // Matin et soir : un horizon doré, franc.
+        sky = sky.Lerp(new Color("f4a070"), dusk * 0.85f);
         // Sous l'averse, le ciel et la lumière se grisent, le lointain se rapproche.
         sky = sky.Lerp(new Color("20263f").Lerp(new Color("6d7f99"), day), _rain * 0.8f);
         // Dans les Pics, une brume bleu pâle.
@@ -1127,7 +1128,7 @@ public sealed partial class Game : Node3D
         CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day));
 
         var far = _view.Radius * 16f;
-        var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Darkened(_rain * 0.22f);
+        var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
         var (begin, end) = (far * (0.6f - 0.35f * _rain - 0.15f * _haze), far * 0.95f);
         if (HeadInWater)
         {
@@ -1139,6 +1140,8 @@ public sealed partial class Game : Node3D
         _skyMaterial.SetShaderParameter("couleur", above);
         _skyMaterial.SetShaderParameter("uni", flat);
         _skyMaterial.SetShaderParameter("nuit", 1 - day);
+        _skyMaterial.SetShaderParameter("soir", dusk * (1 - _rain) * (1 - flat));
+        _skyMaterial.SetShaderParameter("couchant", Math.Cos((Time - 0.25) * Math.Tau) > 0 ? 1f : -1f);
         _skyMaterial.SetShaderParameter("pluie", _rain);
         // Le soleil se lève à l'est, passe au zénith un peu au sud et se couche à l'ouest ; la nuit, les lunes.
         var angle = (Time - 0.25) * Math.Tau;

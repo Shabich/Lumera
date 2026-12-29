@@ -61,7 +61,7 @@ public sealed partial class TerrainGenerator
             // Au bord de l'eau, un saule de temps en temps parmi les autres : des saules serrés font un mur.
             : ground <= WorldConst.SeaLevel + 3 && (r >> 9) % 100 < 28 ? TreeKind.Saule
             : ground > WorldConst.SeaLevel + 26 ? TreeKind.Sapin
-            : forest > 34000 && (r >> 8) % 45 == 0 ? TreeKind.Ancien
+            : forest > 34000 && (r >> 8) % 30 == 0 ? TreeKind.Ancien
             : stand < 25000 ? TreeKind.Bouleau
             : stand < 41000 ? TreeKind.Chene
             : stand < 43500 ? TreeKind.Fleuri
@@ -69,17 +69,21 @@ public sealed partial class TerrainGenerator
             : TreeKind.Sapin;
         // Des hauteurs très différentes dans un même bosquet : jeunes, adultes, grands sujets.
         var age = (int)((r >> 25) % 100);
+        // Surtout des arbres moyens, et quelques très grands qui dépassent la forêt.
+        age = age >= 90 ? 130 + (age - 90) * 5 : age * age / 90;
         var (low, high) = kind switch
         {
-            TreeKind.Chene => (9, 19),
-            TreeKind.Bouleau => (10, 19),
-            TreeKind.Sapin => (11, 27),
+            TreeKind.Chene => (7, 19),
+            TreeKind.Bouleau => (8, 19),
+            TreeKind.Sapin => (8, 24),
             TreeKind.Saule => (8, 13),
             TreeKind.Fleuri => (7, 12),
-            TreeKind.Dore => (9, 17),
+            TreeKind.Dore => (7, 17),
             TreeKind.Ancien => (26, 34),
             _ => (1, 3),
         };
+        // Seules les grandes essences ont des sujets hors norme.
+        if (kind is not (TreeKind.Chene or TreeKind.Bouleau or TreeKind.Sapin or TreeKind.Dore)) age = Math.Min(age, 99);
         return new TreeSpot(kind, x, ground, z, low + (high - low) * age / 99, Noise.Hash(Seed + 131, x, 0, z));
     }
 
@@ -155,7 +159,39 @@ public sealed partial class TerrainGenerator
                 Limb(t.X, from, t.Z, x, y, z, wood);
                 Clump(x, y + 1, z, 2.1f + t.Height / 14f, 2f, leaves);
             }
-            Clump(t.X, Top, t.Z, 2.4f + t.Height / 8f, 2.2f + t.Height / 10f, leaves);
+            // La cime : des bouquets à des hauteurs différentes, jamais un plateau.
+            Clump(t.X, Top - 1, t.Z, 2.2f + t.Height / 11f, 2f + t.Height / 14f, leaves);
+            var lobes = 3 + t.Height / 9;
+            for (var i = 0; i < lobes; i++)
+            {
+                var angle = turn + i * 2.4;
+                var out_ = 1 + (int)(Dice(6, i) % (uint)(2 + t.Height / 10));
+                var (x, z) = (t.X + (int)Math.Round(Math.Cos(angle) * out_), t.Z + (int)Math.Round(Math.Sin(angle) * out_));
+                var y = Top - 2 + (int)(Dice(7, i) % (uint)(4 + t.Height / 6));
+                Limb(t.X, t.Ground + t.Height - 3, t.Z, x, y - 1, z, wood);
+                Clump(x, y, z, 1.6f + Dice(8, i) % 10 / 10f, 1.5f + Dice(9, i) % 8 / 10f, leaves);
+            }
+            // Sur le fût : des branches basses avec leur touffe, et des nœuds de l'écorce.
+            for (var i = 0; i < t.Height / 6; i++)
+            {
+                var angle = turn + 1.3 + i * 2.4;
+                var y = t.Ground + 3 + (int)(Dice(11, i) % (uint)Math.Max(1, t.Height / 2 - 2));
+                var (wx, wz) = ((int)Math.Round(Math.Cos(angle) * 3), (int)Math.Round(Math.Sin(angle) * 3));
+                Limb(t.X, y, t.Z, t.X + wx, y + 1, t.Z + wz, wood);
+                if (Dice(12, i) % 3 != 0) Clump(t.X + wx, y + 2, t.Z + wz, 1.4f, 1f, leaves);
+                Wood(t.X - Math.Sign(wx), y - 2, t.Z - Math.Sign(wz), wood);
+            }
+            // Les grands sujets laissent pendre des lianes.
+            if (t.Height >= 14)
+                for (var i = 0; i < t.Height / 2; i++)
+                {
+                    var angle = turn + i * 0.9;
+                    var reach = 2 + (int)(Dice(13, i) % (uint)(t.Height / 5));
+                    var (x, z) = (t.X + (int)Math.Round(Math.Cos(angle) * reach), t.Z + (int)Math.Round(Math.Sin(angle) * reach));
+                    var from = t.Ground + t.Height * 2 / 3;
+                    var length = 2 + (int)(Dice(14, i) % 5);
+                    for (var d = 0; d < length; d++) Leaf(x, from - d, z, Block.Liane);
+                }
         }
 
         private void Birch()
