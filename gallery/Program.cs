@@ -214,7 +214,7 @@ app.MapGet("/texture/{name}.png", (HttpContext context, string name) =>
         : Results.NotFound());
 
 app.MapGet("/icon/{id:int}.png", (HttpContext context, int id) =>
-    id >= Kit.FirstId && id <= ushort.MaxValue && Blocks.IsKnown((ushort)id)
+    id is > 0 and <= ushort.MaxValue && Blocks.IsKnown((ushort)id)
         ? Cached(context, $"icone:{id}", "image/png", () => Png.Encode(Kit.Icon((Block)id)))
         : Results.NotFound());
 
