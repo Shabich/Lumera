@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.28.0 : le chant de la flûte.** La flûte à dragon fait venir une fée-dragon.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.28.1 : le chant de la flûte.** La flûte à dragon fait venir une fée-dragon.
 
 ## Lancer le jeu
 
