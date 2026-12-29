@@ -559,7 +559,8 @@ public sealed partial class Game : Node3D
         if (creatureId == -1 && held == Items.Flute) return new(false, 0, 0, _wildlife.Call(player.X, player.Y, player.Z));
         var c = _wildlife.All.FirstOrDefault(c => c.Id == creatureId);
         // Un peu large : la baleine est grande, et l'invité la voit avec un léger retard.
-        if (c is null || Math.Abs(c.X - player.X) > 11 || Math.Abs(c.Z - player.Z) > 11) return new(false, 0, 0, "Elle s'est éloignée.", Refund: true);
+        var reach = held == Wildlife.TameGesture ? 80 : 11;
+        if (c is null || Math.Abs(c.X - player.X) > reach || Math.Abs(c.Z - player.Z) > reach) return new(false, 0, 0, "Elle s'est éloignée.", Refund: true);
         return _wildlife.Interact(creatureId, held);
     }
 

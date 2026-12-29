@@ -447,6 +447,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     public const int PerPlayer = 7;
     /// <summary>Geste du basilic monté.</summary>
     public const int PetrifyGesture = -2;
+    /// <summary>L'épreuve est réussie : la bête devient un compagnon.</summary>
+    public const int TameGesture = -3;
     public const long GrowUpMs = 10 * 60_000, DownMs = 8 * 60_000, BreedMs = 5 * 60_000, FedMs = 2 * 60_000;
 
     private readonly Func<long> _clock = clock ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -570,6 +572,11 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     private Interaction Respond(Creature c, int held)
     {
         if (Homes.ContainsKey(c.Species)) return Meet(c, held);
+        if (held == TameGesture)
+        {
+            if (CompanionData.IsMount(c.Species)) Tame(c.Id);
+            return default;
+        }
         if (held == PetrifyGesture)
         {
             if (c.Species is not (Species.Rodeur or Species.Colosse)) return default;

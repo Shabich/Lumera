@@ -83,7 +83,8 @@ public sealed partial class Game
         _companion = new CompanionData(_trialSpecies, name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         _companion.Save(CompanionFile);
         // La bête sauvage devient la nôtre : elle ne reste pas en double.
-        if (Session is not ClientSession) _wildlife.Tame(_trialCreature);
+        if (Session is ClientSession client) client.Interact(_trialCreature, Wildlife.TameGesture);
+        else _wildlife.Tame(_trialCreature);
         _merge.Play(new Vector3((float)_body.X, (float)_body.Y + 1, (float)_body.Z));
         _hud.Announce($"Le lien est créé ! {name} est ton compagnon. X : descendre · G : siffler · V : vue.");
     }
