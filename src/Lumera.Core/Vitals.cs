@@ -23,6 +23,9 @@ public sealed class Vitals
         else if (Food > 14 && Health < Max) Health = Math.Min(Max, Health + dt * 0.5);
     }
 
+    /// <summary>En créatif : ni faim, ni blessure, ni noyade.</summary>
+    public void Refill() => (Health, Food, Air) = (Max, Max, Breath);
+
     /// <summary>Choc à l'atterrissage, selon la vitesse de chute.</summary>
     public void Land(double speed)
     {

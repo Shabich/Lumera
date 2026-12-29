@@ -59,6 +59,14 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 9. [ ] Canyons, lacs, océans et reliefs au niveau de détail des îles volantes.
 10. [x] Une belle capture de chaque paysage, à voir sans ouvrir le jeu, et tenue à jour à chaque changement.
 
+## Demandes du 2026-12-29, soir : le jeu complet
+11. [x] Créer un monde : nom, graine, survie ou créatif. (à essayer en jouant)
+12. [x] Affiner la génération (relief, forêts, constructions, îles, grottes).
+13. [x] Choisir les créatures présentes dans le monde et leur quantité.
+14. [ ] Voir ses amis dans le jeu (onglet : qui est là, rejoindre).
+15. [ ] Gérer son apparence (skin).
+Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels sont à l'autre session).
+
 ## Avis sur les vues (2026-12-29)
 
 - [x] Ciel : changer la planète, sur toutes les vues (elle ne plaît pas).

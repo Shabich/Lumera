@@ -50,6 +50,29 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task LAmiRecoitLesReglagesDuMondeEtGenereLeMemePaysage()
+    {
+        var folder = Directory.CreateTempSubdirectory("lumera-reglages-reseau").FullName;
+        try
+        {
+            var options = new WorldOptions(GameMode.Creatif, ReliefStyle.Plat, Islands: false);
+            var world = new World(Seed, WorldStorage.OpenOrCreate(folder, Seed, options: options));
+            using var host = new HostSession(world, "Hôte", "ABCD2345", IPAddress.Loopback, 0);
+            using var client = await ClientSession.ConnectAsync("127.0.0.1", host.Port, "ABCD2345", "Invité");
+            var watch = Stopwatch.StartNew();
+            while (client.Welcome is null && client.Ended is null && watch.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                host.Poll(0.3);
+                client.Poll(0.3);
+                Thread.Sleep(2);
+            }
+            Assert.Null(client.Ended);
+            Assert.Equal(options, client.Welcome!.Options);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
     public async Task UnMauvaisCodeEstRefuse()
     {
         var (client, _) = await Join("ZZZZ9999");

@@ -85,32 +85,16 @@ public sealed partial class Main
         if (_update is { } update && _installing is null && !inGame)
             AddButton(box, $"Mettre à jour (version {update.Version}) et redémarrer", InstallUpdate);
 
-        AddBig(box, inGame ? "Reprendre" : "Jouer", () =>
+        var last = inGame ? null : WorldCatalog.List(WorldsFolder).FirstOrDefault();
+        AddBig(box, inGame ? "Reprendre" : last is null ? "Jouer" : $"Continuer : {last.Name}", () =>
         {
-            if (_game is null && Start("monde", null, _settings.Radius) is null) return;
-            Resume();
+            if (_game is null) Play(last?.Folder ?? "monde");
+            else Resume();
         });
 
         if (!inGame)
         {
-            foreach (var (folder, meta) in Worlds().Where(w => w.Meta.Name != "").Take(3))
-            {
-                var row = new HBoxContainer();
-                box.AddChild(row);
-                AddWide(row, $"Jouer seul : {meta.Name}", () =>
-                {
-                    if (Start(folder, null, _settings.Radius) is not null) Resume();
-                });
-                var addressFile = AddressFile(Path.Combine(WorldsFolder, folder));
-                if (File.Exists(addressFile))
-                    // Déjà membre : l'identité suffit, pas de code à retaper.
-                    AddButton(row, "Rejoindre", () =>
-                    {
-                        if (_connecting is not null || _joining is not null) return;
-                        (_address, _code) = (File.ReadAllText(addressFile), "");
-                        Connect();
-                    });
-            }
+            AddButton(box, "Mes mondes", () => ShowWorlds());
             AddButton(box, "Rejoindre un ami", ShowJoin);
         }
         else if (_game!.Session is HostSession host)
@@ -247,6 +231,18 @@ public sealed partial class Main
             ("◀ Précédente", false, () => _settings with { Look = (_settings.Look + looks - 1) % looks }),
             ("Suivante ▶", false, () => _settings with { Look = (_settings.Look + 1) % looks }),
         ]);
+        Choice(screen, "Plein écran", [
+            ("Oui", _settings.Fullscreen, () => _settings with { Fullscreen = true }),
+            ("Non", !_settings.Fullscreen, () => _settings with { Fullscreen = false }),
+        ]);
+        Slide(screen, $"Champ de vision : {_settings.Fov}°",
+            new HSlider { MinValue = Settings.MinFov, MaxValue = Settings.MaxFov, Step = 5, Value = _settings.Fov },
+            v => $"Champ de vision : {v}°", v => _settings with { Fov = v },
+            () => { if (_game is not null) _game.Fov = _settings.Fov; });
+        Slide(screen, $"Vitesse de la souris : {_settings.Mouse} %",
+            new HSlider { MinValue = Settings.MinMouse, MaxValue = Settings.MaxMouse, Step = 5, Value = _settings.Mouse },
+            v => $"Vitesse de la souris : {v} %", v => _settings with { Mouse = v },
+            () => { if (_game is not null) _game.MouseSpeed = _settings.Mouse / 100f; });
         AddButton(box, "Retour", () => ShowMenu());
     }
 

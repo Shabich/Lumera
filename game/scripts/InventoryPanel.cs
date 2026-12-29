@@ -82,6 +82,8 @@ public sealed partial class InventoryPanel : Control
     private Recipe? _chosen;
     private int _picked = -1;
 
+    public bool Creative { get; set; }
+    public int Selected { get; set; }
     public Action<int>? ChestClicked, BagClicked;
     public Action? Changed, Traded, Cooked;
 
@@ -272,6 +274,11 @@ public sealed partial class InventoryPanel : Control
     {
         _family.Visible = _search.Visible = _possible.Visible = _offers is null;
         var wanted = _search.Text.Trim();
+        if (Creative && _offers is null)
+        {
+            RefreshCatalogue(wanted);
+            return;
+        }
         IEnumerable<Recipe> all = _offers ?? (wanted.Length > 0
             ? Recipes.List.Where(r => _bag.Knows(r) && Items.Get(r.Result).Name.Contains(wanted, StringComparison.OrdinalIgnoreCase)).Take(90)
             : Recipes.List.Where(r => Kit.FamilyOf(r.Result) == _family.Selected - 1 && _bag.Knows(r)));
@@ -290,6 +297,31 @@ public sealed partial class InventoryPanel : Control
         }
         if (_chosen is null || !list.Contains(_chosen)) _chosen = list.FirstOrDefault(r => _bag.CanCraft(r, _near)) ?? list.FirstOrDefault();
         Detail(_chosen);
+    }
+
+    /// <summary>Le catalogue créatif : un clic donne une pile entière.</summary>
+    private void RefreshCatalogue(string wanted)
+    {
+        _bookTitle.Text = "Tous les objets";
+        _possible.Visible = false;
+        var items = wanted.Length > 0
+            ? Items.List.Where(i => i.Name.Contains(wanted, StringComparison.OrdinalIgnoreCase)).Take(120)
+            : Items.List.Where(i => Kit.FamilyOf(i.Id) == _family.Selected - 1);
+        Clear(_results);
+        foreach (var item in items)
+        {
+            var cell = new SlotButton();
+            cell.Show(_materials.IconOf(item.Id), 1, Tip(item.Id), false);
+            cell.Pressed += () =>
+            {
+                _bag.Add(item.Id, item.MaxStack);
+                Refresh();
+                Changed?.Invoke();
+            };
+            _results.AddChild(cell);
+        }
+        Clear(_detail);
+        _detail.AddChild(new Label { Text = "Clic : ajouter au sac.\nMode créatif : rien ne s'épuise." });
     }
 
     private void Detail(Recipe? recipe)

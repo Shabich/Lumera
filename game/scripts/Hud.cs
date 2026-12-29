@@ -217,6 +217,16 @@ public sealed partial class Hud : CanvasLayer
         return bar;
     }
 
+    /// <summary>En créatif : pas de jauges, et le livre devient le catalogue de tout.</summary>
+    public bool Creative
+    {
+        set
+        {
+            _inventory.Creative = value;
+            _health.Visible = _food.Visible = !value;
+        }
+    }
+
     public void SetVitals(Vitals vitals)
     {
         _health.Set(vitals.Health / Vitals.Max);

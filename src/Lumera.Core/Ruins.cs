@@ -15,6 +15,7 @@ public sealed partial class TerrainGenerator
     /// <summary>La ruine au sol ou au fond de l'eau de cette grande case, ou null.</summary>
     public Ruin? RuinIn(int cx, int cz)
     {
+        if (!Options.Structures) return null;
         var r = Noise.Hash(Seed + 90, cx, 0, cz);
         if (r % 100 >= 55) return null;
         var x = cx * RuinCell + 24 + (int)((r >> 7) % 80);

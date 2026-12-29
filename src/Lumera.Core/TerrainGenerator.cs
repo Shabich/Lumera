@@ -1,8 +1,16 @@
 namespace Lumera.Core;
 
 /// <summary>Génère le terrain à partir de la graine. Sans état : utilisable depuis plusieurs fils d'exécution.</summary>
-public sealed partial class TerrainGenerator(long seed, int relief = 1)
+public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOptions? options = null)
 {
+    public WorldOptions Options { get; } = options?.Checked() ?? new WorldOptions();
+
+    /// <summary>En survie on ne vole pas, sauf dans les mondes d'avant les réglages, qui restent comme ils étaient.</summary>
+    public bool CanFly => options is null || Options.Mode == GameMode.Creatif;
+
+    /// <summary>Les réglages tels que choisis, ou null pour un monde d'avant.</summary>
+    public WorldOptions? Chosen => options;
+
     public long Seed { get; } = seed;
 
     /// <summary>La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons. Gardée par chaque monde.</summary>
@@ -20,7 +28,11 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1)
         long massif = Math.Max(0, Noise.Fractal2(Seed + 3, x, z, 600, 2) - 38000);
         if (massif > 0 && continent > 0)
             height += (int)(massif * Noise.Fractal2(Seed + 4, x, z, 90, 4) / 4_000_000);
-        if (Relief >= 2) height += Knolls(x, z, height);
+        if (Relief >= 2 && Options.Relief != ReliefStyle.Plat)
+            height += Knolls(x, z, height) * (Options.Relief == ReliefStyle.Accidente ? 2 : 1);
+        // Plat : les terres sont ramenées près d'une même hauteur ; les mers ne changent pas.
+        if (Options.Relief == ReliefStyle.Plat && height > WorldConst.SeaLevel + 1)
+            height = WorldConst.SeaLevel + 4 + (height - WorldConst.SeaLevel - 4) / 8;
         return Math.Clamp(FloodLake(x, z, RaiseMist(x, z, CarveCanyon(x, z, height))), WorldConst.SeaLevel - 100, 290);
     }
 
@@ -112,24 +124,24 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1)
                 if (r < 3) chunk.Set(x, h + 1, z, Block.BleSauvage);
                 else if (r == 3) chunk.Set(x, h + 1, z, Block.BuissonBaies);
             }
-            PlaceCavern(chunk, x, z, wx, wz, h);
+            if (Options.Caves) PlaceCavern(chunk, x, z, wx, wz, h);
         }
 
-        PlaceGrottoes(chunk, ox, oz);
+        if (Options.Caves) PlaceGrottoes(chunk, ox, oz);
         PlaceTrees(chunk, ox, oz);
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);
         PlaceCanyonDecor(chunk, ox, oz);
-        PlaceLakeStones(chunk, ox, oz);
+        if (Options.Structures) PlaceLakeStones(chunk, ox, oz);
         PlaceStacks(chunk, ox, oz);
         PlaceMist(chunk, ox, oz);
         PlaceIslands(chunk, ox, oz);
         PlaceSkyNests(chunk, ox, oz);
-        PlaceRuins(chunk, ox, oz);
+        if (Options.Structures) PlaceRuins(chunk, ox, oz);
         PlaceDeep(chunk, ox, oz);
-        PlaceRarePlaces(chunk, ox, oz);
+        if (Options.Structures) PlaceRarePlaces(chunk, ox, oz);
         PlaceFlora(chunk, ox, oz);
-        PlaceVillage(chunk, ox, oz);
+        if (Options.Structures) PlaceVillage(chunk, ox, oz);
         PlaceAltar(chunk);
         DropFloating(chunk);
         chunk.Compact();
@@ -144,7 +156,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1)
         return rock;
     }
 
-    private bool IsCave(int x, int y, int z) =>
+    private bool IsCave(int x, int y, int z) => Options.Caves &&
         Math.Abs(Noise.Value3(Seed + 7, x, y, z, 28) - 32768) < 3500 &&
         Math.Abs(Noise.Value3(Seed + 8, x, y, z, 28) - 32768) < 3500;
 

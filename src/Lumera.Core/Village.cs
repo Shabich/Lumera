@@ -92,6 +92,7 @@ public sealed partial class TerrainGenerator
     /// <summary>Le village de cette case de 256×256, s'il y a là assez de jungle.</summary>
     public Village? VillageIn(int vx, int vz)
     {
+        if (!Options.Structures) return null;
         var r = Noise.Hash(Seed + 40, vx, 0, vz);
         var x = vx * VillageCell + 44 + (int)(r % 168);
         var z = vz * VillageCell + 44 + (int)((r >> 12) % 168);

@@ -15,6 +15,10 @@ public sealed partial class Game : Node3D
     private readonly BlockMaterials _materials;
     private readonly PlayerBody _body = new();
     private readonly Camera3D _camera = new() { Fov = 75, Far = 1500 };
+    public float Fov { set => _camera.Fov = value; }
+    private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
+    /// <summary>1 = vitesse normale de la souris.</summary>
+    public float MouseSpeed { get; set; } = 1;
     private readonly Godot.Environment _environment = new()
     {
         BackgroundMode = Godot.Environment.BGMode.Sky,
@@ -598,7 +602,7 @@ public sealed partial class Game : Node3D
 
     private void TakeOne()
     {
-        if (_bag.Slots[_slot] is not { } stack) return;
+        if (Creative || _bag.Slots[_slot] is not { } stack) return;
         _bag.Slots[_slot] = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
         _hud.Refresh();
     }
@@ -698,7 +702,9 @@ public sealed partial class Game : Node3D
         DrawTrial();
         Grow(delta);
         Resonate(delta);
+        if (Creative) _vitals.Refill();
         _hud.SetVitals(_vitals);
+        _hud.Creative = Creative;
         DrawMaps(delta);
 
         PlaceCamera();
@@ -798,7 +804,7 @@ public sealed partial class Game : Node3D
         }
         if (_mining != hit.Block) (_mining, _mined) = (hit.Block, 0);
         _mined += delta;
-        var needed = Items.BreakSeconds(block, Held);
+        var needed = Creative ? 0.18 : Items.BreakSeconds(block, Held);
         _hud.SetProgress(_mined / needed);
         if (_mined < needed) return;
 
@@ -816,9 +822,13 @@ public sealed partial class Game : Node3D
             ? (Block?)top : null;
         if (!Edit(pos, Block.Air)) return;
         _sounds.PlayAt(Sound.Casser, new Vector3(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f));
-        foreach (var (item, count) in Items.Drops(block, held)) Gain(pos.Chunk, item, count);
-        if (plant is { } flower)
-            foreach (var (item, count) in Items.Drops(flower, held)) Gain(pos.Chunk, item, count);
+        // En créatif on a déjà tout : rien à ramasser.
+        if (!Creative)
+        {
+            foreach (var (item, count) in Items.Drops(block, held)) Gain(pos.Chunk, item, count);
+            if (plant is { } flower)
+                foreach (var (item, count) in Items.Drops(flower, held)) Gain(pos.Chunk, item, count);
+        }
         // L'autre moitié d'une porte du catalogue disparaît avec elle.
         if (Kit.DoorHalf(block) is { } dy && _world.Peek(pos.Offset(0, dy, 0)) is { } rest && Kit.DoorHalf(rest) == -dy)
             Edit(pos.Offset(0, dy, 0), Block.Air);
@@ -853,6 +863,7 @@ public sealed partial class Game : Node3D
 
     private void Spend(ChunkPos chunk)
     {
+        if (Creative) return;
         var stack = _bag.Slots[_slot]!;
         _bag.Slots[_slot] = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
         if (Session is not { Connected: true }) _bag.Note(chunk, stack.Item, -1);
@@ -1083,8 +1094,8 @@ public sealed partial class Game : Node3D
         }
         if (e is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
-            _yaw -= motion.Relative.X * 0.0025f;
-            _pitch = Math.Clamp(_pitch - motion.Relative.Y * 0.0025f, -1.55f, 1.55f);
+            _yaw -= motion.Relative.X * 0.0025f * MouseSpeed;
+            _pitch = Math.Clamp(_pitch - motion.Relative.Y * 0.0025f * MouseSpeed, -1.55f, 1.55f);
         }
         else if (e is InputEventMouseButton { Pressed: true } button)
         {
@@ -1096,13 +1107,13 @@ public sealed partial class Game : Node3D
         {
             var code = key.PhysicalKeycode;
             if (code is >= Key.Key1 and <= Key.Key9) Select((int)(code - Key.Key1));
-            else if (code == Key.F) _body.ToggleFlight();
+            else if (code == Key.F) ToggleFlight();
             else if (code == Key.Space && _body.Mount is null)
             {
                 var now = Godot.Time.GetTicksMsec();
                 if (now - _lastSpace < 300)
                 {
-                    _body.ToggleFlight();
+                    ToggleFlight();
                     _lastSpace = 0;
                 }
                 else _lastSpace = now;
@@ -1115,6 +1126,12 @@ public sealed partial class Game : Node3D
             else if (code == Key.R) Cast();
             else if (code == Key.T) _magic.Next();
         }
+    }
+
+    private void ToggleFlight()
+    {
+        // Retomber est toujours permis ; décoller, seulement là où on vole.
+        if (_body.Flying || _world.Generator.CanFly) _body.ToggleFlight();
     }
 
     private void Select(int slot)

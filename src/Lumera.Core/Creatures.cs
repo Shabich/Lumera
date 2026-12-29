@@ -506,21 +506,28 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         _sinceSpawn += dt;
         if (_sinceSpawn < 2) return;
         _sinceSpawn = 0;
+        var options = world.Generator.Options;
         foreach (var p in players)
         {
+            // Les villageois restent : ils font partie des constructions, pas de la faune.
             SettleVillage(world, p);
-            SummonDragon(world, p);
-            SummonWhale(world, p);
-            SummonShoal(world, p);
-            SummonSea(world, p);
-            SummonFlock(world, p);
-            SummonBeasts(world, p, night);
+            if (options.Creatures == Amount.Aucun) continue;
+            if (options.Dragons) SummonDragon(world, p);
+            if (options.SeaLife)
+            {
+                SummonWhale(world, p);
+                SummonShoal(world, p);
+                SummonSea(world, p);
+            }
+            if (options.Animals) SummonFlock(world, p);
+            if (options.Beasts) SummonBeasts(world, p, night);
             if (IsDeep(world, p))
             {
-                if (_creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
+                if (options.Shadows && _creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < options.Crowd(2))
+                    SpawnShadow(world, p);
             }
             else if (_creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet && !Homes.ContainsKey(c.Species) &&
-                Distance2(c, p) < 56 * 56) < PerPlayer)
+                Distance2(c, p) < 56 * 56) < options.Crowd(PerPlayer))
                 Spawn(world, p);
         }
     }
@@ -866,9 +873,11 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     /// <summary>Un petit groupe de la même espèce, sur l'herbe, pas trop près.</summary>
     private void Spawn(World world, Presence near)
     {
-        if (random.Next(5) == 0 && SpawnMount(world, near)) return;
-        if (random.Next(4) == 0 && SpawnOrca(world, near)) return;
-        if (SpawnFish(world, near)) return;
+        var options = world.Generator.Options;
+        if (options.Dragons && random.Next(5) == 0 && SpawnMount(world, near)) return;
+        if (options.SeaLife && random.Next(4) == 0 && SpawnOrca(world, near)) return;
+        if (options.SeaLife && SpawnFish(world, near)) return;
+        if (!options.Animals) return;
         if (random.Next(5) == 0 && SpawnJellyfish(world, near)) return;
         if (random.Next(2) == 0 && SpawnMeadow(world, near)) return;
         var angle = random.NextDouble() * Math.Tau;

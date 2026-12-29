@@ -214,6 +214,7 @@ public sealed class HostSession : Session
             w.Write(player.Id);
             w.Write(_world.Seed);
             w.Write((byte)_world.Generator.Relief);
+            w.Write(_world.Generator.Chosen is { } chosen ? System.Text.Json.JsonSerializer.Serialize(chosen) : "");
             w.Write(_self.X);
             w.Write(_self.Y);
             w.Write(_self.Z);

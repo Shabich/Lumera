@@ -13,6 +13,7 @@ public sealed partial class TerrainGenerator
 
     public Island? IslandIn(int cx, int cz)
     {
+        if (!Options.Islands) return null;
         var r = Noise.Hash(Seed + 9, cx, 0, cz);
         var x = cx * IslandCell + 16 + (int)(r % 48);
         var z = cz * IslandCell + 16 + (int)((r >> 6) % 48);

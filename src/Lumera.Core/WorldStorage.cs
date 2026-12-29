@@ -4,7 +4,8 @@ using System.Text.Json;
 namespace Lumera.Core;
 
 /// <summary>Id identifie le monde d'une bande d'amis : toutes les copies portent le même.</summary>
-public sealed record WorldMeta(int Format, long Seed, string GameVersion, string Id = "", string Name = "", int Relief = 1);
+public sealed record WorldMeta(int Format, long Seed, string GameVersion, string Id = "", string Name = "", int Relief = 1,
+    WorldOptions? Options = null);
 
 public sealed record PlayerState(
     double X, double Y, double Z, float Yaw, float Pitch, BagState? Bag = null, VitalsState? Vitals = null,
@@ -27,7 +28,8 @@ public sealed class WorldStorage
         Meta = meta;
     }
 
-    public static WorldStorage OpenOrCreate(string root, long newSeed, string? newId = null, string newName = "", int newRelief = 2)
+    public static WorldStorage OpenOrCreate(string root, long newSeed, string? newId = null, string newName = "", int newRelief = 2,
+        WorldOptions? options = null)
     {
         Directory.CreateDirectory(Path.Combine(root, "chunks"));
         var path = Path.Combine(root, "world.json");
@@ -59,7 +61,7 @@ public sealed class WorldStorage
         }
         else
         {
-            meta = new WorldMeta(Format, newSeed, GameInfo.Version, newId ?? Guid.NewGuid().ToString("N"), newName, newRelief);
+            meta = new WorldMeta(Format, newSeed, GameInfo.Version, newId ?? Guid.NewGuid().ToString("N"), newName, newRelief, options);
             WriteAtomic(path, JsonSerializer.SerializeToUtf8Bytes(meta));
         }
         return new WorldStorage(root, meta);

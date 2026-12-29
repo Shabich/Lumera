@@ -50,6 +50,7 @@ public sealed partial class TerrainGenerator
     /// <summary>Le cimetière ou le golem de cette case de 1024×1024, ou null.</summary>
     public RarePlace? RareIn(int rx, int rz)
     {
+        if (!Options.Structures) return null;
         var r = Noise.Hash(Seed + 101, rx, 0, rz);
         var kind = r % 2 == 0 ? RareKind.Cimetiere : RareKind.GolemMontagne;
         // Plusieurs essais dans la case : il faut un terrain sec et pas trop haut.

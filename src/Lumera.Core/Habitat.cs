@@ -122,7 +122,7 @@ public sealed partial class Wildlife
     /// <summary>Essaie de faire apparaître une famille près d'un joueur, selon le pays où tombe le tirage.</summary>
     private void SummonBeasts(World world, Presence near, bool night)
     {
-        if (_creatures.Count(c => Homes.ContainsKey(c.Species) && Distance2(c, near) < 56 * 56) >= BeastsPerPlayer) return;
+        if (_creatures.Count(c => Homes.ContainsKey(c.Species) && Distance2(c, near) < 56 * 56) >= world.Generator.Options.Crowd(BeastsPerPlayer)) return;
         var angle = random.NextDouble() * Math.Tau;
         var distance = 16 + random.NextDouble() * 26;
         double x = near.X + Math.Cos(angle) * distance, z = near.Z + Math.Sin(angle) * distance;

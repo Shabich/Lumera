@@ -292,3 +292,17 @@ La main vide : le grand cerf-lanterne emmène 45 secondes, la baleine céleste 9
 
 ## Flûte à dragon
 Clic droit : une fée-dragon sauvage vient à toi ; offre-lui des baies. (3 roseaux, 1 lunargent, à l'établi.)
+
+## Créer un monde
+
+Menu « Mes mondes » → « Nouveau monde » : un nom, une graine (facultative), puis :
+
+- **Mode** : survie (on récolte, on a faim, on ne vole pas) ou créatif (vol par double Espace ou F, ni faim ni
+  dégâts, casse instantanée, tous les objets dans le sac avec E).
+- **Paysage** : relief plat, normal ou accidenté ; forêts d'aucune à denses ; villages et ruines, îles volantes,
+  grottes, activables ou non.
+- **Créatures** : quantité, et au choix les animaux des prés, les créatures fantastiques, les dragons et montures,
+  la vie marine, les ombres des profondeurs.
+
+Les réglages sont gardés avec le monde et envoyés aux amis. Ils ne se changent pas après la création.
+Les mondes créés avant restent comme ils étaient (vol permis).

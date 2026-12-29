@@ -32,6 +32,8 @@ public sealed partial class TerrainGenerator
         var z = cz * TreeCell + 1 + (int)((r >> 19) % 8);
         var forest = Noise.Value2(Seed + 13, x, z, 220);
         var chance = forest > 34000 ? 72 : forest > 26000 ? 42 : 8;
+        if (Options.Forests == Amount.Aucun) return null;
+        chance = Options.Forests switch { Amount.Peu => chance / 3, Amount.Beaucoup => Math.Min(95, chance * 3 / 2 + 10), _ => chance };
         var roll = (int)(r % 100);
         // Là où il n'y a pas d'arbre en forêt, un buisson : le sous-bois reste fourni.
         var bush = roll >= chance && forest > 30000 && roll < chance + 26;

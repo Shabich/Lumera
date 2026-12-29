@@ -42,12 +42,15 @@ public sealed partial class Main : Node
         var args = AutoCapture.Parse(OS.GetCmdlineUserArgs());
         _autoUpdate = OS.GetCmdlineUserArgs().Contains("--update=1");
         if (args is null) CheckForUpdate();
+        if (args is null) ApplyWindow();
         if (args is null) ShowMenu();
         else if (args.Menu)
         {
             ShowMenu();
             if (args.Settings) ShowOptions();
             if (args.Controls) ShowControls();
+            if (args.Worlds) ShowWorlds();
+            if (args.NewWorld) ShowNewWorld();
             if (args.Invite) ShowJoin();
             if (args.Profile) ShowCompanion();
             if (args.Friends)
@@ -65,7 +68,7 @@ public sealed partial class Main : Node
         }
         else
         {
-            var game = Start(args.World, args.Seed, args.Radius);
+            var game = Start(args.World, args.Seed, args.Radius, args.Creative ? new WorldOptions(GameMode.Creatif) : null);
             if (game is null) GetTree().Quit(1);
             else
             {
@@ -229,7 +232,8 @@ public sealed partial class Main : Node
                 : Worlds().FirstOrDefault(w => welcome.WorldId != "" && w.Meta.Id == welcome.WorldId).Folder
                   ?? $"ami-{welcome.WorldId}";
             var storage = WorldStorage.OpenOrCreate(Path.Combine(WorldsFolder, folder), welcome.Seed,
-                welcome.WorldId, $"Rêve de {welcome.HostName}", welcome.Relief);
+                welcome.WorldId, $"Rêve de {welcome.HostName}", welcome.Relief,
+                options: welcome.Options);
             world = new World(storage.Meta.Seed, storage);
             client.Attach(world);
             if (client.Ended is null)
@@ -253,8 +257,7 @@ public sealed partial class Main : Node
         var spawn = new Vector3((float)welcome.X, (float)welcome.Y + 0.1f, (float)welcome.Z);
         _game = new Game(world, _materials, _auto?.Radius ?? _settings.Radius) { Arrival = spawn, Time = welcome.Time };
         AddChild(_game);
-        _game.Minimap = _settings.Minimap;
-        _game.SetVolumes(_settings.Effects, _settings.Music);
+        Tune(_game);
         _game.Join(client);
         if (_auto is null) Resume();
         else
@@ -296,13 +299,14 @@ public sealed partial class Main : Node
                 .Where(w => w.Meta is not null)
                 .Select(w => (w.Folder, w.Meta!));
 
-    private Game? Start(string worldName, long? seed, int radius)
+    private Game? Start(string worldName, long? seed, int radius, WorldOptions? options = null)
     {
         World world;
         try
         {
             var folder = Path.Combine(WorldsFolder, worldName);
-            var storage = WorldStorage.OpenOrCreate(folder, seed ?? (long)((ulong)GD.Randi() << 32 | GD.Randi()));
+            var storage = WorldStorage.OpenOrCreate(folder, seed ?? (long)((ulong)GD.Randi() << 32 | GD.Randi()),
+                options: options);
             world = new World(storage.Meta.Seed, storage);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException)
@@ -313,12 +317,27 @@ public sealed partial class Main : Node
         }
         _game = new Game(world, _materials, radius);
         AddChild(_game);
-        _game.Minimap = _settings.Minimap;
-        _game.SetVolumes(_settings.Effects, _settings.Music);
+        Tune(_game);
         return _game;
     }
 
+    /// <summary>Les réglages qui s'appliquent à une partie.</summary>
+    private void Tune(Game game)
+    {
+        game.Minimap = _settings.Minimap;
+        game.SetVolumes(_settings.Effects, _settings.Music);
+        game.Fov = _settings.Fov;
+        game.MouseSpeed = _settings.Mouse / 100f;
+    }
+
     private static string SettingsFile => Path.Combine(DataFolder, "settings.json");
+
+    private void ApplyWindow()
+    {
+        var window = GetWindow();
+        var full = window.Mode == Window.ModeEnum.Fullscreen;
+        if (full != _settings.Fullscreen) window.Mode = _settings.Fullscreen ? Window.ModeEnum.Fullscreen : Window.ModeEnum.Windowed;
+    }
 
     private void ApplyMotion()
     {
@@ -333,6 +352,7 @@ public sealed partial class Main : Node
         _settings = settings;
         settings.Save(SettingsFile);
         if (textures) _materials.Load(settings.TextureSize);
+        ApplyWindow();
         ApplyMotion();
         if (_game is null) return;
         _game.Radius = settings.Radius;
@@ -546,7 +566,8 @@ public sealed partial class Main : Node
         else if (key.Keycode == Key.F11)
         {
             var window = GetWindow();
-            window.Mode = window.Mode == Window.ModeEnum.Fullscreen ? Window.ModeEnum.Windowed : Window.ModeEnum.Fullscreen;
+            // F11 est retenu comme le réglage.
+            Apply(_settings with { Fullscreen = window.Mode != Window.ModeEnum.Fullscreen });
         }
     }
 
