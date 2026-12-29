@@ -12,7 +12,7 @@ public static partial class Creatures
     {
         const int Deep = 0x2A2670, Violet = 0x4E46A8, Lilac = 0x7A6AD0, Night = 0x1C1848, Ink = 0x100C30,
             Belly = 0xF0C8E4, Cream = 0xFCE4F4, Seam = 0xC89CCC, Magenta = 0xD8489C, Rose = 0xFF8CB8,
-            Ice = 0x8AF4FF, IceDeep = 0x44B4E0, Pink = 0xFF9CE8, PinkDeep = 0xD060C0, Pearl = 0xF4ECFF, PearlRing = 0xC8B4E8;
+            Ice = 0x8AF4FF, IceDeep = 0x44B4E0, Pink = 0xFF9CE8, Lemon = 0xFFF27A, LemonDeep = 0xE0C030, Gold = 0xFFC93C, GoldDeep = 0xC8881C, Pearl = 0xF4ECFF, PearlRing = 0xC8B4E8;
         var m = new Model();
         var pelt = new Pelt(Violet, Lilac, Deep, Night, Belly, Cream, Seam, Magenta, Pink, Ice);
         static Vector3 P(float x, float y, float z) => new(x, y, z);
@@ -20,7 +20,7 @@ public static partial class Creatures
         // Un cristal : un prisme qui luit, sa pointe claire, et deux éclats à ses pieds.
         void Crystal(Limb limb, Vector3 from, Vector3 to, float r, bool ice)
         {
-            int main = ice ? Ice : Pink, shade = ice ? IceDeep : PinkDeep;
+            int main = ice ? Lemon : Gold, shade = ice ? LemonDeep : GoldDeep;
             Func<Pixel, Paint> Facet(bool tip) => px =>
                 new(tip || px.Face == Face.Top ? Pelt.Mix(main, 0xFFFFFF, 0.45f) : px.Face == Face.Bottom ? shade
                     : (px.X + px.Y) % 5 == 0 ? 0xFFFFFF : px.Y == 0 ? shade : main, true);
@@ -107,7 +107,7 @@ public static partial class Creatures
             m.Beam(Limb.Head, P(side * 0.46f, 0.8f, -1.72f), P(side * 0.58f, 0.54f, -1.56f), 0.03f, 0.03f, Pelt.Solid(Rose, Magenta));
         }
         Crystal(Limb.Head, P(0, 1.24f, -1.24f), P(0, 1.68f, -1.36f), 0.072f, false);
-        m.Box(Limb.Head, P(0, 1.31f, -1.4f), P(0.13f, 0.07f, 0.13f), _ => new Paint(Ice, true));
+        m.Box(Limb.Head, P(0, 1.31f, -1.4f), P(0.13f, 0.07f, 0.13f), _ => new Paint(Lemon, true));
 
         // ---------- La queue, terminée par une massue de cristaux ----------
         Vector3[] tail =
