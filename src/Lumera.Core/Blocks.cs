@@ -116,6 +116,7 @@ public enum Block : ushort
     TisseurDePont = 143,
     RelaisEcho = 167,
     PontDeLumiere = 179,
+    LanterneEteinte = 200,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -156,6 +157,7 @@ public enum Tile
     // La résonance : cristaux endormis, éveillés, et ponts, dans l'ordre turquoise, violet, bleu.
     EchoTurquoiseEteint, EchoVioletEteint, EchoBleuEteint, EchoTurquoise, EchoViolet, EchoBleu,
     PontTurquoise, PontViolet, PontBleu, Diapason, CoffreGauche, CoffreDos,
+    LanterneEteinte,
 }
 
 public sealed record BlockInfo(
@@ -210,7 +212,8 @@ public static class Blocks
         new(Block.CoeurDuMonde, "Cœur du monde", "Fond du monde, incassable.",
             Shape.Cube, true, true, false, Tile.CoeurDuMonde, Tile.CoeurDuMonde, Tile.CoeurDuMonde),
         Cube(Block.PierrePlume, "Pierre-plume", "Roche claire des îles flottantes.", Tile.PierrePlume),
-        Cube(Block.Lanterne, "Lanterne de veilleur", "Éclaire les alentours la nuit.", Tile.Lanterne),
+        Cube(Block.Lanterne, "Lanterne de veilleur", "Éclaire les alentours ; clic droit, main vide : l'éteindre.", Tile.Lanterne),
+        Cube(Block.LanterneEteinte, "Lanterne éteinte", "Clic droit, main vide : la rallumer.", Tile.LanterneEteinte),
         Cube(Block.Lunargent, "Lunargent", "Métal qui luit dans le noir ; meilleurs outils.", Tile.Lunargent),
         Cube(Block.AmbreBraise, "Ambre de braise", "Résine chaude ; allume les lanternes.", Tile.AmbreBraise),
         Cube(Block.Etabli, "Établi", "À côté de lui, on fabrique outils et lanternes.", Tile.EtabliDessus, Tile.EtabliCote, Tile.Planches),

@@ -82,6 +82,13 @@ public static partial class Textures
             Kit.Paint(tile, color, glow);
             return (color, glow);
         }
+        // La lanterne éteinte : la même, verre sombre et sans lueur.
+        if (tile == Tile.LanterneEteinte)
+        {
+            var lit = Draw(Tile.Lanterne).Color;
+            for (var i = 0; i < lit.Rgba.Length; i++) color.Rgba[i] = i % 4 == 3 ? lit.Rgba[i] : (byte)(lit.Rgba[i] * 0.42);
+            return (color, glow);
+        }
         if (!DrawEcho(tile, color, glow) && !DrawFlora(tile, color, glow) && !DrawIcon(tile, color, glow) && !DrawRich(tile, color, glow)) DrawBlock(tile, color, glow);
         return (color, glow);
     }

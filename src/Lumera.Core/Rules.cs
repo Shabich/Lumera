@@ -36,6 +36,7 @@ public static class Rules
             _ when Kit.Toggles(current, wanted) => true,
             // Accorder ou toucher un appareil d'écho : le même appareil, réglé autrement.
             _ when Resonance.Is(current) && Resonance.Is(wanted) => Resonance.Read(current).Kind == Resonance.Read(wanted).Kind,
+            (Block.Lanterne, Block.LanterneEteinte) or (Block.LanterneEteinte, Block.Lanterne) => true,
             (Block.PorteFermee, Block.PorteOuverte) or (Block.PorteOuverte, Block.PorteFermee) => true,
             _ => false,
         };

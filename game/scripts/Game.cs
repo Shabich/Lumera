@@ -968,6 +968,14 @@ public sealed partial class Game : Node3D
 
         if (Resonance.Is(target) && Tune(hit.Block, target)) return;
 
+        // La main vide, on souffle une lanterne ou on la rallume ; avec un bloc en main, on le pose contre elle.
+        if (Held == 0 && target is Block.Lanterne or Block.LanterneEteinte)
+        {
+            Edit(hit.Block, target == Block.Lanterne ? Block.LanterneEteinte : Block.Lanterne);
+            _sounds.Play(Sound.Poser);
+            return;
+        }
+
         if (Kit.SwingOf(target, _yaw) is { } swing)
         {
             var turned = target == swing.Closed ? swing.Open : swing.Closed;

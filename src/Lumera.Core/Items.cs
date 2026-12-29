@@ -38,7 +38,7 @@ public static class Items
         var items = Blocks.List
             .Where(b => b.Id == b.Item && b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
                 Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
-                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.Lueur or Block.LanternePendante or Block.RonceBraise or Block.Lave))
+                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.Lueur or Block.LanternePendante or Block.RonceBraise or Block.Lave or Block.LanterneEteinte))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch
             {
                 Block.Dalle => Tile.IconeDalle,
@@ -108,7 +108,7 @@ public static class Items
         Block.Verre => (0.4, ToolKind.None, 0),
         Block.Herbe or Block.Mousse or Block.Terre or Block.Sable or Block.SableAmbre => (0.6, ToolKind.None, 0),
         Block.Feuillage or Block.FeuillageVoute or Block.FeuillageClair or Block.FeuillageDore => (0.3, ToolKind.None, 0),
-        Block.Lanterne => (0.5, ToolKind.None, 0),
+        Block.Lanterne or Block.LanterneEteinte => (0.5, ToolKind.None, 0),
         _ => (0.05, ToolKind.None, 0),
     };
 
@@ -142,6 +142,7 @@ public static class Items
             _ when Blocks.IsChest(block) => [((int)Block.Coffre, 1)],
             _ when Blocks.IsFurnace(block) => [((int)Block.Four, 1)],
             Block.LanternePendante => [(Nectar, 1)],
+            Block.LanterneEteinte => [((int)Block.Lanterne, 1)],
             Block.RonceBraise => [(Baume, 1)],
             >= Block.EscalierEst and <= Block.EscalierOuest => [((int)Block.EscalierNord, 1)],
             >= (Block)Kit.FirstId => [((int)Blocks.Get(block).Item, 1)],
