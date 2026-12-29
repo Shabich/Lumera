@@ -198,6 +198,10 @@ public sealed partial class Main
             ("Affichée", _settings.Minimap, () => _settings with { Minimap = true }),
             ("Cachée", !_settings.Minimap, () => _settings with { Minimap = false }),
         ]);
+        Choice(screen, "Premiers pas", [
+            ("Affichés", _settings.Guide, () => _settings with { Guide = true }),
+            ("Cachés", !_settings.Guide, () => _settings with { Guide = false }),
+        ]);
 
         void Slide(Container into, string text, HSlider bar, Func<int, string> caption, Func<int, Settings> pick, Action applied)
         {

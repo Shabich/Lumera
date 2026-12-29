@@ -17,6 +17,8 @@ public sealed partial class Game : Node3D
     private readonly Camera3D _camera = new() { Fov = 75, Far = 1500 };
     public float Fov { set => _camera.Fov = value; }
     private bool _showFriends;
+    /// <summary>Le réglage « Premiers pas ».</summary>
+    public bool ShowGuide { get; set; } = true;
     private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
     /// <summary>1 = vitesse normale de la souris.</summary>
     public float MouseSpeed { get; set; } = 1;
@@ -721,6 +723,7 @@ public sealed partial class Game : Node3D
         if (Creative) _vitals.Refill();
         _hud.SetVitals(_vitals);
         _hud.Creative = Creative;
+        _hud.SetGuide(ShowGuide && !Creative ? Guide.Next(_bag.Discovered, _companion is not null) : null);
         DrawMaps(delta);
 
         PlaceCamera();

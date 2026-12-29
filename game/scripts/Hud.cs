@@ -58,6 +58,12 @@ public sealed partial class Hud : CanvasLayer
         _friends.AddThemeColorOverride("font_outline_color", new Color("05060f"));
         _friends.AddThemeConstantOverride("outline_size", 6);
         root.AddChild(_friends);
+        (_guide.Position, _guide.CustomMinimumSize) = (new Vector2(16, 44), new Vector2(340, 0));
+        _guide.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _guide.AddThemeColorOverride("font_color", Theming.Gold);
+        _guide.AddThemeColorOverride("font_outline_color", new Color("05060f"));
+        _guide.AddThemeConstantOverride("outline_size", 6);
+        root.AddChild(_guide);
         _notice.AddThemeColorOverride("font_color", Theming.Turquoise);
         root.AddChild(_notice);
 
@@ -166,6 +172,15 @@ public sealed partial class Hud : CanvasLayer
         });
         _mapPanel.AddChild(box);
         root.AddChild(_mapPanel);
+    }
+
+    private readonly Label _guide = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+
+    /// <summary>La prochaine étape des premiers pas, ou null.</summary>
+    public void SetGuide(string? step)
+    {
+        _guide.Visible = step is not null;
+        if (step is not null && _guide.Text != step) _guide.Text = step;
     }
 
     public bool MapOpen => _mapPanel.Visible;

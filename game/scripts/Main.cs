@@ -353,6 +353,7 @@ public sealed partial class Main : Node
         game.Minimap = _settings.Minimap;
         game.SetVolumes(_settings.Effects, _settings.Music);
         game.Fov = _settings.Fov;
+        game.ShowGuide = _settings.Guide;
         game.MouseSpeed = _settings.Mouse / 100f;
     }
 
@@ -383,6 +384,7 @@ public sealed partial class Main : Node
         if (_game is null) return;
         _game.Radius = settings.Radius;
         _game.Minimap = settings.Minimap;
+        _game.ShowGuide = settings.Guide;
         _game.Redraw();
     }
 
