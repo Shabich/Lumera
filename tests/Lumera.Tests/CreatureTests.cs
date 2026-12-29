@@ -149,14 +149,15 @@ public sealed class SeaLifeTests
     }
 }
 
-public sealed class MeadowBeastTests
+public sealed class BestiaryTests
 {
     public static TheoryData<Species> Beasts => new(Species.Mousseron, Species.RenardBraise, Species.HibouEcorce, Species.LievrePissenlit,
-        Species.OursRuche, Species.CerfCerisier, Species.EcureuilPlaneur, Species.PapillonVitrail);
+        Species.OursRuche, Species.CerfCerisier, Species.EcureuilPlaneur, Species.PapillonVitrail,
+        Species.PanthereLiane, Species.ParesseuxJardin, Species.GrenouilleCloche, Species.ToucanLanterne, Species.SerpentPlumes, Species.GorilleMousse);
 
     [Theory]
     [MemberData(nameof(Beasts))]
-    public void UneBeteDesPresEstDessineeEtAnimee(Species species)
+    public void UneBeteDuBestiaireEstDessineeEtAnimee(Species species)
     {
         var model = Creatures.Get(species);
         Assert.Equal(species, model.Species);

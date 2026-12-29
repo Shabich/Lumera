@@ -36,7 +36,9 @@ public static class Sounds
         Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
         Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur or Species.Colosse => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, Species.Cabri => Sound.Cabri, Species.Dragon => Sound.Dragon, Species.Carpe or Species.Aiguillette or Species.Requin or Species.Crabe => Sound.Carpe, Species.Neli => Sound.Neli, Species.Orune => Sound.Balancin, Species.Airan => Sound.Neli,
         Species.RenardBraise => Sound.Kitsa, Species.Mousseron or Species.LievrePissenlit or Species.EcureuilPlaneur => Sound.Pelotin, Species.HibouEcorce => Sound.Veilleur,
-        Species.OursRuche => Sound.Fouisseur, Species.CerfCerisier => Sound.Cerf, Species.PapillonVitrail => Sound.Balancin, _ => Sound.Drake,
+        Species.OursRuche => Sound.Fouisseur, Species.CerfCerisier => Sound.Cerf, Species.PapillonVitrail => Sound.Balancin,
+        Species.PanthereLiane or Species.SerpentPlumes => Sound.Basilic, Species.ParesseuxJardin => Sound.Fouisseur, Species.GrenouilleCloche => Sound.Balancin,
+        Species.ToucanLanterne => Sound.Kitsa, Species.GorilleMousse => Sound.Rodeur, _ => Sound.Drake,
     };
 
     public static short[] Make(Sound s) => s switch

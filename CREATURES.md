@@ -15,12 +15,12 @@ Liste proposée le 2026-12-29. Cocher celles qui sont faites ; à l'utilisateur 
 
 ## Jungle
 
-- [ ] 9. Panthère-liane
-- [ ] 10. Paresseux-jardin
-- [ ] 11. Grenouille-cloche
-- [ ] 12. Toucan-lanterne
-- [ ] 13. Serpent-arc à plumes
-- [ ] 14. Gorille de pierre moussue
+- [x] 9. Panthère-liane
+- [x] 10. Paresseux-jardin
+- [x] 11. Grenouille-cloche
+- [x] 12. Toucan-lanterne
+- [x] 13. Serpent-arc à plumes
+- [x] 14. Gorille de pierre moussue
 
 ## Canyons
 
