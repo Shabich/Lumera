@@ -151,7 +151,8 @@ public sealed class PlayerBody
         var liana = !flying && Mount is null && (Liana(0.2) || Liana(1.2));
         if (liana) VelocityY = input.Jump ? 4 : input.Down ? -4 : Math.Max(VelocityY, -1);
         bool Liana(double dy) =>
-            blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + dy), (int)Math.Floor(Z))) == Block.Liane;
+            blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + dy), (int)Math.Floor(Z))) is { } b &&
+            (b == Block.Liane || Blocks.Get(b).Climbable);
 
         // Voiles du drake ou cape : on plane tant qu'on tient Espace, sans jamais remonter.
         Gliding = (drake || (Cape && Mount is null)) && !OnGround && !inWater && !liana && input.Jump && VelocityY < -3.5;

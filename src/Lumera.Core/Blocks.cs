@@ -105,6 +105,17 @@ public enum Block : ushort
     FourOuest = 98,
     FourNord = 99,
     FourEst = 100,
+    // Les appareils d'écho (Resonance.cs) : chacun occupe plusieurs numéros à la suite (couleur, état, sens).
+    BourgeonChantant = 101,
+    MousseEcho = 107,
+    FleurVeilleuse = 113,
+    CorolleEcho = 119,
+    ClochetteEcho = 125,
+    OreilleEcho = 131,
+    SouffleEcho = 137,
+    TisseurDePont = 143,
+    RelaisEcho = 167,
+    PontDeLumiere = 179,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -142,6 +153,9 @@ public enum Tile
     // Les grandes forêts.
     TroncArgentCote, TroncSombreCote, FeuillageClair, FeuillageDore,
     CoffreFlanc, FourFlanc,
+    // La résonance : cristaux endormis, éveillés, et ponts, dans l'ordre turquoise, violet, bleu.
+    EchoTurquoiseEteint, EchoVioletEteint, EchoBleuEteint, EchoTurquoise, EchoViolet, EchoBleu,
+    PontTurquoise, PontViolet, PontBleu, Diapason,
 }
 
 public sealed record BlockInfo(
@@ -161,6 +175,8 @@ public sealed record BlockInfo(
     /// <summary>Les autres textures de la famille, désignées par Box.Tile = 1, 2 ou 3.</summary>
     public Tile[]? Extra { get; init; }
     public Family? Family { get; init; }
+    /// <summary>On y grimpe, comme à une liane.</summary>
+    public bool Climbable { get; init; }
 }
 
 public static class Blocks
@@ -383,7 +399,7 @@ public static class Blocks
         new(id, name, role, Shape.Cube, true, true, true, top, side, bottom);
 
     /// <summary>Tous les blocs, ceux du jeu puis ceux du catalogue ; la table est creuse.</summary>
-    private static readonly BlockInfo[] Registered = [.. All, .. Kit.Build()];
+    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Kit.Build()];
     private static readonly BlockInfo?[] Table = BuildTable();
 
     private static BlockInfo?[] BuildTable()

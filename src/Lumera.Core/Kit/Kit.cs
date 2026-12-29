@@ -23,7 +23,7 @@ public static partial class Kit
     /// <summary>Premier numéro de bloc du catalogue ; chaque famille dispose de 512 numéros.</summary>
     public const int FirstId = 4096;
     public const int PerFamily = 512;
-    public const int FirstTile = (int)Tile.FourFlanc + 1;
+    public const int FirstTile = (int)Tile.Diapason + 1;
     public static int Mats => Enum.GetValues<Mat>().Length;
     public static int TileCount => Families.Length * Mats;
 
@@ -156,6 +156,12 @@ public static partial class Kit
         Plant("Liane", "Retombe des murs et des corniches.", Mat.Liane);
         Shape("Œuf de dragon", "Tacheté, encore tiède.", KitKind.Nature, Mat.Chapeau, EggShape, light: 6);
         list.AddRange(OpenPieces());
+        // Ajoutés après : les numéros déjà enregistrés ne bougent pas.
+        list.Add(new(Ladder, "Contre un mur : Espace pour monter, C pour descendre.", KitKind.Wood, Mat.Planches, LadderShape, 4, Extra: [Mat.Ecorce], Solid: false));
+        list.Add(new(Door, "Une porte de deux blocs de haut. Clic droit pour l'ouvrir.", KitKind.Wood, Mat.Lambris, DoorShapes(h => h == 0 ? DoorLow : DoorHigh)[0], 8,
+            Extra: [Mat.Metal, Mat.Verre], Variants: DoorShapes(h => h == 0 ? DoorLow : DoorHigh)));
+        list.Add(new(Door + " ouverte", "Ouvert.", KitKind.Wood, Mat.Lambris, DoorShapes(h => [.. Opened(DoorLeaf(h)[0])])[0], 8,
+            Extra: [Mat.Metal, Mat.Verre], Opens: Door, Variants: DoorShapes(h => [.. Opened(DoorLeaf(h)[0])])));
 
         return list;
     }
@@ -228,6 +234,7 @@ public static partial class Kit
             Light = p.Light,
             Extra = p.Extra?.Select(m => TileOf(f, m)).ToArray(),
             Family = f,
+            Climbable = p.Name == Ladder,
         };
     }
 
@@ -256,6 +263,8 @@ public static partial class Kit
         var info = Blocks.Get(item);
         double fx = -Math.Sin(yaw), fz = -Math.Cos(yaw);
         var look = Math.Abs(fx) > Math.Abs(fz) ? fx > 0 ? 1 : 3 : fz > 0 ? 2 : 0;
+        // La porte se pose par le bas ; le haut la suit.
+        if (DoorHalf(item) is not null) return (Block)((int)item + look);
         var turn = info.Facings switch
         {
             // Dalles et trappes : bas ou haut. Poutres et portillons : dans un sens ou l'autre.

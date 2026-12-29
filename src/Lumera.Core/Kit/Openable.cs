@@ -11,7 +11,7 @@ public sealed record Swing(Box[] Fixed, Leaf[] Leaves, int Turn, Block Closed, B
 /// <summary>Trappes, volets et portillons : fermés et ouverts sont deux blocs du catalogue.</summary>
 public static partial class Kit
 {
-    private const string Trap = "Trappe", Shutters = "Volets", Gate = "Portillon";
+    private const string Trap = "Trappe", Shutters = "Volets", Gate = "Portillon", Door = "Porte", Ladder = "Échelle";
 
     private static readonly Box[] GatePosts = [B(0, 0, 7, 2, 16, 9), B(14, 0, 7, 16, 16, 9)];
 
@@ -29,6 +29,35 @@ public static partial class Kit
         new([B(2, 4, 7, 8, 7, 9), B(2, 11, 7, 8, 14, 9), B(7, 7, 7, 8, 11, 9)], new(1 / 16f, 0, 0.5f), false, way == 0 ? 1 : -1),
         new([B(8, 4, 7, 14, 7, 9), B(8, 11, 7, 14, 14, 9), B(8, 7, 7, 9, 11, 9)], new(15 / 16f, 0, 0.5f), false, way == 0 ? -1 : 1),
     ];
+
+    // La porte : un panneau sur le bord sud de la case, en deux moitiés (le bas plein, le haut vitré).
+    private static readonly Box[] DoorLow =
+        [B(0, 0, 13, 16, 16, 16), B(2, 2, 12, 14, 7, 13), B(2, 9, 12, 14, 14, 13), B(12, 14, 12, 14, 16, 13, 1)];
+    private static readonly Box[] DoorHigh =
+        [B(0, 0, 13, 3, 16, 16), B(13, 0, 13, 16, 16, 16), B(3, 0, 13, 13, 4, 16), B(3, 13, 13, 13, 16, 16),
+         B(7, 4, 13, 9, 13, 16), B(3, 8, 13, 13, 9, 16), B(3, 4, 14, 13, 13, 15, 2), B(12, 0, 12, 14, 1, 13, 1)];
+
+    private static Leaf[] DoorLeaf(int half) => [new(half == 0 ? DoorLow : DoorHigh, new(2 / 16f, 0, 14 / 16f), false, 1)];
+
+    /// <summary>Les deux moitiés de la porte, tournées des quatre côtés : le bas puis le haut.</summary>
+    private static Box[][] DoorShapes(Func<int, Box[]> half) =>
+        [.. Enumerable.Range(0, 8).Select(i => Turn(half(i / 4), i % 4))];
+
+    /// <summary>Pour une porte du catalogue : où se trouve l'autre moitié (+1 au-dessus, -1 en dessous). Sinon null.</summary>
+    public static int? DoorHalf(Block block)
+    {
+        if ((int)block < FirstId || Blocks.Get(block) is not { Family: { } family } info) return null;
+        var closed = Find(family.Index, Door).First;
+        if (info.Item != closed) return null;
+        var open = Find(family.Index, Door + " ouverte").First;
+        var index = (int)block >= (int)open && (int)block < (int)open + 8 ? (int)block - (int)open : (int)block - (int)closed;
+        return index < 4 ? 1 : -1;
+    }
+
+    /// <summary>Vrai si l'on passe de l'un à l'autre en ouvrant ou en fermant.</summary>
+    public static bool Toggles(Block current, Block wanted) =>
+        (int)current >= FirstId && (int)wanted >= FirstId &&
+        Blocks.Get(current).Item == Blocks.Get(wanted).Item && SwingOf(current, 0) is not null;
 
     /// <summary>La position ouverte d'un battant, calculée par la même rotation que l'animation.</summary>
     private static IEnumerable<Box> Opened(Leaf leaf)
@@ -73,11 +102,10 @@ public static partial class Kit
         var family = info.Family!.Index;
         double fx = -Math.Sin(yaw), fz = -Math.Cos(yaw);
         var look = Math.Abs(fx) > Math.Abs(fz) ? fx > 0 ? 1 : 3 : fz > 0 ? 2 : 0;
-        foreach (var name in (string[])[Trap, Shutters, Gate])
+        foreach (var name in (string[])[Trap, Shutters, Gate, Door])
         {
             var closed = Find(family, name).First;
-            var open = Find(family, name + (name == Shutters ? " ouverts" : name == Trap ? " ouverte" : " ouvert")).First;
-            var many = Find(family, name + (name == Shutters ? " ouverts" : name == Trap ? " ouverte" : " ouvert")).Facings;
+            var (open, many) = Find(family, name + (name == Shutters ? " ouverts" : name is Trap or Door ? " ouverte" : " ouvert"));
             var opened = (int)block >= (int)open && (int)block < (int)open + many;
             var shut = info.Item == closed && !opened;
             if (!shut && !opened) continue;
@@ -88,6 +116,8 @@ public static partial class Kit
                 var side = opened ? index % 4 : look;
                 return new([], TrapLeaves(top == 1), side, (Block)((int)closed + top), (Block)((int)open + side + 4 * top));
             }
+            if (name == Door)
+                return new([], DoorLeaf(index / 4), index % 4, (Block)((int)closed + index), (Block)((int)open + index));
             if (name == Shutters) return new([], ShutterLeaves, index, (Block)((int)closed + index), (Block)((int)open + index));
             var axis = opened ? index % 2 : index;
             var way = opened ? index / 2 : look == (axis == 0 ? 2 : 3) ? 1 : 0;

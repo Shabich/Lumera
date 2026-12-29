@@ -41,3 +41,68 @@ public class OpenableTests
         Assert.Null(Kit.SwingOf(Kit.Find(0, "Table").First, 0));
     }
 }
+
+public class OpenableRuleTests
+{
+    [Theory]
+    [InlineData("Trappe")]
+    [InlineData("Volets")]
+    [InlineData("Portillon")]
+    public void Le_jeu_accepte_vraiment_douvrir(string piece)
+    {
+        var world = new World(1);
+        var at = new BlockPos(0, 200, 0);
+        var closed = Kit.Find(3, piece).First;
+        Assert.True(world.Place(at, closed));
+        var swing = Kit.SwingOf(closed, 0)!;
+        Assert.True(world.Place(at, swing.Open));
+        Assert.True(world.Place(at, swing.Closed));
+    }
+}
+
+public class DoorTests
+{
+    [Fact]
+    public void Chaque_pays_a_sa_porte_en_deux_moities_et_son_echelle()
+    {
+        var world = new World(1);
+        foreach (var family in Kit.Families)
+        {
+            var door = Kit.Find(family.Index, "Porte").First;
+            var at = new BlockPos(0, 200, 0);
+            world.SetBlock(at, Block.Air);
+            for (var turn = 0; turn < 4; turn++)
+            {
+                var low = (Block)((int)door + turn);
+                var high = (Block)((int)low + 4);
+                Assert.Equal(1, Kit.DoorHalf(low));
+                Assert.Equal(-1, Kit.DoorHalf(high));
+                var swing = Kit.SwingOf(high, 0)!;
+                Assert.True(Kit.Toggles(high, swing.Open));
+                Assert.Equal(-1, Kit.DoorHalf(swing.Open));
+                Assert.Equal(door, Blocks.Get(swing.Open).Item);
+                Assert.All(Blocks.BoxesOf(swing.Open), b => Assert.InRange(b.Z1, 0, 1.001f));
+            }
+            var ladder = Kit.Find(family.Index, "Échelle").First;
+            Assert.True(Blocks.Get(ladder).Climbable);
+            Assert.False(Blocks.IsSolid(ladder));
+            Assert.Contains(Recipes.List, r => r.Result == (int)ladder);
+            Assert.Contains(Recipes.List, r => r.Result == (int)door);
+        }
+    }
+
+    [Fact]
+    public void Loreille_ouvre_les_deux_moities_dune_porte()
+    {
+        var world = new World(1);
+        var door = Kit.Find(0, "Porte").First;
+        world.SetBlock(new BlockPos(0, 200, 0), Resonance.Of(Echo.Bourgeon, 0, true));
+        world.SetBlock(new BlockPos(3, 200, 0), Resonance.Of(Echo.Oreille, 0));
+        world.SetBlock(new BlockPos(4, 200, 0), door);
+        world.SetBlock(new BlockPos(4, 201, 0), (Block)((int)door + 4));
+        Resonance.Tick(world, [(0.5, 200, 0.5)], [], false);
+        var open = Kit.SwingOf(door, 0)!.Open;
+        Assert.Equal(open, world.GetBlock(new BlockPos(4, 200, 0)));
+        Assert.Equal((Block)((int)open + 4), world.GetBlock(new BlockPos(4, 201, 0)));
+    }
+}

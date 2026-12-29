@@ -4,7 +4,7 @@ namespace Lumera.Core;
 public static class Rules
 {
     /// <summary>Blocs qui peuvent être posés dans le vide ou dans l'eau.</summary>
-    private static bool Placeable(Block b) => (int)b >= Kit.FirstId || b is
+    private static bool Placeable(Block b) => (int)b >= Kit.FirstId || Resonance.Is(b) && Resonance.Read(b).Kind != Echo.Pont || b is
         Block.Herbe or Block.Terre or Block.Pierre or Block.Ardoise or Block.Sable or Block.Tronc or
         Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
         Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or
@@ -32,6 +32,10 @@ public static class Rules
             (Block.Herbe or Block.Terre or Block.Mousse or Block.HerbeBrume, Block.Labour) => true,
             (Block.Labour, Block.LabourHumide) => true,
             (Block.Pousse or Block.BleJeune, Block.BleMur) => true, // don de Pousse
+            // Trappes, volets, portillons et portes du catalogue : ouvert et fermé sont le même objet.
+            _ when Kit.Toggles(current, wanted) => true,
+            // Accorder ou toucher un appareil d'écho : le même appareil, réglé autrement.
+            _ when Resonance.Is(current) && Resonance.Is(wanted) => Resonance.Read(current).Kind == Resonance.Read(wanted).Kind,
             (Block.PorteFermee, Block.PorteOuverte) or (Block.PorteOuverte, Block.PorteFermee) => true,
             _ => false,
         };

@@ -24,6 +24,9 @@ public static partial class Kit
     private static readonly Box[] SlabShape = [B(0, 0, 0, 16, 8, 16)];
     private static readonly Box[] StairShape = [B(0, 0, 0, 16, 8, 16), B(0, 8, 0, 16, 16, 8)];
 
+    private static readonly Box[] LadderShape =
+        [B(2, 0, 0, 4, 16, 3, 1), B(12, 0, 0, 14, 16, 3, 1), B(4, 2, 0, 12, 4, 2), B(4, 6, 0, 12, 8, 2), B(4, 10, 0, 12, 12, 2), B(4, 14, 0, 12, 16, 2)];
+
     // ----- Pierre -----
     private static readonly Box[] PillarShape = [B(3, 0, 3, 13, 16, 13)];
     private static readonly Box[] ColumnShape = // cannelée

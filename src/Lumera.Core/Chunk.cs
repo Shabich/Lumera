@@ -21,6 +21,15 @@ public sealed class Section
 
     private static int Index(int x, int y, int z) => (y << 8) | (z << 4) | x;
 
+    /// <summary>Les appareils d'écho de ce cube (recherche rapide : le plus souvent, il n'y en a aucun).</summary>
+    public IEnumerable<(int X, int Y, int Z, Block Block)> Echoes()
+    {
+        if (_blocks is null || !_blocks.AsSpan().ContainsAnyInRange((ushort)Resonance.FirstId, (ushort)(Resonance.EndId - 1))) yield break;
+        for (var i = 0; i < Volume; i++)
+            if (Resonance.Is((Block)_blocks[i]))
+                yield return (i & 15, i >> 8, (i >> 4) & 15, (Block)_blocks[i]);
+    }
+
     public Block Get(int x, int y, int z) => (Block)(_blocks is null ? _uniform : _blocks[Index(x, y, z)]);
 
     public void Set(int x, int y, int z, Block block)
@@ -123,6 +132,14 @@ public sealed class Chunk
 
     /// <summary>La hauteur du terrain d'origine, connue pendant la génération.</summary>
     internal int GeneratedGround(int x, int z) => _ground![z * 16 + x];
+
+    /// <summary>Les appareils d'écho du chunk, coordonnées locales et hauteur dans le monde.</summary>
+    public IEnumerable<(int X, int Y, int Z, Block Block)> Echoes()
+    {
+        for (var s = 0; s < _sections.Length; s++)
+            foreach (var (x, y, z, block) in _sections[s].Echoes())
+                yield return (x, s * 16 + y, z, block);
+    }
 
     public void Compact()
     {

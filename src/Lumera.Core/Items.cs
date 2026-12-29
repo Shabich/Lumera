@@ -29,7 +29,7 @@ public static class Items
 
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
-        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019, Poisson = 1020, PoissonGrille = 1021, Filet = 1022, Grappin = 1023, Bottes = 1024, Flute = 1025;
+        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019, Poisson = 1020, PoissonGrille = 1021, Filet = 1022, Grappin = 1023, Bottes = 1024, Flute = 1025, Diapason = 1026;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -75,6 +75,7 @@ public static class Items
             new(Grappin, "Grappin de lianes", "Clic droit sur un bloc au loin : il te tire jusqu'à lui.", Tile.Grappin, 1),
             new(Bottes, "Bottes en pierre-plume", "Dans ton sac : tu sautes plus haut et les chutes ne font plus mal.", Tile.BottesPlume, 1),
             new(Flute, "Flûte à dragon", "Clic droit : une fée-dragon sauvage vient à toi.", Tile.Flute, 1),
+            new(Diapason, "Diapason", "Clic droit sur un appareil d'écho : change sa couleur.", Tile.Diapason, 1),
             new(Cape, "Cape de veilleur", "Dans ton sac, tiens Espace en tombant pour planer.", Tile.Cape, 1),
         ]);
         return items.ToDictionary(i => i.Id);
@@ -103,6 +104,7 @@ public static class Items
         Block.Tronc or Block.TroncVoute or Block.TroncArgent or Block.TroncSombre or Block.Planches or Block.Etabli or Block.PorteFermee or Block.PorteOuverte => (1.8, ToolKind.Axe, 0),
         Block.Labour or Block.LabourHumide => (0.6, ToolKind.None, 0),
         >= Block.Coffre and <= Block.Lit => (1.5, ToolKind.Axe, 0),
+        >= (Block)Resonance.FirstId and < (Block)Resonance.EndId => (0.4, ToolKind.None, 0),
         Block.Verre => (0.4, ToolKind.None, 0),
         Block.Herbe or Block.Mousse or Block.Terre or Block.Sable or Block.SableAmbre => (0.6, ToolKind.None, 0),
         Block.Feuillage or Block.FeuillageVoute or Block.FeuillageClair or Block.FeuillageDore => (0.3, ToolKind.None, 0),
@@ -135,6 +137,8 @@ public static class Items
             Block.PorteOuverte => [((int)Block.PorteFermee, 1)],
             Block.Lueur => [],
             // Tourné d'un côté ou de l'autre, c'est le même objet.
+            // Un pont de lumière ne laisse rien ; un appareil rend le même objet, quel que soit son réglage.
+            _ when Resonance.Is(block) => Resonance.Read(block).Kind == Echo.Pont ? [] : [((int)Blocks.Get(block).Item, 1)],
             _ when Blocks.IsChest(block) => [((int)Block.Coffre, 1)],
             _ when Blocks.IsFurnace(block) => [((int)Block.Four, 1)],
             Block.LanternePendante => [(Nectar, 1)],

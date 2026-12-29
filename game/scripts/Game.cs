@@ -408,6 +408,7 @@ public sealed partial class Game : Node3D
             _view.Refresh(p);
             UpdateMap(p.Chunk);
             SwingDoor(p);
+            HearChime(p);
             // Chez un ami, on ne voit que le bloc ouvert arriver : une pose ordinaire ne s'anime pas.
             if (_world.Peek(p) is { } now && Kit.SwingOf(now, _yaw) is { } opened && now != opened.Closed) SwingPanels(p, opened);
         };
@@ -696,6 +697,7 @@ public sealed partial class Game : Node3D
         UpdateSounds(delta);
         DrawTrial();
         Grow(delta);
+        Resonate(delta);
         _hud.SetVitals(_vitals);
         DrawMaps(delta);
 
@@ -746,6 +748,7 @@ public sealed partial class Game : Node3D
             Input.IsPhysicalKeyPressed(Key.Shift),
             Input.IsPhysicalKeyPressed(Key.C)), delta);
         _deck.Settle(_body, Wild);
+        Breathe();
         CatchFall(_world.Peek);
         Live(delta);
 
@@ -816,6 +819,9 @@ public sealed partial class Game : Node3D
         foreach (var (item, count) in Items.Drops(block, held)) Gain(pos.Chunk, item, count);
         if (plant is { } flower)
             foreach (var (item, count) in Items.Drops(flower, held)) Gain(pos.Chunk, item, count);
+        // L'autre moitié d'une porte du catalogue disparaît avec elle.
+        if (Kit.DoorHalf(block) is { } dy && _world.Peek(pos.Offset(0, dy, 0)) is { } rest && Kit.DoorHalf(rest) == -dy)
+            Edit(pos.Offset(0, dy, 0), Block.Air);
         if (!Rules.IsDoor(block)) return;
         // Une porte fait deux blocs mais ne rend qu'un objet.
         foreach (var half in (BlockPos[])[above, pos.Offset(0, -1, 0)])
@@ -938,12 +944,23 @@ public sealed partial class Game : Node3D
             return;
         }
 
+        if (Resonance.Is(target) && Tune(hit.Block, target)) return;
+
         if (Kit.SwingOf(target, _yaw) is { } swing)
         {
             var turned = target == swing.Closed ? swing.Open : swing.Closed;
-            if (turned == swing.Closed && _body.Overlaps(hit.Block)) return;
+            // Une porte : l'autre moitié suit.
+            BlockPos? half = null;
+            if (Kit.DoorHalf(target) is { } dy && _world.Peek(hit.Block.Offset(0, dy, 0)) is { } rest && Kit.DoorHalf(rest) == -dy)
+                half = hit.Block.Offset(0, dy, 0);
+            if (turned == swing.Closed && (_body.Overlaps(hit.Block) || half is { } h && _body.Overlaps(h))) return;
             Edit(hit.Block, turned);
             SwingPanels(hit.Block, swing);
+            if (half is { } other && _world.Peek(other) is { } there && Kit.SwingOf(there, _yaw) is { } second)
+            {
+                Edit(other, turned == swing.Open ? second.Open : second.Closed);
+                SwingPanels(other, second);
+            }
             _sounds.Play(Sound.Poser);
         }
         else if (Rules.IsDoor(target))
@@ -982,12 +999,15 @@ public sealed partial class Game : Node3D
             if (block == Block.EscalierNord) block = StairFacing();
             // Sous un plafond, ou dans la moitié haute d'un mur : la dalle monte, l'escalier se renverse.
             var upper = pos.Y < hit.Block.Y || pos.Y == hit.Block.Y && AimHeight(hit) > 0.5;
-            block = Kit.Oriented(block, _yaw, upper);
+            block = Resonance.Oriented(Kit.Oriented(block, _yaw, upper), _yaw);
             var top = pos.Offset(0, 1, 0);
             var door = block == Block.PorteFermee;
             if (door && (_world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
+            var tall = Kit.DoorHalf(block) is not null;
+            if (tall && (top.Y >= WorldConst.Height || _world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
             if (!Edit(pos, block)) return;
             if (door) Edit(top, block);
+            if (tall) Edit(top, (Block)((int)block + 4));
             Spend(pos.Chunk);
         }
     }

@@ -1,4 +1,4 @@
-# Catalogue (version 0.31.0)
+# Catalogue (version 0.32.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -37,6 +37,23 @@
 | Chaise | établi : 2 planches, 2 bâtons | meubler |
 | Lit de veilleur | établi : 3 planches, 3 duvets | point de retour après un évanouissement |
 
+## Résonance (les cristaux qui chantent)
+Sans fils : chaque appareil est accordé sur une couleur (turquoise, violet, bleu). Quand une source chante, les appareils de la même couleur répondent jusqu'à 12 blocs. Changer de couleur : clic droit à main nue, ou avec le **diapason** (seul moyen pour le bourgeon et le relais). Tous se fabriquent à l'établi avec du cristal.
+
+| Appareil | Rôle |
+|---|---|
+| Bourgeon chantant | source : clic droit pour l'ouvrir ou le refermer |
+| Mousse-écho | source : chante tant qu'un joueur ou une bête est dessus |
+| Fleur-veilleuse | source : chante la nuit |
+| Corolle d'écho | s'illumine |
+| Clochette d'écho | tinte ; la hauteur où on la pose donne la note (de quoi faire une mélodie) |
+| Oreille de cristal | ouvre les portes, trappes, volets et portillons qui la touchent |
+| Vasque à souffle | porte le joueur vers le haut (10 blocs) ; C pour redescendre doucement |
+| Tisseur de pont | au bord du vide, tend un pont de lumière de 12 blocs |
+| Relais d'écho | entend une couleur, chante la suivante ; clic droit : il inverse (chante dans le silence) |
+
+Astuces : un relais inversé fait l'interrupteur « à l'envers » ; trois relais en boucle, dont un inversé, font une horloge.
+
 ## Objets
 | Objet | Recette | À quoi il sert |
 |---|---|---|
@@ -57,6 +74,9 @@
 | Son | Quand |
 |---|---|
 | Carillon des rêves | fusion de deux mondes |
+
+## Portes et échelles
+Chaque pays a sa porte (deux blocs de haut, haut vitré) et son échelle (Espace pour monter, C pour descendre).
 
 ## Ce qui manque
 - Pierre-plume : pas encore de recette. Cristal de mémoire : pas encore dans le jeu.
@@ -168,7 +188,7 @@ Sur certaines grandes îles : terrasse, quatre tours à voiles, port des monture
 | Grotte aux racines anciennes | grandes cavernes |
 | Grotte aux fossiles (cages thoraciques) | grandes cavernes |
 
-## Catalogue de construction (920 blocs)
+## Catalogue de construction (936 blocs)
 92 modèles, chacun dans 10 familles : Prés, Jungle, Canyon, Brume, Lacs, Profondeurs, Mer, Ciel, Vallées, Veilleurs.
 Chaque famille a sa roche, son bois, son étoffe, ses couleurs et son emblème.
 

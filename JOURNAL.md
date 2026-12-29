@@ -337,3 +337,7 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Le four s'allume (flammes et fumée) quelques secondes quand on y cuit ; visible seulement par celui qui cuit.
 - Vent dans les feuillages (touffes du bord), coupé en qualité basse ; mouvement non vérifiable sur photo, à juger en jouant.
 - Canyons : rivière et berges vertes au fond des gorges (nouveaux mondes), vue des canyons refaite dans la gorge.
+- Résonance (l'équivalent doux de la redstone) : neuf appareils qui se répondent par couleur, sans fils, et le diapason. Testé par des tests automatiques et en photo ; pas encore essayé en jouant.
+- Portes et échelles pour chaque pays.
+- Bug corrigé : les trappes, volets et portillons du catalogue ne s'ouvraient pas en jeu (les règles refusaient le changement).
+- Version passée à 0.32.0 (nouveaux blocs : un ami en 0.31.0 ne peut pas rejoindre). Pas encore publiée.

@@ -5,7 +5,7 @@ public enum Sound
 {
     Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
     Cerf, Pelotin, Veilleur, FeeDragon, Drake,
-    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic, AmbiancePluie, Cabri, AmbiancePics, Dragon, AmbianceLacs, Carpe, Neli,
+    AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic, AmbiancePluie, Cabri, AmbiancePics, Dragon, AmbianceLacs, Carpe, Neli, Clochette,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -26,7 +26,7 @@ public static class Sounds
         Sound.AmbianceJour => "Clairières le jour", Sound.AmbianceNuit => "Clairières la nuit",
         Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
         Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
-        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des lagons", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie", Sound.Cabri => "Cabri de brume", Sound.AmbiancePics => "Pics de Brume", Sound.Dragon => "Dragon carmin", Sound.AmbianceLacs => "Lacs Miroirs", Sound.Carpe => "Carpe-lune", Sound.Neli => "Nélis",
+        Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des lagons", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie", Sound.Cabri => "Cabri de brume", Sound.AmbiancePics => "Pics de Brume", Sound.Dragon => "Dragon carmin", Sound.AmbianceLacs => "Lacs Miroirs", Sound.Carpe => "Carpe-lune", Sound.Neli => "Nélis", Sound.Clochette => "Clochette d'écho",
         _ => "Thème de Lumera, nuit",
     };
 
@@ -171,6 +171,7 @@ public static class Sounds
                 m.Tone(at, 0.18, 240 + at * 9, 170, 0.45, 8);
         }),
         // Deux notes fredonnées, qui glissent.
+        Sound.Clochette => Mix(1.4, 7000, (m, _) => { m.Tone(0, 1.3, 784, 784, 1, 3.5); m.Tone(0, 0.8, 1568, 1568, 0.35, 6); m.Tone(0, 0.3, 2352, 2352, 0.15, 12); }),
         Sound.Neli => Mix(1.0, 5500, (m, _) => { m.Flute(0, 330, 0.35, 1); m.Flute(0.38, 392, 0.5, 0.9); }),
         Sound.Rodeur => Mix(1.2, 7000, (m, r) =>
         {

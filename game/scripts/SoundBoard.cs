@@ -70,13 +70,13 @@ public sealed partial class SoundBoard : Node3D
     }
 
     /// <summary>Un son venu d'un endroit du monde.</summary>
-    public void PlayAt(Sound sound, Vector3 at)
+    public void PlayAt(Sound sound, Vector3 at, float pitch = 0)
     {
         var player = _placed[_next = (_next + 1) % Voices];
         player.Stream = Stream(sound);
         player.Position = at;
         player.VolumeDb = Mathf.LinearToDb(Effects);
-        player.PitchScale = Pitch();
+        player.PitchScale = pitch > 0 ? pitch : Pitch();
         player.Play();
     }
 

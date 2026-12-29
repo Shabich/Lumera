@@ -36,6 +36,9 @@ Toute magie est un **fil** tiré du réseau de Lumera. Le veilleur ne crée rien
 Règles : un don fatigue (il consomme la **sève** du veilleur, rendue par le repos et la nourriture) ;
 il ne tue pas ; il ne remplace pas la récolte, il l'accompagne.
 
+### La résonance
+Les cristaux gardent la mémoire du réseau de Lumera. Taillés et accordés sur l'une de ses trois couleurs, ils se répondent à distance, sans fil visible : un bourgeon chante, une porte entend. Les veilleurs ne fabriquent pas des machines, ils accordent des voix.
+
 ## Peuples
 
 | Peuple | Où | Architecture | Métier | Ce qu'ils demandent |

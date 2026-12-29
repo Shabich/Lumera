@@ -42,6 +42,16 @@ public static class Recipes
         new(Items.Rappel, 1, [((int)Block.Cristal, 4), ((int)Block.Lunargent, 1)], Station.Workbench),
         new(Items.Ragout, 1, [((int)Block.ChampignonPhare, 2), (Items.Baie, 1)], Station.Furnace),
         new(Items.Galette, 1, [(Items.Ble, 3), ((int)Block.Tronc, 1)], Station.Furnace),
+        new(Items.Diapason, 1, [((int)Block.Lunargent, 1), (Items.Baton, 1)], Station.Workbench),
+        new((int)Block.BourgeonChantant, 2, [((int)Block.Cristal, 1), ((int)Block.Planches, 2)], Station.Workbench),
+        new((int)Block.MousseEcho, 2, [((int)Block.Cristal, 1), ((int)Block.Mousse, 3)], Station.Workbench),
+        new((int)Block.FleurVeilleuse, 2, [((int)Block.Cristal, 1), ((int)Block.HerbeLueur, 2)], Station.Workbench),
+        new((int)Block.CorolleEcho, 2, [((int)Block.Cristal, 1), ((int)Block.Verre, 2)], Station.Workbench),
+        new((int)Block.ClochetteEcho, 2, [((int)Block.Cristal, 1), ((int)Block.Lunargent, 1), (Items.Baton, 2)], Station.Workbench),
+        new((int)Block.OreilleEcho, 2, [((int)Block.Cristal, 1), ((int)Block.Planches, 3)], Station.Workbench),
+        new((int)Block.SouffleEcho, 1, [((int)Block.Cristal, 1), ((int)Block.PierrePlume, 3)], Station.Workbench),
+        new((int)Block.TisseurDePont, 1, [((int)Block.Cristal, 2), ((int)Block.Lunargent, 1), ((int)Block.Liane, 2)], Station.Workbench),
+        new((int)Block.RelaisEcho, 2, [((int)Block.Cristal, 2), ((int)Block.Pierre, 2)], Station.Workbench),
         new((int)Block.Verre, 2, [((int)Block.Sable, 2), ((int)Block.Tronc, 1)], Station.Furnace),
     ];
 }

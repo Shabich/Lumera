@@ -130,7 +130,7 @@ public static partial class Mesher
                 Fill(solid, own, s.Sky(x, y, z));
                 continue;
             }
-            if (info.Shape == Shape.Boxes && info.Family is not null)
+            if (info.Shape == Shape.Boxes && info.Shapes is not null)
             {
                 foreach (var box in Blocks.BoxesAt(block, (dx, dz) => s[x + dx, y, z + dz]))
                     Piece(solid, at, box, info);

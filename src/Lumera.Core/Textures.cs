@@ -82,7 +82,7 @@ public static partial class Textures
             Kit.Paint(tile, color, glow);
             return (color, glow);
         }
-        if (!DrawFlora(tile, color, glow) && !DrawIcon(tile, color, glow) && !DrawRich(tile, color, glow)) DrawBlock(tile, color, glow);
+        if (!DrawEcho(tile, color, glow) && !DrawFlora(tile, color, glow) && !DrawIcon(tile, color, glow) && !DrawRich(tile, color, glow)) DrawBlock(tile, color, glow);
         return (color, glow);
     }
 
