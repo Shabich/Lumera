@@ -46,4 +46,4 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
       (volets, fours qui s'allument, lit, lanternes…).
       Fait : coffre, portes, trappes, volets, portillons. Reste : four allumé.
 2. [ ] Shaders pour un rendu plus réaliste (lumière, eau, feuillage qui bouge, brume, reflets).
-3. [ ] Vrais nuages en volume, qui s'entremêlent aux îles volantes.
+3. [x] Vrais nuages en volume, qui s'entremêlent aux îles volantes.

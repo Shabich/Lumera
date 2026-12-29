@@ -413,7 +413,11 @@ public sealed partial class Main : Node
 
     private static string SettingsFile => Path.Combine(DataFolder, "settings.json");
 
-    private void ApplyMotion() => _materials.Set("mouvement", _settings.Quality == Quality.Bas ? 0f : 1f);
+    private void ApplyMotion()
+    {
+        _materials.Fine = _settings.Quality != Quality.Bas;
+        _materials.Set("mouvement", _materials.Fine ? 1f : 0f);
+    }
 
     private void Apply(Settings settings)
     {

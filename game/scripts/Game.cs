@@ -59,6 +59,7 @@ public sealed partial class Game : Node3D
     public bool WorldReady => _view.IsIdle;
     public int SectionCount => _view.SectionCount;
     public World World => _world;
+    private readonly Clouds _clouds;
 
     public Game(World world, BlockMaterials materials, int radius)
     {
@@ -66,6 +67,7 @@ public sealed partial class Game : Node3D
         _materials = materials;
         _view = new WorldView(world, materials, radius);
         _outline = BuildOutline();
+        _clouds = new Clouds(world.Generator);
         _wildlife = new Wildlife(new Random(),
             new Livestock(world.Storage is { } s ? System.IO.Path.Combine(s.Folder, "animals.json") : null));
     }
@@ -79,6 +81,7 @@ public sealed partial class Game : Node3D
         _hud.ChestClicked = TakeFromChest;
         _hud.BagClicked = PutInChest;
         AddChild(_view);
+        AddChild(_clouds);
         AddChild(_merge);
         AddChild(_camera);
         AddChild(_outline);
@@ -1119,6 +1122,9 @@ public sealed partial class Game : Node3D
         _materials.Set("nuit", 1 - day);
         _materials.Set("brume_debut", begin);
         _materials.Set("brume_fin", end);
+        // En qualité basse, seuls les nuages peints du ciel restent.
+        _clouds.Update(GetProcessDeltaTime(), _camera.GlobalPosition, day, _rain, sky,
+            buried > 0.5f || HeadInWater || !_materials.Fine, !Paused);
     }
 
     private static MeshInstance3D BuildOutline()

@@ -9,6 +9,8 @@ public sealed class BlockMaterials
     public readonly ShaderMaterial Solid = new() { Shader = GD.Load<Shader>("res://shaders/blocs.gdshader") };
     public readonly ShaderMaterial Water = new() { Shader = GD.Load<Shader>("res://shaders/eau.gdshader") };
     private readonly ImageTexture[] _icons;
+    /// <summary>Faux en qualité basse : les effets coûteux sont coupés.</summary>
+    public bool Fine = true;
     private readonly System.Collections.Generic.Dictionary<int, ImageTexture> _shapes = [];
 
     /// <summary>L'image d'un objet dans le sac ; les blocs du catalogue sont vus en volume.</summary>
