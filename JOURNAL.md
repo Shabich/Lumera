@@ -346,3 +346,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 ## 2026-12-29 (0.32.0)
 - Publication : résonance, portes et échelles par pays, rivières de canyon, aiguilles en mer.
 - Saules refaits (branches en ombrelle, rameaux espacés) et moins serrés sur les lacs ; de loin, les couronnes restent encore assez compactes. Vue des lacs refaite.
+- Shaders : brume dorée vers le soleil ; nappe de brume au ras de l'eau au matin et au soir (coupée en qualité basse).

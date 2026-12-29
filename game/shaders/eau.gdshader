@@ -39,6 +39,9 @@ void fragment() {
 	float miroir = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 3.0);
 	ALBEDO = mix(mix(c.rgb * lumiere * ombre, brume, miroir * 0.75), brume, voile);
 	ALPHA = mix(mix(c.a, 0.95, miroir), 1.0, voile);
+	// La même brume dorée vers le soleil que sur la terre.
+	float halo = pow(max(dot(normalize(monde - CAMERA_POSITION_WORLD), soleil), 0.0), 6.0) * (1.0 - nuit) * effets;
+	ALBEDO += vec3(0.22, 0.12, 0.0) * halo * voile;
 	if (dessus > 0.5 && effets > 0.5) {
 		// Des vaguelettes, et le soleil (ou les lunes) qui scintille dessus.
 		float t = TIME * mouvement;

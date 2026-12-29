@@ -86,5 +86,13 @@ void fragment() {
 	couleur += texture(lueur, vec3(uv, couche)).rgb * max(nuit, 1.0 - ciel);
 	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));
 	// Sous terre, le lointain se perd dans le noir et non dans la couleur du ciel.
-	ALBEDO = mix(couleur, brume * ciel, voile);
+	// Vers le soleil, la brume se dore ; au petit matin et le soir, elle traîne au ras de l'eau (niveau 192).
+	float jour = (1.0 - nuit) * effets;
+	float halo = pow(max(dot(normalize(position_monde - CAMERA_POSITION_WORLD), soleil), 0.0), 6.0) * jour;
+	vec3 air = brume + vec3(0.22, 0.12, 0.0) * halo;
+	float rasant = (1.0 - smoothstep(0.15, 0.55, soleil.y)) * jour;
+	float nappe = rasant * smoothstep(207.0, 193.0, position_monde.y) * smoothstep(12.0, 70.0, length(VERTEX))
+		* (0.3 + 0.7 * bruit(position_monde.xz / 22.0 + vec2(TIME * 0.02 * mouvement, 0.0)));
+	couleur = mix(couleur, mix(air, vec3(0.95, 0.93, 0.92), 0.4) * ciel, nappe * 0.7);
+	ALBEDO = mix(couleur, air * ciel, voile);
 }
