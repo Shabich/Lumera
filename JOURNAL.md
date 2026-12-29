@@ -342,3 +342,6 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Bug corrigé : les trappes, volets et portillons du catalogue ne s'ouvraient pas en jeu (les règles refusaient le changement).
 - Version passée à 0.32.0 (nouveaux blocs : un ami en 0.31.0 ne peut pas rejoindre). Pas encore publiée.
 - Océan : aiguilles de roche et arches au large (nouveaux mondes) ; vue « océan » ajoutée.
+
+## 2026-12-29 (0.32.0)
+- Publication : résonance, portes et échelles par pays, rivières de canyon, aiguilles en mer.

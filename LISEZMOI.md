@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.31.0 : le monde s'anime.** Les nouvelles créatures vivent dans leurs pays et font des présents ; relief plus varié dans les nouveaux mondes.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.32.0 : la résonance.** Des cristaux qui chantent et actionnent des mécanismes sans fils, de nouvelles portes et échelles, des rivières dans les canyons et des arches en mer.
 
 ## Lancer le jeu
 
