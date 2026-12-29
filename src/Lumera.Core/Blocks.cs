@@ -94,6 +94,10 @@ public enum Block : ushort
     FleurAzur = 88,
     CristalAzur = 89,
     PlanteMachoire = 90,
+    TroncArgent = 91,
+    FeuillageClair = 92,
+    TroncSombre = 93,
+    FeuillageDore = 94,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -128,6 +132,8 @@ public enum Tile
     // Le ciel.
     HerbeNuage, FleurAzur, CristalAzur,
     Grappin, BottesPlume, PlanteMachoire, Flute,
+    // Les grandes forêts.
+    TroncArgentCote, TroncSombreCote, FeuillageClair, FeuillageDore,
 }
 
 public sealed record BlockInfo(
@@ -250,6 +256,10 @@ public static class Blocks
         Plant(Block.FleurAzur, "Fleur d'azur", "Ses pétales bleus luisent, tout là-haut.", Tile.FleurAzur),
         Cube(Block.CristalAzur, "Cristal d'azur", "Pend sous les îles ; une belle lampe bleue pour la maison.", Tile.CristalAzur),
         Plant(Block.PlanteMachoire, "Plante-mâchoire", "Elle claque des dents : casse-la de loin, ou passe au large.", Tile.PlanteMachoire),
+        Cube(Block.TroncArgent, "Bois argenté", "Tronc clair des bouleaux-lune.", Tile.TroncBout, Tile.TroncArgentCote, Tile.TroncBout),
+        Cube(Block.FeuillageClair, "Feuillage tendre", "Vert clair des bouleaux et des saules.", Tile.FeuillageClair),
+        Cube(Block.TroncSombre, "Bois sombre", "Tronc des grands sapins.", Tile.TroncBout, Tile.TroncSombreCote, Tile.TroncBout),
+        Cube(Block.FeuillageDore, "Feuillage doré", "Les arbres qui gardent la couleur du soir.", Tile.FeuillageDore),
     ];
 
     private static BlockInfo Shaped(Block id, string name, string role, Tile tile) =>

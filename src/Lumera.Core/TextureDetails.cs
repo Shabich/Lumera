@@ -309,6 +309,19 @@ public static partial class Textures
                 }
                 break;
             case Tile.TroncCote: Bark(color, tile, 0x9A7F64, 0x5A4334); break;
+            case Tile.TroncSombreCote: Bark(color, tile, 0x5E4538, 0x2E211E); break;
+            case Tile.TroncArgentCote:
+                Bark(color, tile, 0xDDE0E6, 0xAAB0BE);
+                // Les traits sombres du bouleau.
+                for (var i = 0; i < 16; i++)
+                {
+                    var r = Dice(tile, 9, i);
+                    var length = 2 + (int)(r % 6);
+                    for (var k = 0; k < length; k++) color.Set((int)((r >> 4) % 32 + k) % 32, i * 2, k == 0 || k == length - 1 ? 0x6A6A76 : 0x3A3844);
+                }
+                break;
+            case Tile.FeuillageClair: Leaves(color, glow, tile, 0x3F6B34, 0x6FAA48, 0xA9DC6C, 4, 0xF4F7A0); break;
+            case Tile.FeuillageDore: Leaves(color, glow, tile, 0x70401C, 0xBE7A2C, 0xEFB84C, 6, 0xFFE08A); break;
             case Tile.VouteCote:
                 Bark(color, tile, 0x52405A, 0x2E2234);
                 // La sève lumineuse court dans une crevasse.

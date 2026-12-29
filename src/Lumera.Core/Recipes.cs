@@ -12,6 +12,8 @@ public static class Recipes
     [
         new((int)Block.Planches, 4, [((int)Block.Tronc, 1)], Station.Hand),
         new((int)Block.Planches, 4, [((int)Block.TroncVoute, 1)], Station.Hand),
+        new((int)Block.Planches, 4, [((int)Block.TroncArgent, 1)], Station.Hand),
+        new((int)Block.Planches, 4, [((int)Block.TroncSombre, 1)], Station.Hand),
         new(Items.Cape, 1, [((int)Block.Liane, 6), (Items.Duvet, 3), ((int)Block.TroncVoute, 2)], Station.Workbench),
         new(Items.Baton, 4, [((int)Block.Planches, 2)], Station.Hand),
         new((int)Block.Etabli, 1, [((int)Block.Planches, 4)], Station.Hand),

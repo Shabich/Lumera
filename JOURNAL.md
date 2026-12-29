@@ -293,3 +293,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Blocs vivants : le coffre s'ouvre (couvercle qui bascule, intérieur), la porte pivote. Vu en capture ; pas joué à la main. L'ouverture du coffre par un ami n'est pas montrée.
 - Trappes, volets et portillons s'ouvrent au clic droit (10 familles), avec animation. Vérifié par des tests ; pas encore vu en image (l'utilisateur jouait).
 - Nuages en volume : bancs qui tournent autour des îles volantes (coupés en qualité basse). Vus en capture de jour ; fluidité à juger sur la machine de chacun.
+- Forêts refaites : chênes, bouleaux argentés, sapins, saules, arbres fleuris et dorés, rares géants, buissons ; hauteurs de 7 à 34 blocs. Dans un monde existant, les zones déjà modifiées gardent les anciens arbres : des coupures sont possibles à leur bord.

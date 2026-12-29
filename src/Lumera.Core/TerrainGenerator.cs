@@ -5,8 +5,6 @@ public sealed partial class TerrainGenerator(long seed)
 {
     public long Seed { get; } = seed;
 
-    private const int TreeCell = 9;
-
     /// <summary>Hauteur du bloc de sol le plus haut.</summary>
     public int HeightAt(int x, int z)
     {
@@ -114,42 +112,9 @@ public sealed partial class TerrainGenerator(long seed)
         Math.Abs(Noise.Value3(Seed + 7, x, y, z, 28) - 32768) < 3500 &&
         Math.Abs(Noise.Value3(Seed + 8, x, y, z, 28) - 32768) < 3500;
 
-    /// <summary>Au plus un arbre par case de 9×9 : les arbres à cheval sur deux chunks restent entiers.</summary>
-    private void PlaceTrees(Chunk chunk, int ox, int oz)
-    {
-        for (var cz = Div(oz - 3); cz <= Div(oz + 18); cz++)
-        for (var cx = Div(ox - 3); cx <= Div(ox + 18); cx++)
-        {
-            var r = Noise.Hash(Seed + 12, cx, 0, cz);
-            var forest = Noise.Value2(Seed + 13, cx * TreeCell, cz * TreeCell, 200);
-            if (r % 65536 > forest / 2) continue;
-            var tx = cx * TreeCell + 2 + (int)((r >> 16) % 5);
-            var tz = cz * TreeCell + 2 + (int)((r >> 19) % 5);
-            var ground = HeightAt(tx, tz);
-            if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || IsJungle(tx, tz, ground) || Canyon(tx, tz) > 0.3 || Mist(tx, tz) > 0.3 || Lake(tx, tz) > 0.3) continue;
-            var trunk = 4 + (int)((r >> 22) % 4);
-
-            for (var dy = -2; dy <= 2; dy++)
-            for (var dz = -3; dz <= 3; dz++)
-            for (var dx = -3; dx <= 3; dx++)
-                if (dx * dx + dz * dz + dy * dy * 2 <= 9)
-                    PutLeaf(chunk, tx + dx - ox, ground + trunk + dy, tz + dz - oz);
-
-            for (var y = 1; y <= trunk; y++) Put(chunk, tx - ox, ground + y, tz - oz, Block.Tronc);
-        }
-    }
-
-    private static int Div(int a) => (int)Math.Floor(a / (double)TreeCell);
-
     private static void Put(Chunk chunk, int x, int y, int z, Block b)
     {
         if ((uint)x < 16 && (uint)z < 16) chunk.Set(x, y, z, b);
-    }
-
-    private static void PutLeaf(Chunk chunk, int x, int y, int z)
-    {
-        if ((uint)x < 16 && (uint)z < 16 && chunk.Get(x, y, z) is Block.Air or Block.HerbeLueur or Block.BleSauvage or Block.BuissonBaies)
-            chunk.Set(x, y, z, Block.Feuillage);
     }
 
     private const int AltarCell = 160;
