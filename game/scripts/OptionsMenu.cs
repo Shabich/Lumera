@@ -25,8 +25,8 @@ public sealed partial class Main
             AddChoice(tabs, other.ToString(), other == tab, () => ShowOptions(other));
 
         // Même hauteur pour tous les onglets : la fenêtre ne saute pas d'un onglet à l'autre.
-        var page = new VBoxContainer { CustomMinimumSize = new Vector2(0, 400) };
-        page.AddThemeConstantOverride("separation", 12);
+        var page = new VBoxContainer { CustomMinimumSize = new Vector2(0, 390) };
+        page.AddThemeConstantOverride("separation", tab == Tab.Commandes ? 8 : 12);
         box.AddChild(page);
         switch (tab)
         {
@@ -35,7 +35,16 @@ public sealed partial class Main
             case Tab.Jeu: PlayTab(page); break;
             default: ControlsTab(page, waiting); break;
         }
-        AddBig(box, "Retour", () => ShowMenu());
+        var bottom = new HBoxContainer();
+        bottom.AddThemeConstantOverride("separation", 10);
+        box.AddChild(bottom);
+        if (tab == Tab.Commandes)
+            AddMedium(bottom, "Touches d'origine", () =>
+            {
+                SaveKeys(new Bindings());
+                ShowControls();
+            });
+        AddMedium(bottom, "Retour", () => ShowMenu());
     }
 
     private void GraphicsTab(Container page)
@@ -97,19 +106,22 @@ public sealed partial class Main
             grid.AddChild(new Label { Text = Bindings.Label(act) });
             // Le nom écrit sur la touche de ce clavier-ci.
             var name = act == Act.Map && keys[act] == (long)Key.M ? "M" : KeyName((Key)keys[act]);
-            AddChoice(grid, waiting == act ? "…" : name, waiting == act, () =>
+            var key = AddChoice(grid, waiting == act ? "…" : name, waiting == act, () =>
             {
                 ShowControls(act);
                 _rebinding = act;
             });
+            // Huit rangées doivent tenir sans faire défiler : des touches plus basses.
+            foreach (var state in (string[])["normal", "hover", "pressed"])
+            {
+                var flat = (StyleBoxFlat)GetWindow().Theme.GetStylebox(state, "Button").Duplicate();
+                if (waiting == act) flat.BgColor = new Color("1f5f66");
+                (flat.ContentMarginTop, flat.ContentMarginBottom) = (3, 4);
+                key.AddThemeStyleboxOverride(state, flat);
+            }
         }
         page.AddChild(Note("Clic gauche maintenu : casser · clic droit : poser, semer, ouvrir, manger · molette ou 1 à 9 : objet\n" +
                            "Sauter deux fois : voler ou redescendre · F11 : plein écran · Échap : menu"));
-        AddButton(page, "Touches d'origine", () =>
-        {
-            SaveKeys(new Bindings());
-            ShowControls();
-        });
     }
 
     private static string KeyName(Key physical) =>
@@ -121,7 +133,7 @@ public sealed partial class Main
         };
 
     /// <summary>Un bouton qui reste allumé quand c'est lui le choix en cours.</summary>
-    private static void AddChoice(Container box, string text, bool chosen, Action action)
+    private static Button AddChoice(Container box, string text, bool chosen, Action action)
     {
         var button = new Button { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         if (chosen)
@@ -133,6 +145,7 @@ public sealed partial class Main
         }
         button.Pressed += action;
         box.AddChild(button);
+        return button;
     }
 
     /// <summary>Une ligne : le titre à gauche, la suite à droite.</summary>
