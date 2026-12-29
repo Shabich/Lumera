@@ -26,8 +26,7 @@ public class VoiceTests
     [Fact]
     public void Chaque_creature_a_sa_voix()
     {
-        // Les boss ajoutés plus tard peuvent partager une voix le temps d'avoir la leur.
-        var voices = Enum.GetValues<Species>().Where(s => s <= Species.TortueMontagne).Select(Sounds.Voice).ToList();
+        var voices = Enum.GetValues<Species>().Select(Sounds.Voice).ToList();
         Assert.Equal(voices.Count, voices.Distinct().Count());
     }
 }

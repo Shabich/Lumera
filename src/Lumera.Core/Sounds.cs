@@ -18,6 +18,7 @@ public enum Sound
     VoixPoissonAbysses, VoixHomardForteresse, VoixLeviathan, VoixRaieNuages, VoixColibriPrisme, VoixLionAile,
     VoixBallonneau, VoixPhenix, VoixChauveSouris, VoixTaupeGeode, VoixAraigneeTisseuse, VoixFeuFollet,
     VoixTortueMontagne,
+    VoixGolemMontagne, VoixGuivreCavernes, VoixHarpieOrage, VoixLeviathanNuages, VoixHydreRoseaux,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>

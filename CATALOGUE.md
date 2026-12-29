@@ -102,7 +102,7 @@ Chacun des 10 pays a sa porte (deux blocs de haut, haut vitré) et son échelle 
 
 ## Sons (tous fabriqués par le code, voir `Sounds.cs`)
 Carillon des rêves ; bloc cassé et posé ; pas (herbe, pierre, bois, sable) ; plongeon ; repas ; sifflet ;
-don ; mauvaise chute ; une voix propre à chaque créature (78, voir `Voices.cs`) ; ambiances jour, nuit, sous terre ; thème de jour et de nuit.
+don ; mauvaise chute ; une voix propre à chaque créature (83, voir `Voices.cs`) ; ambiances jour, nuit, sous terre ; thème de jour et de nuit.
 
 ## Biome : Jungle-Cathédrale
 | Élément | Où | À quoi il sert |

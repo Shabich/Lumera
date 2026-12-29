@@ -70,6 +70,11 @@ public static partial class Sounds
         Sound.VoixAraigneeTisseuse => Mix(1.0, 4000, (m, r) => { m.Pluck(r, 0, 659.25, 0.5, 1); m.Pluck(r, 0.18, 783.99, 0.5, 0.8); m.Pluck(r, 0.36, 587.33, 0.6, 0.9); for (var i = 0; i < 6; i++) m.Noise(r, 0.6 + i * 0.04, 0.01, 3500, 160); }),
         Sound.VoixFeuFollet => Mix(1.3, 3500, (m, r) => { m.Tone(0, 1.2, 660, 990, 0.6, 1.5); m.Tone(0, 1.2, 667, 1001, 0.6, 1.5); m.Noise(r, 0.1, 0.9, 2500, 4); }),
         Sound.VoixTortueMontagne => Mix(3.0, 11000, (m, r) => { m.Tone(0, 1.4, 52, 62, 1, 0.9); m.Noise(r, 0, 1.0, 200, 2); m.Tone(1.3, 1.6, 62, 41, 1, 1); m.Noise(r, 1.4, 1.2, 150, 1.8); }),
+        Sound.VoixGolemMontagne => Mix(2.6, 11000, (m, r) => { m.Noise(r, 0, 2.2, 180, 1.5); m.Tone(0, 1.2, 48, 40, 1, 1.5); m.Tone(1.1, 1.4, 62, 34, 1, 1.3); for (var i = 0; i < 6; i++) m.Noise(r, 0.3 + i * 0.28, 0.12, 700, 25); }),
+        Sound.VoixGuivreCavernes => Mix(2.2, 10000, (m, r) => { m.Noise(r, 0, 1.0, 4500, 3); m.Tone(0.5, 1.6, 130, 60, 1, 1.3); for (var e = 0; e < 3; e++) m.Tone(1.1 + e * 0.3, 0.2, 900, 500, 0.35 / (1 + e), 8); }),
+        Sound.VoixHarpieOrage => Mix(2.0, 9000, (m, r) => { m.Flute(0, 880, 0.4, 0.8); m.Tone(0.3, 0.8, 1300, 2100, 1, 2); m.Noise(r, 1.1, 0.8, 200, 2.5); m.Noise(r, 1.1, 0.08, 6000, 40); }),
+        Sound.VoixLeviathanNuages => Mix(3.8, 10000, (m, r) => { m.Flute(0, 110, 1.8, 1); m.Flute(1.4, 147, 1.6, 0.9); m.Tone(2.4, 1.3, 165, 82, 0.8, 1); m.Noise(r, 0, 3.4, 600, 0.8); m.Bell(1.6, 880, 2, 0.2); }),
+        Sound.VoixHydreRoseaux => Mix(2.2, 9500, (m, r) => { for (var h = 0; h < 3; h++) { m.Tone(h * 0.45, 0.8, 140 + h * 55, 80 + h * 30, 1, 2.5); m.Noise(r, h * 0.45, 0.5, 3000, 8); } }),
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 }
