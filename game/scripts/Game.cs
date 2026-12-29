@@ -546,6 +546,7 @@ public sealed partial class Game : Node3D
     private void Touch(Creature creature)
     {
         var held = Held;
+        if (held == 0 && Wildlife.CanCarry(creature.Species)) _ride = new Ride(creature.Id, creature.Species);
         // La brise d'une méduse rend léger un moment : chacun le vit chez soi.
         if (creature.Species == Species.Meduse) _weightless = WeightlessSeconds;
         // Le blé part du sac tout de suite ; il revient si l'animal n'en a pas voulu.
@@ -691,6 +692,11 @@ public sealed partial class Game : Node3D
         if (_trial is not null)
         {
             RideTrial(side, delta);
+            return;
+        }
+        if (_ride is not null)
+        {
+            Travel(delta);
             return;
         }
         var sin = MathF.Sin(_yaw);
@@ -839,6 +845,14 @@ public sealed partial class Game : Node3D
             else Touch(animal);
             return;
         }
+        // Une baleine est trop grande pour être visée : il suffit d'être tout près, la main vide.
+        if (Held == 0 && _body.Mount is null && Wild.FirstOrDefault(c => c.Species == Species.Baleine &&
+                Math.Abs(c.X - _body.X) < 9 && Math.Abs(c.Z - _body.Z) < 9 && Math.Abs(c.Y + 3 - _body.Y) < 9) is { } whale)
+        {
+            _actionCooldown = 0.6;
+            Touch(whale);
+            return;
+        }
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } target) return;
         var above = hit.Block.Offset(0, 1, 0);
 
@@ -979,6 +993,7 @@ public sealed partial class Game : Node3D
                 else _lastSpace = now;
             }
             else if (code == Key.F3) _hud.ToggleDebug();
+            else if (code == Key.X && _ride is not null) Alight();
             else if (code == Key.X) Dismount();
             else if (code == Key.G) Whistle();
             else if (code == Key.V) _behind = !_behind;

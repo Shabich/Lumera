@@ -259,3 +259,6 @@ Signalés en surface par un petit édicule ; on descend par la liane du puits.
 ## Nids de dragons (après la 0.25.0)
 Au sommet de certaines grandes îles flottantes : couronne de troncs, quatre œufs colorés, un coffre.
 Nouveau bloc « Œuf de dragon » dans les dix familles (930 blocs de construction en tout).
+
+## Trajets
+La main vide : le grand cerf-lanterne emmène 45 secondes, la baleine céleste 90. X pour descendre.

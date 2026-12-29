@@ -350,6 +350,8 @@ public sealed class Creature
     internal Nest? Home;
     /// <summary>Le centre du vol d'un dragon.</summary>
     internal double AnchorX, AnchorY, AnchorZ;
+    /// <summary>Secondes restantes d'un trajet avec un voyageur sur le dos.</summary>
+    internal double Carry;
 }
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
@@ -406,7 +408,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
-            if (c.Species is Species.Rodeur or Species.Colosse) Prowl(world, c, players, dt);
+            if (c.Carry > 0 && c.Species == Species.CerfLanterne) Trot(world, c, dt);
+            else if (c.Species is Species.Rodeur or Species.Colosse) Prowl(world, c, players, dt);
             else if (c.Species == Species.Dragon) Soar(world, c, dt);
             else if (c.Species == Species.Baleine) Cruise(c, dt);
             else if (c.Species == Species.Meduse) Drift(world, c, dt);
@@ -473,6 +476,13 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             if (_clock() < c.NextGiftMs) return new(false, 0, 0, "Il t'a déjà fait ce présent.");
             c.NextGiftMs = _clock() + DownMs;
             return new(true, Items.Ecaille, 1, "Le dragon carmin te laisse une écaille.");
+        }
+        // La main vide, un grand cerf ou une baleine céleste nous emmène un moment, sans lien à tisser.
+        if (held == 0 && CanCarry(c.Species))
+        {
+            c.Carry = Ride.Duration(c.Species);
+            return new(false, 0, 0, c.Species == Species.Baleine
+                ? "La baleine céleste t'emporte. (X pour descendre)" : "Le cerf-lanterne t'emmène. (X pour descendre)");
         }
         if (c.Species == Species.Baleine) return new(false, 0, 0, "Elle chante, loin au-dessus de toi.");
         if (c.Species == Species.Meduse) return new(false, 0, 0, "Sa brise te soulève : te voilà léger.");
@@ -824,6 +834,17 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     }
 
     /// <summary>Elle décrit un très grand cercle, sans jamais se presser.</summary>
+    public static bool CanCarry(Species s) => s is Species.CerfLanterne or Species.Baleine;
+
+    /// <summary>Un cerf en voyage trotte droit devant lui et contourne ce qui le gêne.</summary>
+    private static void Trot(World world, Creature c, double dt)
+    {
+        c.Carry -= dt;
+        c.Anim = Anim.Marche;
+        var speed = Creatures.Get(c.Species).Walk * 2.2 * dt;
+        if (!Step(world, c, -Math.Sin(c.Yaw) * speed, -Math.Cos(c.Yaw) * speed, climb: 2)) c.Yaw += (float)(2.5 * dt);
+    }
+
     private static void Cruise(Creature c, double dt)
     {
         double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ, radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
@@ -937,5 +958,27 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         }
         (c.X, c.Y, c.Z) = (c.X + dx, y, c.Z + dz);
         return true;
+    }
+}
+
+/// <summary>Un trajet sur le dos d'un grand animal : on le suit, puis il nous laisse.</summary>
+public sealed class Ride(int creatureId, Species species)
+{
+    public int CreatureId => creatureId;
+    public Species Species => species;
+    public double Left { get; private set; } = Duration(species);
+
+    public static double Duration(Species s) => s == Species.Baleine ? 90 : 45;
+
+    /// <summary>La hauteur du dos, au-dessus des pieds de l'animal.</summary>
+    public static double Back(Species s) => s == Species.Baleine ? 5.1 : 1.25;
+
+    /// <summary>Pose le voyageur sur le dos ; renvoie faux quand le trajet est fini.</summary>
+    public bool Update(PlayerBody body, Creature? mount, double dt)
+    {
+        Left -= dt;
+        if (mount is null) return false;
+        (body.X, body.Y, body.Z, body.VelocityY) = (mount.X, mount.Y + Back(species), mount.Z, 0);
+        return Left > 0;
     }
 }

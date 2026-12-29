@@ -132,6 +132,26 @@ public sealed partial class Game
         _hud.Announce("Une fée-dragon sauvage amortit ta chute.");
     }
 
+    private Ride? _ride;
+
+    private IEnumerable<Creature> Wild => Session is ClientSession guest ? guest.Wild : _wildlife.All;
+
+    private void Travel(double delta)
+    {
+        var mount = Wild.FirstOrDefault(c => c.Id == _ride!.CreatureId);
+        _body.Flying = false;
+        if (!_ride!.Update(_body, mount, delta)) Alight();
+        else Live(delta);
+    }
+
+    /// <summary>Fin du trajet : on glisse doucement jusqu'au sol.</summary>
+    private void Alight()
+    {
+        _ride = null;
+        _body.Cradle();
+        _hud.Announce("Tu redescends doucement.");
+    }
+
     private void Dismount()
     {
         if (_body.Mount is not { } species || _trial is not null) return;
@@ -331,6 +351,15 @@ public sealed partial class Game
     /// <summary>Test : lie un compagnon et le monte, ou le siffle.</summary>
     public void TestCompanion(Species species, bool ride)
     {
+        // Cerf ou baleine : un trajet d'essai, sans compagnon.
+        if (ride && Wildlife.CanCarry(species))
+        {
+            var mount = _wildlife.Add(species, _body.X, _body.Y + (species == Species.Baleine ? 40 : 0), _body.Z);
+            _wildlife.Interact(mount.Id, 0);
+            _ride = new Ride(mount.Id, species);
+            Paused = false;
+            return;
+        }
         _companion = new CompanionData(species, "Essai", 1);
         if (ride)
         {

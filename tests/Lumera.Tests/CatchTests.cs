@@ -64,3 +64,34 @@ public class BondStrengthTests
         File.Delete(path);
     }
 }
+
+public class RideTests
+{
+    [Fact]
+    public void LeTrajetSuitLAnimalPuisSArrete()
+    {
+        var mount = new Creature { Id = 1, Species = Species.Baleine, X = 10, Y = 300, Z = -4 };
+        var body = new PlayerBody();
+        var ride = new Ride(1, Species.Baleine);
+        Assert.True(ride.Update(body, mount, 1));
+        Assert.Equal(300 + Ride.Back(Species.Baleine), body.Y);
+        mount.X = 20;
+        Assert.True(ride.Update(body, mount, 1));
+        Assert.Equal(20, body.X);
+        Assert.False(ride.Update(body, mount, Ride.Duration(Species.Baleine)));
+        Assert.False(new Ride(1, Species.CerfLanterne).Update(body, null, 0.1));
+    }
+}
+
+public class RideCallTests
+{
+    [Theory]
+    [InlineData(Species.CerfLanterne)]
+    [InlineData(Species.Baleine)]
+    public void LaMainVideLeCerfEtLaBaleineEmmenent(Species species)
+    {
+        var wild = new Wildlife(new Random(1));
+        var creature = wild.Add(species, 0, 200, 0);
+        Assert.Contains("X pour descendre", wild.Interact(creature.Id, 0).Message);
+    }
+}
