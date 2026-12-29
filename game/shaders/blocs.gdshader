@@ -50,7 +50,17 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 c = texture(albedo, vec3(UV, couche));
+	vec2 uv = UV;
+	// Les touffes au bord des feuillages : la texture découpée en petites feuilles, de plus en plus rares vers le bord.
+	if (uv.x > 1.5) {
+		uv.x -= 2.0;
+		vec2 grille = uv * 9.0;
+		grille.x += mod(floor(grille.y), 2.0) * 0.5;
+		vec2 dans = abs(fract(grille) - 0.5);
+		float bord = length(uv - 0.5) * 2.0;
+		if (dans.x + dans.y > 0.72 || hasard(floor(grille) + couche) < bord * bord * 0.85 + 0.12) discard;
+	}
+	vec4 c = texture(albedo, vec3(uv, couche));
 	if (c.a < 0.5) discard;
 	// La lampe ne s'ajoute pas au jour : elle le remplace là où il fait plus sombre.
 	vec3 eclairage = max(lumiere * ciel, vec3(1.0, 0.82, 0.55) * lampe * 1.15);
@@ -64,7 +74,7 @@ void fragment() {
 	float passage = smoothstep(0.52, 0.72, bruit(p) * 0.65 + bruit(p * 2.3) * 0.35);
 	couleur *= 1.0 - 0.22 * passage * dehors * max(normale_monde.y, 0.25);
 	// Ce qui luit se voit la nuit, et toujours dans les grottes.
-	couleur += texture(lueur, vec3(UV, couche)).rgb * max(nuit, 1.0 - ciel);
+	couleur += texture(lueur, vec3(uv, couche)).rgb * max(nuit, 1.0 - ciel);
 	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));
 	// Sous terre, le lointain se perd dans le noir et non dans la couleur du ciel.
 	ALBEDO = mix(couleur, brume * ciel, voile);

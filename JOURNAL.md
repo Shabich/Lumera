@@ -308,3 +308,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Lacs : saules sur les îlots (moins serrés au bord), tapis de nénuphars, portiques et bornes à lanterne dans l'eau. La galerie montre les vues et reçoit les avis (clés vue: des notes).
 - Arbre-Monde refait d'après la référence (tronc évasé et cannelé, racines, couronne à étages), sur une colline verte.
 - Ciel : la géante à anneaux est remplacée par un grand croissant de lune (avis sur les vues).
+- Feuillages : feuilles redessinées en bouquets, et touffes qui dépassent au bord des couronnes (tous les arbres).

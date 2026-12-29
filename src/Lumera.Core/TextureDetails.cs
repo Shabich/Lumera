@@ -99,31 +99,49 @@ public static partial class Textures
         }
     }
 
-    /// <summary>Des feuilles une à une, les plus hautes posées sur les plus sombres.</summary>
+    /// <summary>
+    /// Des bouquets de feuilles pointues, éclairés par le dessus, avec des creux sombres entre eux :
+    /// de loin le feuillage a du relief, de près on voit chaque feuille.
+    /// </summary>
     private static void Leaves(Image32 color, Image32 glow, Tile tile, int back, int leaf, int light, int sparks, int spark)
     {
+        var deep = Tone(back, 0.72f);
         for (var x = 0; x < 32; x++)
-        for (var y = 0; y < 32; y++) color.Set(x, y, Dice(tile, 1, x / 2, y / 2) % 3 == 0 ? Tone(back, 1.25f) : back);
-        const int Count = 58;
-        for (var i = 0; i < Count; i++)
+        for (var y = 0; y < 32; y++) color.Set(x, y, Dice(tile, 1, x / 2, y / 2) % 3 == 0 ? back : deep);
+        // Une feuille : une amande de 7 × 4 pointée selon sa direction, avec sa nervure et son ombre portée.
+        void Blade(int cx, int cy, int dx, int dy, float tone)
+        {
+            for (var t = -1; t <= 5; t++)
+            {
+                var half = t is -1 or 5 ? 0 : t is 1 or 2 or 3 ? 2 : 1;
+                for (var w = -half; w <= half; w++)
+                {
+                    int x = (cx + dx * t - dy * w + 64) % 32, y = (cy + dy * t + dx * w + 64) % 32;
+                    var lit = dy * t + dx * w < dy * t ? light : leaf;
+                    color.Set(x, y, Tone(w == 0 && t is > 0 and < 4 ? Tone(light, 1.08f) : lit, tone));
+                    color.Set(x, (y + 1) % 32 == y ? y : (y + 1) % 32, t == -1 ? Tone(lit, tone) : Tone(back, 0.85f));
+                    color.Set(x, y, Tone(w == 0 && t is > 0 and < 4 ? Tone(light, 1.08f) : lit, tone));
+                }
+            }
+        }
+        ReadOnlySpan<(int X, int Y)> turns = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+        for (var i = 0; i < 16; i++)
         {
             var r = Dice(tile, 2, i);
-            // Une grille décalée évite les grands vides.
-            int cx = i % 8 * 4 + (int)(r % 4) + (i / 8 % 2) * 2, cy = i / 8 * 4 + (int)((r >> 4) % 4);
-            var by = 0.78f + 0.44f * i / Count;
-            var turn = (r >> 8) % 2 == 0 ? 1 : -1;
-            for (var dy = -2; dy <= 2; dy++)
-            for (var dx = -3; dx <= 3; dx++)
+            int cx = i % 4 * 8 + 4 + (int)(r % 5) - 2 + (i / 4 % 2) * 4, cy = i / 4 * 8 + 4 + (int)((r >> 4) % 5) - 2;
+            var tone = 0.86f + (r >> 9) % 4 * 0.08f;
+            var first = (int)((r >> 12) % 4);
+            // Trois feuilles en éventail ; la dernière, posée dessus, est la plus claire.
+            for (var k = 0; k < 3; k++)
             {
-                var d = Math.Abs(dx - dy * turn) + Math.Abs(dy) * 2;
-                if (d > 4) continue;
-                color.Set(cx + dx, cy + dy, Tone(dx == dy * turn ? Tone(leaf, 0.8f) : dy < 0 ? light : leaf, by));
+                var (dx, dy) = turns[(first + k * (k == 2 ? 1 : 1)) % 4];
+                Blade(cx, cy, dx, dy, tone * (0.82f + 0.14f * k));
             }
         }
         for (var i = 0; i < sparks; i++)
         {
             var r = Dice(tile, 3, i);
-            int x = (int)(r % 32), y = (int)((r >> 8) % 32);
+            int x = (int)(r % 31), y = (int)((r >> 8) % 31);
             foreach (var (dx, dy) in ((int, int)[])[(0, 0), (1, 0), (0, 1), (1, 1)])
             {
                 color.Set(x + dx, y + dy, spark);

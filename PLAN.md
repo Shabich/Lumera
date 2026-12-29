@@ -62,7 +62,7 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 ## Avis sur les vues (2026-12-29)
 
 - [x] Ciel : changer la planète, sur toutes les vues (elle ne plaît pas).
-- [ ] Feuillages : nouvelles textures de feuilles (lacs, forêts).
+- [x] Feuillages : nouvelles textures de feuilles (lacs, forêts).
 - [ ] Arbres bien plus détaillés (grandes forêts, crépuscule), couleurs mieux accordées au soir.
 - [ ] Hauteurs variées : relief et cimes, pas tout au même niveau.
 - [x] Arbre-Monde : à refaire, aussi détaillé que l'image de référence.

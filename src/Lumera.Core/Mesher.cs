@@ -158,8 +158,54 @@ public static partial class Mesher
                 Quad(info.Shape == Shape.Liquid ? liquid : solid, s, at, x, y, z, face, tile,
                     occlude: info.Shape != Shape.Liquid);
             }
+            if (IsFoliage(block)) Tuft(solid, s, at, x, y, z, (int)info.Side);
         }
         return (solid, liquid);
+    }
+
+    public static bool IsFoliage(Block block) => block is Block.Feuillage or Block.FeuillageClair or Block.FeuillageDore
+        or Block.FeuillageRose or Block.FeuillageVoute or Block.AiguillesPin;
+
+    /// <summary>
+    /// Au bord des couronnes, une case sur deux porte une touffe qui dépasse : la silhouette n'est plus
+    /// un escalier de cubes. Les coordonnées de texture décalées de 2 disent au shader de la découper.
+    /// </summary>
+    private static void Tuft(MeshData m, SectionSnapshot s, Vector3 at, int x, int y, int z, int tile)
+    {
+        var h = Noise.Hash(977, x, y, z);
+        if (h % 100 >= 55) return;
+        Vector3? open = null;
+        foreach (var face in Faces)
+            if (s[x + (int)face.Normal.X, y + (int)face.Normal.Y, z + (int)face.Normal.Z] == Block.Air)
+            {
+                open = face.Normal;
+                if ((h >> 8) % 3 != 0) break;
+            }
+        if (open is not { } side) return;
+        var center = at + new Vector3(0.5f) + side * 0.3f;
+        var sky = s.Sky(x + (int)side.X, y + (int)side.Y, z + (int)side.Z);
+        var lamp = (s.Light?.At(x + (int)side.X, y + (int)side.Y, z + (int)side.Z) ?? 0) / (float)LightField.Max;
+        var turn = (h >> 12) % 628 / 100f;
+        var across = new Vector3(MathF.Cos(turn), 0, MathF.Sin(turn)) * 0.85f;
+        var other = new Vector3(-across.Z, 0, across.X);
+        var tone = 0.92f + (h >> 24) % 5 * 0.05f;
+        foreach (var (u, v) in new[] { (across, new Vector3(0, 0.8f, 0) + other * 0.45f), (other, new Vector3(0, 0.8f, 0) - across * 0.45f) })
+        {
+            var first = m.Positions.Count;
+            for (var i = 0; i < 4; i++)
+            {
+                int cu = i is 1 or 2 ? 1 : 0, cv = i >= 2 ? 1 : 0;
+                m.Positions.Add(center + u * (cu * 2 - 1) - v * (cv * 2 - 1));
+                m.Normals.Add(Vector3.UnitY);
+                m.Uvs.Add(new Vector2(cu + 2, cv));
+                m.Layers.Add(tile);
+                m.Shade.Add(tone * (cv == 0 ? 1.06f : 0.82f));
+                m.Lamp.Add(lamp);
+                m.Sky.Add(sky);
+            }
+            // Visible des deux côtés.
+            foreach (var i in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) m.Indices.Add(first + i);
+        }
     }
 
     private static void Fill(MeshData m, float lamp, float sky)
