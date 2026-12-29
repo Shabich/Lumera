@@ -252,3 +252,5 @@
 - Pavillons : consoles, galerie et garde-corps, colombages, fenêtres à volets, porte en arche, toit à arêtiers, intérieur selon le métier.
 - Arbre central : racines, place en mosaïque, bancs, lampadaires, ramure à lanternes.
 - Vérifié en captures (jour, soir, intérieur). Non testé : parcours à la main, effet sur un village déjà modifié dans une ancienne sauvegarde.
+- Village néli refait (maisons à pignons, kiosque, pontons) et village orune (halles monumentales, fontaine,
+  jardins clos). Vérifiés en captures.
