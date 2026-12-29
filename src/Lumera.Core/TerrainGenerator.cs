@@ -1,9 +1,12 @@
 namespace Lumera.Core;
 
 /// <summary>Génère le terrain à partir de la graine. Sans état : utilisable depuis plusieurs fils d'exécution.</summary>
-public sealed partial class TerrainGenerator(long seed)
+public sealed partial class TerrainGenerator(long seed, int relief = 1)
 {
     public long Seed { get; } = seed;
+
+    /// <summary>La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons. Gardée par chaque monde.</summary>
+    public int Relief { get; } = relief;
 
     /// <summary>Hauteur du bloc de sol le plus haut.</summary>
     public int HeightAt(int x, int z)
@@ -17,7 +20,26 @@ public sealed partial class TerrainGenerator(long seed)
         long massif = Math.Max(0, Noise.Fractal2(Seed + 3, x, z, 600, 2) - 38000);
         if (massif > 0 && continent > 0)
             height += (int)(massif * Noise.Fractal2(Seed + 4, x, z, 90, 4) / 4_000_000);
+        if (Relief >= 2) height += Knolls(x, z, height);
         return Math.Clamp(FloodLake(x, z, RaiseMist(x, z, CarveCanyon(x, z, height))), WorldConst.SeaLevel - 100, 290);
+    }
+
+    /// <summary>De grandes collines, des buttes à flancs raides et des vallons ; les côtes restent comme elles sont.</summary>
+    private int Knolls(int x, int z, int height)
+    {
+        var inland = Math.Clamp(height - WorldConst.SeaLevel - 1, 0, 12);
+        if (inland == 0) return 0;
+        // Les hauts plateaux (les vallées des Orunes) et de grandes plaines restent calmes : on y bâtit.
+        var low = Math.Clamp(214 - height, 0, 14);
+        var wild = (int)Math.Clamp(((long)Noise.Value2(Seed + 202, x, z, 260) - 24000) / 800, 0, 16);
+        long rolling = Noise.Fractal2(Seed + 200, x, z, 110, 3);
+        var up = (int)(Math.Max(0, rolling - 33000) * 44 / 18000);
+        var down = (int)(Math.Max(0, 30000 - rolling) * 10 / 16000);
+        long butte = Noise.Fractal2(Seed + 201, x, z, 48, 2);
+        // Un flanc raide, puis un sommet presque plat.
+        var mesa = (int)Math.Clamp((butte - 43500) / 220, 0, 15);
+        // Les vallons ne descendent jamais sous l'eau.
+        return ((up + mesa) * inland / 12 - Math.Min(down * inland / 12, inland - 1)) * low / 14 * wild / 16;
     }
 
     public Chunk Generate(ChunkPos pos)

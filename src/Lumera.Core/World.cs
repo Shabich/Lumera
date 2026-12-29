@@ -16,7 +16,7 @@ public sealed class World
 
     public World(long seed, WorldStorage? storage = null, Func<long>? utcNowMs = null)
     {
-        Generator = new TerrainGenerator(seed);
+        Generator = new TerrainGenerator(seed, storage?.Meta.Relief ?? 1);
         Storage = storage;
         _clock = utcNowMs ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     }

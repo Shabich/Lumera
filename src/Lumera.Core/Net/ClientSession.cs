@@ -3,7 +3,7 @@ using System.Net.Sockets;
 namespace Lumera.Core.Net;
 
 public sealed record Welcome(
-    long Seed, double X, double Y, double Z, double Time, string WorldId, string HostName, List<Member> Members);
+    long Seed, double X, double Y, double Z, double Time, string WorldId, string HostName, List<Member> Members, int Relief = 1);
 
 /// <summary>Côté invité. Le monde n'existe qu'après le message de bienvenue (il faut la graine).</summary>
 public sealed class ClientSession : Session
@@ -67,7 +67,7 @@ public sealed class ClientSession : Session
 
     public void Attach(World world)
     {
-        if (Welcome is null || world.Seed != Welcome.Seed)
+        if (Welcome is null || world.Seed != Welcome.Seed || world.Generator.Relief != Welcome.Relief)
         {
             End("Ta copie de ce monde n'a pas la même graine : impossible de les fusionner.");
             return;
@@ -114,6 +114,7 @@ public sealed class ClientSession : Session
         {
             _id = r.ReadInt32();
             var seed = r.ReadInt64();
+            int relief = r.ReadByte();
             double x = r.ReadDouble(), y = r.ReadDouble(), z = r.ReadDouble(), time = r.ReadDouble();
             // L'identifiant sert de nom de dossier : il doit avoir exactement la forme attendue.
             var worldId = Guid.TryParseExact(r.ReadString(), "N", out var id) ? id.ToString("N") : "";
@@ -124,7 +125,7 @@ public sealed class ClientSession : Session
                 End("L'hôte n'a pas pu prouver son identité.");
                 return;
             }
-            Welcome = new Welcome(seed, x, y, z, time, worldId, hostName, r.ReadMembers());
+            Welcome = new Welcome(seed, x, y, z, time, worldId, hostName, r.ReadMembers(), relief);
             return;
         }
         if (_world is null) return;

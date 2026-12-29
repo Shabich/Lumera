@@ -213,6 +213,7 @@ public sealed class HostSession : Session
         {
             w.Write(player.Id);
             w.Write(_world.Seed);
+            w.Write((byte)_world.Generator.Relief);
             w.Write(_self.X);
             w.Write(_self.Y);
             w.Write(_self.Z);

@@ -229,7 +229,7 @@ public sealed partial class Main : Node
                 : Worlds().FirstOrDefault(w => welcome.WorldId != "" && w.Meta.Id == welcome.WorldId).Folder
                   ?? $"ami-{welcome.WorldId}";
             var storage = WorldStorage.OpenOrCreate(Path.Combine(WorldsFolder, folder), welcome.Seed,
-                welcome.WorldId, $"Rêve de {welcome.HostName}");
+                welcome.WorldId, $"Rêve de {welcome.HostName}", welcome.Relief);
             world = new World(storage.Meta.Seed, storage);
             client.Attach(world);
             if (client.Ended is null)
