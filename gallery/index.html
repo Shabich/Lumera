@@ -309,8 +309,8 @@ function model(item, shape = item.shape) {
   const face = (src, transform) => image(src, item.name, transform);
   if (shape === "Cross") cube.append(face(item.side, "rotateY(45deg)"), face(item.side, "rotateY(-45deg)"));
   else cube.append(
-    face(item.front ?? item.side, "translateZ(32px)"), face(item.side, "rotateY(90deg) translateZ(32px)"),
-    face(item.side, "rotateY(180deg) translateZ(32px)"), face(item.side, "rotateY(-90deg) translateZ(32px)"),
+    face(item.front ?? item.side, "translateZ(32px)"), face(item.right ?? item.side, "rotateY(90deg) translateZ(32px)"),
+    face(item.back ?? item.side, "rotateY(180deg) translateZ(32px)"), face(item.left ?? item.side, "rotateY(-90deg) translateZ(32px)"),
     face(item.top, "rotateX(90deg) translateZ(32px)"), face(item.bottom, "rotateX(-90deg) translateZ(32px)"));
   return cube;
 }

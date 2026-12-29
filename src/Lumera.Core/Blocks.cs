@@ -152,10 +152,10 @@ public enum Tile
     Grappin, BottesPlume, PlanteMachoire, Flute,
     // Les grandes forêts.
     TroncArgentCote, TroncSombreCote, FeuillageClair, FeuillageDore,
-    CoffreFlanc, FourFlanc,
+    CoffreDroite, FourFlanc,
     // La résonance : cristaux endormis, éveillés, et ponts, dans l'ordre turquoise, violet, bleu.
     EchoTurquoiseEteint, EchoVioletEteint, EchoBleuEteint, EchoTurquoise, EchoViolet, EchoBleu,
-    PontTurquoise, PontViolet, PontBleu, Diapason,
+    PontTurquoise, PontViolet, PontBleu, Diapason, CoffreGauche, CoffreDos,
 }
 
 public sealed record BlockInfo(
@@ -172,6 +172,18 @@ public sealed record BlockInfo(
     /// <summary>Pour un bloc qui a un avant : la face du maillage (2 est, 3 ouest, 4 sud, 5 nord) et sa texture.</summary>
     public int FrontFace { get; init; } = -1;
     public Tile Front { get; init; }
+    /// <summary>Quand les trois autres côtés diffèrent : le dos, la droite et la gauche de qui regarde l'avant.</summary>
+    public Tile[]? Around { get; init; }
+
+    /// <summary>La texture d'un côté (2 est, 3 ouest, 4 sud, 5 nord).</summary>
+    public Tile SideTile(int face)
+    {
+        if (face == FrontFace) return Front;
+        if (Around is null) return Side;
+        if (face == (FrontFace ^ 1)) return Around[0];
+        var right = FrontFace switch { 4 => 2, 3 => 4, 5 => 3, _ => 5 };
+        return face == right ? Around[1] : Around[2];
+    }
     /// <summary>Les autres textures de la famille, désignées par Box.Tile = 1, 2 ou 3.</summary>
     public Tile[]? Extra { get; init; }
     public Family? Family { get; init; }
@@ -215,7 +227,8 @@ public static class Blocks
         new(Block.PorteOuverte, "Porte ouverte", "Clic droit pour la refermer.",
             Shape.Door, false, false, true, Tile.Porte, Tile.Porte, Tile.Porte),
         Plant(Block.BuissonBaies, "Buisson de baies-lanternes", "Donne des baies à manger.", Tile.BuissonBaies),
-        .. Fronted(Block.Coffre, Block.CoffreOuest, "Coffre", "Range des objets. Clic droit pour l'ouvrir.", Tile.CoffreDessus, Tile.CoffreFlanc, Tile.CoffreCote),
+        .. Fronted(Block.Coffre, Block.CoffreOuest, "Coffre", "Range des objets. Clic droit pour l'ouvrir.", Tile.CoffreDessus, Tile.CoffreDroite, Tile.CoffreCote,
+            [Tile.CoffreDos, Tile.CoffreDroite, Tile.CoffreGauche]),
         Shaped(Block.Dalle, "Dalle de planches", "Demi-bloc pour les toits et les marches.", Tile.Planches),
         Shaped(Block.EscalierNord, "Escalier de planches", "Toits et escaliers.", Tile.Planches),
         Shaped(Block.EscalierEst, "Escalier de planches", "Toits et escaliers.", Tile.Planches),
@@ -377,12 +390,12 @@ public static class Blocks
     public static bool IsStair(Block b) => b is >= Block.EscalierNord and <= Block.EscalierOuest;
 
     /// <summary>Les quatre orientations d'un bloc qui a un avant : sud (l'objet), puis ouest, nord, est.</summary>
-    private static IEnumerable<BlockInfo> Fronted(Block item, Block west, string name, string role, Tile top, Tile side, Tile front)
+    private static IEnumerable<BlockInfo> Fronted(Block item, Block west, string name, string role, Tile top, Tile side, Tile front, Tile[]? around = null)
     {
         ReadOnlySpan<int> faces = [4, 3, 5, 2];
         var all = new BlockInfo[4];
         for (var i = 0; i < 4; i++)
-            all[i] = Cube(i == 0 ? item : (Block)((int)west + i - 1), name, role, top, side, top) with { Item = item, FrontFace = faces[i], Front = front };
+            all[i] = Cube(i == 0 ? item : (Block)((int)west + i - 1), name, role, top, side, top) with { Item = item, FrontFace = faces[i], Front = front, Around = around };
         return all;
     }
 

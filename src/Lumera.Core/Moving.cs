@@ -19,11 +19,11 @@ public static partial class Mesher
         // Dehors, le décor du coffre ; dedans, du bois nu et sombre.
         var foot = m.Layers.Count;
         Volume(m, new(In, 0, In), new(1 - In, Floor, 1 - In), side, wood, side, 0.5f);
-        for (var i = 0; i < 4; i++) m.Layers[foot + 4 * 4 + i] = front;
-        Wallboard(m, new(In, Floor, In), new(1 - In, ChestHinge, In + Wall), 5, side, wood);
+        for (var i = 0; i < 16; i++) m.Layers[foot + 2 * 4 + i] = (int)info.SideTile(2 + i / 4);
+        Wallboard(m, new(In, Floor, In), new(1 - In, ChestHinge, In + Wall), 5, (int)info.SideTile(5), wood);
         Wallboard(m, new(In, Floor, 1 - In - Wall), new(1 - In, ChestHinge, 1 - In), 4, front, wood);
-        Wallboard(m, new(In, Floor, In + Wall), new(In + Wall, ChestHinge, 1 - In - Wall), 3, side, wood);
-        Wallboard(m, new(1 - In - Wall, Floor, In + Wall), new(1 - In, ChestHinge, 1 - In - Wall), 2, side, wood);
+        Wallboard(m, new(In, Floor, In + Wall), new(In + Wall, ChestHinge, 1 - In - Wall), 3, (int)info.SideTile(3), wood);
+        Wallboard(m, new(1 - In - Wall, Floor, In + Wall), new(1 - In, ChestHinge, 1 - In - Wall), 2, (int)info.SideTile(2), wood);
         var glint = (int)Blocks.Get(Block.Lanterne).Side;
         foreach (var (x, z, h) in ((float, float, float)[])[(5, 6, 2), (9, 8, 3), (7, 10, 1)])
             Volume(m, new(x / 16, Floor, z / 16), new((x + 2) / 16, Floor + h / 16, (z + 2) / 16), glint, glint, glint);
@@ -38,7 +38,7 @@ public static partial class Mesher
         const float In = 1 / 16f, High = 6 / 16f;
         Volume(m, new(-0.5f + In, 0, 0), new(0.5f - In, High, 1 - 2 * In), (int)info.Side, (int)info.Top, (int)info.Side);
         // La face avant du couvercle porte le haut de la serrure.
-        for (var i = 0; i < 4; i++) m.Layers[4 * 4 + i] = (int)info.Front;
+        for (var i = 0; i < 16; i++) m.Layers[2 * 4 + i] = (int)info.SideTile(2 + i / 4);
         return m;
     }
 

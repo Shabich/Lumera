@@ -31,7 +31,7 @@ public static partial class Kit
             // Les trois faces visibles : dessus, avant (sud) et côté (est).
             Face(Texture(TileFor(info.Top)), 1f, (u, v) => (box.X0 + u * dx, box.Y1, box.Z0 + v * dz), (u, v) => (box.X0 + u * dx, box.Z0 + v * dz));
             Face(Texture(info.FrontFace >= 0 ? info.Front : TileFor(info.Side)), 0.82f, (u, v) => (box.X0 + u * dx, box.Y1 - v * dy, box.Z1), (u, v) => (box.X0 + u * dx, 1 - box.Y1 + v * dy));
-            Face(Texture(TileFor(info.Side)), 0.64f, (u, v) => (box.X1, box.Y1 - v * dy, box.Z1 - u * dz), (u, v) => (1 - box.Z1 + u * dz, 1 - box.Y1 + v * dy));
+            Face(Texture(info.Around is { } around ? around[1] : TileFor(info.Side)), 0.64f, (u, v) => (box.X1, box.Y1 - v * dy, box.Z1 - u * dz), (u, v) => (1 - box.Z1 + u * dz, 1 - box.Y1 + v * dy));
         }
         return icon;
 

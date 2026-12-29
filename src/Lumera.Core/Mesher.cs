@@ -167,7 +167,7 @@ public static partial class Mesher
                 if (!info.Opaque && neighbor == block) continue;
                 // L'eau ne fait pas de paroi autour de ce qui vit dedans.
                 if (info.Shape == Shape.Liquid && Blocks.IsAquatic(neighbor)) continue;
-                var tile = (int)(f == 0 ? info.Top : f == 1 ? info.Bottom : f == info.FrontFace ? info.Front : info.Side);
+                var tile = (int)(f == 0 ? info.Top : f == 1 ? info.Bottom : info.SideTile(f));
                 Quad(info.Shape == Shape.Liquid ? liquid : solid, s, at, x, y, z, face, tile,
                     occlude: info.Shape != Shape.Liquid);
             }

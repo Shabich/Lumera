@@ -216,7 +216,7 @@ public static partial class Textures
                     Put(x, y - 3, 0x2F5A38);
                 }
                 break;
-            case Tile.CoffreCote or Tile.CoffreDessus or Tile.CoffreFlanc:
+            case Tile.CoffreCote or Tile.CoffreDessus or Tile.CoffreDroite or Tile.CoffreGauche or Tile.CoffreDos:
                 Each((x, y) => Grained(x, y, WoodDeep));
                 for (var row = 0; row < 4; row++) Panel(1, 1 + row * 8, 31, 8 + row * 8, (x, y) => Grained(x, y, 0xB89068));
                 // Deux cerclages de fer cloutés.
@@ -225,9 +225,38 @@ public static partial class Textures
                     Panel(x, 0, x + 4, 32, (_, _) => Iron);
                     Nail(x + 1, 3); Nail(x + 1, 15); Nail(x + 1, 27);
                 }
+                // La jointure du couvercle fait le tour.
+                if (tile != Tile.CoffreDessus) Panel(0, 11, 32, 13, (_, _) => Iron);
+                if (tile == Tile.CoffreDos)
+                {
+                    // Deux grandes charnières, et une entretoise de fer en bas.
+                    foreach (var x in (int[])[6, 20])
+                    {
+                        Panel(x, 6, x + 6, 11, (_, _) => IronLight);
+                        Panel(x, 13, x + 6, 18, (_, _) => IronLight);
+                        Panel(x, 10, x + 6, 14, (_, _) => Iron);
+                        Nail(x + 1, 7); Nail(x + 3, 7); Nail(x + 1, 15); Nail(x + 3, 15);
+                    }
+                    Panel(8, 24, 24, 27, (_, _) => Iron);
+                }
+                if (tile is Tile.CoffreDroite or Tile.CoffreGauche)
+                {
+                    // Une poignée : deux attaches de fer et une corde tressée qui pend.
+                    foreach (var x in (int[])[9, 19]) { Panel(x, 15, x + 4, 19, (_, _) => IronLight); Nail(x + 1, 16); }
+                    for (var x = 10; x <= 21; x++)
+                    {
+                        var y = x is < 12 or > 19 ? 19 : x is < 14 or > 17 ? 21 : 22;
+                        for (var k = 0; k < 3; k++) Put(x, y + k, (x + k) % 3 == 0 ? 0x8A6A40 : 0xC9A96A);
+                    }
+                }
+                if (tile == Tile.CoffreGauche)
+                {
+                    // La marque des veilleurs, gravée sur une petite plaque.
+                    Panel(12, 3, 20, 10, (_, _) => 0xD9C878);
+                    foreach (var (x, y) in ((int, int)[])[(15, 4), (16, 4), (14, 6), (17, 6), (15, 8), (16, 8)]) Put(x, y, Turquoise, true);
+                }
                 if (tile == Tile.CoffreCote)
                 {
-                    Panel(0, 11, 32, 13, (_, _) => Iron);
                     Panel(12, 10, 20, 19, (_, _) => 0xD9C878);
                     Panel(14, 12, 18, 16, (_, _) => 0x2A2036, false);
                     Put(15, 13, Turquoise, true); Put(16, 13, Turquoise, true); Put(15, 14, Turquoise, true); Put(16, 14, 0x24A898, true);

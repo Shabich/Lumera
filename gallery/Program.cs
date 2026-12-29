@@ -98,6 +98,9 @@ var catalogue = new Lazy<JsonElement>(() =>
         shape = Resonance.Is(b.Id) ? "Icon" : b.Shape.ToString(), full = b.Shape.ToString(), icon = $"/icon/{(int)b.Id}.png",
         // Coffre et four : la face avant est différente des flancs.
         front = b.FrontFace >= 0 ? $"/texture/{b.Front}.png" : null,
+        back = b.Around is { } a ? $"/texture/{a[0]}.png" : null,
+        right = b.Around is { } r ? $"/texture/{r[1]}.png" : null,
+        left = b.Around is { } l ? $"/texture/{l[2]}.png" : null,
         top = $"/texture/{b.Top}.png", side = $"/texture/{b.Side}.png", bottom = $"/texture/{b.Bottom}.png",
         boxes = Blocks.BoxesOf(b.Id).Select(x => new[] { x.X0, x.Y0, x.Z0, x.X1, x.Y1, x.Z1 }),
         older = Older(b.Side),
