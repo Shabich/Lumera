@@ -465,6 +465,7 @@ public sealed partial class Game : Node3D
                 avatar.Position = target;
                 AddChild(avatar);
             }
+            avatar.Hold(other.Held, _materials);
             var moving = avatar.Position.DistanceTo(target);
             avatar.Animate(moving > 0.5f ? Anim.Fuite : moving > 0.05f ? Anim.Marche : Anim.Repos, delta);
             // Lisse le mouvement entre deux messages.

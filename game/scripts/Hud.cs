@@ -8,18 +8,12 @@ public sealed partial class Hud : CanvasLayer
 {
     private readonly BlockMaterials _materials;
     private readonly Bag _bag;
-    private readonly List<Button> _hotbar = [], _grid = [];
+    private readonly List<SlotButton> _hotbar = [];
+    private InventoryPanel _inventory = null!;
     private readonly Label _debug = new() { Position = new Vector2(12, 8) };
     private readonly Label _notice = new() { Position = new Vector2(12, 34) };
     private readonly Label _name = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ProgressBar _progress = new() { ShowPercentage = false, Visible = false };
-    private readonly PanelContainer _panel = new() { Visible = false };
-    private readonly OptionButton _family = new();
-    private readonly VBoxContainer _recipes = new(), _recipeColumn = new(), _chestColumn = new() { Visible = false };
-    private readonly List<Button> _chestCells = [];
-    private Stack?[]? _chest;
-    private IReadOnlyList<Recipe>? _offers;
-    private readonly Label _bookTitle = new() { Text = "Livre de recettes" };
 
     private const int MiniSize = 160, BigSize = 320;
     private readonly TextureRect _mini = MapRect(MiniSize, MiniSize), _big = MapRect(BigSize, 600);
@@ -36,12 +30,13 @@ public sealed partial class Hud : CanvasLayer
 
     public Action<int>? ChestClicked, BagClicked;
     public Action? Traded;
-    private int _selected, _picked = -1;
+    private int _selected;
 
-    private readonly ProgressBar _health = Bar(new Color("e8576b")), _food = Bar(new Color("f2c46d")), _air = Bar(new Color("4aa8ff"));
+    private readonly Gauge _health = new(Gauge.Heart, new Color("ef5d73")), _food = new(Gauge.Berry, new Color("f2b64d")),
+        _air = new(Gauge.Bubble, new Color("5cc4ff"));
 
     public required Func<Station, bool> Near { get; init; }
-    public bool PanelOpen => _panel.Visible;
+    public bool PanelOpen => _inventory.Visible;
 
     public Hud(BlockMaterials materials, Bag bag) => (_materials, _bag) = (materials, bag);
 
@@ -70,28 +65,32 @@ public sealed partial class Hud : CanvasLayer
         bottom.OffsetBottom = -12;
         root.AddChild(bottom);
         bottom.AddChild(_name);
-        var vitals = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
-        vitals.AddThemeConstantOverride("separation", 16);
-        foreach (var (text, gauge) in new[] { ("Vie", _health), ("Faim", _food), ("Air", _air) })
-        {
-            var label = new Label { Text = text };
-            label.AddThemeFontSizeOverride("font_size", 12);
-            var pair = new HBoxContainer();
-            pair.AddChild(label);
-            pair.AddChild(gauge);
-            vitals.AddChild(pair);
-        }
+        var vitals = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        vitals.AddThemeConstantOverride("separation", 34);
+        vitals.AddChild(_health);
+        vitals.AddChild(_food);
+        var breath = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
+        breath.AddChild(_air);
         _sap.MaxValue = Magic.MaxSap;
         _gift.AddThemeFontSizeOverride("font_size", 12);
         _sapRow.AddChild(_gift);
         _sapRow.AddChild(_sap);
         bottom.AddChild(_sapRow);
+        bottom.AddChild(breath);
         bottom.AddChild(vitals);
-        var bar = new HBoxContainer();
-        bottom.AddChild(bar);
-        for (var i = 0; i < Bag.HotbarSize; i++) _hotbar.Add(Cell(bar, -1));
+        var frame = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
+        frame.AddThemeStyleboxOverride("panel", Theming.Slot(new Color("3b4478"), new Color(0.05f, 0.06f, 0.13f, 0.7f), 5));
+        bottom.AddChild(frame);
+        var bar = new HBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        bar.AddThemeConstantOverride("separation", 4);
+        frame.AddChild(bar);
+        for (var i = 0; i < Bag.HotbarSize; i++)
+        {
+            var cell = new SlotButton { MouseFilter = Control.MouseFilterEnum.Ignore };
+            bar.AddChild(cell);
+            _hotbar.Add(cell);
+        }
 
-        BuildPanel(root);
         BuildMaps(root);
 
         _trialBox.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
@@ -101,6 +100,16 @@ public sealed partial class Hud : CanvasLayer
         _trialBox.AddChild(_balance);
         _balance.AddChild(_marker);
         root.AddChild(_trialBox);
+
+        // Par-dessus tout le reste.
+        _inventory = new InventoryPanel(_materials, _bag, Near)
+        {
+            ChestClicked = slot => ChestClicked?.Invoke(slot),
+            BagClicked = index => BagClicked?.Invoke(index),
+            Changed = Refresh,
+            Traded = () => Traded?.Invoke(),
+        };
+        root.AddChild(_inventory);
     }
 
     public void SetSap(Magic magic)
@@ -194,56 +203,11 @@ public sealed partial class Hud : CanvasLayer
         }
     }
 
-    private void BuildPanel(Control root)
-    {
-        _panel.AddThemeStyleboxOverride("panel", Theming.Panel(Theming.Turquoise, 16));
-        _panel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        _panel.GrowHorizontal = _panel.GrowVertical = Control.GrowDirection.Both;
-        root.AddChild(_panel);
-
-        var columns = new HBoxContainer();
-        columns.AddThemeConstantOverride("separation", 24);
-        _panel.AddChild(columns);
-
-        var left = new VBoxContainer();
-        columns.AddChild(left);
-        left.AddChild(new Label { Text = "Sac  (clique deux cases pour les échanger)" });
-        var grid = new GridContainer { Columns = Bag.HotbarSize };
-        left.AddChild(grid);
-        for (var i = 0; i < Bag.Size; i++) _grid.Add(Cell(grid, i));
-
-        columns.AddChild(_chestColumn);
-        _chestColumn.AddChild(new Label { Text = "Coffre  (clic : prendre / ranger)" });
-        var chestGrid = new GridContainer { Columns = Bag.HotbarSize };
-        _chestColumn.AddChild(chestGrid);
-        for (var i = 0; i < Chunk.ChestSlots; i++)
-        {
-            var slot = i;
-            var cell = Cell(chestGrid, -2);
-            cell.Pressed += () => ChestClicked?.Invoke(slot);
-            _chestCells.Add(cell);
-        }
-
-        var right = _recipeColumn;
-        columns.AddChild(right);
-        right.AddChild(_bookTitle);
-        _family.AddItem("Essentiel");
-        foreach (var family in Kit.Families) _family.AddItem($"Construction : {family.Stone}");
-        _family.Selected = 0;
-        _family.FocusMode = Control.FocusModeEnum.None;
-        _family.ItemSelected += _ => Refresh();
-        right.AddChild(_family);
-        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(360, 330) };
-        right.AddChild(scroll);
-        _recipes.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        scroll.AddChild(_recipes);
-    }
-
     private static ProgressBar Bar(Color color)
     {
         var bar = new ProgressBar
         {
-            ShowPercentage = false, MaxValue = Vitals.Max, CustomMinimumSize = new Vector2(130, 9),
+            ShowPercentage = false, MaxValue = Vitals.Max, CustomMinimumSize = new Vector2(180, 8),
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
         bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
@@ -253,118 +217,33 @@ public sealed partial class Hud : CanvasLayer
 
     public void SetVitals(Vitals vitals)
     {
-        _health.Value = vitals.Health;
-        _food.Value = vitals.Food;
-        _air.MaxValue = Vitals.Breath;
-        _air.Value = vitals.Air;
-        ((Control)_air.GetParent()).Visible = vitals.Air < Vitals.Breath;
-    }
-
-    private Button Cell(Container parent, int index)
-    {
-        var cell = new Button
-        {
-            CustomMinimumSize = new Vector2(50, 50),
-            ExpandIcon = true,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-            FocusMode = Control.FocusModeEnum.None,
-            MouseFilter = index == -1 ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop,
-        };
-        var count = new Label { Name = "count", MouseFilter = Control.MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
-        count.AddThemeFontSizeOverride("font_size", 13);
-        count.AnchorLeft = count.AnchorRight = count.AnchorTop = count.AnchorBottom = 1;
-        (count.OffsetLeft, count.OffsetRight, count.OffsetTop, count.OffsetBottom) = (-32, -4, -20, -1);
-        cell.AddChild(count);
-        if (index >= 0)
-            cell.Pressed += () =>
-            {
-                if (_chest is not null) { BagClicked?.Invoke(index); return; }
-                if (_picked < 0) _picked = index;
-                else
-                {
-                    _bag.Swap(_picked, index);
-                    _picked = -1;
-                }
-                Refresh();
-            };
-        parent.AddChild(cell);
-        return cell;
-    }
-
-    private void Fill(Button cell, Stack? stack, bool highlight)
-    {
-        cell.Icon = stack is null ? null : _materials.IconOf(stack.Item);
-        cell.TooltipText = stack is null ? "" : $"{Items.Get(stack.Item).Name}\n{Items.Get(stack.Item).Role}";
-        cell.GetNode<Label>("count").Text = stack is { Count: > 1 } ? stack.Count.ToString() : "";
-        var box = Theming.Panel(highlight ? Theming.Turquoise : new Color(1, 1, 1, 0.15f), 5);
-        foreach (var state in (string[])["normal", "hover", "pressed"]) cell.AddThemeStyleboxOverride(state, box);
+        _health.Set(vitals.Health / Vitals.Max);
+        _food.Set(vitals.Food / Vitals.Max);
+        _air.Set(vitals.Air / Vitals.Breath);
+        _air.Visible = vitals.Air < Vitals.Breath;
     }
 
     /// <summary>À appeler après tout changement du sac.</summary>
     public void Refresh()
     {
-        for (var i = 0; i < _hotbar.Count; i++) Fill(_hotbar[i], _bag.Slots[i], i == _selected);
+        for (var i = 0; i < _hotbar.Count; i++)
+        {
+            var stack = _bag.Slots[i];
+            _hotbar[i].Show(stack is null ? null : _materials.IconOf(stack.Item), stack?.Count ?? 0, "", i == _selected);
+        }
         _name.Text = _bag.Slots[_selected] is { } held ? Items.Get(held.Item).Name : "";
-        if (!PanelOpen) return;
-        for (var i = 0; i < _grid.Count; i++) Fill(_grid[i], _bag.Slots[i], i == _picked);
-        if (_chest is not null)
-        {
-            for (var i = 0; i < _chestCells.Count; i++) Fill(_chestCells[i], _chest[i], false);
-            return;
-        }
-
-        foreach (var child in _recipes.GetChildren())
-        {
-            _recipes.RemoveChild(child);
-            child.QueueFree();
-        }
-        _family.Visible = _offers is null;
-        foreach (var recipe in _offers ?? Recipes.List.Where(r => Kit.FamilyOf(r.Result) == _family.Selected - 1 && _bag.Knows(r)))
-        {
-            var needs = string.Join(", ", recipe.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}"));
-            var missing = recipe.Station != Station.Hand && !Near(recipe.Station);
-            var station = !missing ? "" : recipe.Station == Station.Furnace ? "  (four)" : "  (établi)";
-            var button = new Button
-            {
-                Text = $"{Items.Get(recipe.Result).Name} ×{recipe.Count}{station}\n{needs}",
-                Icon = _materials.IconOf(recipe.Result),
-                Alignment = HorizontalAlignment.Left,
-                Disabled = !_bag.CanCraft(recipe, Near),
-                TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
-                FocusMode = Control.FocusModeEnum.None,
-            };
-            button.AddThemeFontSizeOverride("font_size", 13);
-            button.Pressed += () =>
-            {
-                _bag.Craft(recipe, Near);
-                Refresh();
-                Traded?.Invoke();
-            };
-            _recipes.AddChild(button);
-        }
-        if (_recipes.GetChildCount() == 0)
-            _recipes.AddChild(new Label { Text = "Récolte du bois pour découvrir\ntes premières recettes." });
+        _inventory.Refresh();
     }
 
     /// <summary>Montre un coffre à la place du livre de recettes, ou null pour revenir au livre.</summary>
-    public void ShowChest(Stack?[]? slots)
-    {
-        _chest = slots;
-        _chestColumn.Visible = slots is not null;
-        _recipeColumn.Visible = slots is null;
-    }
+    public void ShowChest(Stack?[]? slots) => _inventory.ShowChest(slots);
 
     /// <summary>Les échanges d'un habitant prennent la place du livre de recettes ; null les retire.</summary>
-    public void ShowOffers(string? who, IReadOnlyList<Recipe>? offers)
-    {
-        _offers = offers;
-        _bookTitle.Text = who ?? "Livre de recettes";
-    }
+    public void ShowOffers(string? who, IReadOnlyList<Recipe>? offers) => _inventory.ShowOffers(who, offers);
 
     public void TogglePanel()
     {
-        _panel.Visible = !_panel.Visible;
-        _picked = -1;
+        _inventory.Open(!_inventory.Visible);
         Refresh();
     }
 
@@ -391,11 +270,59 @@ public sealed partial class Hud : CanvasLayer
     public void ToggleDebug() => _debug.Visible = !_debug.Visible;
 }
 
-/// <summary>Style commun de l'interface : panneaux sombres, liseré turquoise, texte crème.</summary>
+/// <summary>Une rangée de dix symboles en pixels : cœurs, baies ou bulles.</summary>
+public sealed partial class Gauge : Control
+{
+    public static readonly string[] Heart =
+        [".##...##.", "#oo#.#xx#", "#ooo#xxx#", "#oxxxxxx#", "#xxxxxxx#", ".#xxxxx#.", "..#xxx#..", "...#x#...", "....#...."];
+    public static readonly string[] Berry =
+        ["....##...", "...#gg#..", "..##g##..", ".#oo#xx#.", "#oxxxxxx#", "#xxxxxxx#", "#xxxxxxx#", ".#xxxxx#.", "..#####.."];
+    public static readonly string[] Bubble =
+        ["..#####..", ".#..xx.#.", "#.o....x#", "#o.....x#", "#......x#", "#.....xx#", "#....xx.#", ".#..xx.#.", "..#####.."];
+
+    private const int Pixel = 2;
+    private readonly string[] _shape;
+    private readonly Color _color;
+    private int _halves = -1;
+
+    public Gauge(string[] shape, Color color)
+    {
+        (_shape, _color) = (shape, color);
+        CustomMinimumSize = new Vector2(10 * 9 * Pixel + 9, 9 * Pixel);
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public void Set(double part)
+    {
+        var halves = (int)Math.Ceiling(Math.Clamp(part, 0, 1) * 20);
+        if (halves == _halves) return;
+        _halves = halves;
+        QueueRedraw();
+    }
+
+    public override void _Draw()
+    {
+        for (var k = 0; k < 10; k++)
+        for (var y = 0; y < 9; y++)
+        for (var x = 0; x < 9; x++)
+        {
+            var c = _shape[y][x];
+            if (c == '.') continue;
+            var full = _halves >= k * 2 + 2 || _halves == k * 2 + 1 && x < 5;
+            var color = c == '#' ? new Color("12091a")
+                : !full ? new Color(0.13f, 0.12f, 0.22f, 0.9f)
+                : c == 'o' ? _color.Lightened(0.55f) : c == 'g' ? new Color("7fd65a") : _color;
+            DrawRect(new Rect2(k * (9 * Pixel + 1) + x * Pixel, y * Pixel, Pixel, Pixel), color);
+        }
+    }
+}
+
+/// <summary>Style commun de l'interface : nuit profonde, liserés turquoise et or, texte crème.</summary>
 public static class Theming
 {
     public static readonly Color Turquoise = new("38e8d0");
     public static readonly Color Cream = new("f5ecd9");
+    public static readonly Color Gold = new("f2c46d");
 
     public static StyleBoxFlat Panel(Color border, int margin)
     {
@@ -406,19 +333,67 @@ public static class Theming
         return box;
     }
 
+    /// <summary>Une case en creux.</summary>
+    public static StyleBoxFlat Slot(Color border, Color fill, int margin = 6)
+    {
+        var box = new StyleBoxFlat { BgColor = fill, BorderColor = border };
+        box.SetBorderWidthAll(2);
+        box.BorderWidthTop = 3;
+        box.SetCornerRadiusAll(8);
+        box.SetContentMarginAll(margin);
+        return box;
+    }
+
+    /// <summary>Une fenêtre qui flotte au-dessus du jeu.</summary>
+    public static StyleBoxFlat Window()
+    {
+        var box = new StyleBoxFlat
+        {
+            BgColor = new Color("171b38f4"), BorderColor = new Color("4b5590"),
+            ShadowColor = new Color(0, 0, 0, 0.45f), ShadowSize = 22, ShadowOffset = new Vector2(0, 8),
+        };
+        box.SetBorderWidthAll(2);
+        box.BorderWidthBottom = 5;
+        box.SetCornerRadiusAll(16);
+        box.SetContentMarginAll(18);
+        return box;
+    }
+
+    public static Label Title(string text)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeFontSizeOverride("font_size", 20);
+        label.AddThemeColorOverride("font_color", Gold);
+        return label;
+    }
+
     public static Theme Build()
     {
         var theme = new Theme();
         theme.SetColor("font_color", "Label", Cream);
         theme.SetColor("font_color", "Button", Cream);
-        theme.SetStylebox("disabled", "Button", Panel(new Color(1, 1, 1, 0.07f), 12));
-        theme.SetStylebox("normal", "Button", Panel(new Color(1, 1, 1, 0.2f), 12));
-        theme.SetStylebox("hover", "Button", Panel(Turquoise, 12));
-        theme.SetStylebox("pressed", "Button", Panel(Turquoise, 12));
-        theme.SetStylebox("focus", "Button", new StyleBoxEmpty());
+        theme.SetColor("font_hover_color", "Button", Colors.White);
+        theme.SetColor("font_disabled_color", "Button", new Color("6c7199"));
+        StyleBoxFlat Button(string fill, Color border, int down = 5)
+        {
+            var box = Slot(border, new Color(fill), 11);
+            box.BorderWidthTop = 2;
+            box.BorderWidthBottom = down;
+            (box.ContentMarginLeft, box.ContentMarginRight) = (16, 16);
+            return box;
+        }
+        foreach (var type in (string[])["Button", "OptionButton"])
+        {
+            theme.SetStylebox("normal", type, Button("272d58", new Color("454f8a")));
+            theme.SetStylebox("hover", type, Button("333b72", Turquoise));
+            theme.SetStylebox("pressed", type, Button("1d2245", Turquoise, 2));
+            theme.SetStylebox("disabled", type, Button("1a1e3a", new Color("2b3156"), 2));
+            theme.SetStylebox("focus", type, new StyleBoxEmpty());
+        }
         theme.SetColor("font_color", "LineEdit", Cream);
-        theme.SetStylebox("normal", "LineEdit", Panel(new Color(1, 1, 1, 0.2f), 8));
-        theme.SetStylebox("focus", "LineEdit", Panel(Turquoise, 8));
+        theme.SetStylebox("normal", "LineEdit", Slot(new Color("3b4478"), new Color("0d1024"), 9));
+        theme.SetStylebox("focus", "LineEdit", Slot(Turquoise, new Color(0, 0, 0, 0), 9));
+        theme.SetStylebox("panel", "TooltipPanel", Slot(Gold, new Color("10132bf8"), 10));
         return theme;
     }
 }

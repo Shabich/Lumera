@@ -63,6 +63,36 @@ public sealed class Bag
 
     public void Swap(int a, int b) => (Slots[a], Slots[b]) = (Slots[b], Slots[a]);
 
+    /// <summary>
+    /// Déplace une pile (ou <paramref name="count"/> objets) vers une case : on complète une pile du même objet,
+    /// on remplit une case vide, ou les deux piles s'échangent.
+    /// </summary>
+    public void Move(int from, int to, int count = int.MaxValue)
+    {
+        if (from == to || Slots[from] is not { } moved) return;
+        var there = Slots[to];
+        if (there is not null && there.Item != moved.Item)
+        {
+            if (count >= moved.Count) Swap(from, to);
+            return;
+        }
+        var room = Items.Get(moved.Item).MaxStack - (there?.Count ?? 0);
+        var put = Math.Min(Math.Min(count, moved.Count), room);
+        if (put <= 0) return;
+        Slots[to] = new Stack(moved.Item, (there?.Count ?? 0) + put);
+        Slots[from] = put == moved.Count ? null : moved with { Count = moved.Count - put };
+    }
+
+    /// <summary>Met la moitié d'une pile dans une case libre ; renvoie cette case, ou -1.</summary>
+    public int Split(int index)
+    {
+        if (Slots[index] is not { Count: > 1 } stack) return -1;
+        var free = Array.IndexOf(Slots, null);
+        if (free < 0) return -1;
+        Move(index, free, stack.Count / 2);
+        return free;
+    }
+
     public bool CanCraft(Recipe recipe, Func<Station, bool> near) =>
         (recipe.Station == Station.Hand || near(recipe.Station)) && recipe.Needs.All(n => Count(n.Item) >= n.Count);
 

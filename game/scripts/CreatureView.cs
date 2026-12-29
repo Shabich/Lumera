@@ -14,6 +14,24 @@ public sealed partial class CreatureView : Node3D
 
     public Species Species => _model.Species;
 
+    private Node3D? _item;
+    private int _holding;
+    private static readonly StandardMaterial3D HeldPaint = Paint();
+
+    /// <summary>Ce qu'un veilleur a dans la main droite ; 0 pour rien.</summary>
+    public void Hold(int item, BlockMaterials materials)
+    {
+        if (item == _holding || !_limbs.TryGetValue(Limb.ArmR, out var arm)) return;
+        _holding = item;
+        _item?.QueueFree();
+        _item = null;
+        if (item <= 0 || !Items.IsKnown(item)) return;
+        _item = HeldModel.Build(item, materials, HeldPaint, others: true);
+        // La paume, par rapport à l'épaule.
+        _item.Position = new Vector3(0.055f, -0.54f, -0.03f);
+        arm.AddChild(_item);
+    }
+
     /// <summary>L'apparence parmi celles de l'espèce.</summary>
     private readonly int _variant;
 
@@ -64,12 +82,14 @@ public sealed partial class CreatureView : Node3D
         {
             var pose = Creatures.Pose(_model.Species, limb, anim, _time);
             node.Visible = Creatures.Visible(_model.Species, limb, anim);
-            node.Rotation = node.Rotation.Lerp(new Vector3(pose.Pitch, pose.Yaw, pose.Roll), blend);
+            // Le bras qui tient quelque chose se relève un peu devant.
+            var lift = limb == Limb.ArmR && _item is not null ? 0.45f : 0;
+            node.Rotation = node.Rotation.Lerp(new Vector3(pose.Pitch * (lift > 0 ? 0.4f : 1) + lift, pose.Yaw, pose.Roll), blend);
         }
     }
 
     /// <summary>La nuit assombrit les animaux, sauf leurs marques lumineuses.</summary>
-    public static void Light(Color light) => Plain.AlbedoColor = light;
+    public static void Light(Color light) => Plain.AlbedoColor = HeldPaint.AlbedoColor = light;
 
     private static readonly StandardMaterial3D Plain = Paint(), Shining = Paint();
 

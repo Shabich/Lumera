@@ -13,8 +13,7 @@ public sealed partial class Hands : Node3D
         VertexColorUseAsAlbedo = true,
     };
     private readonly Node3D _arm = new(), _holder = new();
-    private readonly System.Collections.Generic.Dictionary<int, Mesh> _held = [];
-    private MeshInstance3D? _item;
+    private Node3D? _item;
     private int _shown = -1;
     private double _swing = 1, _raise = 1, _walk, _eat = 1;
     private float _pace;
@@ -73,74 +72,10 @@ public sealed partial class Hands : Node3D
         _item?.QueueFree();
         _item = null;
         if (item <= 0) return;
-        var block = Items.AsBlock(item);
-        var solid = block is { } b && Blocks.Get(b).Shape is not (Shape.Cross or Shape.None or Shape.Liquid);
-        if (!_held.TryGetValue(item, out var mesh))
-            _held[item] = mesh = solid ? BlockMesh(block!.Value) : Sprite(Items.Get(item).Icon, item);
-        _item = new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        if (solid)
-        {
-            _item.Scale = Vector3.One * 0.11f;
-            _item.RotationDegrees = new Vector3(8, 42, 0);
-            _item.Position = new Vector3(-0.035f, 0.045f, -0.11f);
-        }
-        else
-        {
-            // Outils et plantes : une silhouette épaisse, tenue en biais dans le poing.
-            _item.Scale = Vector3.One * 0.19f;
-            _item.RotationDegrees = new Vector3(0, -68, 12);
-            _item.Position = new Vector3(-0.03f, 0.075f, -0.12f);
-        }
+        _item = HeldModel.Build(item, _materials, _paint);
+        // Au creux du poing.
+        _item.Position = new Vector3(-0.01f, 0.012f, -0.047f);
         _holder.AddChild(_item);
-    }
-
-    /// <summary>Le bloc en petit, avec ses vraies textures et sa vraie forme.</summary>
-    private Mesh BlockMesh(Block block)
-    {
-        var alone = new SectionSnapshot();
-        alone[0, 0, 0] = block;
-        var (data, _) = Mesher.Build(alone);
-        if (data.IsEmpty) return new ArrayMesh();
-        for (var i = 0; i < data.Positions.Count; i++) data.Positions[i] -= new System.Numerics.Vector3(0.5f);
-        return WorldView.ToMesh(data, _materials.Solid);
-    }
-
-    /// <summary>L'icône devient un objet : chaque pixel est un petit cube.</summary>
-    private Mesh Sprite(Tile tile, int item)
-    {
-        var image = item >= Kit.FirstId ? Kit.Icon((Block)item) : Textures.Draw(tile).Color;
-        const int Size = Image32.Size;
-        bool Full(int x, int y) => x is >= 0 and < Size && y is >= 0 and < Size && image.Rgba[(y * Size + x) * 4 + 3] >= 128;
-        var st = new SurfaceTool();
-        st.Begin(Mesh.PrimitiveType.Triangles);
-        const float P = 1f / Size, Half = 1f / Size;
-        for (var y = 0; y < Size; y++)
-        for (var x = 0; x < Size; x++)
-        {
-            if (!Full(x, y)) continue;
-            var i = (y * Size + x) * 4;
-            var color = new Color(image.Rgba[i] / 255f, image.Rgba[i + 1] / 255f, image.Rgba[i + 2] / 255f);
-            float x0 = x * P - 0.5f, x1 = x0 + P, y1 = 0.5f - y * P, y0 = y1 - P;
-            Quad(st, new(x0, y0, Half), new(x1, y0, Half), new(x1, y1, Half), new(x0, y1, Half), color);
-            Quad(st, new(x1, y0, -Half), new(x0, y0, -Half), new(x0, y1, -Half), new(x1, y1, -Half), color.Darkened(0.12f));
-            if (!Full(x - 1, y)) Quad(st, new(x0, y0, -Half), new(x0, y0, Half), new(x0, y1, Half), new(x0, y1, -Half), color.Darkened(0.3f));
-            if (!Full(x + 1, y)) Quad(st, new(x1, y0, Half), new(x1, y0, -Half), new(x1, y1, -Half), new(x1, y1, Half), color.Darkened(0.3f));
-            if (!Full(x, y - 1)) Quad(st, new(x0, y1, Half), new(x1, y1, Half), new(x1, y1, -Half), new(x0, y1, -Half), color.Lightened(0.15f));
-            if (!Full(x, y + 1)) Quad(st, new(x0, y0, -Half), new(x1, y0, -Half), new(x1, y0, Half), new(x0, y0, Half), color.Darkened(0.4f));
-        }
-        var mesh = st.Commit() ?? new ArrayMesh();
-        if (mesh.GetSurfaceCount() > 0) mesh.SurfaceSetMaterial(0, _paint);
-        return mesh;
-    }
-
-    /// <summary>Godot dessine la face avant dans le sens des aiguilles d'une montre.</summary>
-    private static void Quad(SurfaceTool st, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color)
-    {
-        foreach (var p in (Vector3[])[a, d, c, a, c, b])
-        {
-            st.SetColor(color);
-            st.AddVertex(p);
-        }
     }
 
     /// <summary>Un avant-bras cubique : la peau, la manche des veilleurs et son bracelet de lueur.</summary>
@@ -166,7 +101,7 @@ public sealed partial class Hands : Node3D
                 {
                     var p = origin + du * i + dv * j;
                     var tone = shade * (0.94f + random.Next(4) * 0.035f);
-                    Quad(st, p, p + du, p + du + dv, p + dv, new Color(color.R * tone, color.G * tone, color.B * tone));
+                    HeldModel.Quad(st, p, p + du, p + du + dv, p + dv, new Color(color.R * tone, color.G * tone, color.B * tone));
                 }
             }
             Face(Vector3.Back, Vector3.Right, Vector3.Up, 0.9f);

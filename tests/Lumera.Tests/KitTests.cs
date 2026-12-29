@@ -78,3 +78,13 @@ public class KitTests
         Assert.True(joined > alone);
     }
 }
+
+public class BlockIconTests
+{
+    [Fact]
+    public void ChaqueBlocQuOnTientAUneIconeVisible()
+    {
+        foreach (var info in Blocks.List.Where(b => b.Id == b.Item && b.Shape is not (Shape.None or Shape.Liquid) && b.Id != Block.Air))
+            Assert.True(Kit.Icon(info.Id).Rgba.Where((_, i) => i % 4 == 3).Any(a => a > 0), info.Name);
+    }
+}

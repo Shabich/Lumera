@@ -16,9 +16,11 @@ public sealed class BlockMaterials
     /// <summary>L'image d'un objet dans le sac ; les blocs du catalogue sont vus en volume.</summary>
     public ImageTexture IconOf(int item)
     {
-        if (item < Kit.FirstId) return _icons[(int)Items.Get(item).Icon];
+        // Tout bloc qui a un volume est montré en volume ; les plantes et les objets restent à plat.
+        if (Items.AsBlock(item) is not { } block || Blocks.Get(block).Shape is Shape.Cross or Shape.None or Shape.Liquid)
+            return _icons[(int)Items.Get(item).Icon];
         if (!_shapes.TryGetValue(item, out var icon))
-            _shapes[item] = icon = ImageTexture.CreateFromImage(ToImage(Kit.Icon((Block)item)));
+            _shapes[item] = icon = ImageTexture.CreateFromImage(ToImage(Kit.Icon(block)));
         return icon;
     }
 

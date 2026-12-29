@@ -103,3 +103,24 @@ public class ItemTests
         Assert.Contains(Block.Lunargent, found);
     }
 }
+
+public class BagMoveTests
+{
+    [Fact]
+    public void OnRangeSonSacSansRienPerdreNiCreer()
+    {
+        var bag = new Bag();
+        bag.Slots[0] = new Stack((int)Block.Terre, 40);
+        bag.Slots[1] = new Stack((int)Block.Pierre, 3);
+        var half = bag.Split(0);
+        Assert.Equal(20, bag.Slots[half]!.Count);
+        bag.Move(half, 0, 1);
+        Assert.Equal((21, 19), (bag.Slots[0]!.Count, bag.Slots[half]!.Count));
+        bag.Move(half, 0);
+        Assert.Equal(40, bag.Slots[0]!.Count);
+        Assert.Null(bag.Slots[half]);
+        bag.Move(0, 1);
+        Assert.Equal(((int)Block.Pierre, (int)Block.Terre), (bag.Slots[0]!.Item, bag.Slots[1]!.Item));
+        Assert.Equal((40, 3), (bag.Count((int)Block.Terre), bag.Count((int)Block.Pierre)));
+    }
+}

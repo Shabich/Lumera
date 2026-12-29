@@ -173,6 +173,18 @@ public sealed partial class Game
         }
     }
 
+    /// <summary>Test : un ami devant soi, de trois quarts, avec l'objet en main.</summary>
+    public void TestFriend(int item)
+    {
+        var view = new CreatureView(Species.Veilleur, "Ami", 1);
+        var ahead = new Vector3((float)(_body.X - Math.Sin(_yaw) * 2.6), (float)_body.Y, (float)(_body.Z - Math.Cos(_yaw) * 2.6));
+        view.Position = ahead;
+        view.Rotation = new Vector3(0, _yaw + 2.2f, 0);
+        AddChild(view);
+        view.Hold(item, _materials);
+        for (var i = 0; i < 20; i++) view.Animate(Anim.Repos, 0.1);
+    }
+
     /// <summary>Test : un objet en main.</summary>
     public void TestHold(int item)
     {

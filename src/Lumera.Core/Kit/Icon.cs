@@ -1,6 +1,6 @@
 namespace Lumera.Core;
 
-/// <summary>Les icônes du catalogue : la forme vue en trois quarts, pour reconnaître chaque bloc d'un coup d'œil.</summary>
+/// <summary>Les icônes des blocs : la forme vue en trois quarts, pour reconnaître chacun d'un coup d'œil.</summary>
 public static partial class Kit
 {
     public static Image32 Icon(Block item)
@@ -15,7 +15,12 @@ public static partial class Kit
         Image32 Texture(Tile t) => textures.TryGetValue(t, out var found) ? found : textures[t] = Textures.Draw(t).Color;
 
         // Une clôture ou un muret se montre avec ses bras de part et d'autre.
-        IEnumerable<Box> boxes = info.Shapes ?? CubeShape;
+        IEnumerable<Box> boxes = info.Shapes ?? info.Shape switch
+        {
+            Lumera.Core.Shape.Boxes => Blocks.BoxesOf(item),
+            Lumera.Core.Shape.Door => [new Box(0, 0, 0.42f, 1, 1, 0.58f)],
+            _ => CubeShape,
+        };
         if (info.Connect != Connect.None)
             boxes = BoxesBetween(info);
         foreach (var box in boxes)
@@ -48,7 +53,7 @@ public static partial class Kit
                 {
                     // Le verre reste visible dans le sac : un voile léger à la place du vide.
                     if (info.Opaque || info.Shape != Lumera.Core.Shape.Cube) continue;
-                    icon.Set(sx, sy, info.Family!.Glass, 90);
+                    icon.Set(sx, sy, info.Family?.Glass ?? 0xCFF8F0, 90);
                 }
                 else
                     icon.Set(sx, sy, ((int)(texture.Rgba[t] * shade) << 16) | ((int)(texture.Rgba[t + 1] * shade) << 8) | (int)(texture.Rgba[t + 2] * shade));
