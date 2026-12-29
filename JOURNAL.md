@@ -255,3 +255,4 @@
 - Village néli refait (maisons à pignons, kiosque, pontons) et village orune (halles monumentales, fontaine,
   jardins clos). Vérifiés en captures.
 - Village aïran refait : terrasse à rose des vents, tours à dômes, voiles, port et barque du ciel.
+- Ruines refaites avec la pierre des veilleurs : temple à degrés, cité engloutie, observatoire ; statue rhabillée. Vérifiées en captures.

@@ -68,7 +68,7 @@ public sealed class RuinTests
             for (var y = 1; y < WorldConst.Height; y++)
             for (var z = 0; z < 16; z++)
             for (var x = 0; x < 16; x++)
-                if (chunk.Get(x, y, z) is Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe) stones++;
+                if (chunk.Get(x, y, z) is var b && (b == Block.Glyphe || Blocks.Get(b).Family?.Key == "Veilleurs")) stones++;
             Assert.True(stones > 10, $"{ruin.Kind} en {ruin.X},{ruin.Ground},{ruin.Z} : {stones} pierres");
         }
     }
