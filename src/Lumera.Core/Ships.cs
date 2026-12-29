@@ -45,8 +45,12 @@ public sealed partial class TerrainGenerator
 {
     private const int ShipCell = 160, ShipReach = 20;
 
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int), Ship?> _ships = new();
+
     /// <summary>Le navire de cette grande case de mer, ou null.</summary>
-    public Ship? ShipIn(int cx, int cz)
+    public Ship? ShipIn(int cx, int cz) => _ships.GetOrAdd((cx, cz), cell => FindShip(cell.Item1, cell.Item2));
+
+    private Ship? FindShip(int cx, int cz)
     {
         if (!Options.Structures) return null;
         var r = Noise.Hash(Seed + 120, cx, 0, cz);

@@ -774,7 +774,7 @@ public sealed partial class Game : Node3D
 
         if (_bag.Reclaim()) _hud.Refresh();
         _sinceSave += delta;
-        if (_sinceSave > 30) Save();
+        if (_sinceSave > 30) Save(background: true);
 
         _hud.SetDebug($"{Engine.GetFramesPerSecond()} images/s   x {_body.X:F0}  y {_body.Y:F0}  z {_body.Z:F0}" +
                       $"   sections {_view.SectionCount}{(_body.Flying ? "   (vol)" : "")}");
@@ -1362,15 +1362,30 @@ public sealed partial class Game : Node3D
 
     public override void _ExitTree() => Session?.Dispose();
 
-    public void Save()
+    private Task _writing = Task.CompletedTask;
+
+    /// <summary>En jeu, l'écriture sur le disque se fait à côté pour ne pas figer l'image ; en quittant, tout de suite.</summary>
+    public void Save(bool background = false)
     {
+        // La précédente d'abord : deux écritures du même fichier ne se croisent jamais.
+        try { _writing.Wait(); }
+        catch (AggregateException e) { GD.PushError($"Sauvegarde impossible : {e.InnerException?.Message}"); }
+        _writing = Task.CompletedTask;
         _sinceSave = 0;
         try
         {
             _world.Save();
-            _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
-                _home is { } h ? [h.X, h.Y, h.Z] : null, Time));
-            if (MapFile is { } file && _map.Changed) _map.Save(file);
+            var state = new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
+                _home is { } h ? [h.X, h.Y, h.Z] : null, Time);
+            var storage = _world.Storage;
+            var map = MapFile is { } file && _map.Changed ? _map.SaveLater(file) : null;
+            void Write()
+            {
+                storage?.SavePlayer(state);
+                map?.Invoke();
+            }
+            if (background) _writing = Task.Run(Write);
+            else Write();
         }
         catch (IOException e)
         {

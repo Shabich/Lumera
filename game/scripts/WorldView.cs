@@ -69,6 +69,9 @@ public sealed partial class WorldView : Node3D
     }
 
     private const int GuestRadius = 2;
+    private const double UploadBudgetMs = 2.5, CaptureBudgetMs = 2;
+    /// <summary>Le premier chargement est fini : désormais la fluidité passe avant la vitesse d'arrivée.</summary>
+    public bool Settled { get; set; }
     private ChunkPos[] _guests = [];
     /// <summary>Les chunks illisibles : on ne les redemande pas sans fin.</summary>
     private readonly HashSet<ChunkPos> _broken = [];
@@ -133,9 +136,12 @@ public sealed partial class WorldView : Node3D
         RequestChunks(center);
         QueueReadyChunks(center);
         StartMeshJobs();
-        for (var i = 0; i < 12 && _meshed.TryDequeue(out var done); i++)
+        // Une fois le monde affiché, l'arrivée du terrain ne prend que quelques millisecondes par image.
+        var spent = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 12 && (!Settled || spent.Elapsed.TotalMilliseconds < UploadBudgetMs) && _meshed.TryDequeue(out var done); i++)
             if (_sections.TryGetValue(done.Key, out var view) && view.Version == done.Version)
                 Show(done.Key, view, done.Solid, done.Water);
+        if (!Settled && IsIdle) Settled = true;
     }
 
     private void RequestChunks(ChunkPos center)
@@ -196,7 +202,9 @@ public sealed partial class WorldView : Node3D
     private void StartMeshJobs()
     {
         var copies = 0;
-        while (_meshJobs < MaxJobs && copies < MaxJobs && _toMesh.TryDequeue(out var key))
+        var spent = System.Diagnostics.Stopwatch.StartNew();
+        while (_meshJobs < MaxJobs && copies < MaxJobs && (!Settled || spent.Elapsed.TotalMilliseconds < CaptureBudgetMs) &&
+               _toMesh.TryDequeue(out var key))
         {
             // Voisins déchargés entre-temps : la colonne sera retentée au lieu d'être oubliée.
             if (!NeighborsLoaded(key.Pos))

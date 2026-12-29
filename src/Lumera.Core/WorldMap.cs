@@ -15,6 +15,8 @@ public sealed class WorldMap
 
     private readonly Dictionary<ChunkPos, Column[]> _chunks = [];
     private static readonly Dictionary<Block, int> Colors = [];
+    /// <summary>La couleur de chaque colonne, calculée une fois : la carte se redessine plusieurs fois par seconde.</summary>
+    private readonly Dictionary<ChunkPos, int[]> _painted = [];
 
     public bool Changed { get; private set; }
     public int ChunkCount => _chunks.Count;
@@ -27,6 +29,7 @@ public sealed class WorldMap
             columns[z * 16 + x] = Top(chunk, x, z);
         if (_chunks.TryGetValue(chunk.Pos, out var old) && old.AsSpan().SequenceEqual(columns)) return;
         _chunks[chunk.Pos] = columns;
+        _painted.Remove(chunk.Pos);
         Changed = true;
     }
 
@@ -43,10 +46,20 @@ public sealed class WorldMap
     }
 
     /// <summary>Couleur (0xRRVVBB) d'un bloc du monde vu de dessus.</summary>
-    public int ColorAt(int x, int z)
+    public int ColorAt(int x, int z) => Painted(ChunkPos.Of(x, z)) is { } colors ? colors[(z & 15) * 16 + (x & 15)] : Unknown;
+
+    private int[]? Painted(ChunkPos pos)
     {
-        if (!_chunks.TryGetValue(ChunkPos.Of(x, z), out var columns)) return Unknown;
-        var (block, height) = columns[(z & 15) * 16 + (x & 15)];
+        if (_painted.TryGetValue(pos, out var colors)) return colors;
+        if (!_chunks.TryGetValue(pos, out var columns)) return null;
+        _painted[pos] = colors = new int[256];
+        for (var i = 0; i < 256; i++) colors[i] = Paint(columns[i]);
+        return colors;
+    }
+
+    private static int Paint(Column column)
+    {
+        var (block, height) = column;
         if (block == Block.Air) return Unknown;
         // Plus c'est haut, plus c'est clair ; les fonds marins sont plus sombres.
         var light = block == Block.Eau ? 1.0 : Math.Clamp(1 + (height - WorldConst.SeaLevel - 12) / 130.0, 0.75, 1.35);
@@ -65,14 +78,25 @@ public sealed class WorldMap
         }
     }
 
-    public void Save(string path)
+    public void Save(string path) => SaveLater(path)();
+
+    /// <summary>Photographie la carte tout de suite ; l'écriture (lente) peut se faire sur un autre fil.</summary>
+    public Action SaveLater(string path)
+    {
+        // Les colonnes d'un chunk ne sont jamais modifiées sur place : copier la liste suffit.
+        var chunks = _chunks.ToArray();
+        Changed = false;
+        return () => Write(path, chunks);
+    }
+
+    private static void Write(string path, KeyValuePair<ChunkPos, Column[]>[] chunks)
     {
         var memory = new MemoryStream();
         memory.WriteByte(Version);
         using (var w = new BinaryWriter(new GZipStream(memory, CompressionLevel.Fastest, leaveOpen: true)))
         {
-            w.Write(_chunks.Count);
-            foreach (var (pos, columns) in _chunks)
+            w.Write(chunks.Length);
+            foreach (var (pos, columns) in chunks)
             {
                 w.Write(pos.X);
                 w.Write(pos.Z);
@@ -85,7 +109,6 @@ public sealed class WorldMap
         }
         File.WriteAllBytes(path + ".tmp", memory.ToArray());
         File.Move(path + ".tmp", path, overwrite: true);
-        Changed = false;
     }
 
     /// <summary>Une carte absente ou abîmée repart de zéro : on la redécouvre en marchant.</summary>
@@ -121,12 +144,17 @@ public sealed class WorldMap
     /// <summary>Dessine une image carrée RVBA centrée sur un point, le nord en haut.</summary>
     public void Render(byte[] rgba, int size, double centerX, double centerZ, double blocksPerPixel)
     {
+        // Des pixels voisins tombent presque toujours dans le même chunk : on le garde sous la main.
+        ChunkPos? last = null;
+        int[]? colors = null;
         for (var py = 0; py < size; py++)
         for (var px = 0; px < size; px++)
         {
-            var color = ColorAt(
-                (int)Math.Floor(centerX + (px - size / 2) * blocksPerPixel),
-                (int)Math.Floor(centerZ + (py - size / 2) * blocksPerPixel));
+            var x = (int)Math.Floor(centerX + (px - size / 2) * blocksPerPixel);
+            var z = (int)Math.Floor(centerZ + (py - size / 2) * blocksPerPixel);
+            var pos = ChunkPos.Of(x, z);
+            if (pos != last) (last, colors) = (pos, Painted(pos));
+            var color = colors is null ? Unknown : colors[(z & 15) * 16 + (x & 15)];
             var i = (py * size + px) * 4;
             rgba[i] = (byte)(color >> 16);
             rgba[i + 1] = (byte)(color >> 8);
