@@ -61,7 +61,7 @@ public sealed class ClientSession : Session
         w.Write(_identity.PublicKey);
         w.WriteBytes(_identity.Sign(Protocol.Proof("invite", challenge)));
         w.WriteBytes(_nonce);
-        w.Write((byte)_look);
+        w.Write(_look);
     }));
 
     public override bool Connected => Ended is null;
@@ -202,7 +202,7 @@ public sealed class ClientSession : Session
                 if (said.Length <= 200) OnNotice(said);
                 break;
             case Msg.Joined:
-                var joined = new Veilleur { Id = r.ReadInt32(), Name = Protocol.CleanName(r.ReadString()), Look = r.ReadByte() };
+                var joined = new Veilleur { Id = r.ReadInt32(), Name = Protocol.CleanName(r.ReadString()), Look = r.ReadInt32() };
                 (joined.X, joined.Y, joined.Z) = (r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
                 if (joined.Id != _id && Others.Count < Protocol.MaxPlayers) Others[joined.Id] = joined;
                 break;

@@ -91,6 +91,25 @@ public static partial class Creatures
         new("Femme 5", true, 0xE8C4A4, 0xCEA686, 0xB8A0E8, 0xD8C8FC, 0x38E8D0, 0x7C88A8, 0x687290, 0x98A4C4, 4, Extra: 4, Accent: 0x4A3A6A),
     ];
 
+    private static readonly (int Skin, int Shade)[] SkinTones =
+        [(0xF2D8C4, 0xDCB8A0), (0xE8C9A8, 0xD0AA8C), (0xE0BC9C, 0xC49E80), (0xD8A880, 0xC08E68),
+         (0xC89470, 0xAE7C5A), (0xA87252, 0x905E40), (0x8A5A40, 0x744832), (0x6A402C, 0x563222)];
+    private static readonly (int Hair, int Light)[] HairTints =
+        [(0x3A2A3E, 0x523A56), (0x1C1418, 0x332428), (0xB8502A, 0xD8703C), (0x4A2E20, 0x6A4430), (0xA8A8B8, 0xD0D0DC), (0x8A3420, 0xB04C2C),
+         (0x18101C, 0x2E2036), (0xE0B050, 0xF4D070), (0x14121C, 0x2C2838), (0xB8A0E8, 0xD8C8FC), (0x3A6AA8, 0x5A90D0), (0x3E9078, 0x5CB89C)];
+    private static readonly int[] IrisTints = [0x38E8D0, 0xE8B45A, 0x5AB0E8, 0x7AD060, 0x9B8CFF, 0xE8A0F0, 0x9A6038, 0x3AD0A0];
+    private static readonly (int Cloak, int Fold, int Light)[] OutfitTints =
+        [(0x2B2F55, 0x222648, 0x363C6A), (0x2E5A44, 0x244A38, 0x3C7056), (0x6A2438, 0x581C2E, 0x84344A), (0x8A6A2C, 0x745822, 0xA8843A),
+         (0x44546C, 0x38465C, 0x566884), (0x1E5C68, 0x174A54, 0x2A7480), (0x5A2C5C, 0x4A224C, 0x743C76), (0x3C6030, 0x314F27, 0x4E7A3E),
+         (0x8C3C54, 0x743044, 0xA84E68), (0x7C88A8, 0x687290, 0x98A4C4), (0x2A2A32, 0x202028, 0x3A3A44), (0xCFC6B4, 0xB4AB9A, 0xE6DECC)];
+    private static readonly int[] AccentTints = [0xD9C878, 0xC8482E, 0x38E8D0, 0xF080B0, 0x9B6CFF, 0x4A3A6A, 0x6AB04A, 0xF0F0F4];
+
+    /// <summary>Habille un Veilleur avec les choix d'un joueur.</summary>
+    private static Look Tailor(Skin s) => new(
+        "Ta composition", s.Woman, SkinTones[s.Tone].Skin, SkinTones[s.Tone].Shade, HairTints[s.Hair].Hair, HairTints[s.Hair].Light,
+        IrisTints[s.Eyes], OutfitTints[s.Outfit].Cloak, OutfitTints[s.Outfit].Fold, OutfitTints[s.Outfit].Light,
+        s.Style, s.Beard, s.Extra, AccentTints[s.Accent]);
+
     /// <summary>La coiffure : une calotte, puis ce qui la distingue.</summary>
     private static void Hairdo(Model m, Look l)
     {
@@ -222,7 +241,7 @@ public static partial class Creatures
 
     private static CreatureModel Watcher(int variant = 0)
     {
-        var l = Looks[variant];
+        var l = Lumera.Core.Skin.From(variant) is { } chosen ? Tailor(chosen) : Looks[variant % Looks.Length];
         const int Trousers = 0x1E2140, Boot = 0x4A3348, Sole = 0x241A28, Leather = 0x8A5A3C, LeatherDark = 0x6A422C,
             Metal = 0xD9C878, Thread = 0x38E8D0;
         int Cloak = l.Cloak, Fold = l.Fold, CloakLight = l.CloakLight, Tunic = Pelt.Mix(l.Cloak, l.CloakLight, 0.6f),

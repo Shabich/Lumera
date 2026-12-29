@@ -37,7 +37,8 @@ public sealed partial class CreatureView : Node3D
 
     public CreatureView(Species species, string? name = null, int id = 0, int? variant = null)
     {
-        _variant = Math.Abs((variant ?? id) % Creatures.Variants(species));
+        var wanted = variant ?? id;
+        _variant = species == Species.Veilleur && Lumera.Core.Skin.From(wanted) is not null ? wanted : Math.Abs(wanted % Creatures.Variants(species));
         _model = Creatures.Get(species, _variant);
         // Chacun démarre à un moment différent de son animation.
         _time = id * 1.37;

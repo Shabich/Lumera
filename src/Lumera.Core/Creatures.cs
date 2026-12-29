@@ -56,7 +56,8 @@ public static partial class Creatures
 
     public static CreatureModel Get(Species s, int variant)
     {
-        var v = Math.Abs(variant % Variants(s));
+        // Un Veilleur composé par un joueur a son propre numéro, hors de la liste des modèles.
+        var v = s == Species.Veilleur && Skin.From(variant) is not null ? variant : Math.Abs(variant % Variants(s));
         if (v == 0) return Get(s);
         return Others.GetOrAdd((s, v), key => key.Item1 switch
         {

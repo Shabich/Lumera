@@ -111,6 +111,7 @@ public sealed partial class Main
 
         var grid = new GridContainer { Columns = 2 };
         box.AddChild(grid);
+        AddWide(grid, "Mon apparence", ShowSkin);
         AddWide(grid, "Mon compagnon", () => ShowCompanion());
         AddWide(grid, "Amis", () => ShowFriends());
         AddWide(grid, "Options", ShowOptions);
@@ -171,7 +172,7 @@ public sealed partial class Main
             return column;
         }
         var screen = Column();
-        var you = Column();
+        var comfort = Column();
 
         void Choice(Container into, string title, (string Text, bool Chosen, Func<Settings> Pick)[] choices)
         {
@@ -220,26 +221,15 @@ public sealed partial class Main
             Slide(screen, $"{title} : {current} %", new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = current },
                 v => $"{title} : {v} %", pick, () => _game?.SetVolumes(_settings.Effects, _settings.Music));
 
-        // Le Veilleur que les autres voient de toi.
-        var looks = Creatures.Variants(Species.Veilleur);
-        var name = Creatures.Get(Species.Veilleur, _settings.Look).Role.TrimEnd('.').Split(". ")[^1];
-        you.AddChild(Centered(new Label { Text = "Ton apparence, vue par tes amis" }));
-        var shown = Preview(Species.Veilleur, _settings.Look, new Vector3(0, 1.5f, 3f));
-        shown.CustomMinimumSize = new Vector2(300, 300);
-        you.AddChild(shown);
-        Choice(you, name, [
-            ("◀ Précédente", false, () => _settings with { Look = (_settings.Look + looks - 1) % looks }),
-            ("Suivante ▶", false, () => _settings with { Look = (_settings.Look + 1) % looks }),
-        ]);
-        Choice(screen, "Plein écran", [
+        Choice(comfort, "Plein écran", [
             ("Oui", _settings.Fullscreen, () => _settings with { Fullscreen = true }),
             ("Non", !_settings.Fullscreen, () => _settings with { Fullscreen = false }),
         ]);
-        Slide(screen, $"Champ de vision : {_settings.Fov}°",
+        Slide(comfort, $"Champ de vision : {_settings.Fov}°",
             new HSlider { MinValue = Settings.MinFov, MaxValue = Settings.MaxFov, Step = 5, Value = _settings.Fov },
             v => $"Champ de vision : {v}°", v => _settings with { Fov = v },
             () => { if (_game is not null) _game.Fov = _settings.Fov; });
-        Slide(screen, $"Vitesse de la souris : {_settings.Mouse} %",
+        Slide(comfort, $"Vitesse de la souris : {_settings.Mouse} %",
             new HSlider { MinValue = Settings.MinMouse, MaxValue = Settings.MaxMouse, Step = 5, Value = _settings.Mouse },
             v => $"Vitesse de la souris : {v} %", v => _settings with { Mouse = v },
             () => { if (_game is not null) _game.MouseSpeed = _settings.Mouse / 100f; });

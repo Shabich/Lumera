@@ -178,7 +178,7 @@ public sealed class HostSession : Session
         var key = same ? r.ReadString() : "";
         var signature = same ? r.ReadExact(200) : [];
         var theirNonce = same ? r.ReadExact(64) : [];
-        var look = same ? r.ReadByte() : (byte)0;
+        var look = same ? r.ReadInt32() : 0;
         // La signature prouve que l'invité détient la clé privée de l'identité annoncée.
         var proven = key.Length <= 200 && Identity.Verify(key, Protocol.Proof("invite", guest.Nonce), signature);
         var member = proven && Members.Contains(key);
@@ -351,7 +351,7 @@ public sealed class HostSession : Session
     {
         w.Write(v.Id);
         w.Write(v.Name);
-        w.Write((byte)v.Look);
+        w.Write(v.Look);
         w.Write(v.X);
         w.Write(v.Y);
         w.Write(v.Z);

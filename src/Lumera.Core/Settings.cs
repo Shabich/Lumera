@@ -30,7 +30,7 @@ public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, i
                     TextureSize = s.TextureSize is 1 or 16 ? s.TextureSize : 32,
                     Effects = Math.Clamp(s.Effects, 0, 100),
                     Music = Math.Clamp(s.Music, 0, 100),
-                    Look = Math.Clamp(s.Look, 0, Creatures.Variants(Species.Veilleur) - 1),
+                    Look = Skin.From(s.Look)?.Code ?? Math.Clamp(s.Look, 0, Creatures.Variants(Species.Veilleur) - 1),
                     Mouse = Math.Clamp(s.Mouse, MinMouse, MaxMouse),
                     Fov = Math.Clamp(s.Fov, MinFov, MaxFov),
                 };

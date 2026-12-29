@@ -51,6 +51,7 @@ public sealed partial class Main : Node
             if (args.Controls) ShowControls();
             if (args.Worlds) ShowWorlds();
             if (args.NewWorld) ShowNewWorld();
+            if (args.Skin) ShowSkin();
             if (args.Invite) ShowJoin();
             if (args.Profile) ShowCompanion();
             if (args.Friends)

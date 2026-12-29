@@ -64,7 +64,7 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 12. [x] Affiner la génération (relief, forêts, constructions, îles, grottes).
 13. [x] Choisir les créatures présentes dans le monde et leur quantité.
 14. [x] Voir ses amis (écran « Amis », touche Tab en jeu). (à essayer à deux)
-15. [ ] Gérer son apparence (skin).
+15. [x] Gérer son apparence (écran « Mon apparence »). (à essayer en jouant)
 Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels sont à l'autre session).
 
 ## Avis sur les vues (2026-12-29)
