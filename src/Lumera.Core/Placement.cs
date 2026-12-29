@@ -22,7 +22,8 @@ public sealed partial class TerrainGenerator
             return true;
 
         static bool Close(RarePlace p, int x, int z) => Math.Abs(x - p.X) < 40 && Math.Abs(z - p.Z) < 40;
-        if (Close(WorldTree, x, z)) return true;
+        // Sous l'arbre-monde, rien ne pousse près du tronc ni des grandes racines.
+        if (Math.Abs(x - WorldTree.X) < 50 && Math.Abs(z - WorldTree.Z) < 50) return true;
         var rare = _rare.GetOrAdd((Cell(x, RareCell), Cell(z, RareCell)), k => RareIn(k.Item1, k.Item2));
         return rare is not null && Close(rare, x, z);
     }

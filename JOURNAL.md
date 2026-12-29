@@ -306,3 +306,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Outils redessinés d'après les notes : pioche en croissant fin, hache à barbe, houe en équerre, arrosoir en volume (dans la main et dans le sac). Anciennes images : galerie, archive des textures.
 - Canyons habillés : cheminées de fée, arbres secs à touffes d'or, blocs éboulés, plus de ronces. Restent les lacs, les océans et les reliefs.
 - Lacs : saules sur les îlots (moins serrés au bord), tapis de nénuphars, portiques et bornes à lanterne dans l'eau. La galerie montre les vues et reçoit les avis (clés vue: des notes).
+- Arbre-Monde refait d'après la référence (tronc évasé et cannelé, racines, couronne à étages), sur une colline verte.

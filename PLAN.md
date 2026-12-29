@@ -58,3 +58,14 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 8. [ ] Finir les points 1 et 2 (four allumé, lit, lanternes, shaders renforcés).
 9. [ ] Canyons, lacs, océans et reliefs au niveau de détail des îles volantes.
 10. [x] Une belle capture de chaque paysage, à voir sans ouvrir le jeu, et tenue à jour à chaque changement.
+
+## Avis sur les vues (2026-12-29)
+
+- [ ] Ciel : changer la planète, sur toutes les vues (elle ne plaît pas).
+- [ ] Feuillages : nouvelles textures de feuilles (lacs, forêts).
+- [ ] Arbres bien plus détaillés (grandes forêts, crépuscule), couleurs mieux accordées au soir.
+- [ ] Hauteurs variées : relief et cimes, pas tout au même niveau.
+- [ ] Arbre-Monde : à refaire, aussi détaillé que l'image de référence.
+- [ ] Fonds marins : écosystème vivant (bancs de poissons, prédateurs qui chassent, crabes qui marchent).
+- [ ] Village Orune : architecture à refaire, couleurs contrastées.
+- [ ] Ruine des Veilleurs : à refaire, détaillée.

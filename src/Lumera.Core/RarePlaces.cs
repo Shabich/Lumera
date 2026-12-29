@@ -8,7 +8,7 @@ public enum RareKind { ArbreMonde, Cimetiere, GolemMontagne }
 /// </summary>
 public sealed partial class TerrainGenerator
 {
-    private const int RareCell = 1024, RareReach = 64;
+    private const int RareCell = 1024, RareReach = 64, WorldTreeReach = 100;
 
     public sealed record RarePlace(RareKind Kind, int X, int Ground, int Z);
 
@@ -20,15 +20,31 @@ public sealed partial class TerrainGenerator
         get
         {
             if (_worldTree is { } known) return known;
-            var (cx, cz) = Compass[Noise.Hash(Seed + 100, 0, 0, 0) % 16];
-            for (var far = 900; ; far += 48)
+            var first = (int)(Noise.Hash(Seed + 100, 0, 0, 0) % 16);
+            // Il lui faut une vraie colline verte : on tourne autour de l'origine jusqu'à la trouver.
+            for (var far = 900; far <= 4000; far += 64)
+            for (var turn = 0; turn < 16; turn++)
             {
+                var (cx, cz) = Compass[(first + turn) % 16];
                 int x = cx * far / 100, z = cz * far / 100, h = HeightAt(x, z);
                 // Le calcul donne toujours le même résultat : deux fils peuvent le refaire sans danger.
-                if (far > 4000 || h is > 196 and < 245 && !IsLake(x, z) && !IsLake(x + 30, z) && !IsLake(x - 30, z))
-                    return _worldTree = new(RareKind.ArbreMonde, x, h, z);
+                if (h is > 196 and < 245 && Meadow(x, z, h)) return _worldTree = new(RareKind.ArbreMonde, x, h, z);
             }
+            return _worldTree = new(RareKind.ArbreMonde, 900, HeightAt(900, 0), 0);
         }
+    }
+
+    /// <summary>De la prairie tout autour : ni canyon, ni brume, ni lac, ni jungle, ni ravin.</summary>
+    private bool Meadow(int x, int z, int height)
+    {
+        for (var dz = -80; dz <= 80; dz += 40)
+        for (var dx = -80; dx <= 80; dx += 40)
+        {
+            int px = x + dx, pz = z + dz, h = HeightAt(px, pz);
+            if (h < height - 20 || h > height + 14 || h <= WorldConst.SeaLevel + 1 ||
+                Canyon(px, pz) > 0.05 || Mist(px, pz) > 0.05 || Lake(px, pz) > 0.05 || IsJungle(px, pz)) return false;
+        }
+        return true;
     }
 
     /// <summary>Le cimetière ou le golem de cette case de 1024×1024, ou null.</summary>
@@ -53,7 +69,11 @@ public sealed partial class TerrainGenerator
     private void PlaceRarePlaces(Chunk chunk, int ox, int oz)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)RareCell);
-        bool Touches(RarePlace p) => p.X + RareReach >= ox && p.X - RareReach <= ox + 15 && p.Z + RareReach >= oz && p.Z - RareReach <= oz + 15;
+        bool Touches(RarePlace p)
+        {
+            var reach = p.Kind == RareKind.ArbreMonde ? WorldTreeReach : RareReach;
+            return p.X + reach >= ox && p.X - reach <= ox + 15 && p.Z + reach >= oz && p.Z - reach <= oz + 15;
+        }
 
         if (Touches(WorldTree)) BuildWorldTree(chunk, ox, oz, WorldTree);
         if (RareIn(Cell(ox), Cell(oz)) is { } place && Touches(place))
@@ -77,38 +97,141 @@ public sealed partial class TerrainGenerator
         }
     }
 
+    /// <summary>
+    /// L'arbre-monde : un tronc évasé et cannelé, des racines qui descendent toute la colline, des dizaines
+    /// de branches et une couronne large faite de masses de feuilles à quatre étages.
+    /// </summary>
     private void BuildWorldTree(Chunk chunk, int ox, int oz, RarePlace p)
     {
-        const int Tall = 78;
+        const int Tall = 84, Ribs = 9;
         var g = p.Ground;
         void Set(int x, int y, int z, Block b) => Put(chunk, x - ox, y, z - oz, b);
+        bool Outside(double x, double z, double reach) => x + reach < ox || x - reach > ox + 15 || z + reach < oz || z - reach > oz + 15;
 
-        // L'écorce, parcourue de veines de lumière : le réseau de Lumera y affleure.
-        Block Bark(int x, int y, int z) =>
-            Noise.Value3(Seed + 103, x * 3, y / 2, z * 3, 6) > 56000 ? Block.ChapeauLueur : Block.TroncVoute;
-
-        for (var y = g - 6; y <= g + Tall; y++)
+        // L'écorce en longues stries de trois tons ; de rares veines de lumière : le réseau de Lumera y affleure.
+        Block Bark(int x, int y, int z)
         {
-            var radius = 11 - Math.Min(6, Math.Max(0, y - g) / 9) + (y < g + 5 ? g + 5 - y : 0) / 2;
-            Ellipsoid(chunk, ox, oz, p.X, y, p.Z, radius, 0 + 1, radius, (x, yy, z) => yy == y ? Bark(x, yy, z) : null);
+            if (Noise.Value3(Seed + 103, x * 3, y / 2, z * 3, 6) > 60500) return Block.ChapeauLueur;
+            var stripe = Noise.Value3(Seed + 111, x * 5, y / 7, z * 5, 7);
+            return stripe > 41000 ? Block.Tronc : stripe < 24000 ? Block.TroncSombre : Block.TroncVoute;
         }
 
-        // Huit racines-contreforts qui plongent au loin.
-        for (var i = 0; i < 16; i += 2)
+        void Wood(double x, double y, double z, double radius, bool root = false)
         {
-            var (cx, cz) = Compass[i];
-            for (var s = 8; s <= 40; s += 2)
+            if (Outside(x, z, radius + 1)) return;
+            var r = Math.Max(1, (int)Math.Round(radius));
+            Ellipsoid(chunk, ox, oz, (int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(z), r, r, r,
+                (bx, by, bz) => root && Noise.Value3(Seed + 112, bx, by, bz, 4) < 18000 ? Block.RacineAncienne : Bark(bx, by, bz));
+        }
+
+        // Le tronc : très évasé au pied, cannelé par les contreforts, légèrement vrillé, et qui s'ouvre en haut.
+        for (var z = 0; z < 16; z++)
+        for (var x = 0; x < 16; x++)
+        {
+            double dx = ox + x - p.X, dz = oz + z - p.Z, d = Math.Sqrt(dx * dx + dz * dz);
+            if (d > 34) continue;
+            var angle = Math.Atan2(dz, dx);
+            for (var h = -8; h <= Tall; h++)
             {
-                int x = p.X + cx * s / 100, z = p.Z + cz * s / 100;
-                var y = Math.Max(HeightAt(x, z) - 1, g + 9 - s / 3);
-                var thick = Math.Max(1, 4 - s / 12);
-                Ellipsoid(chunk, ox, oz, x, y, z, thick, thick + 1, thick, (bx, by, bz) => Block.RacineAncienne);
+                var radius = h < 24 ? 10.5 + Math.Pow(24 - Math.Max(h, 0), 2) / 52.0
+                    : Math.Max(7, 10.5 - (h - 24) / 14.0) + Math.Max(0, h - 70) / 3.0;
+                var rib = Math.Pow(Math.Max(0, Math.Cos((angle - h * 0.008) * Ribs)), 2);
+                radius *= 1 + rib * (h < 24 ? 0.14 + (24 - Math.Max(h, 0)) / 130.0 : 0.14) - 0.04;
+                if (d <= radius) chunk.Set(x, g + h, z, Bark(ox + x, g + h, oz + z));
             }
+        }
+
+        // Les racines : elles quittent le tronc en contreforts, serpentent, se divisent et épousent le terrain.
+        void Root(double angle, double from, double length, double thick, int seed)
+        {
+            for (var s = from; s <= length; s += 1.2)
+            {
+                var bend = angle + Math.Sin(s / 9.0 + seed) * 0.16 + Math.Sin(s / 4.0 + seed * 3) * 0.05;
+                double x = p.X + Math.Cos(bend) * s, z = p.Z + Math.Sin(bend) * s;
+                var t = thick * (1 - (s - from) / (length - from + 6));
+                if (Outside(x, z, t + 2)) continue;
+                var ground = HeightAt((int)Math.Round(x), (int)Math.Round(z));
+                var top = Math.Max(ground + t * 0.4, g + 24 - (s - 10) * 0.9);
+                Wood(x, top, z, t, root: true);
+                // Rien ne flotte : sous la racine, un voile de bois jusqu'au sol.
+                for (var y = top - t; y >= Math.Max(ground - 1, top - 26); y -= Math.Max(1, t * 0.8))
+                    Wood(x, y, z, t * 0.6, root: true);
+            }
+        }
+        for (var i = 0; i < Ribs; i++)
+        {
+            var angle = i * Math.Tau / Ribs;
+            var length = 52 + Noise.Hash(Seed + 113, i, 0, 0) % 26;
+            Root(angle, 9, length, 5, i);
+            Root(angle + ((i & 1) == 0 ? 0.3 : -0.3), 30, length * 0.85, 2.6, i + 20);
+        }
+
+        // Une masse de feuilles : sombre dessous, claire dessus, au bord déchiqueté, avec lianes et lanternes.
+        void Clump(int x, int y, int z, int radius, int thick)
+        {
+            if (Outside(x, z, radius + 1)) return;
+            Ellipsoid(chunk, ox, oz, x, y, z, radius, thick, radius, (bx, by, bz) =>
+            {
+                double ex = bx - x, ey = (by - y) * (double)radius / thick, ez = bz - z;
+                var edge = (ex * ex + ey * ey + ez * ez) / (radius * radius);
+                var h = Noise.Hash(Seed + 104, bx, by, bz);
+                if (edge > 0.68 && h % 4 == 0) return null;
+                if (chunk.Get(bx - ox, by, bz - oz) is not (Block.Air or Block.FeuillageVoute or Block.Feuillage or Block.FeuillageClair)) return null;
+                var light = by - y + (Noise.Value3(Seed + 114, bx, by, bz, 4) - 32768) / 9000.0;
+                return light > thick * 0.45 ? Block.FeuillageClair : light > -thick * 0.2 ? Block.Feuillage : Block.FeuillageVoute;
+            });
+            for (var lz = Math.Max(oz, z - radius); lz <= Math.Min(oz + 15, z + radius); lz++)
+            for (var lx = Math.Max(ox, x - radius); lx <= Math.Min(ox + 15, x + radius); lx++)
+            {
+                var h = Noise.Hash(Seed + 105, lx, y, lz);
+                if (h % 29 != 0 || (lx - x) * (lx - x) + (lz - z) * (lz - z) > radius * radius * 2 / 3) continue;
+                var length = 3 + (int)((h >> 8) % 11);
+                for (var k = 0; k < length; k++) Set(lx, y - thick - k, lz, Block.Liane);
+                if ((h >> 16) % 3 == 0) Set(lx, y - thick - length, lz, Block.LanternePendante);
+            }
+        }
+
+        // La ramure : chaque masse est portée par une branche courbe partie du tronc.
+        void Limb(int tx, int ty, int tz, int from, double thick)
+        {
+            double mx = p.X + (tx - p.X) * 0.55, my = g + from + (ty - g - from) * 0.8, mz = p.Z + (tz - p.Z) * 0.55;
+            for (var k = 0; k <= 60; k++)
+            {
+                double t = k / 60.0, u = 1 - t;
+                Wood(u * u * p.X + 2 * u * t * mx + t * t * tx, u * u * (g + from) + 2 * u * t * my + t * t * ty,
+                    u * u * p.Z + 2 * u * t * mz + t * t * tz, thick * (1 - t * 0.75));
+            }
+        }
+        // Quatre étages, du dôme au pourtour : (nombre, distance, hauteur, taille, départ sur le tronc).
+        var clumps = new List<(int X, int Y, int Z, int R)>();
+        foreach (var (count, out_, height, size, from, ring) in ((int, int, int, int, int, int)[])
+                 [(1, 0, 121, 18, 80, 0), (7, 24, 115, 16, 76, 1), (12, 46, 105, 15, 68, 2), (17, 67, 92, 13, 58, 3), (10, 38, 84, 12, 56, 4)])
+        {
+            for (var i = 0; i < count; i++)
+            {
+                var h = Noise.Hash(Seed + 115, ring, i, 0);
+                var angle = i * Math.Tau / count + ring * 0.7 + (h % 100) / 400.0;
+                var far = out_ + (int)((h >> 8) % 7) - 3;
+                var x = p.X + (int)Math.Round(Math.Cos(angle) * far);
+                var z = p.Z + (int)Math.Round(Math.Sin(angle) * far);
+                var y = g + height + (int)((h >> 16) % 9) - 4;
+                var r = size + (int)((h >> 24) % 4) - 1;
+                if (out_ > 0) Limb(x, y - 2, z, from, ring >= 2 ? 4.2 : 3);
+                clumps.Add((x, y, z, r));
+            }
+        }
+        foreach (var (x, y, z, r) in clumps)
+        {
+            Clump(x, y, z, r, Math.Max(4, r * 2 / 5));
+            // Deux bouquets plus petits sur les bords : la silhouette se découpe.
+            var h = Noise.Hash(Seed + 116, x, y, z);
+            Clump(x + (int)(h % 17) - 8, y + 3 + (int)((h >> 5) % 4), z + (int)((h >> 9) % 17) - 8, r / 2 + 1, 3);
+            Clump(x + (int)((h >> 14) % 23) - 11, y - 3, z + (int)((h >> 20) % 23) - 11, r / 2, 3);
         }
 
         // La salle du cœur, au pied : une entrée au sud, un autel de glyphes.
         Ellipsoid(chunk, ox, oz, p.X, g + 4, p.Z, 7, 5, 7, (x, y, z) => y <= g ? Block.MousseLueur : Block.Air);
-        for (var z = p.Z; z <= p.Z + 16; z++)
+        for (var z = p.Z; z <= p.Z + 30; z++)
         for (var x = p.X - 1; x <= p.X + 1; x++)
         for (var y = g + 1; y <= g + 4; y++)
             Set(x, y, z, Block.Air);
@@ -117,37 +240,6 @@ public sealed partial class TerrainGenerator
             Set(p.X + dx, g, p.Z + dz, Block.Glyphe);
         for (var y = g + 1; y <= g + 3; y++) Set(p.X, y, p.Z, y == 3 + g ? Block.Cristal : Block.Glyphe);
 
-        // La ramure : de grandes branches, chacune portant son nuage de feuilles.
-        void Crown(int x, int y, int z, int radius, Block leaves)
-        {
-            Ellipsoid(chunk, ox, oz, x, y, z, radius, radius / 2, radius, (bx, by, bz) =>
-                Noise.Hash(Seed + 104, bx, by, bz) % 9 == 0 ? null : leaves);
-            // Des lianes et des lanternes pendent sous le feuillage.
-            for (var lz = Math.Max(oz, z - radius); lz <= Math.Min(oz + 15, z + radius); lz++)
-            for (var lx = Math.Max(ox, x - radius); lx <= Math.Min(ox + 15, x + radius); lx++)
-            {
-                var h = Noise.Hash(Seed + 105, lx, y, lz);
-                if (h % 17 != 0 || (lx - x) * (lx - x) + (lz - z) * (lz - z) > radius * radius * 2 / 3) continue;
-                var length = 3 + (int)((h >> 8) % 12);
-                var bottom = y - radius / 2;
-                for (var k = 0; k < length; k++) Set(lx, bottom - k, lz, Block.Liane);
-                if ((h >> 16) % 3 == 0) Set(lx, bottom - length, lz, Block.LanternePendante);
-            }
-        }
-
-        for (var i = 1; i < 16; i += 2)
-        {
-            var (cx, cz) = Compass[i];
-            var start = g + 44 + i % 5 * 5;
-            var reach = 30 + i % 3 * 5;
-            for (var s = 0; s <= reach; s++)
-                Ellipsoid(chunk, ox, oz, p.X + cx * s / 100, start + s * s / (reach * 2) + s / 4, p.Z + cz * s / 100, 2, 2, 2,
-                    (x, y, z) => Bark(x, y, z));
-            Crown(p.X + cx * reach / 100, start + reach * 3 / 4 + 4, p.Z + cz * reach / 100, 15,
-                i % 4 == 1 ? Block.FeuillageRose : Block.FeuillageVoute);
-        }
-        Crown(p.X, g + Tall + 8, p.Z, 26, Block.FeuillageVoute);
-        Crown(p.X, g + Tall + 18, p.Z, 15, Block.FeuillageRose);
         WorldTreeStairs(chunk, ox, oz, p);
         HeartSanctuary(chunk, ox, oz, p);
     }

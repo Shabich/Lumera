@@ -7,11 +7,11 @@ cd "$(dirname "$0")/.."
 GODOT="${GODOT:-/Applications/Godot_mono.app/Contents/MacOS/Godot}"
 TMP="$(mktemp -d)"
 (cd game && dotnet build Lumera.csproj >/dev/null)
-# nom | position | cap | inclinaison | heure
-while IFS='|' read -r name at yaw pitch time; do
+# nom | position | cap | inclinaison | heure | distance d'affichage (facultatif)
+while IFS='|' read -r name at yaw pitch time radius; do
   case "$name" in *"${1:-}"*) ;; *) continue ;; esac
   "$GODOT" --path game --windowed --resolution 1600x900 -- --capture="$TMP/$name.png" --world="vue-tmp-$name-$$" \
-    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --wait=9 </dev/null >/dev/null 2>&1 || true
+    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --radius="${radius:-10}" --wait=12 </dev/null >/dev/null 2>&1 || true
   if [ -f "$TMP/$name.png" ]; then
     sips -s format jpeg -s formatOptions 82 "$TMP/$name.png" --out "vues/$name.jpg" >/dev/null
     echo "ok   $name"
@@ -33,7 +33,7 @@ crepuscule|312,232,330|1.2|-0.12|0.735
 nuit-en-foret|-312,206,-470|0.4|0.08|0.02
 village-orune|458,232,-355|0|-0.3|0.36
 ruine-des-veilleurs|48,210,352|0|-0.28|0.34
-arbre-monde|0,285,840|3.14|0.05|0.38
+arbre-monde|390,282,766|3.14|0.03|0.4|20
 profondeurs|326,174,645|1.57|0|0.5
 LIST
 rm -rf "$TMP"
