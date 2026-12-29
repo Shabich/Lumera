@@ -111,6 +111,6 @@ public sealed partial class Game
     private void Breathe()
     {
         if (_body.Mount is null && !_body.Flying && Resonance.Lifts(_world.Peek, _body.X, _body.Y, _body.Z))
-            _body.VelocityY = Input.IsPhysicalKeyPressed(Key.Shift) ? -2 : 6;
+            _body.VelocityY = Input.IsPhysicalKeyPressed(Key.C) ? -2 : 6;
     }
 }
