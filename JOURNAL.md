@@ -310,3 +310,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Ciel : la géante à anneaux est remplacée par un grand croissant de lune (avis sur les vues).
 - Feuillages : feuilles redessinées en bouquets, et touffes qui dépassent au bord des couronnes (tous les arbres).
 - La mer vit : aiguillettes en grands bancs, requin-lanterne qui les chasse et en mange, crabes corail sur le fond. Testé par un test automatique et en photo ; pas encore en jouant.
+- Village Orune reconstruit : soubassements violets, marbre blanc à colombages, toits pentus rouges et verts, lucarnes, cheminées, portails à gardiens, deux tours de guet.

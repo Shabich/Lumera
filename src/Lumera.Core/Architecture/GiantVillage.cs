@@ -3,12 +3,12 @@ namespace Lumera.Core;
 /// <summary>Le village orune : quatre halles monumentales de granit autour d'une place à fontaine.</summary>
 public sealed partial class TerrainGenerator
 {
-    /// <summary>La famille « vallées » du catalogue.</summary>
-    private const int ValleyKit = 8;
+    /// <summary>La famille « vallées » du catalogue, et celles qui lui font contraste.</summary>
+    private const int ValleyKit = 8, DarkKit = 5, WhiteKit = 7, RedKit = 2, GreenKit = 1;
 
     private void PlaceHalls(Chunk chunk, int ox, int oz, Village v)
     {
-        const int Reach = 24;
+        const int Reach = 26;
         if (ox + 15 < v.X - Reach || ox > v.X + Reach || oz + 15 < v.Z - Reach || oz > v.Z + Reach) return;
         var g = v.Ground;
         void Set(int x, int y, int z, Block b) => Put(chunk, x - ox, y, z - oz, b);
@@ -19,27 +19,30 @@ public sealed partial class TerrainGenerator
         {
             for (var y = -8; y < 0; y++) at.Put(x, y, z, "Pierre brute");
             at.Put(x, 0, z, top);
-            for (var y = 1; y <= 20; y++) at.Air(x, y, z);
+            for (var y = 1; y <= 36; y++) at.Air(x, y, z);
         }
 
-        // La place : pavés, grande rosace de mosaïque, bordure gravée.
+        // La place : une grande étoile sombre sur fond de marbre clair, cerclée de rouge.
+        var dark = a.At(0, 0, 0, otherFamily: DarkKit);
+        var white = a.At(0, 0, 0, otherFamily: WhiteKit);
+        var red = a.At(0, 0, 0, otherFamily: RedKit);
         for (var z = -8; z <= 8; z++)
         for (var x = -8; x <= 8; x++)
         {
             var d = x * x + z * z;
-            Level(a, x, z, d is >= 42 and <= 56 ? "Frise" : d is >= 12 and <= 22 ? "Mosaïque"
-                : x == 0 || z == 0 || Math.Abs(x) == Math.Abs(z) ? "Grandes dalles" : (x + z) % 2 == 0 ? "Pavés" : "Carrelage");
+            var ray = x == 0 || z == 0 || Math.Abs(x) == Math.Abs(z);
+            var (at, top) = d is >= 42 and <= 56 ? (red, "Briques") : d is >= 57 and <= 68 ? (dark, "Frise")
+                : ray ? (dark, "Grandes dalles") : d is >= 12 and <= 20 ? (red, "Mosaïque") : (white, "Carrelage");
+            Level(at, x, z, top);
         }
 
-        Fountain(a);
+        Fountain(a.At(0, 0, 0, otherFamily: WhiteKit));
         for (var way = 0; way < 4; way++)
-        {
-            var side = a.At(0, 0, 0, otherFront: way);
-            GiantHall(side, Level, way);
-        }
-        // Les jardins clos aux quatre coins.
+            GiantHall(a.At(0, 0, 0, otherFront: way), Level, way);
+        // Deux tours de guet et deux jardins clos, en diagonale.
         for (var way = 0; way < 4; way++)
-            Garden(a.At(0, 0, 0, otherFront: way), Level, way);
+            if (way % 2 == 0) Garden(a.At(0, 0, 0, otherFront: way), Level, way);
+            else Watchtower(a.At(0, 0, 0, otherFront: way), Level, way == 1 ? RedKit : GreenKit);
     }
 
     private static void Fountain(Architect a)
@@ -66,77 +69,157 @@ public sealed partial class TerrainGenerator
         }
     }
 
-    /// <summary>Une halle au nord de la place, façade au sud : de z = -9 (façade) à z = -19.</summary>
+    /// <summary>Une tour de guet au coin nord-est : pied sombre, fût blanc à colombages, haute flèche.</summary>
+    private static void Watchtower(Architect a, Action<Architect, int, int, string> level, int roofKit)
+    {
+        const int Cx = 13, Cz = -13, R = 3, Top = 20;
+        var dark = a.At(0, 0, 0, otherFamily: DarkKit);
+        var white = a.At(0, 0, 0, otherFamily: WhiteKit);
+        var roof = a.At(Cx, 0, Cz, otherFamily: roofKit);
+        for (var z = Cz - R - 2; z <= Cz + R + 2; z++)
+        for (var x = Cx - R - 2; x <= Cx + R + 2; x++)
+            level(dark, x, z, "Grandes dalles");
+        for (var y = 1; y <= Top; y++)
+        for (var z = -R; z <= R; z++)
+        for (var x = -R; x <= R; x++)
+        {
+            if (Math.Abs(x) != R && Math.Abs(z) != R) continue;
+            var corner = Math.Abs(x) == R && Math.Abs(z) == R;
+            if (y <= 6) dark.Put(Cx + x, y, Cz + z, corner ? "Grandes dalles" : "Briques");
+            else if (corner || y is 7 or 13 or Top) a.Put(Cx + x, y, Cz + z, "Rondin");
+            else white.Put(Cx + x, y, Cz + z, (x == 0 || z == 0) && y is >= 9 and <= 11 or >= 15 and <= 18 ? "Vitrail" : "Petites briques");
+        }
+        // La porte, le chemin de ronde en encorbellement et ses braseros.
+        for (var y = 1; y <= 4; y++) a.Air(Cx, y, Cz + R);
+        for (var z = -R - 1; z <= R + 1; z++)
+        for (var x = -R - 1; x <= R + 1; x++)
+            if (Math.Max(Math.Abs(x), Math.Abs(z)) == R + 1)
+            {
+                dark.Put(Cx + x, Top - 6, Cz + z, "Dalle (briques)", 1);
+                if (Math.Abs(x) == R + 1 && Math.Abs(z) == R + 1) a.Put(Cx + x, Top - 5, Cz + z, "Brasero");
+                else a.Put(Cx + x, Top - 5, Cz + z, "Clôture");
+            }
+        var height = roof.HipRoof(Top + 1, R);
+        a.Put(Cx, height + 1, Cz, "Poteau");
+        a.Put(Cx, height + 2, Cz, "Poteau");
+        a.Put(Cx, height + 3, Cz, "Grappe de cristaux");
+    }
+
+    /// <summary>Une halle au nord de la place, façade au sud : de z = -9 (façade) à z = -21.</summary>
     private static void GiantHall(Architect a, Action<Architect, int, int, string> level, int use)
     {
-        const int W = 6, Front = -9, Back = -19, Mid = -14, H = 8;
+        const int W = 6, Front = -9, Back = -19, Mid = -14, H = 9;
+        var dark = a.At(0, 0, 0, otherFamily: DarkKit);
+        var white = a.At(0, 0, 0, otherFamily: WhiteKit);
+        // Nord et sud coiffés de rouge, est et ouest de vert.
+        var tiles = a.At(0, 0, 0, otherFamily: use % 2 == 0 ? RedKit : GreenKit);
+        var cloth = a.At(0, 0, 0, otherFamily: use % 2 == 0 ? RedKit : WhiteKit);
         for (var z = Back - 1; z <= Front; z++)
         for (var x = -W - 2; x <= W + 2; x++)
-            level(a, x, z, z > Back && Math.Abs(x) < W && z < Front ? (x + z) % 2 == 0 ? "Carrelage" : "Pierre polie" : "Grandes dalles");
+        {
+            var inside = z > Back && Math.Abs(x) < W && z < Front;
+            level(inside ? a : dark, x, z, inside ? (x + z) % 2 == 0 ? "Parquet" : "Planches" : "Grandes dalles");
+        }
 
-        // Les murs : soubassement, briques, chaînes d'angle, frise.
+        // Les murs : haut soubassement violet, puis marbre blanc barré de cèdre.
         for (var z = Back; z <= Front; z++)
         for (var x = -W; x <= W; x++)
         {
             if (Math.Abs(x) != W && z != Back && z != Front) continue;
-            var corner = Math.Abs(x) == W && (z == Back || z == Front);
+            var along = Math.Abs(x) == W ? z - Back : x + W;
+            var post = along % 4 == 0 || (Math.Abs(x) == W && (z == Back || z == Front));
             for (var y = 1; y <= H; y++)
-                a.Put(x, y, z, corner ? "Grandes dalles" : y == 1 ? "Pierre brute" : y == 2 ? "Pierre polie" : y == H ? "Frise" : "Briques");
+                if (y <= 2) dark.Put(x, y, z, post ? "Grandes dalles" : "Briques");
+                else if (y == 3) dark.Put(x, y, z, "Frise");
+                else if (post || y is 7 or H) a.Put(x, y, z, "Rondin");
+                else white.Put(x, y, z, "Petites briques");
         }
-        // Les contreforts, coiffés de boules d'angle, et de hauts vitraux entre eux.
+        // Les contreforts sombres à chapeau blanc, et les fenêtres à vitraux sous leurs linteaux.
         foreach (var side in new[] { -1, 1 })
         {
             foreach (var z in new[] { Front - 1, Mid, Back + 1 })
             {
                 var x = side * (W + 1);
-                a.Put(x, 1, z, "Grandes dalles");
-                for (var y = 2; y <= 5; y++) a.Put(x, y, z, "Briques");
-                a.Put(x, 6, z, "Escalier (briques)", side > 0 ? Architect.W : Architect.E);
-                a.Put(x, 7, z, "Borne");
+                for (var y = 1; y <= 5; y++) dark.Put(x, y, z, y == 1 ? "Grandes dalles" : "Briques");
+                white.Put(x, 6, z, "Escalier (briques)", side > 0 ? Architect.W : Architect.E);
             }
             foreach (var z in new[] { Front - 3, Front - 7 })
-            for (var dz = 0; dz >= -1; dz--)
             {
-                for (var y = 3; y <= 6; y++) a.Put(side * W, y, z + dz, "Vitrail");
-                a.Put(side * (W + 1), 2, z + dz, "Corniche", side > 0 ? Architect.W : Architect.E);
-                a.Put(side * (W + 1), 7, z + dz, "Corniche", side > 0 ? Architect.W : Architect.E);
+                for (var y = 4; y <= 6; y++)
+                {
+                    a.Put(side * W, y, z, "Vitrail");
+                    a.Put(side * W, y, z - 1, "Vitrail");
+                }
+                foreach (var dz in new[] { 0, -1 })
+                    dark.Put(side * (W + 1), 3, z + dz, "Dalle (briques)", 1);
             }
         }
-        // Le grand portail : cinq de large, voûté, entre deux colonnes et deux gardiens.
+        // Le grand portail : cinq de large sous une voûte sombre qui s'avance.
         for (var x = -2; x <= 2; x++)
         for (var y = 1; y <= 7; y++)
             a.Air(x, y, Front);
         a.Put(-2, 7, Front, "Arche (côté gauche)");
         a.Put(2, 7, Front, "Arche (côté droit)");
+        for (var y = 1; y <= 8; y++)
+        foreach (var side in new[] { -1, 1 })
+            dark.Put(side * 3, y, Front + 1, y == 8 ? "Frise" : "Grandes dalles");
+        for (var x = -3; x <= 3; x++) dark.Put(x, 8, Front + 1, "Frise");
+        for (var x = -2; x <= 2; x++) dark.Put(x, 9, Front + 1, Math.Abs(x) == 2 ? "Dalle (briques)" : "Briques");
+        dark.Put(0, 10, Front + 1, "Pierre ciselée");
+        dark.Put(0, 11, Front + 1, "Borne");
+
         foreach (var side in new[] { -1, 1 })
         {
-            var x = side * 3;
-            a.Put(x, 1, Front + 1, "Socle de colonne");
-            for (var y = 2; y <= 6; y++) a.Put(x, y, Front + 1, "Colonne cannelée");
-            a.Put(x, 7, Front + 1, "Chapiteau");
-            a.Put(x, 8, Front + 1, "Urne");
-            a.Put(side * 5, 5, Front + 1, "Bannière", Architect.N);
-            a.Put(side * 5, 6, Front + 1, "Bannière", Architect.N);
+            // Une longue tenture de couleur de chaque côté, et un brasero au pied.
+            for (var y = 4; y <= 8; y++) cloth.Put(side * 5, y, Front + 1, y is 4 or 8 ? "Étoffe brodée" : "Étoffe");
             a.Put(side * 4, 3, Front + 1, "Applique", Architect.N);
-            // Un gardien de pierre assis de chaque côté de l'allée.
-            a.Put(side * 5, 1, Front + 1, "Pierre ciselée");
-            a.Put(side * 5, 2, Front + 1, "Stèle gravée", Architect.N);
+            dark.Put(side * 4, 1, Front + 2, "Socle de colonne");
+            a.Put(side * 4, 2, Front + 2, "Brasero");
+            // Un gardien géant de pierre blanche : jambes, torse, épaules, tête et lance.
+            var x = side * 7;
+            dark.Put(x, 1, Front + 1, "Grandes dalles");
+            white.Put(x, 2, Front + 1, "Pilier");
+            white.Put(x, 3, Front + 1, "Pilier");
+            white.Put(x, 4, Front + 1, "Pierre ciselée");
+            white.Put(x - 1, 4, Front + 1, "Dalle (pierre polie)", 1);
+            white.Put(x + 1, 4, Front + 1, "Dalle (pierre polie)", 1);
+            white.Put(x, 5, Front + 1, "Pierre ciselée");
+            white.Put(x, 6, Front + 1, "Chapiteau");
+            for (var y = 2; y <= 7; y++) a.Put(x + side, y, Front + 1, "Poteau");
+            a.Put(x + side, 8, Front + 1, "Grappe de cristaux");
         }
-        for (var x = -2; x <= 2; x++) a.Put(x, H, Front + 1, "Corniche", Architect.N);
-        a.Put(0, H, Front, "Pierre gravée");
 
-        // Le toit à deux pans, percé de son jour, et une cheminée.
-        a.At(0, 0, Mid, otherFront: (use + 2) & 3).GableRoof(H + 1, W, 5, "Briques", "Vitrail");
-        for (var y = 1; y <= H + 7; y++) a.Put(-4, y, Back + 1, "Briques");
-        a.Put(-4, H + 8, Back + 1, "Muret (briques)");
-        a.Put(-4, 1, Back + 2, "Brasero");
-        a.Put(-4, 2, Back + 1, "Vitre");
+        // Le grand toit pentu, ses pignons à colombages et leur rosace.
+        tiles.At(0, 0, Mid).GableRoof(H + 1, W, 5, "Planches", "Vitrail");
+        foreach (var z in new[] { Back, Front })
+        {
+            for (var k = 0; k <= W; k++)
+            for (var x = -(W - k); x <= W - k; x++)
+                if (k is 0 || Math.Abs(x) == W - k || x == 0) a.Put(x, H + 1 + k, z, "Rondin");
+                else white.Put(x, H + 1 + k, z, "Petites briques");
+            for (var x = -2; x <= 2; x++)
+            for (var y = -2; y <= 2; y++)
+                if (Math.Abs(x) + Math.Abs(y) <= 2) a.Put(x, H + 3 + y, z, "Vitrail");
+        }
+        // Deux lucarnes sur chaque versant.
+        foreach (var side in new[] { -1, 1 })
+        foreach (var z in new[] { Mid - 2, Mid + 2 })
+        {
+            var x = side * 5;
+            white.Put(x, H + 3, z, "Petites briques");
+            a.Put(x + side, H + 3, z, "Vitrail");
+            a.Put(x + side, H + 2, z, "Dalle (planches)", 1);
+            tiles.Put(x, H + 4, z, "Tuiles");
+            tiles.Put(x + side, H + 4, z, "Dalle (tuiles)");
+            tiles.Put(x + side, H + 3, z - 1, "Dalle (tuiles)", 1);
+            tiles.Put(x + side, H + 3, z + 1, "Dalle (tuiles)", 1);
+        }
+        // Une haute cheminée sombre, qui dépasse le faîte.
+        for (var y = 1; y <= H + 9; y++) dark.Put(-4, y, Back - 1, "Briques");
+        dark.Put(-4, H + 10, Back - 1, "Muret (briques)");
+        a.Put(-4, 1, Back + 1, "Brasero");
 
-        // Au fond, une grande rosace entre deux bannières.
-        for (var x = -2; x <= 2; x++)
-        for (var y = 3; y <= 7; y++)
-            if (Math.Abs(x) + Math.Abs(y - 5) <= 2) a.Put(x, y, Back, "Vitrail");
-            else if (Math.Abs(x) + Math.Abs(y - 5) == 3) a.Put(x, y, Back, "Pierre ciselée");
+        // Au fond, deux bannières.
         foreach (var x in new[] { -3, 3 })
         foreach (var y in new[] { 4, 5 })
             a.Put(x, y, Back + 1, "Bannière", Architect.N);
@@ -160,11 +243,10 @@ public sealed partial class TerrainGenerator
             a.Put(x, H, Front - 3, "Poutre", 0);
             a.Put(x, H, Front - 7, "Poutre", 0);
         }
-        foreach (var z in new[] { Front - 5 })
-        foreach (var x in new[] { -1, 1 })
+        foreach (var x in new[] { -2, 2 })
         {
-            a.Put(x * 2, H, z, "Poteau");
-            a.Put(x * 2, H - 1, z, "Lanterne suspendue");
+            a.Put(x, H, Front - 5, "Poteau");
+            a.Put(x, H - 1, Front - 5, "Lanterne suspendue");
         }
         switch (use)
         {
