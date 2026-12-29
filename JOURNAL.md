@@ -374,3 +374,9 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Colosse des veilleurs : il flotte (plus de trou carré dans le sol), escalier de pierres pour monter, beaucoup plus rare (avis de la vue).
 - Quand l'hôte refuse le geste d'un invité (un ami plus rapide), l'objet ramassé est repris et le bloc posé est rendu. Testé par un test réseau, pas à deux.
 - À plusieurs, la nuit passe quand tout le monde s'est couché (dans la minute). Testé par un test réseau, pas à deux.
+
+## Attaques et ripostes (29 décembre)
+
+- Chaque monstre a sa tactique (tir à distance, charge, saccades, bond, pique-et-repart), avec parfois venin, ralentissement, recul ou carapace.
+- Frappées, la plupart des bêtes paisibles s'enfuient ; les dragons, les grandes bêtes et les bêtes à cornes ripostent. Les peuples ne peuvent pas être frappés.
+- Code : `Monsters.cs` et `Tactics.cs` (règles), `GameMonsters.cs` (projectiles). Testé par `dotnet test`, pas encore essayé manette en main.
