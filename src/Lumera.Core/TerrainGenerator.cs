@@ -95,7 +95,16 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1)
                 chunk.Set(x, h + 1, z, Block.HerbeLueur);
             else if (canyon)
             {
-                if (Noise.Hash(Seed + 28, wx, 0, wz) % 40 == 0) chunk.Set(x, h + 1, z, Block.RonceBraise);
+                var wash = WashAt(wx, wz, h);
+                var r = Noise.Hash(Seed + 28, wx, 0, wz);
+                if (wash == Wash.River) chunk.Set(x, h, z, Block.Eau);
+                else if (wash == Wash.Bank)
+                {
+                    chunk.Set(x, h, z, Block.Herbe);
+                    if (r % 100 < 14) chunk.Set(x, h + 1, z, Block.Roseau);
+                    else if (r % 100 < 45) chunk.Set(x, h + 1, z, Block.HerbeHaute);
+                }
+                else if (r % 40 == 0) chunk.Set(x, h + 1, z, Block.RonceBraise);
             }
             else if (!beach && !jungle && !mist && !lake && h > WorldConst.SeaLevel + 1)
             {

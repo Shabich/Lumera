@@ -26,6 +26,22 @@ public sealed partial class TerrainGenerator
         return plateau + (int)((WorldConst.SeaLevel + 3 - plateau) * cut);
     }
 
+    public enum Wash { Dry, Bank, River }
+
+    /// <summary>
+    /// Au fond des gorges (relief des mondes récents) : un filet d'eau et ses berges vertes.
+    /// L'eau ne se pose que là où le sol la retient des quatre côtés.
+    /// </summary>
+    public Wash WashAt(int x, int z, int height)
+    {
+        if (Relief < 2 || Canyon(x, z) < 0.99 || height <= WorldConst.SeaLevel) return Wash.Dry;
+        var gorge = Math.Abs(Noise.Fractal2(Seed + 26, x, z, 170, 2) - 32768);
+        if (gorge >= 2100) return Wash.Dry;
+        if (gorge >= 850) return Wash.Bank;
+        return HeightAt(x - 1, z) >= height && HeightAt(x + 1, z) >= height &&
+               HeightAt(x, z - 1) >= height && HeightAt(x, z + 1) >= height ? Wash.River : Wash.Bank;
+    }
+
     /// <summary>La couleur d'une strate dépend seulement de la hauteur : elles s'alignent d'une paroi à l'autre.</summary>
     private static Block Stratum(int y) => ((y / 3) % 4) switch
     {
@@ -84,6 +100,8 @@ public sealed partial class TerrainGenerator
             var z = cz * DecorCell + 2 + (int)((r >> 12) % 7);
             if (!IsCanyon(x, z) || Built(x, z)) continue;
             var ground = HeightAt(x, z);
+            // La rivière garde son lit dégagé.
+            if (WashAt(x, z, ground) != Wash.Dry) continue;
             // Sur du plat seulement : rien qui pende au bord d'une gorge.
             if (Math.Abs(HeightAt(x - 2, z) - ground) > 2 || Math.Abs(HeightAt(x + 2, z) - ground) > 2 ||
                 Math.Abs(HeightAt(x, z - 2) - ground) > 2 || Math.Abs(HeightAt(x, z + 2) - ground) > 2) continue;
