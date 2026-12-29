@@ -40,3 +40,9 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 1. [fait] Catalogue de construction : 920 blocs.
 2. [fait] Refaits avec eux : villages Kitsa, Nélis, Orunes, Aïrans ; ruines ; lieux rares.
 3. Puis le jeu en équipe (à partir du 2026-12-30, avec l'utilisateur).
+
+## Demandes du 2026-12-29 (après un essai : « c'est magnifique, continue comme ça »)
+1. [ ] Blocs vivants : le coffre s'ouvre vraiment ; portes qui pivotent ; et de même pour ce qui s'y prête
+      (volets, fours qui s'allument, lit, lanternes…).
+2. [ ] Shaders pour un rendu plus réaliste (lumière, eau, feuillage qui bouge, brume, reflets).
+3. [ ] Vrais nuages en volume, qui s'entremêlent aux îles volantes.
