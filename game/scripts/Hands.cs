@@ -93,7 +93,7 @@ public sealed partial class Hands : Node3D
         {
             // Monte à la bouche, y reste, puis redescend.
             var near = Mathf.SmoothStep(0, 0.2f, (float)_eat) * (1 - Mathf.SmoothStep(0.85f, 1, (float)_eat));
-            var mouth = new Vector3(0.07f, -0.15f, -0.27f);
+            var mouth = new Vector3(0.09f, -0.18f, -0.28f);
             // Manger : de petits coups répétés. Boire : on penche de plus en plus.
             if (!_drinking) mouth.Y += Mathf.Sin((float)(_eat - 0.2) / 0.19f * Mathf.Tau) * 0.018f;
             place = place.Lerp(mouth, near);

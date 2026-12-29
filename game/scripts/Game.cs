@@ -135,6 +135,7 @@ public sealed partial class Game : Node3D
         LoadMagic();
         AddChild(_sounds);
         _hud.Select(_slot);
+        _ = Fx;
     }
 
     public bool InventoryOpen => _hud.PanelOpen;

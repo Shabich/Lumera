@@ -15,7 +15,7 @@ public sealed partial class Hud
             var colors = new Gradient
             {
                 Offsets = [0.35f, 1],
-                Colors = [new Color(0.8f, 0.05f, 0.1f, 0), new Color(0.8f, 0.05f, 0.1f, 0.65f)],
+                Colors = [new Color(0.8f, 0.05f, 0.1f, 0), new Color(0.8f, 0.05f, 0.1f, 0.5f)],
             };
             _hurt = new TextureRect
             {
