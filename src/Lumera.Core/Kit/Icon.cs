@@ -23,6 +23,7 @@ public static partial class Kit
         };
         if (info.Connect != Connect.None)
             boxes = BoxesBetween(info);
+        boxes = WholeDoor(item) ?? boxes;
         foreach (var box in boxes)
         {
             Tile TileFor(Tile own) => box.Tile > 0 && info.Extra is { } extra ? extra[box.Tile - 1] : own;

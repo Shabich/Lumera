@@ -93,7 +93,7 @@ var catalogue = new Lazy<JsonElement>(() =>
         b.Id == b.Item && b.Id is not (Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest) &&
         (!Resonance.Is(b.Id) || b.Id == Block.PontDeLumiere || Resonance.Read(b.Id).Kind != Echo.Pont)).Select(b => new
     {
-        id = $"bloc:{b.Id}", kind = "Blocs", name = b.Name, role = b.Role, version = GameInfo.Version,
+        id = $"bloc:{b.Id}", kind = Resonance.Is(b.Id) ? "Résonance" : "Blocs", name = b.Name, role = b.Role, version = GameInfo.Version,
         // Les appareils d'écho ont des volumes à deux textures : on montre leur icône et leur forme.
         shape = Resonance.Is(b.Id) ? "Icon" : b.Shape.ToString(), full = b.Shape.ToString(), icon = $"/icon/{(int)b.Id}.png",
         // Coffre et four : la face avant est différente des flancs.
@@ -105,10 +105,12 @@ var catalogue = new Lazy<JsonElement>(() =>
     // Le catalogue de construction : une rubrique par famille ; l'icône dans la carte, le volume en grand.
     var building = Blocks.List.Where(b => b.Family is not null && b.Id == b.Item).Select(b => new
     {
-        id = $"bloc:{(int)b.Id}", kind = $"Construction : {b.Family!.Stone}", name = b.Name, role = b.Role, version = GameInfo.Version,
+        id = $"bloc:{(int)b.Id}",
+        // Les portes et les échelles ont leur rubrique : au milieu d'une centaine de blocs, on ne les voyait pas.
+        kind = b.Climbable || Kit.DoorHalf(b.Id) is not null ? "Portes et échelles" : $"Construction : {b.Family!.Stone}", name = b.Name, role = b.Role, version = GameInfo.Version,
         shape = "Icon", full = b.Shape.ToString(), icon = $"/icon/{(int)b.Id}.png",
         top = $"/texture/{(int)b.Top}.png", side = $"/texture/{(int)b.Side}.png", bottom = $"/texture/{(int)b.Bottom}.png",
-        boxes = Blocks.BoxesOf(b.Id).Select(x => new[] { x.X0, x.Y0, x.Z0, x.X1, x.Y1, x.Z1 }),
+        boxes = (Kit.WholeDoor(b.Id) ?? Blocks.BoxesOf(b.Id)).Select(x => new[] { x.X0, x.Y0, x.Z0, x.X1, x.Y1, x.Z1 }),
         older = Array.Empty<object>(),
     });
     var textures = Textures.All.Select(t => new

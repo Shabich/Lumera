@@ -76,7 +76,7 @@ Astuces : un relais inversé fait l'interrupteur « à l'envers » ; trois relai
 | Carillon des rêves | fusion de deux mondes |
 
 ## Portes et échelles
-Chaque pays a sa porte (deux blocs de haut, haut vitré) et son échelle (Espace pour monter, C pour descendre).
+Chacun des 10 pays a sa porte (deux blocs de haut, haut vitré) et son échelle (Espace pour monter, C pour descendre).
 
 ## Ce qui manque
 - Pierre-plume : pas encore de recette. Cristal de mémoire : pas encore dans le jeu.
@@ -188,7 +188,7 @@ Sur certaines grandes îles : terrasse, quatre tours à voiles, port des monture
 | Grotte aux racines anciennes | grandes cavernes |
 | Grotte aux fossiles (cages thoraciques) | grandes cavernes |
 
-## Catalogue de construction (936 blocs)
+## Catalogue de construction (950 blocs)
 92 modèles, chacun dans 10 familles : Prés, Jungle, Canyon, Brume, Lacs, Profondeurs, Mer, Ciel, Vallées, Veilleurs.
 Chaque famille a sa roche, son bois, son étoffe, ses couleurs et son emblème.
 

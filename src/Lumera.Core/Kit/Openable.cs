@@ -54,6 +54,15 @@ public static partial class Kit
         return index < 4 ? 1 : -1;
     }
 
+    /// <summary>La porte entière, réduite pour tenir dans une case : pour les icônes et la galerie.</summary>
+    public static Box[]? WholeDoor(Block item)
+    {
+        if (DoorHalf(item) != 1) return null;
+        return [.. ((Box[][])[Blocks.BoxesOf(item), Blocks.BoxesOf((Block)((int)item + 4))])
+            .SelectMany((half, i) => half.Select(b =>
+                new Box(0.08f + b.X0 * 0.84f, (i + b.Y0) / 2, 0.45f + (b.Z0 - 0.75f) / 4, 0.08f + b.X1 * 0.84f, (i + b.Y1) / 2, 0.45f + (b.Z1 - 0.75f) / 4, b.Tile)))];
+    }
+
     /// <summary>Vrai si l'on passe de l'un à l'autre en ouvrant ou en fermant.</summary>
     public static bool Toggles(Block current, Block wanted) =>
         (int)current >= FirstId && (int)wanted >= FirstId &&
