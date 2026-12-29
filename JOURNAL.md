@@ -254,3 +254,4 @@
 - Vérifié en captures (jour, soir, intérieur). Non testé : parcours à la main, effet sur un village déjà modifié dans une ancienne sauvegarde.
 - Village néli refait (maisons à pignons, kiosque, pontons) et village orune (halles monumentales, fontaine,
   jardins clos). Vérifiés en captures.
+- Village aïran refait : terrasse à rose des vents, tours à dômes, voiles, port et barque du ciel.
