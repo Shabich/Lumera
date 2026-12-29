@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.32.0 : la résonance.** Des cristaux qui chantent et actionnent des mécanismes sans fils, de nouvelles portes et échelles, des rivières dans les canyons et des arches en mer.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.33.0 : le jeu complet prend forme.** Créer ses mondes en survie ou créatif avec ses réglages, un écran « Amis », et son apparence à composer.
 
 ## Lancer le jeu
 
@@ -17,7 +17,7 @@ Télécharge la version de ton système dans les *Releases* du dépôt, décompr
 
 Tout le monde doit avoir **la même version** du jeu, et l'heure réglée automatiquement.
 
-1. L'hôte clique sur **Jouer**, appuie sur Échap, choisit son nom puis **Ouvrir aux amis**.
+1. L'hôte ouvre son monde, appuie sur Échap, choisit son nom puis **Ouvrir aux amis**.
    Le menu affiche un **code** et une **adresse**.
 2. L'ami écrit cette adresse et ce code dans le menu d'accueil, puis **Rejoindre**.
 
@@ -29,8 +29,8 @@ Tout le monde doit avoir **la même version** du jeu, et l'heure réglée automa
 
 ### Chacun sa copie
 
-L'invité reçoit une copie du monde et la garde. Il peut ensuite y jouer seul (bouton **Jouer seul :
-Rêve de …** au menu). Quand vous vous retrouvez, les deux copies **fusionnent** toutes seules :
+L'invité reçoit une copie du monde et la garde. Il peut ensuite y jouer seul (menu **Mes mondes**,
+monde « Rêve de … »). Quand vous vous retrouvez, les deux copies **fusionnent** toutes seules :
 
 - ce que chacun a construit à des endroits différents est gardé ;
 - si vous avez modifié **le même carré de 16×16 blocs**, la modification la plus récente l'emporte
@@ -69,16 +69,23 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
   Un coffre plein ne peut pas être cassé.
 - Clic droit sur le lit : c'est là que tu reviendras si tu t'évanouis.
 
+## Tes mondes
+
+**Mes mondes** → **Nouveau monde** : un nom, une graine (facultative), survie ou créatif, puis le paysage et
+les créatures. En créatif : vol (double Espace ou F), ni faim ni dégâts, casse rapide, tous les objets avec E.
+Le détail des réglages est dans [CATALOGUE.md](CATALOGUE.md).
+
 ## Amis
 
 - La première fois, ton ami entre avec le **code d'invitation**. Il est alors ajouté à la bande du monde.
-- Ensuite, plus de code : au menu, bouton **Rejoindre** à côté du monde (l'hôte doit avoir ouvert aux amis,
-  et avoir gardé la même adresse).
-- **Amis et identité** : voir les membres, qui est en ligne (chez l'hôte), en retirer un.
+- Ensuite, plus de code : dans **Amis** (ou **Mes mondes**), bouton **Rejoindre** (l'hôte doit avoir ouvert
+  aux amis, et avoir gardé la même adresse).
+- **Amis** : qui est dans la partie et à quelle distance, quelles parties sont ouvertes, retirer un ami.
+  En jeu, la touche **Tab** montre où sont les autres.
 
 ## Changer d'ordinateur
 
-Dans **Amis et identité** : choisis un mot de passe, **Exporter mon identité**. Sur l'autre ordinateur :
+Dans **Amis** → **Mon identité** : choisis un mot de passe, **Exporter mon identité**. Sur l'autre ordinateur :
 même mot de passe, **Importer une identité**. Ce fichier contient ta clé et tes mondes : ne le partage
 jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 
@@ -87,8 +94,8 @@ jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 - **Minicarte** en bas à droite ; **M** ouvre la grande carte (molette : zoom). Elle montre ce que tu as
   déjà vu, tes amis et ton lit.
 - La nuit, les **lanternes** et le **four** éclairent autour d'eux.
-- **Options graphiques** (au menu) : qualité basse, moyenne ou élevée ; textures unies, 16 ou 32 ;
-  distance d'affichage ; minicarte.
+- **Options** (au menu) : qualité basse, moyenne ou élevée ; textures unies, 16 ou 32 ; distance
+  d'affichage ; minicarte ; sons et musique ; plein écran ; champ de vision ; vitesse de la souris.
 
 ## Animaux
 
@@ -134,7 +141,7 @@ remplace à la main une dernière fois.
 ## Sons et musique
 
 Pas, blocs, eau, voix des animaux, ambiances (jour, nuit, sous terre) et une musique lente de temps en
-temps. Volumes dans **Options graphiques**.
+temps. Volumes dans **Options**.
 
 ## La Jungle-Cathédrale
 
@@ -168,7 +175,8 @@ grandes cavernes : cristaux, champignons-phares et lacs de **lave** (elle brûle
 
 ## Ton Veilleur et les bêtes paisibles
 
-Dans **Options graphiques**, choisis ton apparence parmi 5 hommes et 5 femmes : tes amis te voient ainsi.
+Dans **Mon apparence**, pars d'un des 10 modèles puis change la peau, la coiffure, la tenue… : tes amis te
+voient ainsi.
 Dans le monde, touche (clic droit) la **méduse de vent** pour devenir léger, la **tortue-jardin** pour
 cueillir des baies, le **golem de mousse** pour recevoir des graines. Et lève les yeux : la **baleine céleste**
 passe parfois très haut.
