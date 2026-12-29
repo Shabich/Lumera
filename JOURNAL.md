@@ -258,3 +258,6 @@
 - Ruines refaites avec la pierre des veilleurs : temple à degrés, cité engloutie, observatoire ; statue rhabillée. Vérifiées en captures.
 - Lieux rares enrichis : escalier en spirale et belvédère de l'arbre-monde, sanctuaire du cœur, sanctuaire sur
   le dos du golem, mémorial des baleines. Vérifiés en captures. Non parcouru à pied à la main.
+
+## Version 0.24.0 (2026-12-29)
+Catalogue de construction et architecture refaite, publiés ensemble.
