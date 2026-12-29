@@ -193,3 +193,17 @@ Offre la nourriture (clic droit), puis tiens l'équilibre quelques secondes.
 - **Dans l'eau** : orque (nectar), tortue marine (graines), raie manta (poisson grillé), dauphin-comète (poisson), homard-forteresse (poisson grillé).
 
 Tenir la nourriture d'un monstre le calme.
+
+## Cauchemars
+
+Six monstres de la nuit. Modèles et animations dans `src/Lumera.Core/Bestiary/Nightmares.cs`, une voix chacun.
+Leur comportement est dans `Monsters.cs`. Geste « Curieux » = attaque.
+
+| Cauchemar | Signe particulier | Attaque |
+|---|---|---|
+| Songecreux | très maigre, sans visage, les bras traînent au sol | lève les deux bras puis les abat |
+| Chuchoteur | voile noir qui flotte, trois petits yeux pâles | s'ouvre en grand et tend des doigts d'ombre |
+| Pantin | marionnette de bois cassée, fils vers le vide, gestes saccadés | hissé bras levés, puis lâché |
+| Mange-rêves | bête trapue, un coussin déchiré sur le dos | ouvre sa gueule d'ombre, aspire, claque |
+| Brame-nuit | grand cerf décharné, bois en ronces, lueur entre les côtes | gratte le sol, baisse les bois et charge |
+| Main rampante | main d'ombre qui court sur ses doigts | se ramasse, bondit et agrippe |
