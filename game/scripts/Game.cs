@@ -498,7 +498,8 @@ public sealed partial class Game : Node3D
     private Interaction InteractFor(Veilleur player, int creatureId, int held)
     {
         var c = _wildlife.All.FirstOrDefault(c => c.Id == creatureId);
-        if (c is null || Math.Abs(c.X - player.X) > 8 || Math.Abs(c.Z - player.Z) > 8) return default;
+        // Un peu large : la baleine est grande, et l'invité la voit avec un léger retard.
+        if (c is null || Math.Abs(c.X - player.X) > 11 || Math.Abs(c.Z - player.Z) > 11) return default;
         return _wildlife.Interact(creatureId, held);
     }
 
