@@ -86,7 +86,7 @@ app.MapGet("/api/items", () =>
         shape = "Flat", top = $"/texture/{t}.png", side = $"/texture/{t}.png", bottom = $"/texture/{t}.png",
         older = Older(t),
     });
-    var objects = Items.List.Where(i => i.Id >= 1000).Select(i => new
+    var objects = Items.List.Where(i => i.Id >= 1000 && i.Id < Kit.FirstId).Select(i => new
     {
         id = $"objet:{i.Id}", kind = "Objets", name = i.Name, role = $"{i.Role} {Recipe(i.Id)}", version = GameInfo.Version,
         shape = "Flat", top = $"/texture/{i.Icon}.png", side = $"/texture/{i.Icon}.png", bottom = $"/texture/{i.Icon}.png",

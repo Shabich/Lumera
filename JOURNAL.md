@@ -242,7 +242,7 @@
   Le jeu en équipe : à partir du 2026-12-30, avec lui.
 
 ## 2026-12-29, catalogue de construction
-- 91 modèles × 10 familles de biomes = 910 blocs, avec 370 textures dessinées par le code (`src/Lumera.Core/Kit/`).
+- 92 modèles × 10 familles de biomes = 920 blocs, avec 370 textures dessinées par le code (`src/Lumera.Core/Kit/`).
 - Formes en volumes, clôtures et murets qui se raccordent, escaliers renversables, dalles hautes, icônes en volume.
 - Règle : dans `Kit.Pieces()`, on ajoute seulement à la fin (les numéros sont dans les sauvegardes).
 - Ensuite : reconstruire les villages, les ruines et les lieux rares avec ces blocs, en architecte (demande de l'utilisateur).

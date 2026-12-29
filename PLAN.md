@@ -37,6 +37,6 @@ Une étape n'est cochée que si ses tests passent et que le jeu se lance sans er
 La galerie commence dès l'étape 1 et grandit avec le jeu.
 
 ## Architecture (demande du 2026-12-29)
-1. [fait] Catalogue de construction : 910 blocs.
+1. [fait] Catalogue de construction : 920 blocs.
 2. Refaire avec eux, avec le souci du détail : villages Kitsa, Nélis, Orunes, Aïrans ; ruines ; lieux rares.
 3. Puis le jeu en équipe (à partir du 2026-12-30, avec l'utilisateur).

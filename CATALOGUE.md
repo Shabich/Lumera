@@ -168,8 +168,8 @@ Sur certaines grandes îles : terrasse, quatre tours à voiles, port des monture
 | Grotte aux racines anciennes | grandes cavernes |
 | Grotte aux fossiles (cages thoraciques) | grandes cavernes |
 
-## Catalogue de construction (910 blocs)
-91 modèles, chacun dans 10 familles : Prés, Jungle, Canyon, Brume, Lacs, Profondeurs, Mer, Ciel, Vallées, Veilleurs.
+## Catalogue de construction (920 blocs)
+92 modèles, chacun dans 10 familles : Prés, Jungle, Canyon, Brume, Lacs, Profondeurs, Mer, Ciel, Vallées, Veilleurs.
 Chaque famille a sa roche, son bois, son étoffe, ses couleurs et son emblème.
 
 | Rubrique | Modèles |
