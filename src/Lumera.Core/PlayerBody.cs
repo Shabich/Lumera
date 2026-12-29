@@ -68,6 +68,24 @@ public sealed class PlayerBody
     /// <summary>Vitesse de chute au dernier atterrissage de cette image (0 sinon).</summary>
     public double LandingSpeed { get; private set; }
 
+    private double _held = 1;
+
+    /// <summary>Retenu par un monstre : la vitesse baisse, puis revient d'elle-même.</summary>
+    public void Hamper(double factor) => _held = Math.Min(_held, factor);
+
+    /// <summary>Poussé ou aspiré, sans traverser les murs.</summary>
+    public void Shove(Func<BlockPos, Block?> blockAt, double dx, double dz)
+    {
+        Move(blockAt, 0, dx);
+        Move(blockAt, 2, dz);
+    }
+
+    /// <summary>Soulevé du sol.</summary>
+    public void Toss(double speed)
+    {
+        if (OnGround) (VelocityY, OnGround) = (speed, false);
+    }
+
     /// <summary>Une plante-mâchoire est-elle à portée de morsure ?</summary>
     public bool Bitten(Func<BlockPos, Block?> blockAt)
     {
@@ -125,6 +143,9 @@ public sealed class PlayerBody
         }
         var drake = Mount == Species.Drake;
         // Les montures à pied sont plus rapides que la marche.
+        // Ce qui nous retient lâche peu à peu.
+        var held = _held;
+        _held = Math.Min(1, _held + dt * 2);
         var speed = Saddles.Flies(Mount) ? 13.0 : Flying ? 14.0 : inWater ? 3.0 : drake ? 9.0 : Mount is null ? 4.6 : 8.0;
         var swimmer = Saddles.Swims(Mount);
         if (swimmer) speed = inWater ? 11 : 1.5;
@@ -133,6 +154,7 @@ public sealed class PlayerBody
         if (input.Sprint) speed *= Flying ? 2.5 : Saddles.Flies(Mount) ? 1.7 : 1.45;
 
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
+        speed *= held;
         double scale = length > 1 ? speed / length : speed;
 
         if (flying)

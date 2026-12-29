@@ -18,6 +18,7 @@ public sealed class Vitals
         Food = Math.Max(0, Food - dt * Max / (running ? 600 : 1500));
         // L'orque partage son air : on tient huit fois plus longtemps.
         Air = headUnderwater ? Math.Max(0, Air - dt / (sharedAir ? 8 : 1)) : Math.Min(Breath, Air + dt * 4);
+        if (Venom > 0) { Venom -= dt; Health -= dt * 0.8; }
         if (Air <= 0) Health -= dt * 2;
         else if (Food <= 0) Health = Math.Max(Math.Min(Health, 1), Health - dt * 0.25); // la faim seule ne tue pas
         else if (Food > 14 && Health < Max) Health = Math.Min(Max, Health + dt * 0.5);
@@ -57,7 +58,19 @@ public sealed class Vitals
     /// <summary>Brûlure ou coup.</summary>
     public void Hurt(double amount) => Health -= amount;
 
-    public void Revive() => (Health, Food, Air) = (Max, Math.Max(Food, 10), Breath);
+    /// <summary>Secondes de venin qui restent.</summary>
+    public double Venom { get; private set; }
+
+    /// <summary>Faim creusée, souffle coupé, venin : les ruses des monstres.</summary>
+    public void Weaken(double hunger, double choke, double venom)
+    {
+        Food = Math.Max(0, Food - hunger);
+        // Sans souffle, c'est la vie qui part.
+        if (choke > 0) Health -= choke;
+        Venom = Math.Max(Venom, venom);
+    }
+
+    public void Revive() => (Health, Food, Air, Venom) = (Max, Math.Max(Food, 10), Breath, 0);
 
     public VitalsState Save() => new(Health, Food);
 
