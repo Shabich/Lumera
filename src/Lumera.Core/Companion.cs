@@ -151,6 +151,31 @@ public sealed class CompanionWalker(Random random)
 
     public void Hide() => Present = false;
 
+    /// <summary>Vient de réapparaître au loin : il faut encore le poser sur le sol.</summary>
+    private bool _land;
+
+    /// <summary>Cherche autour du joueur une colonne où le compagnon tient debout, et l'y pose.</summary>
+    private void Land(World world, double px, double py, double pz)
+    {
+        _land = false;
+        var from = Math.Atan2(Body.Z - pz, Body.X - px);
+        for (var turn = 0; turn < 8; turn++)
+        for (var reach = 30; reach >= 10; reach -= 10)
+        {
+            var angle = from + turn * Math.PI / 4;
+            double x = px + Math.Cos(angle) * reach, z = pz + Math.Sin(angle) * reach;
+            int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z);
+            for (var y = (int)py + 8; y >= (int)py - 8; y--)
+            {
+                if (world.Peek(new BlockPos(bx, y - 1, bz)) is not { } under || !Blocks.IsSolid(under)) continue;
+                if (world.Peek(new BlockPos(bx, y, bz)) is not { } a || Blocks.IsSolid(a) || Blocks.IsWater(a) || a == Block.Lave) continue;
+                if (world.Peek(new BlockPos(bx, y + 1, bz)) is not { } b || Blocks.IsSolid(b)) continue;
+                (Body.X, Body.Y, Body.Z) = (x, y, z);
+                return;
+            }
+        }
+    }
+
     /// <summary>Siffle : de loin, il réapparaît à une trentaine de blocs et on le voit arriver.</summary>
     public void Whistle(Species species, double px, double py, double pz)
     {
@@ -162,6 +187,7 @@ public sealed class CompanionWalker(Random random)
             var angle = !Present || distance < 1 ? random.NextDouble() * Math.Tau : Math.Atan2(dz, dx);
             Body.Species = species;
             (Body.X, Body.Y, Body.Z) = (px + Math.Cos(angle) * 30, py + (species == Species.FeeDragon ? 8 : 2), pz + Math.Sin(angle) * 30);
+            _land = species is not (Species.FeeDragon or Species.Orque);
         }
         (Present, Coming, _coming) = (true, true, 0);
     }
@@ -174,6 +200,7 @@ public sealed class CompanionWalker(Random random)
         var flying = Body.Species == Species.FeeDragon;
         var model = Creatures.Get(Body.Species);
         if (Body.Species == Species.Orque) return Swim(world, px, py, pz, dt);
+        if (Coming && _land) Land(world, px, py, pz);
         if (Coming)
         {
             _coming += dt;

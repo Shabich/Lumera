@@ -129,7 +129,7 @@ public sealed class WorldStorage
         WriteAtomic(Path.Combine(_root, "player.json"), JsonSerializer.SerializeToUtf8Bytes(state));
 
     /// <summary>Écrit à côté puis renomme : une coupure de courant ne laisse pas un fichier à moitié écrit.</summary>
-    private static void WriteAtomic(string path, byte[] data)
+    internal static void WriteAtomic(string path, byte[] data)
     {
         var tmp = path + ".tmp";
         using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write))

@@ -173,6 +173,8 @@ public sealed class PlayerBody
             if (OnGround && !inWater && Mount is null && !Weightless && !Boots && !_dropping && !_cradled) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
+        // Un plafond au ciel : au-delà, la liaison avec un ami serait refusée.
+        if (Y > WorldConst.Height + 64) (Y, VelocityY) = (WorldConst.Height + 64, Math.Min(VelocityY, 0));
         if (OnGround || inWater || Flying) _dropping = _cradled = false;
     }
 

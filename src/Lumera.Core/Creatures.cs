@@ -981,7 +981,12 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         c.Carry -= dt;
         c.Anim = Anim.Marche;
         var speed = Creatures.Get(c.Species).Walk * 2.2 * dt;
-        if (!Step(world, c, -Math.Sin(c.Yaw) * speed, -Math.Cos(c.Yaw) * speed, climb: 2)) c.Yaw += (float)(2.5 * dt);
+        var (x, y, z) = (c.X, c.Y, c.Z);
+        var moved = Step(world, c, -Math.Sin(c.Yaw) * speed, -Math.Cos(c.Yaw) * speed, climb: 2);
+        // Le cavalier dépasse : sous les branches basses, on tourne au lieu de l'y coincer.
+        if (moved && !Free(world, (int)Math.Floor(c.X), (int)Math.Floor(c.Y + 0.01) + 2, (int)Math.Floor(c.Z)))
+            ((c.X, c.Y, c.Z), moved) = ((x, y, z), false);
+        if (!moved) c.Yaw += (float)(2.5 * dt);
     }
 
     private static void Cruise(Creature c, double dt)

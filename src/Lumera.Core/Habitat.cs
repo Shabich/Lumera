@@ -94,6 +94,9 @@ public sealed partial class Wildlife
     /// <summary>Vrai si cette créature prend vraiment cet objet : il quitte alors le sac le temps de la réponse.</summary>
     public static bool Takes(Species s, int held) => held != 0 && (held, s) switch
     {
+        // La nourriture préférée d'une monture s'offre, elle ne se mange pas.
+        _ when CompanionData.IsMount(s) && held == CompanionData.FavoriteFood(s) => true,
+        (Items.Ragout, Species.Dragon) => true,
         (Items.Ble, Species.Pelotin) or (Items.Baie, Species.Balancin or Species.Cabri) or (Items.Graines, Species.Fouisseur) => true,
         _ => Gifts.TryGetValue(s, out var gift) && gift.Want == held,
     };

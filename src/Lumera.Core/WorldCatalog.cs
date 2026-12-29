@@ -55,8 +55,7 @@ public static class WorldCatalog
         var root = Path.Combine(worlds, folder);
         if (name.Length == 0 || WorldStorage.ReadMeta(root) is not { } meta) return;
         var path = Path.Combine(root, "world.json");
-        File.WriteAllBytes(path + ".tmp", JsonSerializer.SerializeToUtf8Bytes(meta with { Name = name }));
-        File.Move(path + ".tmp", path, overwrite: true);
+        WorldStorage.WriteAtomic(path, JsonSerializer.SerializeToUtf8Bytes(meta with { Name = name }));
     }
 
     /// <summary>Déplace le monde dans « mondes-retires », à côté du dossier des mondes. Renvoie sa nouvelle place.</summary>

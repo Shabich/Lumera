@@ -90,12 +90,15 @@ public sealed class ClientSession : Session
         } while (sent < index.Count);
     }
 
+    private DateTime _heard = DateTime.UtcNow;
+
     public override void Poll(double timeOfDay)
     {
         if (Ended is not null) return;
         // Tant que le monde n'est pas créé, on s'arrête après la bienvenue : la suite attend dans la file.
         for (var i = 0; i < 200 && (Welcome is null || _world is not null) && _link.TryReceive(out var message); i++)
         {
+            _heard = DateTime.UtcNow;
             try { Handle(message); }
             catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException or System.Text.Json.JsonException)
             {
@@ -103,7 +106,9 @@ public sealed class ClientSession : Session
             }
             if (Ended is not null) return;
         }
-        if (_link.Closed && (Welcome is null || _world is not null)) End("La liaison avec l'hôte est coupée.");
+        // Un hôte en veille ne ferme rien : sans nouvelles, on le dit au lieu de rester dans un monde figé.
+        var silent = _world is not null && DateTime.UtcNow - _heard > Protocol.Silence;
+        if (silent || _link.Closed && (Welcome is null || _world is not null)) End("La liaison avec l'hôte est coupée.");
     }
 
     private void Handle(byte[] message)
@@ -189,9 +194,7 @@ public sealed class ClientSession : Session
                         throw new InvalidDataException("Coffre invalide.");
                     content[i] = new Stack(id, n);
                 }
-                // Le coffre garde son orientation.
-                _world.ApplyRemote(at, _world.Peek(at) is { } there && Blocks.IsChest(there) ? there : Block.Coffre, date);
-                if (_world.ChestAt(at) is { } mineSlots) content.CopyTo(mineSlots, 0);
+                _world.ReceiveChest(at, content, date);
                 OnChest(at);
                 break;
             case Msg.Farm:

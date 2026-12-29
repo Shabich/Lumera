@@ -43,6 +43,9 @@ public static class Protocol
     public const int MaxManifest = 200_000;
 
     /// <summary>Une date trop loin dans le futur ferait gagner un chunk pour toujours : on la refuse.</summary>
+    /// <summary>Sans un seul message pendant ce temps, la liaison est considérée comme perdue.</summary>
+    public static readonly TimeSpan Silence = TimeSpan.FromSeconds(45);
+
     public static bool PlausibleDate(long modifiedUtcMs) =>
         modifiedUtcMs > 0 && modifiedUtcMs <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 2 * MaxClockGapMs;
 

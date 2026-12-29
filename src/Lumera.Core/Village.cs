@@ -24,7 +24,7 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
         ],
         Job.Tissage =>
         [
-            new((int)Block.Liane, 6, [(Items.Duvet, 1)], Station.Hand),
+            new((int)Block.Liane, 3, [(Items.Duvet, 1)], Station.Hand),
             new(Items.Duvet, 1, [(Items.Nectar, 2)], Station.Hand),
         ],
         // La conteuse demande qu'on lui rapporte les lanternes perdues.

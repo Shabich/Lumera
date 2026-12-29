@@ -81,6 +81,17 @@ public sealed class World
         return changed;
     }
 
+    /// <summary>Le contenu d'un coffre envoyé par l'hôte, avec sa date.</summary>
+    public void ReceiveChest(BlockPos p, Stack?[] content, long modifiedUtcMs)
+    {
+        var there = Peek(p) is { } b && Blocks.IsChest(b) ? b : Block.Coffre;
+        ApplyRemote(p, there, modifiedUtcMs);
+        if (ChestAt(p) is not { } mine) return;
+        content.CopyTo(mine, 0);
+        // Le bloc n'a pas changé, mais son contenu si.
+        _unsaved.Add(p.Chunk);
+    }
+
     /// <summary>Remplace un chunk par la copie reçue de l'hôte.</summary>
     public void Replace(Chunk chunk)
     {

@@ -130,7 +130,7 @@ public sealed class SeaLifeTests
         for (var dx = -3; dx <= 3; dx++)
             world.GetBlock(new BlockPos(-185 + dx * 16, 1, -49 + dz * 16));
         var floor = world.Generator.HeightAt(-185, -49);
-        var life = new Wildlife(new Random(3), clock: () => 5000);
+        var life = new Wildlife(new Random(2), clock: () => 5000);
         var diver = new Presence(1, -185, WorldConst.SeaLevel + 20, -49, 0);
         var seen = 0;
         var eaten = false;

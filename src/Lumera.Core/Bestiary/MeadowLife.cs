@@ -13,13 +13,13 @@ public sealed partial class Wildlife
         var distance = 18 + random.NextDouble() * 24;
         double cx = near.X + Math.Cos(angle) * distance, cz = near.Z + Math.Sin(angle) * distance;
         ReadOnlySpan<Species> natives =
-            [Species.Mousseron, Species.RenardBraise, Species.HibouEcorce, Species.LievrePissenlit, Species.OursRuche, Species.CerfCerisier, Species.EcureuilPlaneur, Species.PapillonVitrail];
+            [Species.Mousseron, Species.RenardBraise, Species.HibouEcorce, Species.LievrePissenlit, Species.OursRuche, Species.CerfCerisier, Species.EcureuilPlaneur];
         ReadOnlySpan<Species> jungle =
-            [Species.PanthereLiane, Species.ParesseuxJardin, Species.GrenouilleCloche, Species.ToucanLanterne, Species.SerpentPlumes, Species.GorilleMousse, Species.PapillonVitrail];
+            [Species.PanthereLiane, Species.ParesseuxJardin, Species.GrenouilleCloche, Species.GorilleMousse];
         var deep = world.Generator.IsJungle((int)Math.Floor(cx), (int)Math.Floor(cz));
         var species = deep ? jungle[random.Next(jungle.Length)] : natives[random.Next(natives.Length)];
         var alone = species is Species.OursRuche or Species.CerfCerisier or Species.HibouEcorce or
-            Species.PanthereLiane or Species.ParesseuxJardin or Species.SerpentPlumes or Species.GorilleMousse;
+            Species.PanthereLiane or Species.ParesseuxJardin or Species.GorilleMousse;
         if (alone && _creatures.Any(c => c.Species == species && Distance2(c, near) < 80 * 80)) return false;
         var born = false;
         for (var i = alone ? 1 : random.Next(1, 4); i > 0; i--)

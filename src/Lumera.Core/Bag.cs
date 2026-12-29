@@ -47,6 +47,27 @@ public sealed class Bag
         return count;
     }
 
+    /// <summary>Met de côté ce qui n'a pas de place : rien ne se perd.</summary>
+    public void Keep(int item, int count)
+    {
+        if (Items.IsKnown(item) && count > 0) Overflow[item] = Overflow.GetValueOrDefault(item) + count;
+    }
+
+    /// <summary>Range ce qui attendait, tant qu'il y a de la place ; vrai si quelque chose est entré.</summary>
+    public bool Reclaim()
+    {
+        var moved = false;
+        foreach (var (item, count) in Overflow.ToArray())
+        {
+            var left = Add(item, count);
+            if (left == count) continue;
+            moved = true;
+            if (left == 0) Overflow.Remove(item);
+            else Overflow[item] = left;
+        }
+        return moved;
+    }
+
     /// <summary>Retire jusqu'à ce nombre d'objets ; renvoie combien ont été retirés.</summary>
     public int Remove(int item, int count)
     {
@@ -135,7 +156,7 @@ public sealed class Bag
             else
             {
                 var lost = Add(item, -delta);
-                if (lost > 0) Overflow[item] = Overflow.GetValueOrDefault(item) + lost;
+                Keep(item, lost);
             }
         }
     }
@@ -156,6 +177,7 @@ public sealed class Bag
         foreach (var (item, count) in state.Overflow) Overflow[item] = count;
         foreach (var l in state.Ledger) Ledger[new ChunkPos(l.X, l.Z)] = new(l.Items);
         Discovered.UnionWith(state.Discovered);
+        Reclaim();
     }
 }
 

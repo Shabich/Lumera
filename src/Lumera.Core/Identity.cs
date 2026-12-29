@@ -72,8 +72,13 @@ public sealed class Members
     {
         _path = path;
         if (path is null || !File.Exists(path)) return;
-        foreach (var m in JsonSerializer.Deserialize<List<Member>>(File.ReadAllText(path)) ?? [])
-            _all[m.Key] = m;
+        try
+        {
+            foreach (var m in JsonSerializer.Deserialize<List<Member>>(File.ReadAllText(path)) ?? [])
+                _all[m.Key] = m;
+        }
+        // Un fichier abîmé est mis de côté : le monde s'ouvre, les amis redonnent le code.
+        catch (JsonException) { File.Copy(path, path + ".abime", overwrite: true); }
     }
 
     public IEnumerable<Member> Active => _all.Values.Where(m => !m.Removed).OrderBy(m => m.Name);
@@ -109,8 +114,7 @@ public sealed class Members
     private void Save()
     {
         if (_path is null) return;
-        File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_all.Values.ToList()));
-        File.Move(_path + ".tmp", _path, overwrite: true);
+        WorldStorage.WriteAtomic(_path, JsonSerializer.SerializeToUtf8Bytes(_all.Values.ToList()));
     }
 }
 

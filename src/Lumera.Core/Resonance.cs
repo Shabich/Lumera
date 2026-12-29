@@ -162,7 +162,9 @@ public static class Resonance
 
     private static void Put(World world, List<EchoChange> changes, BlockPos at, Block was, Block now)
     {
-        if (world.SetBlock(at, now)) changes.Add(new(at, was, now));
+        // Sans dater le chunk : un changement automatique ne doit pas l'emporter, à la fusion,
+        // sur ce qu'un ami a construit (comme les cultures qui poussent).
+        if (world.ApplyRemote(at, now, 0)) changes.Add(new(at, was, now));
     }
 
     private static bool Close(BlockPos a, BlockPos b)

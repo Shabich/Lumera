@@ -18,8 +18,13 @@ public sealed class Livestock
     {
         _path = path;
         if (path is null || !File.Exists(path)) return;
-        foreach (var a in JsonSerializer.Deserialize<List<FarmAnimal>>(File.ReadAllText(path)) ?? [])
-            if (IsValid(a) && _all.Count < Max) _all[a.Id] = a;
+        try
+        {
+            foreach (var a in JsonSerializer.Deserialize<List<FarmAnimal>>(File.ReadAllText(path)) ?? [])
+                if (IsValid(a) && _all.Count < Max) _all[a.Id] = a;
+        }
+        // Un fichier abîmé est mis de côté : le monde s'ouvre quand même.
+        catch (JsonException) { File.Copy(path, path + ".abime", overwrite: true); }
     }
 
     public IReadOnlyCollection<FarmAnimal> All => _all.Values;
@@ -50,7 +55,6 @@ public sealed class Livestock
     private void Save()
     {
         if (_path is null) return;
-        File.WriteAllText(_path + ".tmp", JsonSerializer.Serialize(_all.Values.ToList()));
-        File.Move(_path + ".tmp", _path, overwrite: true);
+        WorldStorage.WriteAtomic(_path, JsonSerializer.SerializeToUtf8Bytes(_all.Values.ToList()));
     }
 }

@@ -19,7 +19,7 @@ public sealed class HostSession : Session
         public bool ManifestDone;
         public readonly byte[] Nonce = RandomNumberGenerator.GetBytes(32);
         public string Key = "";
-        public DateTime Since = DateTime.UtcNow, Window = DateTime.UtcNow;
+        public DateTime Since = DateTime.UtcNow, Window = DateTime.UtcNow, Heard = DateTime.UtcNow;
         public int Count;
         public bool Gone;
     }
@@ -81,10 +81,14 @@ public sealed class HostSession : Session
         {
             for (var i = 0; i < 100 && !guest.Gone && guest.Link.TryReceive(out var message); i++)
             {
+                guest.Heard = DateTime.UtcNow;
                 try { Handle(guest, message, timeOfDay); }
                 catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException) { Drop(guest); }
             }
-            var silent = guest.Player is null && DateTime.UtcNow - guest.Since > TimeSpan.FromSeconds(10);
+            // Pas encore entré : 10 s pour se présenter. Ensuite, un Mac en veille ou un Wi-Fi coupé
+            // ne ferme rien : sans nouvelles depuis longtemps, on libère sa place.
+            var silent = guest.Player is null ? DateTime.UtcNow - guest.Since > TimeSpan.FromSeconds(10)
+                : DateTime.UtcNow - guest.Heard > Protocol.Silence;
             if (!guest.Gone && (guest.Link.Closed || silent)) Drop(guest);
             if (!guest.Gone && guest.Player is not null) Sync(guest);
         }
@@ -182,6 +186,10 @@ public sealed class HostSession : Session
         // La signature prouve que l'invité détient la clé privée de l'identité annoncée.
         var proven = key.Length <= 200 && Identity.Verify(key, Protocol.Proof("invite", guest.Nonce), signature);
         var member = proven && Members.Contains(key);
+        // Il revient après une coupure : son ancien personnage, resté là, s'en va.
+        if (member)
+            foreach (var ghost in _guests.Where(g => g != guest && g.Player is not null && g.Key == key).ToArray())
+                Drop(ghost);
 
         string? reason = null;
         if (!same)
@@ -462,6 +470,13 @@ public sealed class HostSession : Session
         foreach (var (pos, _) in batch)
         {
             var chunk = _world.GetOrCreate(pos);
+            // Une date dans le futur (horloge déréglée ce jour-là) ferait refuser le chunk à chaque fois.
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            if (chunk.ModifiedUtcMs > now && !Protocol.PlausibleDate(chunk.ModifiedUtcMs))
+            {
+                chunk.ModifiedUtcMs = now;
+                _world.Replace(chunk);
+            }
             var data = ChunkCodec.Encode(chunk);
             guest.Link.Send(Protocol.Build(Msg.Chunk, w => w.Write(data)));
             guest.Has[pos] = _dates[pos] = chunk.ModifiedUtcMs;
@@ -480,8 +495,11 @@ public sealed class HostSession : Session
         foreach (var guest in _guests)
         {
             if (guest.Player is not { } player) continue;
+            // Les géants du ciel se voient de loin ; s'il y en a trop, les plus proches d'abord.
             var near = creatures
-                .Where(c => Math.Abs(c.X - player.X) < 72 && Math.Abs(c.Z - player.Z) < 72).Take(128).ToList();
+                .Where(c => (c.Species is Species.Baleine or Species.Dragon ? 190 : 72) is var far &&
+                    Math.Abs(c.X - player.X) < far && Math.Abs(c.Z - player.Z) < far)
+                .OrderBy(c => Math.Abs(c.X - player.X) + Math.Abs(c.Z - player.Z)).Take(128).ToList();
             guest.Link.Send(Protocol.Build(Msg.Creatures, w =>
             {
                 w.Write(near.Count);
