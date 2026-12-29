@@ -148,6 +148,8 @@ public sealed partial class TerrainGenerator
         }
         Crown(p.X, g + Tall + 8, p.Z, 26, Block.FeuillageVoute);
         Crown(p.X, g + Tall + 18, p.Z, 15, Block.FeuillageRose);
+        WorldTreeStairs(chunk, ox, oz, p);
+        HeartSanctuary(chunk, ox, oz, p);
     }
 
     private void WhaleGraveyard(Chunk chunk, int ox, int oz, RarePlace p)
@@ -192,6 +194,7 @@ public sealed partial class TerrainGenerator
             if ((r >> 16) % 3 == 0) Set(x, g + 1, z, Block.Cristal);
             else Set(x, g + 1, z, Block.FleurAzur);
         }
+        WhaleMemorial(chunk, ox, oz, p);
     }
 
     private void SleepingGolem(Chunk chunk, int ox, int oz, RarePlace p)
@@ -235,5 +238,6 @@ public sealed partial class TerrainGenerator
         // Le cœur qui bat lentement.
         Ellipsoid(chunk, ox, oz, p.X, g + 5, p.Z - 8, 2, 3, 2, (x, y, z) => Block.ChapeauLueur);
         for (var y = g + 1; y <= g + 2; y++) Set(p.X, y, p.Z - 8, Block.Glyphe);
+        GolemShrine(chunk, ox, oz, p);
     }
 }
