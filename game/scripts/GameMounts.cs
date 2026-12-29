@@ -97,7 +97,7 @@ public sealed partial class Game
     {
         if (_body.Mount != Species.Basilic || _trial is not null) return false;
         var shadow = (Session is ClientSession guest ? guest.Wild : _wildlife.All)
-            .Where(c => c.Species is Species.Rodeur or Species.Colosse)
+            .Where(c => Wildlife.IsShadow(c.Species))
             .Select(c => (c, d: Math.Pow(c.X - _body.X, 2) + Math.Pow(c.Y - _body.Y, 2) + Math.Pow(c.Z - _body.Z, 2)))
             .Where(p => p.d < 49).OrderBy(p => p.d).Select(p => p.c).FirstOrDefault();
         if (shadow is null) return false;

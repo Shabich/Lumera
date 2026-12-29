@@ -495,7 +495,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         foreach (var c in _creatures)
             if (c.Carry > 0 && c.Species == Species.CerfLanterne) Trot(world, c, dt);
             else if (c.Called > 0) Answer(c, dt);
-            else if (c.Species is Species.Rodeur or Species.Colosse) Prowl(world, c, players, dt);
+            else if (IsShadow(c.Species)) Prowl(world, c, players, dt);
             else if (c.Species == Species.Dragon) Soar(world, c, dt);
             else if (c.Species == Species.Baleine) Cruise(c, dt);
             else if (c.Species == Species.Meduse) Drift(world, c, dt);
@@ -574,6 +574,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
 
     private Interaction Respond(Creature c, int held)
     {
+        if (held <= Strike(0)) return Fight(c, Strike(0) - held);
         if (Homes.ContainsKey(c.Species)) return Meet(c, held);
         if (held == TameGesture)
         {
@@ -582,7 +583,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         }
         if (held == PetrifyGesture)
         {
-            if (c.Species is not (Species.Rodeur or Species.Colosse)) return default;
+            if (!IsShadow(c.Species)) return default;
             _creatures.Remove(c);
             return new(false, (int)Block.Cristal, c.Species == Species.Colosse ? 8 : 2, "Le rôdeur est changé en pierre et se brise.");
         }
@@ -876,8 +877,9 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         var model = Creatures.Get(c.Species);
         var speed = 0.0;
         if (c.Lit) (c.Anim, c.Yaw, speed) = (Anim.Fuite, towards + MathF.PI, model.Run);
-        else if (distance < 1.3) (c.Anim, c.Yaw) = (Anim.Curieux, towards);
-        else if (distance < 16 && Math.Abs(c.Y - nearest.Y) < 8) (c.Anim, c.Yaw, speed) = (Anim.Marche, towards, model.Run * 0.8);
+        else if (distance < Monsters[c.Species].Reach - 0.1) (c.Anim, c.Yaw) = (Anim.Curieux, towards);
+        else if (distance < Monsters[c.Species].Sight && Math.Abs(c.Y - nearest.Y) < 8)
+            (c.Anim, c.Yaw, speed) = (c.Species == Species.Chuchoteur ? Anim.Vol : Anim.Marche, towards, model.Run * 0.8);
         else c.Anim = Anim.Repos;
         if (speed > 0) Step(world, c, -Math.Sin(c.Yaw) * speed * dt, -Math.Cos(c.Yaw) * speed * dt);
     }

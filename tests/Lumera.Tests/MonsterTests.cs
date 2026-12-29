@@ -51,10 +51,26 @@ public sealed class MonsterTests
         for (var cz = -2; cz <= 2; cz++)
         for (var cx = -2; cx <= 2; cx++) world.GetOrCreate(new ChunkPos(near.X + cx, near.Z + cz));
         var player = new Presence(0, spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
-        bool Haunted() => wildlife.All.Any(c => c.Species == Species.Rodeur);
+        bool Haunted() => wildlife.All.Any(c => Wildlife.IsMonster(c.Species));
         for (var i = 0; i < 600 && !Haunted(); i++) wildlife.Update(world, [player], true, 0.5);
         Assert.True(Haunted());
         for (var i = 0; i < 40; i++) wildlife.Update(world, [player], false, 0.5);
         Assert.False(Haunted());
+    }
+
+    [Fact]
+    public void ChaqueCauchemarTraqueEtSeLaisseFrapper()
+    {
+        foreach (var species in Wildlife.Monsters.Keys.Where(Wildlife.IsShadow))
+        {
+            var world = Floor();
+            var wildlife = new Wildlife(new Random(3));
+            var beast = wildlife.Add(species, 6.5, 301, 0.5);
+            var player = new Presence(0, 0.5, 301, 0.5, 0);
+            for (var i = 0; i < 80; i++) wildlife.Update(world, [player], true, 0.1);
+            Assert.True(beast.Anim == Anim.Curieux, $"{species} : {beast.Anim} à {beast.X:F1}");
+            for (var i = 0; i < 20; i++) wildlife.Interact(beast.Id, Wildlife.Strike(0));
+            Assert.DoesNotContain(beast, wildlife.All);
+        }
     }
 }

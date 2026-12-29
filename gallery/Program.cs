@@ -133,8 +133,7 @@ var catalogue = new Lazy<JsonElement>(() =>
           (r.Station switch { Station.Workbench => " (à l'établi).", Station.Furnace => " (au four).", _ => "." })
         : "";
     static string Hex(int color) => $"#{color:x6}";
-    string[] Bosses = ["GolemMontagne", "GuivreCavernes", "HarpieOrage", "LeviathanNuages", "HydreRoseaux",
-        "Songecreux", "Chuchoteur", "Pantin", "MangeReves", "BrameNuit", "MainRampante"];
+    string[] Bosses = ["GolemMontagne", "GuivreCavernes", "HarpieOrage", "LeviathanNuages", "HydreRoseaux"];
     // La variante 0 garde l'identifiant de l'espèce : les notes déjà écrites restent en place.
     var creatures = Creatures.Models.SelectMany(m => Enumerable.Range(0, Creatures.Variants(m.Species)).Select(v => new
     {

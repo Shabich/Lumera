@@ -13,6 +13,13 @@ public sealed partial class Wildlife
     {
         // Les ombres des profondeurs ont leur propre comportement (Prowl).
         [Species.Rodeur] = new(16, 1.4, 2.5, 4, (int)Block.Cristal, 1),
+        // Les cauchemars de la nuit.
+        [Species.Songecreux] = new(18, 2, 4.5, 10, (int)Block.Cristal, 4),
+        [Species.Chuchoteur] = new(18, 1.5, 1.5, 3, (int)Block.Cristal, 1),
+        [Species.Pantin] = new(16, 1.5, 2.5, 5, Items.Baton, 3),
+        [Species.MangeReves] = new(14, 1.8, 3.5, 9, Items.Duvet, 3),
+        [Species.BrameNuit] = new(18, 2.2, 4, 9, (int)Block.Lunargent, 1),
+        [Species.MainRampante] = new(14, 1.2, 1.2, 2, (int)Block.Cristal, 1),
         [Species.Colosse] = new(16, 2.6, 4.5, 14, (int)Block.Cristal, 6),
         // Grottes.
         [Species.ChauveSouris] = new(10, 1.3, 0.8, 2, Items.Duvet, 1),
@@ -32,7 +39,11 @@ public sealed partial class Wildlife
     };
 
     /// <summary>Ceux qui sortent à la nuit tombée, partout en surface.</summary>
-    private static readonly Species[] Nightly = [Species.Rodeur];
+    private static readonly Species[] Nightly =
+    [
+        Species.Rodeur, Species.Songecreux, Species.Chuchoteur, Species.Pantin, Species.MangeReves, Species.BrameNuit,
+        Species.MainRampante,
+    ];
     public const int NightmaresPerPlayer = 3;
     private readonly HashSet<int> _nightmares = [];
 
@@ -60,7 +71,10 @@ public sealed partial class Wildlife
             if (world.Peek(new BlockPos(bx, y - 1, bz)) is not { } floor || !Blocks.IsSolid(floor) || !Free(world, bx, y, bz) ||
                 NearLamp(world, x, y, z) || NearLamp(world, p.X, p.Y, p.Z))
                 continue;
-            _nightmares.Add(Add(Nightly[random.Next(Nightly.Length)], bx + 0.5, y, bz + 0.5).Id);
+            var kind = Nightly[random.Next(Nightly.Length)];
+            // Les mains courent en bande.
+            for (var i = kind == Species.MainRampante ? 3 : 1; i > 0; i--)
+                _nightmares.Add(Add(kind, bx + 0.5 + (i - 1) * 0.7, y, bz + 0.5).Id);
         }
     }
 
@@ -76,6 +90,9 @@ public sealed partial class Wildlife
                 return true;
         return false;
     }
+
+    /// <summary>Les rôdeurs, le colosse et les cauchemars : ils traquent, et le basilic les change en pierre.</summary>
+    public static bool IsShadow(Species s) => s is Species.Colosse || Nightly.Contains(s);
 
     public static bool IsMonster(Species s) => Monsters.ContainsKey(s);
 

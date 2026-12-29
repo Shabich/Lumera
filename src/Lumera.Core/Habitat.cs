@@ -103,7 +103,6 @@ public sealed partial class Wildlife
 
     private Interaction Meet(Creature c, int held)
     {
-        if (held <= Strike(0)) return Fight(c, Strike(0) - held);
         var name = Creatures.Get(c.Species).Name;
         if (!Gifts.TryGetValue(c.Species, out var gift))
             return new(false, 0, 0, CompanionData.IsMount(c.Species)
