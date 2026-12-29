@@ -47,6 +47,8 @@ public sealed partial class Main : Node
         {
             ShowMenu();
             if (args.Settings) ShowOptions();
+            if (args.Controls) ShowControls();
+            if (args.Invite) ShowJoin();
             if (args.Profile) ShowCompanion();
             if (args.Friends)
             {
@@ -316,101 +318,6 @@ public sealed partial class Main : Node
         return _game;
     }
 
-    private void ShowMenu(string? message = null)
-    {
-        ClearMenu();
-        var inGame = _game is not null;
-        if (inGame) _game!.Paused = true;
-        Input.MouseMode = Input.MouseModeEnum.Visible;
-
-        var background = new ColorRect { Color = inGame ? new Color(0, 0, 0, 0.45f) : new Color("10132b") };
-        background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _menu.AddChild(background);
-
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(340, 0) };
-        box.AddThemeConstantOverride("separation", 10);
-        box.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        box.GrowHorizontal = box.GrowVertical = Control.GrowDirection.Both;
-        _menu.AddChild(box);
-
-        var title = new Label { Text = "Lumera", HorizontalAlignment = HorizontalAlignment.Center };
-        title.AddThemeFontSizeOverride("font_size", 56);
-        title.AddThemeColorOverride("font_color", Theming.Turquoise);
-        box.AddChild(title);
-        if (message is not null)
-            box.AddChild(new Label { Text = message, AutowrapMode = TextServer.AutowrapMode.WordSmart });
-
-        if (_update is { } update && _installing is null && !inGame)
-            AddButton(box, $"Mettre à jour (version {update.Version}) et redémarrer", InstallUpdate);
-
-        AddButton(box, inGame ? "Reprendre" : "Jouer", () =>
-        {
-            if (_game is null && Start("monde", null, _settings.Radius) is null) return;
-            Resume();
-        });
-
-        if (!inGame)
-        {
-            foreach (var (folder, meta) in Worlds().Where(w => w.Meta.Name != "").Take(3))
-            {
-                var row = new HBoxContainer();
-                box.AddChild(row);
-                AddButton(row, $"Jouer seul : {meta.Name}", () =>
-                {
-                    if (Start(folder, null, _settings.Radius) is not null) Resume();
-                });
-                var addressFile = AddressFile(Path.Combine(WorldsFolder, folder));
-                if (File.Exists(addressFile))
-                    // Déjà membre : l'identité suffit, pas de code à retaper.
-                    AddButton(row, "Rejoindre", () =>
-                    {
-                        if (_connecting is not null || _joining is not null) return;
-                        (_address, _code) = (File.ReadAllText(addressFile), "");
-                        Connect();
-                    });
-            }
-        }
-        AddButton(box, "Amis et identité", () => ShowFriends());
-
-        if (_game?.Session is HostSession host)
-        {
-            var addresses = string.Join("  ou  ", IP.GetLocalAddresses()
-                .Where(a => a.Contains('.') && !a.StartsWith("127.") && !a.StartsWith("169.254.")));
-            box.AddChild(new Label
-            {
-                Text = $"Partie ouverte aux amis\nCode : {host.Code}\nAdresse sur ton réseau : {addresses}",
-                HorizontalAlignment = HorizontalAlignment.Center,
-            });
-        }
-        else if (_game?.Session is null)
-        {
-            AddField(box, "Ton nom de veilleur", _playerName, text => _playerName = text);
-            if (inGame)
-            {
-                AddButton(box, "Ouvrir aux amis", () => ShowMenu(OpenToFriends(HostSession.NewCode())));
-            }
-            else
-            {
-                AddField(box, "Adresse de l'ami", _address, text => _address = text);
-                AddField(box, "Code d'invitation", _code, text => _code = text);
-                AddButton(box, "Rejoindre", () =>
-                {
-                    if (_connecting is null && _joining is null && _address.Trim().Length > 0) Connect();
-                });
-            }
-        }
-
-        AddButton(box, "Mon compagnon", () => ShowCompanion());
-        AddButton(box, "Options graphiques", () => ShowOptions());
-
-        AddButton(box, _game?.Session is ClientSession ? "Quitter la partie" : inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
-        box.AddChild(new Label
-        {
-            Text = "ZQSD : avancer · Espace : sauter (deux fois : voler ou redescendre) · Maj : courir\nClic gauche maintenu : casser · Clic droit : poser, semer, ouvrir, manger\nMolette ou 1-9 : objet · E : sac · M : carte · R : magie · G : siffler · X : descendre · F : voler (C : descendre) · Échap : menu",
-            HorizontalAlignment = HorizontalAlignment.Center,
-        });
-    }
-
     private static string SettingsFile => Path.Combine(DataFolder, "settings.json");
 
     private void ApplyMotion()
@@ -433,96 +340,10 @@ public sealed partial class Main : Node
         _game.Redraw();
     }
 
-    private void ShowOptions()
-    {
-        ClearMenu();
-        var background = new ColorRect { Color = _game is null ? new Color("10132b") : new Color(0, 0, 0, 0.6f) };
-        background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _menu.AddChild(background);
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(380, 0) };
-        box.AddThemeConstantOverride("separation", 10);
-        box.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        box.GrowHorizontal = box.GrowVertical = Control.GrowDirection.Both;
-        _menu.AddChild(box);
-
-        void Choice(string title, (string Text, bool Chosen, Func<Settings> Pick)[] choices)
-        {
-            box.AddChild(new Label { Text = title, HorizontalAlignment = HorizontalAlignment.Center });
-            var row = new HBoxContainer();
-            box.AddChild(row);
-            foreach (var (text, chosen, pick) in choices)
-                AddButton(row, chosen ? $"● {text}" : text, () =>
-                {
-                    Apply(pick());
-                    ShowOptions();
-                });
-        }
-        Choice("Qualité", [.. new[] { (Quality.Bas, "Basse"), (Quality.Moyen, "Moyenne"), (Quality.Eleve, "Élevée") }
-            .Select(q => (q.Item2, _settings.Quality == q.Item1, (Func<Settings>)(() => _settings.With(q.Item1))))]);
-        Choice("Textures", [.. new[] { (1, "Unies"), (16, "16×16"), (32, "32×32") }
-            .Select(t => (t.Item2, _settings.TextureSize == t.Item1,
-                (Func<Settings>)(() => _settings with { TextureSize = t.Item1 })))]);
-        Choice("Minicarte", [
-            ("Affichée", _settings.Minimap, () => _settings with { Minimap = true }),
-            ("Cachée", !_settings.Minimap, () => _settings with { Minimap = false }),
-        ]);
-
-        var label = new Label { Text = $"Distance d'affichage : {_settings.Radius}", HorizontalAlignment = HorizontalAlignment.Center };
-        var slider = new HSlider { MinValue = Settings.MinRadius, MaxValue = Settings.MaxRadius, Value = _settings.Radius };
-        slider.ValueChanged += value =>
-        {
-            _settings = _settings with { Radius = (int)value };
-            _settings.Save(SettingsFile);
-            label.Text = $"Distance d'affichage : {_settings.Radius}";
-            if (_game is not null) _game.Radius = _settings.Radius;
-        };
-        box.AddChild(label);
-        box.AddChild(slider);
-
-        void Volume(string title, int current, Func<int, Settings> pick)
-        {
-            var text = new Label { Text = $"{title} : {current} %", HorizontalAlignment = HorizontalAlignment.Center };
-            var bar = new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = current };
-            bar.ValueChanged += value =>
-            {
-                _settings = pick((int)value);
-                _settings.Save(SettingsFile);
-                text.Text = $"{title} : {(int)value} %";
-                _game?.SetVolumes(_settings.Effects, _settings.Music);
-            };
-            box.AddChild(text);
-            box.AddChild(bar);
-        }
-        // Le Veilleur que les autres voient de toi.
-        var looks = Creatures.Variants(Species.Veilleur);
-        // L'aperçu se tient à droite de la liste, qui remplit déjà la hauteur de l'écran.
-        var shown = Preview(Species.Veilleur, _settings.Look, new Vector3(0, 1.5f, 3f));
-        shown.CustomMinimumSize = new Vector2(300, 360);
-        (shown.AnchorLeft, shown.AnchorRight, shown.AnchorTop, shown.AnchorBottom) = (1, 1, 0.5f, 0.5f);
-        (shown.OffsetLeft, shown.OffsetRight, shown.OffsetTop, shown.OffsetBottom) = (-360, -60, -180, 180);
-        _menu.AddChild(shown);
-        var name = Creatures.Get(Species.Veilleur, _settings.Look).Role.TrimEnd('.').Split(". ")[^1];
-        Choice($"Ton apparence (vue par tes amis) : {name}", [
-            ("◀ Précédente", false, () => _settings with { Look = (_settings.Look + looks - 1) % looks }),
-            ("Suivante ▶", false, () => _settings with { Look = (_settings.Look + 1) % looks }),
-        ]);
-        Volume("Sons", _settings.Effects, v => _settings with { Effects = v });
-        Volume("Musique", _settings.Music, v => _settings with { Music = v });
-        AddButton(box, "Retour", () => ShowMenu());
-    }
-
     /// <summary>Le profil du compagnon : en 3D, son nom, et la libération.</summary>
     private void ShowCompanion(bool confirm = false)
     {
-        ClearMenu();
-        var background = new ColorRect { Color = new Color("10132b") };
-        background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _menu.AddChild(background);
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
-        box.AddThemeConstantOverride("separation", 8);
-        box.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        box.GrowHorizontal = box.GrowVertical = Control.GrowDirection.Both;
-        _menu.AddChild(box);
+        var box = Screen("Mon compagnon", 440);
 
         var path = Path.Combine(DataFolder, "companion.json");
         var memories = File.Exists(path + ".souvenirs") ? File.ReadAllText(path + ".souvenirs").Trim() : "";
@@ -600,15 +421,7 @@ public sealed partial class Main : Node
     /// <summary>Les membres des mondes, et le changement d'ordinateur.</summary>
     private void ShowFriends(string? message = null)
     {
-        ClearMenu();
-        var background = new ColorRect { Color = new Color("10132b") };
-        background.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        _menu.AddChild(background);
-        var box = new VBoxContainer { CustomMinimumSize = new Vector2(440, 0) };
-        box.AddThemeConstantOverride("separation", 8);
-        box.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        box.GrowHorizontal = box.GrowVertical = Control.GrowDirection.Both;
-        _menu.AddChild(box);
+        var box = Screen("Amis et identité", 460);
         if (message is not null)
             box.AddChild(new Label { Text = message, HorizontalAlignment = HorizontalAlignment.Center });
 

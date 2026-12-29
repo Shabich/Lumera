@@ -300,3 +300,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Mains visibles à la première personne, avec l'objet tenu en volume et des gestes (marche, coup, repas). Vu en capture ; gestes pas encore joués.
 - Prise en main revue pour tous les objets (outils par le manche, plantes par la tige, blocs posés sur la main) ; les amis sont vus avec l'objet en main. Inventaire, coffre, livre et barre refaits, adaptés à la taille de la fenêtre ; blocs en volume dans les cases. Vu en captures ; clics et partie à deux pas encore essayés.
 - Vues : 14 photos de paysages (vues/index.html, reprises par tools/vues.sh). La galerie web est confiée à une autre session, qui pourra les intégrer.
+- Menus refaits : accueil sur un paysage du jeu, pause, rejoindre, commandes, options en deux colonnes ; le style des boutons s'applique enfin partout. Vus en captures.

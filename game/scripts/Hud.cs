@@ -42,7 +42,8 @@ public sealed partial class Hud : CanvasLayer
 
     public override void _Ready()
     {
-        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
+        // Le thème ne traverse pas un CanvasLayer : on le pose ici.
+        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore, Theme = Theming.Build() };
         root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
 
