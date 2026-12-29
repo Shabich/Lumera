@@ -113,4 +113,47 @@ internal sealed class Architect(Action<int, int, int, Block> set, int family, in
         Put(0, height, 0, block);
         return height;
     }
+
+    /// <summary>
+    /// Un toit à deux pans dont les pignons sont au nord et au sud. <paramref name="hw"/> et <paramref name="hl"/>
+    /// sont les demi-dimensions des murs ; les pignons sont bouchés et percés d'un jour.
+    /// </summary>
+    public void GableRoof(int dy, int hw, int hl, string gable, string window = "Vitre en vitrail",
+        string stair = "Escalier (tuiles)", string slab = "Dalle (tuiles)", string block = "Tuiles")
+    {
+        for (var dz = -hl - 1; dz <= hl + 1; dz++)
+        {
+            var end = Math.Abs(dz) == hl + 1;
+            // L'égout du toit, qui avance de part et d'autre.
+            Put(-hw - 2, dy, dz, slab, 1);
+            Put(hw + 2, dy, dz, slab, 1);
+            for (var k = 0; k <= hw; k++)
+            {
+                var x = hw + 1 - k;
+                Put(-x, dy + k, dz, stair, E);
+                Put(x, dy + k, dz, stair, W);
+                // La sous-face du débord, renversée, qui donne de l'épaisseur.
+                if (end)
+                {
+                    Put(-x + 1, dy + k, dz, stair, W | 4);
+                    Put(x - 1, dy + k, dz, stair, E | 4);
+                }
+            }
+            Put(0, dy + hw + 1, dz, block);
+            Put(0, dy + hw + 2, dz, "Dalle (planches)");
+        }
+        foreach (var dz in new[] { -hl, hl })
+        {
+            for (var k = 0; k <= hw; k++)
+            for (var x = -(hw - k); x <= hw - k; x++)
+                Put(x, dy + k, dz, k == hw ? "Rondin" : x == 0 ? "Rondin" : gable);
+            Put(0, dy + 1, dz, window);
+        }
+        // Les épis du faîte, relevés aux deux bouts.
+        foreach (var dz in new[] { -hl - 1, hl + 1 })
+        {
+            Put(0, dy + hw + 2, dz, "Tuiles");
+            Put(0, dy + hw + 3, dz, "Dalle (planches)");
+        }
+    }
 }

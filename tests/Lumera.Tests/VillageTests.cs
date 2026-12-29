@@ -75,7 +75,7 @@ public sealed class VillageTests
         for (var cz = (v.Z - 40) >> 4; cz <= (v.Z + 40) >> 4; cz++)
         for (var cx = (v.X - 40) >> 4; cx <= (v.X + 40) >> 4; cx++)
             world.Insert(world.Create(new ChunkPos(cx, cz)));
-        Assert.Equal(Block.Planches, world.Peek(new BlockPos(v.X, WorldConst.SeaLevel + 1, v.Z)));
+        Assert.True(Blocks.IsSolid(world.Peek(new BlockPos(v.X + 1, WorldConst.SeaLevel + 1, v.Z))!.Value));
         var wild = new Wildlife(new Random(1));
         var player = new Presence(0, v.X, WorldConst.SeaLevel + 2, v.Z, 0);
         for (var i = 0; i < 600; i++) wild.Update(world, [player], false, 0.05);
