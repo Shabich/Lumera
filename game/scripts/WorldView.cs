@@ -18,7 +18,8 @@ public sealed partial class WorldView : Node3D
         public MeshInstance3D? Solid, Water;
     }
 
-    private const int MaxJobs = 6;
+    /// <summary>Selon la machine : on laisse deux cœurs à l'affichage et au reste.</summary>
+    private static readonly int MaxJobs = Math.Clamp(System.Environment.ProcessorCount - 2, 3, 12);
 
     private readonly World _world;
     private readonly BlockMaterials _materials;
@@ -90,7 +91,7 @@ public sealed partial class WorldView : Node3D
         var center = ChunkPos.Of(Mathf.FloorToInt(player.X), Mathf.FloorToInt(player.Z));
         if (center != _center) Recenter(center);
 
-        for (var i = 0; i < 6 && _generated.TryDequeue(out var chunk); i++)
+        for (var i = 0; i < MaxJobs && _generated.TryDequeue(out var chunk); i++)
         {
             _generating.Remove(chunk.Pos);
             _world.Insert(chunk);
@@ -150,7 +151,7 @@ public sealed partial class WorldView : Node3D
     private void StartMeshJobs()
     {
         var copies = 0;
-        while (_meshJobs < MaxJobs && copies < 4 && _toMesh.TryDequeue(out var key))
+        while (_meshJobs < MaxJobs && copies < MaxJobs && _toMesh.TryDequeue(out var key))
         {
             // Voisins déchargés entre-temps : la colonne sera retentée au lieu d'être oubliée.
             if (!NeighborsLoaded(key.Pos))

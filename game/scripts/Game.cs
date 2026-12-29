@@ -1145,6 +1145,9 @@ public sealed partial class Game : Node3D
         }
     }
 
+    /// <summary>Test : avance vers l'est sans toucher aux commandes.</summary>
+    public void TestRun(double blocks) => (_body.X, _body.Flying, _body.VelocityY) = (_body.X + blocks, true, 0);
+
     private void ToggleFlight()
     {
         // Retomber est toujours permis ; décoller, seulement là où on vole.
