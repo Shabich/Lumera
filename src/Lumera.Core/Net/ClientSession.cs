@@ -146,6 +146,9 @@ public sealed class ClientSession : Session
                 var block = r.ReadBlock();
                 if (_world.ApplyRemote(p, block, r.ReadInt64())) OnBlock(p);
                 break;
+            case Msg.Undone:
+                Refused?.Invoke(r.ReadPos());
+                break;
             case Msg.Chunk:
                 var chunk = ChunkCodec.Decode(r.ReadBytes(message.Length - 1));
                 if (!Protocol.PlausibleDate(chunk.ModifiedUtcMs)) throw new InvalidDataException("Date invalide.");
@@ -242,6 +245,9 @@ public sealed class ClientSession : Session
                 break;
         }
     }
+
+    /// <summary>L'hôte a refusé notre geste sur ce bloc : ce qu'on y a gagné ou dépensé est à annuler.</summary>
+    public event Action<BlockPos>? Refused;
 
     public override void LocalEdit(BlockPos p, Block block) =>
         _link.Send(Protocol.Build(Msg.Edit, w => { w.Write(p); w.Write((ushort)block); }));

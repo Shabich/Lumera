@@ -381,6 +381,7 @@ public sealed class HostSession : Session
         {
             // Refusé : on renvoie à l'invité ce qu'il y a vraiment, sans toucher à la date de son chunk.
             guest.Link.Send(BlockMessage(p, 0));
+            guest.Link.Send(Protocol.Build(Msg.Undone, w => w.Write(p)));
         }
     }
 

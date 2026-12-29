@@ -372,3 +372,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Les six cauchemars sont dans le jeu : ils sortent la nuit avec le rôdeur. Testé : chacun s'approche et se laisse vaincre ; pas joué.
 - Version 0.34.0 publiée.
 - Colosse des veilleurs : il flotte (plus de trou carré dans le sol), escalier de pierres pour monter, beaucoup plus rare (avis de la vue).
+- Quand l'hôte refuse le geste d'un invité (un ami plus rapide), l'objet ramassé est repris et le bloc posé est rendu. Testé par un test réseau, pas à deux.

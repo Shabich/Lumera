@@ -29,6 +29,7 @@ public enum Msg : byte
     Farm,        // dans les deux sens : les animaux d'élevage connus
     Interact,    // invité → hôte : nourrir ou récolter un animal
     Say,         // hôte → invité : un message à afficher
+    Undone,      // hôte → invité : ce geste sur un bloc est refusé
 }
 
 public static class Protocol

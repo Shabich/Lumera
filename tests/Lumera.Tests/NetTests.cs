@@ -204,6 +204,25 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task LInviteEstPrevenuQuandUnAmiAEtePlusRapide()
+    {
+        var (client, world) = await Join();
+        client.LocalMove(0.5, 300, 0.5, 0);
+        var p = new BlockPos(1, 301, 0);
+        var refused = new List<BlockPos>();
+        client.Refused += refused.Add;
+        // Les deux cassent le même bloc : chez l'hôte il n'y a déjà plus rien.
+        world.SetBlock(p, Block.Planches);
+        world.Place(p, Block.Air);
+        client.LocalEdit(p, Block.Air);
+        Until(() => refused.Contains(p));
+        var gestures = new Gestures();
+        gestures.Note(p, (int)Block.Planches, 1, 0);
+        Assert.Equal(((int)Block.Planches, 1), Assert.Single(gestures.Refuse(p, 1)));
+        Assert.Empty(gestures.Refuse(p, 1));
+    }
+
+    [Fact]
     public async Task DesOctetsAbsurdesCoupentLaLiaisonSansPlanterLHote()
     {
         using var intruder = new TcpClient();

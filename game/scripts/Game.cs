@@ -441,6 +441,7 @@ public sealed partial class Game : Node3D
         session.ChunkReplaced += OnMerged;
         session.ChunkShared += _bag.Share;
         session.Received += Receive;
+        if (session is ClientSession joined) joined.Refused += Undo;
         session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
         session.Notice += text => _hud.Announce(text);
     }
@@ -897,9 +898,9 @@ public sealed partial class Game : Node3D
         // En créatif on a déjà tout : rien à ramasser.
         if (!Creative)
         {
-            foreach (var (item, count) in Items.Drops(block, held)) Gain(pos.Chunk, item, count);
+            foreach (var (item, count) in Items.Drops(block, held)) Harvest(pos, item, count);
             if (plant is { } flower)
-                foreach (var (item, count) in Items.Drops(flower, held)) Gain(pos.Chunk, item, count);
+                foreach (var (item, count) in Items.Drops(flower, held)) Harvest(pos, item, count);
         }
         // L'autre moitié d'une porte du catalogue disparaît avec elle.
         if (Kit.DoorHalf(block) is { } dy && _world.Peek(pos.Offset(0, dy, 0)) is { } rest && Kit.DoorHalf(rest) == -dy)
@@ -927,6 +928,34 @@ public sealed partial class Game : Node3D
         UpdateMap(pos.Chunk);
         if (Farming.IsGrowing(block)) _farming.Watch(pos);
         return true;
+    }
+
+    private readonly Gestures _gestures = new();
+    private static double Clock => Godot.Time.GetTicksMsec() / 1000.0;
+
+    private void Harvest(BlockPos pos, int item, int count)
+    {
+        var before = _bag.Count(item);
+        Gain(pos.Chunk, item, count);
+        if (Session is ClientSession) _gestures.Note(pos, item, _bag.Count(item) - before, Clock);
+    }
+
+    private void Use(BlockPos pos)
+    {
+        var item = _bag.Slots[_slot]?.Item;
+        var creative = Creative;
+        Spend(pos.Chunk);
+        if (Session is ClientSession && !creative && item is { } used) _gestures.Note(pos, used, -1, Clock);
+    }
+
+    /// <summary>L'hôte a refusé : on rend ce qui a été posé, on reprend ce qui a été ramassé.</summary>
+    private void Undo(BlockPos pos)
+    {
+        foreach (var (item, delta) in _gestures.Refuse(pos, Clock))
+            if (delta > 0) _bag.Remove(item, delta);
+            else _bag.Keep(item, -delta);
+        _bag.Reclaim();
+        _hud.Refresh();
     }
 
     private void Gain(ChunkPos chunk, int item, int count)
@@ -1085,7 +1114,7 @@ public sealed partial class Game : Node3D
         }
         else if (Held == Items.Graines)
         {
-            if (target is Block.Labour or Block.LabourHumide && Edit(above, Block.Pousse)) Spend(above.Chunk);
+            if (target is Block.Labour or Block.LabourHumide && Edit(above, Block.Pousse)) Use(above);
         }
         else if (_bag.Slots[_slot] is { } stack && Items.AsBlock(stack.Item) is { } block)
         {
@@ -1103,7 +1132,7 @@ public sealed partial class Game : Node3D
             if (!Edit(pos, block)) return;
             if (door) Edit(top, block);
             if (tall) Edit(top, (Block)((int)block + 4));
-            Spend(pos.Chunk);
+            Use(pos);
         }
     }
 
