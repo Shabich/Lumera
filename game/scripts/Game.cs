@@ -701,6 +701,7 @@ public sealed partial class Game : Node3D
             Input.IsPhysicalKeyPressed(Key.Space),
             Input.IsPhysicalKeyPressed(Key.Shift),
             Input.IsPhysicalKeyPressed(Key.C)), delta);
+        CatchFall(_world.Peek);
         Live(delta);
 
         _actionCooldown -= delta;

@@ -111,6 +111,27 @@ public sealed partial class Game
         _walker.Hide();
     }
 
+    /// <summary>Dans une chute : la compagne fée-dragon nous reprend sur son dos ; une sauvage proche amortit.</summary>
+    private void CatchFall(Func<BlockPos, Block?> blockAt)
+    {
+        if (_trial is not null || !_body.NeedsCatch(blockAt)) return;
+        if (_companion is { Species: Species.FeeDragon } c)
+        {
+            _body.Mount = c.Species;
+            _body.VelocityY = 0;
+            _walker.Hide();
+            _sounds.Play(Sound.Sifflet);
+            _hud.Announce($"{c.Name} te rattrape en plein vol !");
+            return;
+        }
+        var near = (Session is ClientSession guest ? guest.Wild : _wildlife.All).Any(a => a.Species == Species.FeeDragon &&
+            Math.Abs(a.X - _body.X) < 40 && Math.Abs(a.Z - _body.Z) < 40 && Math.Abs(a.Y - _body.Y) < 60);
+        if (!near) return;
+        _body.Cradle();
+        _sounds.Play(Sound.Sifflet);
+        _hud.Announce("Une fée-dragon sauvage amortit ta chute.");
+    }
+
     private void Dismount()
     {
         if (_body.Mount is not { } species || _trial is not null) return;

@@ -14,6 +14,24 @@ public sealed class PlayerBody
     public bool Flying;
 
     private bool _dropping;
+    private bool _cradled;
+
+    /// <summary>Une chute involontaire, déjà rapide, avec encore du vide dessous : une fée-dragon peut intervenir.</summary>
+    public bool NeedsCatch(Func<BlockPos, Block?> blockAt)
+    {
+        if (Flying || Mount is not null || Weightless || _dropping || _cradled || OnGround || VelocityY > -20) return false;
+        int x = (int)Math.Floor(X), z = (int)Math.Floor(Z);
+        for (var y = (int)Math.Floor(Y) - 1; y >= (int)Math.Floor(Y) - 6 && y >= 0; y--)
+            if (blockAt(new BlockPos(x, y, z)) is not { } b || Blocks.IsSolid(b) || Blocks.IsWater(b)) return false;
+        return true;
+    }
+
+    /// <summary>Retenu par une fée-dragon sauvage : on descend doucement jusqu'au sol.</summary>
+    public void Cradle()
+    {
+        _cradled = true;
+        VelocityY = -6;
+    }
 
     /// <summary>Deux fois Espace : s'envoler, ou se laisser tomber. Cette chute-là ne fait pas mal.</summary>
     public void ToggleFlight()
@@ -72,6 +90,7 @@ public sealed class PlayerBody
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
             if (input.Jump && OnGround && !orca) VelocityY = drake ? 11 : Weightless ? 14 : 8.6;
             if (Weightless) VelocityY = Math.Max(VelocityY, -4);
+            if (_cradled) VelocityY = Math.Max(VelocityY, -6);
         }
         // Sur une liane : on monte, on descend, ou on glisse lentement.
         var liana = !flying && Mount is null && (Liana(0.2) || Liana(1.2));
@@ -95,10 +114,10 @@ public sealed class PlayerBody
         {
             OnGround = VelocityY < 0;
             // Une monture amortit la chute.
-            if (OnGround && !inWater && Mount is null && !Weightless && !_dropping) LandingSpeed = -VelocityY;
+            if (OnGround && !inWater && Mount is null && !Weightless && !_dropping && !_cradled) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
-        if (OnGround || inWater || Flying) _dropping = false;
+        if (OnGround || inWater || Flying) _dropping = _cradled = false;
     }
 
     /// <summary>Avance ; au sol, monte tout seul une marche d'un demi-bloc.</summary>

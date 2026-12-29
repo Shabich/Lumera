@@ -263,3 +263,4 @@
 Catalogue de construction et architecture refaite, publiés ensemble.
 - Nature : rochers, galets, champignons, cristaux, touffes et fleurs du catalogue semés selon le biome (pas encore dans une release).
 - Lieux enfouis (`Architecture/Underground.cs`) : mine boisée, bibliothèque des veilleurs, sanctuaire de cristal, nid de guivre ; édicule en surface, puits à lianes, coffres garnis. Vérifiés en captures ; la descente à pied n'est pas essayée à la main.
+- Rattrapage en chute : la compagne fée-dragon nous reprend sur son dos, une sauvage proche amortit ; une chute voulue (double Espace) n'est pas rattrapée. Testé automatiquement, pas à la main.
