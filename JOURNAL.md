@@ -309,3 +309,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Arbre-Monde refait d'après la référence (tronc évasé et cannelé, racines, couronne à étages), sur une colline verte.
 - Ciel : la géante à anneaux est remplacée par un grand croissant de lune (avis sur les vues).
 - Feuillages : feuilles redessinées en bouquets, et touffes qui dépassent au bord des couronnes (tous les arbres).
+- La mer vit : aiguillettes en grands bancs, requin-lanterne qui les chasse et en mange, crabes corail sur le fond. Testé par un test automatique et en photo ; pas encore en jouant.

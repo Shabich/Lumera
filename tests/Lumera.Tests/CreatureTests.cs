@@ -119,3 +119,32 @@ public sealed class CreatureTests
             Assert.True(model.Pivots.ContainsKey(limb), $"{model.Name} {limb}");
     }
 }
+
+public sealed class SeaLifeTests
+{
+    [Fact]
+    public void LeRequinChasseEtLeCrabeResteAuFond()
+    {
+        var world = new World(1);
+        for (var dz = -3; dz <= 3; dz++)
+        for (var dx = -3; dx <= 3; dx++)
+            world.GetBlock(new BlockPos(-185 + dx * 16, 1, -49 + dz * 16));
+        var floor = world.Generator.HeightAt(-185, -49);
+        var life = new Wildlife(new Random(3), clock: () => 5000);
+        var diver = new Presence(1, -185, WorldConst.SeaLevel + 20, -49, 0);
+        var seen = 0;
+        var eaten = false;
+        for (var i = 0; i < 3000; i++)
+        {
+            var fish = life.All.Count(c => c.Species == Species.Aiguillette);
+            life.Update(world, [diver], false, 0.05);
+            if (life.All.Count(c => c.Species == Species.Aiguillette) < fish) eaten = true;
+            seen = Math.Max(seen, life.All.Count(c => c.Species == Species.Requin));
+        }
+        Assert.True(floor < WorldConst.SeaLevel - 6);
+        Assert.Equal(1, seen);
+        Assert.True(eaten, "le requin n'a rien attrapé");
+        foreach (var crab in life.All.Where(c => c.Species == Species.Crabe))
+            Assert.True(Blocks.IsOpaque(world.Peek(new BlockPos((int)Math.Floor(crab.X), (int)Math.Floor(crab.Y) - 1, (int)Math.Floor(crab.Z))) ?? Block.Air));
+    }
+}

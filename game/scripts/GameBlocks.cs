@@ -174,7 +174,45 @@ public sealed partial class Game
     }
 
     /// <summary>Pour les vues : le paysage seul, sans interface ni main.</summary>
-    public void PhotoMode() => _hud.Visible = _hands.Visible = _outline.Visible = false;
+    public void PhotoMode()
+    {
+        _hud.Visible = _hands.Visible = _outline.Visible = false;
+        // Les animaux vivent pendant la pose, le photographe ne bouge pas.
+        _filming = true;
+    }
+
+    private bool _filming;
+
+    /// <summary>Pour la vue des fonds : un banc qui file, le requin derrière lui, des crabes au premier plan.</summary>
+    public void StageSea()
+    {
+        var forward = new Vector3(-Mathf.Sin(_yaw), 0, -Mathf.Cos(_yaw));
+        var right = new Vector3(Mathf.Cos(_yaw), 0, -Mathf.Sin(_yaw));
+        var eye = new Vector3((float)_body.X, (float)_body.Y + 1.6f, (float)_body.Z);
+        void Put(Species species, Vector3 at, float yaw, Anim anim, float tilt = 0)
+        {
+            var view = new CreatureView(species) { Position = at, Rotation = new Vector3(tilt, yaw, 0) };
+            AddChild(view);
+            for (var i = 0; i < 7; i++) view.Animate(anim, 0.031 * (GetChildCount() % 9 + 1));
+        }
+        // Tous filent vers la gauche.
+        var west = _yaw + Mathf.Pi / 2;
+        Put(Species.Requin, eye + forward * 7.5f + right * 3.4f + Vector3.Down * 1.6f, west + 0.25f, Anim.Fuite);
+        for (var i = 0; i < 46; i++)
+        {
+            var a = i * 2.4f;
+            var r = 0.35f + i % 7 * 0.28f;
+            var at = eye + forward * (8.5f + Mathf.Sin(a) * r * 1.4f) + right * (-1.6f + Mathf.Cos(a) * r * 1.7f) + Vector3.Down * (0.7f + Mathf.Sin(a * 1.7f) * r * 0.55f);
+            Put(Species.Aiguillette, at, west + Mathf.Sin(a) * 0.35f, Anim.Fuite);
+        }
+        foreach (var (ahead, side, turn) in new[] { (4.6f, -1.9f, 0.5f), (6.2f, 1.2f, -0.8f), (8f, -3.4f, 1.9f) })
+        {
+            var at = eye + forward * ahead + right * side;
+            var y = (int)at.Y;
+            while (y > 1 && !Blocks.IsOpaque(_world.GetBlock(new BlockPos((int)Math.Floor(at.X), y - 1, (int)Math.Floor(at.Z))))) y--;
+            Put(Species.Crabe, new Vector3(at.X, y, at.Z), _yaw + Mathf.Pi + turn, Anim.Curieux);
+        }
+    }
 
     /// <summary>Test : un ami devant soi, de trois quarts, avec l'objet en main.</summary>
     public void TestFriend(int item)

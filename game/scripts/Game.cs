@@ -482,7 +482,7 @@ public sealed partial class Game : Node3D
     {
         var night = Math.Sin((Time - 0.25) * Math.Tau) < -0.1;
         // Seul, le menu met les animaux en pause ; à plusieurs, ils continuent de vivre.
-        if (Session is not ClientSession && (!Paused || Session is not null))
+        if (Session is not ClientSession && (!Paused || Session is not null || _filming))
         {
             List<Presence> players = [new(0, _body.X, _body.Y, _body.Z, Held)];
             if (Session is not null)

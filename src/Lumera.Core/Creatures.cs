@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine, Colosse, Etincelle, Hippocampe, Plumet, Orune, Airan }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine, Colosse, Etincelle, Hippocampe, Plumet, Orune, Airan, Aiguillette, Requin, Crabe }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR }
 
@@ -23,7 +23,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static partial class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant(), SkyFolk()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant(), SkyFolk(), Needlefish(), Shark(), Crab()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -53,7 +53,7 @@ public static partial class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Orune => -0.8f, Species.Airan => -0.45f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine or Species.Etincelle or Species.Hippocampe or Species.Plumet => 0, Species.Colosse => -0.96f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Orune => -0.8f, Species.Airan => -0.45f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine or Species.Etincelle or Species.Hippocampe or Species.Plumet or Species.Aiguillette or Species.Requin or Species.Crabe => 0, Species.Colosse => -0.96f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             _ when s == Species.Meduse => MathF.Sin(f * 1.3f) * 0.16f,
@@ -274,6 +274,24 @@ public static partial class Creatures
         if (s == Species.Hippocampe)
             return limb == Limb.Tail ? new(MathF.Sin(f * 1.6f) * 0.3f, 0)
                 : limb == Limb.WingL ? new(0, MathF.Sin(f * 14) * 0.35f) : default;
+        if (s is Species.Aiguillette or Species.Requin)
+        {
+            var sway = s == Species.Requin ? anim == Anim.Fuite ? 9f : 3.5f : anim == Anim.Fuite ? 24f : 12f;
+            var wide = s == Species.Requin ? 0.4f : 0.55f;
+            return limb == Limb.Tail ? new(0, MathF.Sin(f * sway) * wide)
+                : limb == Limb.Head ? new(0, MathF.Sin(f * sway + 2.4f) * 0.07f) : default;
+        }
+        if (s == Species.Crabe)
+        {
+            var trot = anim == Anim.Fuite ? 18f : 9f;
+            var still = anim is Anim.Curieux or Anim.Repos or Anim.Sommeil;
+            if (limb is Limb.ArmL or Limb.ArmR)
+                return anim == Anim.Curieux ? new(MathF.Max(0, MathF.Sin(f * 5 + (limb == Limb.ArmL ? 0 : 2))) * 0.6f, 0) : default;
+            if (still || limb is not (Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR)) return default;
+            var phase = limb is Limb.LegFL or Limb.LegBR ? 0 : MathF.PI;
+            var out_ = limb is Limb.LegFL or Limb.LegBL ? -1 : 1;
+            return new(0, 0, out_ * MathF.Max(0, MathF.Sin(f * trot + phase)) * 0.35f);
+        }
         if (s == Species.Carpe)
         {
             var rate = anim switch { Anim.Fuite => 14f, Anim.Sommeil => 1.5f, _ => 6f };
@@ -418,9 +436,14 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (c.Species == Species.Meduse) Drift(world, c, dt);
             else if (c.Species is Species.Etincelle or Species.Plumet) Shoal(world, c, players, dt);
             else if (c.Species == Species.Hippocampe) Bob(c, dt);
+            else if (c.Species == Species.Aiguillette) School(world, c, players, dt);
+            else if (c.Species == Species.Requin) Hunt(world, c, dt);
+            else if (c.Species == Species.Crabe) Scuttle(world, c, players, dt);
             else if (c.Species is Species.Orque or Species.Carpe) Swim(world, c, players, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
+        foreach (var gone in _eaten) _creatures.Remove(gone);
+        _eaten.Clear();
 
         _sinceSpawn += dt;
         if (_sinceSpawn < 2) return;
@@ -431,12 +454,13 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             SummonDragon(world, p);
             SummonWhale(world, p);
             SummonShoal(world, p);
+            SummonSea(world, p);
             SummonFlock(world, p);
             if (IsDeep(world, p))
             {
                 if (_creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < 2) SpawnShadow(world, p);
             }
-            else if (_creatures.Count(c => c.FarmId is null && c.Home is null && c.Species is not (Species.Etincelle or Species.Hippocampe or Species.Plumet) &&
+            else if (_creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet &&
                 Distance2(c, p) < 56 * 56) < PerPlayer)
                 Spawn(world, p);
         }
@@ -497,6 +521,9 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             return turtle ? new(false, Items.Baie, 2, "Tu cueilles des baies sur la carapace.")
                 : new(false, Items.Graines, 3, "Le golem te confie des graines.");
         }
+        if (c.Species == Species.Aiguillette) return new(false, 0, 0, "Le banc s'écarte entre tes doigts.");
+        if (c.Species == Species.Requin) return new(false, 0, 0, "Il t'ignore et poursuit sa ronde.");
+        if (c.Species == Species.Crabe) return new(false, 0, 0, "Clac ! Il défend sa place.");
         if (c.Species == Species.Plumet) return new(false, 0, 0, "Il pépie et s'envole un peu plus loin.");
         if (c.Species == Species.Etincelle) return new(false, 0, 0, "Le banc s'écarte puis revient.");
         if (c.Species == Species.Hippocampe) return new(false, 0, 0, "Il se cramponne et te regarde de côté.");

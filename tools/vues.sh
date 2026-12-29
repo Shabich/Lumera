@@ -11,7 +11,7 @@ TMP="$(mktemp -d)"
 while IFS='|' read -r name at yaw pitch time radius; do
   case "$name" in *"${1:-}"*) ;; *) continue ;; esac
   "$GODOT" --path game --windowed --resolution 1600x900 -- --capture="$TMP/$name.png" --world="vue-tmp-$name-$$" \
-    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --radius="${radius:-10}" --wait=12 </dev/null >/dev/null 2>&1 || true
+    --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --radius="${radius:-10}" --wait=18 $( [ "$name" = fonds-marins ] && echo --banc=1 ) </dev/null >/dev/null 2>&1 || true
   if [ -f "$TMP/$name.png" ]; then
     sips -s format jpeg -s formatOptions 82 "$TMP/$name.png" --out "vues/$name.jpg" >/dev/null
     echo "ok   $name"
@@ -27,7 +27,7 @@ jungle|920,222,425|0.15|-0.05|0.38
 pics-de-brume|500,252,330|0|-0.06|0.34
 canyons|96,236,486|-0.2|-0.3|0.62
 lacs-miroirs|-895,204,60|0|-0.16|0.3
-fonds-marins|-185,186,-49|0.6|-0.25|0.4
+fonds-marins|-185,184,-49|0.6|-0.16|0.4
 iles-volantes|-18,385,55|0|-0.03|0.35
 crepuscule|312,232,330|1.2|-0.12|0.735
 nuit-en-foret|-312,206,-470|0.4|0.08|0.02

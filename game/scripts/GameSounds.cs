@@ -51,7 +51,7 @@ public sealed partial class Game
         if ((_untilCall -= delta) > 0) return;
         _untilCall = 2.5 + Random.Shared.NextDouble() * 4;
         // Les poissons se taisent.
-        var near = _animals.Values.Where(v => v.Species is not (Species.Etincelle or Species.Hippocampe or Species.Plumet) && v.Position.DistanceTo(at) < 30).ToList();
+        var near = _animals.Values.Where(v => !Wildlife.IsSea(v.Species) && v.Species != Species.Plumet && v.Position.DistanceTo(at) < 30).ToList();
         if (near.Count == 0) return;
         var view = near[Random.Shared.Next(near.Count)];
         _sounds.PlayAt(Sounds.Voice(view.Species), view.Position);
