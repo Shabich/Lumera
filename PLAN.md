@@ -63,9 +63,16 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 
 - [x] Ciel : changer la planète, sur toutes les vues (elle ne plaît pas).
 - [x] Feuillages : nouvelles textures de feuilles (lacs, forêts).
-- [ ] Arbres bien plus détaillés (grandes forêts, crépuscule), couleurs mieux accordées au soir.
+- [x] Arbres bien plus détaillés (grandes forêts, crépuscule), couleurs mieux accordées au soir.
 - [ ] Hauteurs variées : relief et cimes, pas tout au même niveau.
 - [x] Arbre-Monde : à refaire, aussi détaillé que l'image de référence.
 - [x] Fonds marins : écosystème vivant (bancs de poissons, prédateurs qui chassent, crabes qui marchent).
 - [x] Village Orune : architecture à refaire, couleurs contrastées.
 - [x] Ruine des Veilleurs : à refaire, détaillée.
+
+## Faces des blocs (demande du 2026-12-29)
+
+- [ ] Des textures différentes selon le côté, et orientées vers le joueur qui pose : la serrure du coffre
+      n'apparaît que sur la face avant (elle est aujourd'hui sur les 4 faces).
+- [ ] Passer en revue tous les blocs qui ont un avant : four, établi, portes, bibliothèque, stèles,
+      appliques, panneaux, tonneaux, etc.

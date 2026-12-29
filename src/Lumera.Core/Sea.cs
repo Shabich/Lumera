@@ -42,35 +42,46 @@ public static partial class Creatures
             if (px.Y == half && px.X % 3 == 1) return new Paint(Glow, true);
             return px.Y < half - 1 ? Belly : px.Y < half + 2 ? Flank : Back;
         };
-        Func<float, float, float, Paint> fin = (t, _, edge) => edge < 0.035f && t > 0.6f ? new(Glow, true) : (Paint)Back;
+        // Des nageoires de requin : en faux, pointues, d'un seul bleu nuit.
+        Func<Vector2, float, Paint> fin = (p, edge) => edge < 0.02f ? Gill : Back;
 
         m.Pivots[Limb.Body] = At(0, 0.6f, 0);
         m.Beam(Limb.Body, At(0, 0.6f, -0.85f), At(0, 0.62f, -0.1f), 0.52f, 0.62f, skin);
         m.Beam(Limb.Body, At(0, 0.62f, -0.15f), At(0, 0.6f, 0.65f), 0.44f, 0.54f, skin);
         m.Beam(Limb.Body, At(0, 0.6f, 0.6f), At(0, 0.6f, 1.15f), 0.26f, 0.32f, skin);
-        // La grande voile du dos, puis une petite.
-        m.Flap(Limb.Body, At(0, 0.9f, -0.25f), At(0, 1.55f, 0.35f), At(0, -0.35f, 0.94f), 0.5f, fin);
-        m.Flap(Limb.Body, At(0, 0.78f, 0.7f), At(0, 1.02f, 0.98f), At(0, -0.5f, 0.87f), 0.2f, fin);
+        // Le grand aileron du dos, puis un petit.
+        m.Sheet(Limb.Body, At(0, 0.88f, -0.3f), Vector3.UnitZ, Vector3.UnitY,
+            [new(0, 0), new(0.22f, 0.34f), new(0.46f, 0.66f), new(0.6f, 0.7f), new(0.52f, 0.44f), new(0.5f, 0.18f), new(0.66f, 0)], fin);
+        m.Sheet(Limb.Body, At(0, 0.74f, 0.68f), Vector3.UnitZ, Vector3.UnitY,
+            [new(0, 0), new(0.2f, 0.22f), new(0.3f, 0.24f), new(0.24f, 0.1f), new(0.32f, 0)], fin);
         foreach (var side in (float[])[-1, 1])
         {
-            m.Flap(Limb.Body, At(side * 0.24f, 0.45f, -0.4f), At(side * 0.95f, 0.2f, 0.12f), At(0, 0.25f, 1), 0.42f, fin);
+            // Les longues nageoires des côtés, portées vers le bas et l'arrière.
+            m.Sheet(Limb.Body, At(side * 0.22f, 0.44f, -0.42f), Vector3.Normalize(new(side, -0.42f, 0)), Vector3.UnitZ,
+                [new(0, -0.18f), new(0.45f, -0.02f), new(0.86f, 0.36f), new(0.9f, 0.5f), new(0.5f, 0.28f), new(0.2f, 0.22f), new(0, 0.26f)], fin);
             // Trois fentes de branchies.
             for (var i = 0; i < 3; i++) m.Box(Limb.Body, At(side * 0.263f, 0.6f, -0.58f + i * 0.1f), At(0.012f, 0.26f, 0.035f), _ => Gill);
         }
 
+        // La tête en pioche : une large barre plate, les yeux tout au bout.
         m.Pivots[Limb.Head] = At(0, 0.6f, -0.82f);
-        m.Beam(Limb.Head, At(0, 0.6f, -0.8f), At(0, 0.59f, -1.2f), 0.42f, 0.44f, skin);
-        m.Beam(Limb.Head, At(0, 0.62f, -1.18f), At(0, 0.6f, -1.45f), 0.26f, 0.22f, skin);
+        m.Beam(Limb.Head, At(0, 0.6f, -0.8f), At(0, 0.59f, -1.12f), 0.4f, 0.4f, skin);
+        m.Box(Limb.Head, At(0, 0.6f, -1.25f), At(0.62f, 0.17f, 0.34f), skin);
         foreach (var side in (float[])[-1, 1])
-            m.Box(Limb.Head, At(side * 0.212f, 0.68f, -1.04f), At(0.02f, 0.09f, 0.11f), px => px.X == 0 && px.Y == 1 ? new Paint(Belly, true) : (Paint)Ink);
-        // La gueule, un simple trait sous le museau.
-        m.Box(Limb.Head, At(0, 0.4f, -1.12f), At(0.3f, 0.02f, 0.24f), _ => Ink);
+        {
+            m.Box(Limb.Head, At(side * 0.44f, 0.6f, -1.23f), At(0.28f, 0.14f, 0.27f), skin);
+            m.Box(Limb.Head, At(side * 0.66f, 0.6f, -1.19f), At(0.18f, 0.12f, 0.22f), skin);
+            m.Box(Limb.Head, At(side * 0.755f, 0.61f, -1.21f), At(0.02f, 0.07f, 0.09f), px => px.X == 0 && px.Y == 1 ? new Paint(Belly, true) : (Paint)Ink);
+        }
+        // La gueule, un simple trait sous la tête.
+        m.Box(Limb.Head, At(0, 0.405f, -1.0f), At(0.3f, 0.02f, 0.2f), _ => Ink);
 
+        // La queue : un grand lobe en haut, un petit en bas.
         m.Pivots[Limb.Tail] = At(0, 0.6f, 1.12f);
         m.Beam(Limb.Tail, At(0, 0.6f, 1.1f), At(0, 0.6f, 1.45f), 0.14f, 0.2f, skin);
-        m.Flap(Limb.Tail, At(0, 0.65f, 1.38f), At(0, 1.35f, 1.95f), At(0, -0.6f, 0.8f), 0.36f, fin);
-        m.Flap(Limb.Tail, At(0, 0.55f, 1.38f), At(0, 0.12f, 1.78f), At(0, 0.6f, 0.8f), 0.28f, fin);
-        return new(Species.Requin, "Requin-lanterne", "Patrouille au large et fond sur les bancs. Les plongeurs ne l'intéressent pas.",
+        m.Sheet(Limb.Tail, At(0, 0.6f, 1.36f), Vector3.UnitZ, Vector3.UnitY,
+            [new(0, 0.08f), new(0.3f, 0.34f), new(0.72f, 0.82f), new(0.86f, 0.84f), new(0.6f, 0.36f), new(0.34f, 0), new(0.5f, -0.4f), new(0.38f, -0.42f), new(0.16f, -0.16f), new(0, -0.08f)], fin);
+        return new(Species.Requin, "Requin-marteau", "Patrouille au large et fond sur les bancs. Les plongeurs ne l'intéressent pas.",
             1.6f, 5.2f, m.Pivots) { Triangles = m.Tris };
     }
 
