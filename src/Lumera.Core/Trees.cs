@@ -48,7 +48,7 @@ public sealed partial class TerrainGenerator
         }
         // Sur les îlots des lacs : des saules, les pieds au ras de l'eau.
         if (Lake(x, z) > 0.3)
-            return ground <= WorldConst.SeaLevel || (r >> 25) % 100 >= 13 || Built(x, z) ? null
+            return ground <= WorldConst.SeaLevel || (r >> 25) % 100 >= 5 || Built(x, z) ? null
                 : new TreeSpot(TreeKind.Saule, x, ground, z, 6 + (int)((r >> 8) % 4), Noise.Hash(Seed + 131, x, 0, z));
         if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || Canyon(x, z) > 0.3 || Mist(x, z) > 0.3)
             return null;
@@ -231,21 +231,31 @@ public sealed partial class TerrainGenerator
             for (var y = Top + 1; y <= Top + 3; y++) Leaf(t.X, y, t.Z, Block.AiguillesPin);
         }
 
+        /// <summary>Un tronc court, des branches en ombrelle et de longs rameaux bien séparés : on voit à travers.</summary>
         private void Willow()
         {
             Trunk(Block.Tronc, 2, t.Height - 2);
             Roots(Block.Tronc, 2, 4);
-            var radius = 4.5f + t.Height / 6f;
-            Clump(t.X, Top, t.Z, radius, 2.6f, Block.FeuillageClair);
-            // Des rideaux qui retombent presque jusqu'au sol.
-            var r = (int)radius + 1;
-            for (var dz = -r; dz <= r; dz++)
-            for (var dx = -r; dx <= r; dx++)
+            Clump(t.X, Top, t.Z, 2.6f + t.Height / 12f, 2.2f, Block.FeuillageClair);
+            var limbs = 6 + (int)(Dice(1) % 3);
+            var turn = Dice(2) % 628 / 100.0;
+            for (var i = 0; i < limbs; i++)
             {
-                var d = MathF.Sqrt(dx * dx + dz * dz) / radius;
-                if (d is < 0.55f or > 1.02f || Dice(dx + 20, dz) % 3 != 0) continue;
-                var length = 3 + (int)(Dice(dx + 50, dz) % (uint)Math.Max(2, t.Height - 4));
-                for (var k = 0; k < length; k++) Leaf(t.X + dx, Top - 1 - k, t.Z + dz, Block.FeuillageClair);
+                var angle = turn + i * Math.Tau / limbs;
+                var reach = 3 + t.Height / 4 + (int)(Dice(3, i) % 3);
+                var (x, z) = (t.X + (int)Math.Round(Math.Cos(angle) * reach), t.Z + (int)Math.Round(Math.Sin(angle) * reach));
+                var y = Top - (int)(Dice(4, i) % 3);
+                Limb(t.X, t.Ground + t.Height - 3, t.Z, x, y, z, Block.Tronc);
+                Clump(x, y, z, 2.2f, 1.3f, Block.FeuillageClair);
+                // Les rameaux pendent en quinconce : jamais deux côte à côte.
+                for (var dz = -2; dz <= 2; dz++)
+                for (var dx = -2; dx <= 2; dx++)
+                {
+                    if (((x + dx) & 1) != 0 || ((z + dz) & 1) != 0 || Math.Abs(dx) + Math.Abs(dz) > 3) continue;
+                    var length = 2 + (int)(Dice(x + dx, z + dz) % (uint)Math.Max(2, t.Height - 4));
+                    Leaf(x + dx, y, z + dz, Block.FeuillageClair);
+                    for (var k = 1; k <= length; k++) Leaf(x + dx, y - k, z + dz, Block.FeuillageClair);
+                }
             }
         }
 
