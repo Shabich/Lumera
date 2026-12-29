@@ -146,12 +146,12 @@ public sealed class PlayerBody
         // Ce qui nous retient lâche peu à peu.
         var held = _held;
         _held = Math.Min(1, _held + dt * 2);
-        var speed = Saddles.Flies(Mount) ? 13.0 : Flying ? 14.0 : inWater ? 3.0 : drake ? 9.0 : Mount is null ? 4.6 : 8.0;
+        var speed = Saddles.Flies(Mount) ? 12.0 : Flying ? 11.0 : inWater ? 3.0 : drake ? 8.0 : Mount is null ? 4.3 : 7.0;
         var swimmer = Saddles.Swims(Mount);
         if (swimmer) speed = inWater ? 11 : 1.5;
         if (Mount == Species.Basilic) speed = inWater ? 3 : 6;
         if (Mount is not null) speed *= 1 + 0.06 * (Math.Clamp(Bond, 1, 5) - 1);
-        if (input.Sprint) speed *= Flying ? 2.5 : Saddles.Flies(Mount) ? 1.7 : 1.45;
+        if (input.Sprint) speed *= Flying ? 2.0 : Saddles.Flies(Mount) ? 1.6 : 1.3;
 
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
         speed *= held;
