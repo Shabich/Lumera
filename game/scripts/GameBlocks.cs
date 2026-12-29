@@ -144,7 +144,7 @@ public sealed partial class Game
         {
             foreach (var m in _moving.Values)
             {
-                m.Progress = m.Lid is null ? 0.5f : 1;
+                m.Progress = m.Lid is null ? (float)_testProgress : 1;
                 Pose(m);
             }
             return;
@@ -197,6 +197,16 @@ public sealed partial class Game
             Set(1, dy, 0, Block.PorteOuverte);
             Set(2, dy, 0, Block.Planches);
         }
+        // Devant : une trappe, des volets et un portillon, ouverts à mi-course.
+        int[] places = [-2, 0, 2];
+        string[] names = ["Trappe", "Volets", "Portillon"];
+        for (var i = 0; i < 3; i++)
+        {
+            var closed = Kit.Find(0, names[i]).First;
+            var swing = Kit.SwingOf(closed, _yaw)!;
+            Set(places[i], 0, 2, swing.Open);
+            SwingPanels(at.Offset(places[i], 0, 2), swing);
+        }
         SwingChest(at.Offset(-1, 0, 0));
         _chest = at.Offset(-1, 0, 0);
         SwingDoor(at.Offset(1, 0, 0));
@@ -205,4 +215,5 @@ public sealed partial class Game
     }
 
     private bool _testHold;
+    private double _testProgress = 0.6;
 }
