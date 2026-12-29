@@ -148,3 +148,23 @@ public sealed class SeaLifeTests
             Assert.True(Blocks.IsOpaque(world.Peek(new BlockPos((int)Math.Floor(crab.X), (int)Math.Floor(crab.Y) - 1, (int)Math.Floor(crab.Z))) ?? Block.Air));
     }
 }
+
+public sealed class MeadowBeastTests
+{
+    public static TheoryData<Species> Beasts => new(Species.Mousseron, Species.RenardBraise, Species.HibouEcorce, Species.LievrePissenlit,
+        Species.OursRuche, Species.CerfCerisier, Species.EcureuilPlaneur, Species.PapillonVitrail);
+
+    [Theory]
+    [MemberData(nameof(Beasts))]
+    public void UneBeteDesPresEstDessineeEtAnimee(Species species)
+    {
+        var model = Creatures.Get(species);
+        Assert.Equal(species, model.Species);
+        Assert.NotEqual("À faire.", model.Role);
+        Assert.InRange(model.Triangles.Count, 500, 40_000);
+        // Quelque chose bouge en marchant.
+        Assert.Contains(model.Pivots.Keys, limb => Creatures.Pose(species, limb, Anim.Marche, 0.3) != default);
+        // Au repos, rien ne s'enfonce dans le sol.
+        Assert.All(model.Triangles, t => Assert.True(MathF.Min(t.A.Y, MathF.Min(t.B.Y, t.C.Y)) > -0.03f, model.Name));
+    }
+}

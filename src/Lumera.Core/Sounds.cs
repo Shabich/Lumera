@@ -34,7 +34,9 @@ public static class Sounds
     public static Sound Voice(Species s) => s switch
     {
         Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
-        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur or Species.Colosse => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, Species.Cabri => Sound.Cabri, Species.Dragon => Sound.Dragon, Species.Carpe or Species.Aiguillette or Species.Requin or Species.Crabe => Sound.Carpe, Species.Neli => Sound.Neli, Species.Orune => Sound.Balancin, Species.Airan => Sound.Neli, _ => Sound.Drake,
+        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur or Species.Colosse => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, Species.Cabri => Sound.Cabri, Species.Dragon => Sound.Dragon, Species.Carpe or Species.Aiguillette or Species.Requin or Species.Crabe => Sound.Carpe, Species.Neli => Sound.Neli, Species.Orune => Sound.Balancin, Species.Airan => Sound.Neli,
+        Species.RenardBraise => Sound.Kitsa, Species.Mousseron or Species.LievrePissenlit or Species.EcureuilPlaneur => Sound.Pelotin, Species.HibouEcorce => Sound.Veilleur,
+        Species.OursRuche => Sound.Fouisseur, Species.CerfCerisier => Sound.Cerf, Species.PapillonVitrail => Sound.Balancin, _ => Sound.Drake,
     };
 
     public static short[] Make(Sound s) => s switch

@@ -835,6 +835,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         if (random.Next(4) == 0 && SpawnOrca(world, near)) return;
         if (SpawnFish(world, near)) return;
         if (random.Next(5) == 0 && SpawnJellyfish(world, near)) return;
+        if (random.Next(2) == 0 && SpawnMeadow(world, near)) return;
         var angle = random.NextDouble() * Math.Tau;
         var distance = 18 + random.NextDouble() * 24;
         double cx = near.X + Math.Cos(angle) * distance, cz = near.Z + Math.Sin(angle) * distance;
@@ -986,7 +987,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                       (mount && nearest.Held == CompanionData.FavoriteFood(c.Species) && !running && distance < 8);
         // Le cerf et les montures se méfient de qui court ; le cerf, aussi de qui s'approche trop.
         var scared = !tempted && ((c.Species == Species.CerfLanterne && distance < 2.5) ||
-                                  ((c.Species == Species.CerfLanterne || mount) && running && distance < 11));
+                                  ((c.Species == Species.CerfLanterne || mount) && running && distance < 11) ||
+                                  (IsShy(c.Species) && running && distance < 9));
 
         c.Timer -= dt;
         var home = c.FarmId is { } farm ? Farm.Find(farm) : null;

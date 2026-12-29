@@ -4,14 +4,14 @@ Liste proposée le 2026-12-29. Cocher celles qui sont faites ; à l'utilisateur 
 
 ## Prés et forêts
 
-- [ ] 1. Mousseron (hérisson à champignons)
-- [ ] 2. Renard-braise
-- [ ] 3. Hibou-écorce
-- [ ] 4. Lièvre-pissenlit
-- [ ] 5. Ours-ruche
-- [ ] 6. Cerf-cerisier
-- [ ] 7. Écureuil-planeur
-- [ ] 8. Papillon-vitrail
+- [x] 1. Mousseron (hérisson à champignons)
+- [x] 2. Renard-braise
+- [x] 3. Hibou-écorce
+- [x] 4. Lièvre-pissenlit
+- [x] 5. Ours-ruche
+- [x] 6. Cerf-cerisier
+- [x] 7. Écureuil-planeur
+- [x] 8. Papillon-vitrail
 
 ## Jungle
 
