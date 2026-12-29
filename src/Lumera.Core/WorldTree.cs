@@ -53,8 +53,11 @@ public sealed partial class TerrainGenerator
             return (at.X, HeightAt((int)Math.Round(at.X), (int)Math.Round(at.Z)) + lift, at.Z, thick);
         }
 
+        // Le dôme que rien ne dépasse : haut au milieu, plus bas sur le pourtour.
+        double Ceiling(double x, double z) =>
+            g + 91 + 30 * Math.Max(0, 1 - ((x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z)) / (74.0 * 74.0));
         void Leafy(double x, double y, double z, int r, int thick) =>
-            leaves.Add(new((int)Math.Round(x), (int)Math.Round(y), (int)Math.Round(z), r, thick));
+            leaves.Add(new((int)Math.Round(x), (int)Math.Round(Math.Min(y, Ceiling(x, z))), (int)Math.Round(z), r, thick));
 
         // Une branche secondaire : elle part en arc, monte, et porte un bouquet ; des rameaux partent d'elle.
         void Branch((double X, double Y, double Z, double R) from, double angle, double reach, double rise, int seed, bool twigs)
@@ -62,7 +65,7 @@ public sealed partial class TerrainGenerator
             var bend = angle + (Chance(seed, 1) - 0.5) * 0.9;
             var mid = (from.X + Math.Cos(angle) * reach * 0.5, from.Y + rise * 0.7, from.Z + Math.Sin(angle) * reach * 0.5, from.R * 0.65);
             var end = (from.X + Math.Cos(bend) * reach, from.Y + rise + (Chance(seed, 2) - 0.3) * 6, from.Z + Math.Sin(bend) * reach, 0.8);
-            foreach (var k in Curve([from, mid, end])) wood.Add(new(k.X, k.Y, k.Z, k.R, false));
+            foreach (var k in Curve([from, mid, end])) wood.Add(new(k.X, Math.Min(k.Y, Ceiling(k.X, k.Z)), k.Z, k.R, false));
             Leafy(end.Item1, end.Item2 + 2, end.Item3, 8 + (int)(Chance(seed, 3) * 4), 4 + (int)(Chance(seed, 4) * 3));
             if (!twigs) return;
             for (var side = -1; side <= 1; side += 2)
@@ -78,7 +81,7 @@ public sealed partial class TerrainGenerator
             var reach = 56 + Chance(i, 12) * 22;
             var fork = 58 + Chance(i, 13) * 22;          // chacun quitte le tronc à sa hauteur
             var far = 40 + Chance(i, 14) * 16;           // jusqu'où va la branche
-            var high = 89 + Chance(i, 15) * 17;
+            var high = 84 + Chance(i, 15) * 10;
             var wander = (Chance(i, 16) - 0.5) * 0.6;
             (double X, double Y, double Z, double R)[] path =
             [
@@ -99,7 +102,7 @@ public sealed partial class TerrainGenerator
             foreach (var k in Curve(path))
             {
                 var thick = k.R * (1 + 0.14 * Math.Sin(sample++ * 0.23 + i)); // des nœuds
-                wood.Add(new(k.X, k.Y, k.Z, thick, k.T < 0.34));
+                wood.Add(new(k.X, Math.Min(k.Y, Ceiling(k.X, k.Z)), k.Z, thick, k.T < 0.34));
                 if (next >= sprouts.Length || k.T < sprouts[next]) continue;
                 var side = (next + i) % 2 == 0 ? 1 : -1;
                 var away = Math.Atan2(k.Z - p.Z, k.X - p.X) + side * (0.7 + Chance(i, 20 + next) * 0.6);
@@ -176,10 +179,10 @@ public sealed partial class TerrainGenerator
             int cx = (int)Math.Round(k.X), cy = (int)Math.Round(k.Y), cz = (int)Math.Round(k.Z);
             Ellipsoid(chunk, ox, oz, cx, cy, cz, r, r, r,
                 (bx, by, bz) => k.Root && Noise.Value3(Seed + 112, bx, by, bz, 4) < 15000 ? Block.RacineAncienne : Bark(bx, by, bz));
-            // Une racine ne flotte pas : du bois jusqu'au sol, sous elle.
+            // Une racine ne flotte pas, et elle s'enfonce : du bois jusqu'à 5 ou 6 blocs sous le sol, à la place de la terre et de la roche.
             if (!k.Root) continue;
             var ground = HeightAt(cx, cz);
-            for (var y = cy - r; y >= ground && y > cy - 24; y--)
+            for (var y = cy - r; y >= ground - 5 - (cx + cz & 1) && y > cy - 30; y--)
                 Ellipsoid(chunk, ox, oz, cx, y, cz, Math.Max(1, r * 2 / 3), 1, Math.Max(1, r * 2 / 3), (bx, by, bz) => Bark(bx, by, bz));
         }
 

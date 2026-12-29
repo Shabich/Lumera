@@ -198,6 +198,29 @@ public sealed class AiranTests
 public sealed class RarePlaceTests
 {
     [Fact]
+    public void LesRacinesDeLArbreMondeSEnfoncentSousLeSol()
+    {
+        var generator = new TerrainGenerator(1);
+        var p = generator.WorldTree;
+        var wood = new[] { Block.Tronc, Block.TroncSombre, Block.TroncVoute, Block.RacineAncienne };
+        var buried = 0;
+        for (var cz = -3; cz <= 3; cz++)
+        for (var cx = -3; cx <= 3; cx++)
+        {
+            var chunk = generator.Generate(new ChunkPos((p.X >> 4) + cx, (p.Z >> 4) + cz));
+            for (var z = 0; z < 16; z++)
+            for (var x = 0; x < 16; x++)
+            {
+                int wx = (((p.X >> 4) + cx) << 4) + x, wz = (((p.Z >> 4) + cz) << 4) + z;
+                // Loin du tronc, pour ne compter que les racines.
+                if ((wx - p.X) * (wx - p.X) + (wz - p.Z) * (wz - p.Z) < 22 * 22) continue;
+                if (wood.Contains(chunk.Get(x, generator.HeightAt(wx, wz) - 4, z))) buried++;
+            }
+        }
+        Assert.True(buried > 200, $"{buried} blocs de racine à 4 blocs sous terre");
+    }
+
+    [Fact]
     public void LArbreMondeLeCimetiereEtLeGolemSeConstruisent()
     {
         var generator = new TerrainGenerator(1);
