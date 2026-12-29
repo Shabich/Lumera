@@ -77,8 +77,8 @@ public sealed partial class TerrainGenerator
             var turn = 0.9 + (Chance(i, 11) - 0.5) * 0.5; // la vrille, dans le même sens pour tous
             var reach = 56 + Chance(i, 12) * 22;
             var fork = 58 + Chance(i, 13) * 22;          // chacun quitte le tronc à sa hauteur
-            var far = 44 + Chance(i, 14) * 20;           // jusqu'où va la branche
-            var high = 90 + Chance(i, 15) * 20;
+            var far = 40 + Chance(i, 14) * 16;           // jusqu'où va la branche
+            var high = 89 + Chance(i, 15) * 17;
             var wander = (Chance(i, 16) - 0.5) * 0.6;
             (double X, double Y, double Z, double R)[] path =
             [
@@ -91,7 +91,7 @@ public sealed partial class TerrainGenerator
                 Polar(a + turn, 9.5, fork, 4.2),
                 Polar(a + turn + 0.18, 22, fork + (high - fork) * 0.55, 3.6),
                 Polar(a + turn + 0.05 + wander, far, high, 2.4),
-                Polar(a + turn + wander * 1.8, far + 14, high + 2 + (Chance(i, 17) - 0.4) * 10, 1),
+                Polar(a + turn + wander * 1.8, far + 10, high + 1 + (Chance(i, 17) - 0.5) * 8, 1),
             ];
             var sample = 0;
             var next = 0;
