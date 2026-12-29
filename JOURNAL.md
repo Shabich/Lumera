@@ -268,3 +268,4 @@ Catalogue de construction et architecture refaite, publiés ensemble.
 
 ## Version 0.25.0 (2026-12-29)
 Nature semée par biome, lieux enfouis, rattrapage en chute, force du lien.
+- Nids de dragons sur les grandes îles sauvages (couronne de troncs, œufs, coffre) ; nouveau bloc « Œuf de dragon » dans les 10 familles (930 blocs). Vérifié en capture.

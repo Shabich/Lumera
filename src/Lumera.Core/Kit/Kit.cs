@@ -153,6 +153,7 @@ public static partial class Kit
         Plant("Parterre", "Plein de petites fleurs.", Mat.Parterre);
         Plant("Buisson", "Rond et dense.", Mat.Buisson);
         Plant("Liane", "Retombe des murs et des corniches.", Mat.Liane);
+        Shape("Œuf de dragon", "Tacheté, encore tiède.", KitKind.Nature, Mat.Chapeau, EggShape, light: 6);
 
         return list;
     }

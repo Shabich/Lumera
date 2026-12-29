@@ -255,3 +255,7 @@ Signalés en surface par un petit édicule ; on descend par la liane du puits.
 - **Bibliothèque des veilleurs** : grande salle à deux étages de rayonnages, table et lustres.
 - **Sanctuaire de cristal** : dôme, lac immobile et baldaquin de marbre.
 - **Nid de guivre** : œufs luisants, couronne de racines et d'os.
+
+## Nids de dragons (après la 0.25.0)
+Au sommet de certaines grandes îles flottantes : couronne de troncs, quatre œufs colorés, un coffre.
+Nouveau bloc « Œuf de dragon » dans les dix familles (930 blocs de construction en tout).

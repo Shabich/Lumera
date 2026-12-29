@@ -39,3 +39,23 @@ public class DeepTests
         }
     }
 }
+
+public class SkyNestTests
+{
+    [Fact]
+    public void DesNidsDeDragonsCoiffentCertainesIles()
+    {
+        var world = new World(1);
+        var g = world.Generator;
+        (int X, int Y, int Z)? found = null;
+        for (var cz = -10; cz <= 10 && found is null; cz++)
+        for (var cx = -10; cx <= 10 && found is null; cx++)
+            if (g.IslandIn(cx, cz) is { } island)
+                found = g.DragonNestOn(island);
+        Assert.NotNull(found);
+        var n = found.Value;
+        var chunk = world.Create(new BlockPos(n.X, n.Y, n.Z).Chunk);
+        Assert.Contains("Œuf de dragon", Blocks.Get(chunk.Get(n.X & 15, n.Y + 1, n.Z & 15)).Name);
+        Console.WriteLine($"NID {n.X} {n.Y} {n.Z}");
+    }
+}

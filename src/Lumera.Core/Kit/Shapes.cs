@@ -77,6 +77,7 @@ public static partial class Kit
     private static readonly Box[] BoulderShape = [B(2, 0, 3, 13, 8, 14), B(4, 8, 5, 11, 11, 12), B(12, 0, 6, 15, 5, 11), B(3, 0, 1, 8, 4, 3)];
     private static readonly Box[] PebbleShape = [B(2, 0, 3, 6, 2, 7), B(9, 0, 2, 12, 1, 5), B(8, 0, 9, 14, 3, 14), B(3, 0, 11, 5, 1, 13)];
     private static readonly Box[] MushroomShape = [B(7, 0, 7, 9, 8, 9, 1), B(3, 8, 3, 13, 11, 13), B(5, 11, 5, 11, 13, 11), B(2, 0, 10, 3, 3, 11, 1), B(1, 3, 9, 5, 5, 12)];
+    private static readonly Box[] EggShape = [B(5, 0, 5, 11, 1, 11), B(4, 1, 4, 12, 3, 12), B(3, 3, 3, 13, 8, 13), B(4, 8, 4, 12, 11, 12), B(5, 11, 5, 11, 13, 11), B(6, 13, 6, 10, 14, 10)];
     private static readonly Box[] CrystalShape = [B(6, 0, 6, 10, 13, 10), B(7, 13, 7, 9, 16, 9), B(2, 0, 8, 5, 8, 11), B(10, 0, 3, 13, 10, 6), B(11, 0, 10, 13, 5, 13)];
     private static readonly Box[] StalagmiteShape = [B(3, 0, 3, 13, 4, 13), B(5, 4, 5, 11, 9, 11), B(6, 9, 6, 10, 13, 10), B(7, 13, 7, 9, 16, 9)];
 }
