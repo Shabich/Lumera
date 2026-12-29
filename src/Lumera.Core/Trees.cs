@@ -46,7 +46,11 @@ public sealed partial class TerrainGenerator
             return new TreeSpot(young ? TreeKind.Palmier : TreeKind.Buisson, x, ground, z,
                 young ? 4 + (int)((r >> 8) % 9) : 1 + (int)((r >> 8) % 3), Noise.Hash(Seed + 131, x, 0, z));
         }
-        if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || Canyon(x, z) > 0.3 || Mist(x, z) > 0.3 || Lake(x, z) > 0.3)
+        // Sur les îlots des lacs : des saules, les pieds au ras de l'eau.
+        if (Lake(x, z) > 0.3)
+            return ground <= WorldConst.SeaLevel || (r >> 25) % 100 >= 13 || Built(x, z) ? null
+                : new TreeSpot(TreeKind.Saule, x, ground, z, 6 + (int)((r >> 8) % 4), Noise.Hash(Seed + 131, x, 0, z));
+        if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || Canyon(x, z) > 0.3 || Mist(x, z) > 0.3)
             return null;
         if (Math.Abs(x - Start.X) < 9 && Math.Abs(z - Start.Z) < 9) return null;
         if (Built(x, z)) return null;
@@ -54,7 +58,8 @@ public sealed partial class TerrainGenerator
         // Les essences se tiennent en bosquets ; l'altitude et l'eau décident d'abord.
         var stand = Noise.Value2(Seed + 130, x, z, 190) + (int)((r >> 22) % 16000) - 8000;
         var kind = bush ? TreeKind.Buisson
-            : ground <= WorldConst.SeaLevel + 3 ? TreeKind.Saule
+            // Au bord de l'eau, un saule de temps en temps parmi les autres : des saules serrés font un mur.
+            : ground <= WorldConst.SeaLevel + 3 && (r >> 9) % 100 < 28 ? TreeKind.Saule
             : ground > WorldConst.SeaLevel + 26 ? TreeKind.Sapin
             : forest > 34000 && (r >> 8) % 45 == 0 ? TreeKind.Ancien
             : stand < 25000 ? TreeKind.Bouleau

@@ -65,7 +65,8 @@ public sealed partial class TerrainGenerator(long seed)
                 // Roseaux au bord des îlots, nénuphars sur l'eau.
                 var r = Noise.Hash(Seed + 72, wx, 0, wz) % 100;
                 if (h == WorldConst.SeaLevel && r < 30) chunk.Set(x, h + 1, z, Block.Roseau);
-                else if (h < WorldConst.SeaLevel - 1 && r < 4) chunk.Set(x, WorldConst.SeaLevel + 1, z, Block.Nenuphar);
+                // Les nénuphars se serrent en tapis, avec de grands miroirs d'eau libre entre eux.
+                else if (h < WorldConst.SeaLevel - 1 && r < (Noise.Value2(Seed + 73, wx, wz, 11) > 41000 ? 38 : 1)) chunk.Set(x, WorldConst.SeaLevel + 1, z, Block.Nenuphar);
                 else if (h > WorldConst.SeaLevel && r < 12) chunk.Set(x, h + 1, z, Block.HerbeLueur);
             }
             else if (!beach && !canyon && !mist && h > WorldConst.SeaLevel + 1 && Noise.Hash(Seed + 6, wx, 0, wz) % 23 == 0)
@@ -88,6 +89,7 @@ public sealed partial class TerrainGenerator(long seed)
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);
         PlaceCanyonDecor(chunk, ox, oz);
+        PlaceLakeStones(chunk, ox, oz);
         PlaceMist(chunk, ox, oz);
         PlaceIslands(chunk, ox, oz);
         PlaceSkyNests(chunk, ox, oz);
