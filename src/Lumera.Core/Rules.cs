@@ -12,7 +12,8 @@ public static class Rules
         IsDecor(b) || Blocks.IsAquatic(b) || b is Block.FeuillageRose or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte or Block.OsFossile or Block.RacineAncienne or Block.MousseLueur or Block.ChapeauLueur or Block.CristalAzur;
 
     /// <summary>Les petites plantes du tapis : on peut bâtir à leur place.</summary>
-    public static bool IsDecor(Block b) => b is >= Block.Fougere and <= Block.Racines or Block.HerbeNuage or Block.FleurAzur;
+    public static bool IsDecor(Block b) => b is >= Block.Fougere and <= Block.Racines or Block.HerbeNuage or Block.FleurAzur ||
+        (int)b >= Kit.FirstId && Blocks.Get(b).Shape == Shape.Cross;
 
     public static bool IsDoor(Block b) => b is Block.PorteFermee or Block.PorteOuverte;
 

@@ -261,3 +261,4 @@
 
 ## Version 0.24.0 (2026-12-29)
 Catalogue de construction et architecture refaite, publiés ensemble.
+- Nature : rochers, galets, champignons, cristaux, touffes et fleurs du catalogue semés selon le biome (pas encore dans une release).
