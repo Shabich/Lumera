@@ -68,4 +68,4 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 - [x] Arbre-Monde : à refaire, aussi détaillé que l'image de référence.
 - [x] Fonds marins : écosystème vivant (bancs de poissons, prédateurs qui chassent, crabes qui marchent).
 - [x] Village Orune : architecture à refaire, couleurs contrastées.
-- [ ] Ruine des Veilleurs : à refaire, détaillée.
+- [x] Ruine des Veilleurs : à refaire, détaillée.
