@@ -396,6 +396,8 @@ public sealed partial class Game : Node3D
             _view.Refresh(p);
             UpdateMap(p.Chunk);
             SwingDoor(p);
+            // Chez un ami, on ne voit que le bloc ouvert arriver : une pose ordinaire ne s'anime pas.
+            if (_world.Peek(p) is { } now && Kit.SwingOf(now, _yaw) is { } opened && now != opened.Closed) SwingPanels(p, opened);
         };
         session.ChunkReplaced += OnMerged;
         session.ChunkShared += _bag.Share;
@@ -906,7 +908,15 @@ public sealed partial class Game : Node3D
             return;
         }
 
-        if (Rules.IsDoor(target))
+        if (Kit.SwingOf(target, _yaw) is { } swing)
+        {
+            var turned = target == swing.Closed ? swing.Open : swing.Closed;
+            if (turned == swing.Closed && _body.Overlaps(hit.Block)) return;
+            Edit(hit.Block, turned);
+            SwingPanels(hit.Block, swing);
+            _sounds.Play(Sound.Poser);
+        }
+        else if (Rules.IsDoor(target))
         {
             var next = target == Block.PorteFermee ? Block.PorteOuverte : Block.PorteFermee;
             if (next == Block.PorteFermee && _body.Overlaps(hit.Block)) return;

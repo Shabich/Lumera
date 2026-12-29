@@ -15,6 +15,8 @@ public sealed partial class Game
         public float Progress;
         public bool Closing;
         public bool WallAlongX;
+        public readonly System.Collections.Generic.List<(Node3D Node, Leaf Leaf)> Leaves = [];
+        public bool Opening;
     }
 
     private readonly System.Collections.Generic.Dictionary<BlockPos, MovingBlock> _moving = [];
@@ -83,9 +85,43 @@ public sealed partial class Game
         Pose(moving);
     }
 
+    /// <summary>Trappe, volets ou portillon : le bloc a changé, ses battants vont d'une position à l'autre.</summary>
+    private void SwingPanels(BlockPos p, Swing swing)
+    {
+        if (_world.Peek(p) is not { } block) return;
+        if (_moving.TryGetValue(p, out var previous)) Finish(previous);
+        var info = Blocks.Get(swing.Closed);
+        var root = new Node3D { Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f), Rotation = new Vector3(0, -swing.Turn * Mathf.Pi / 2, 0) };
+        AddChild(root);
+        var centre = new System.Numerics.Vector3(0.5f, 0, 0.5f);
+        var moving = new MovingBlock { At = p, Root = root, Was = block, Opening = block != swing.Closed };
+        if (swing.Fixed.Length > 0) root.AddChild(Piece(Mesher.Parts(swing.Fixed, info, centre), p));
+        foreach (var leaf in swing.Leaves)
+        {
+            var hinge = leaf.Pivot - centre;
+            var node = new Node3D { Position = new Vector3(hinge.X, hinge.Y, hinge.Z) };
+            node.AddChild(Piece(Mesher.Parts(leaf.Boxes, info, leaf.Pivot), p));
+            root.AddChild(node);
+            moving.Leaves.Add((node, leaf));
+        }
+        Hide(p);
+        _moving[p] = moving;
+        Pose(moving);
+    }
+
     private static void Pose(MovingBlock m)
     {
         var t = Mathf.SmoothStep(0, 1, m.Progress);
+        if (m.Leaves.Count > 0)
+        {
+            var part = m.Opening ? t : 1 - t;
+            foreach (var (node, leaf) in m.Leaves)
+            {
+                var angle = part * leaf.Quarter * Mathf.Pi / 2;
+                node.Rotation = leaf.AroundX ? new Vector3(angle, 0, 0) : new Vector3(0, angle, 0);
+            }
+            return;
+        }
         if (m.Lid is { } lid)
         {
             // Vers l'arrière : le bout du couvercle monte puis passe derrière la charnière.

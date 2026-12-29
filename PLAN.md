@@ -44,6 +44,6 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 ## Demandes du 2026-12-29 (après un essai : « c'est magnifique, continue comme ça »)
 1. [ ] Blocs vivants : le coffre s'ouvre vraiment ; portes qui pivotent ; et de même pour ce qui s'y prête
       (volets, fours qui s'allument, lit, lanternes…).
-      À faire aussi : trappes, portillons de clôture, volets, four allumé (demande en cours de travail).
+      Fait : coffre, portes, trappes, volets, portillons. Reste : four allumé.
 2. [ ] Shaders pour un rendu plus réaliste (lumière, eau, feuillage qui bouge, brume, reflets).
 3. [ ] Vrais nuages en volume, qui s'entremêlent aux îles volantes.

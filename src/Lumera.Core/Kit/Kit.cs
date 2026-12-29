@@ -14,7 +14,8 @@ public enum KitKind { Stone, Wood, Cloth, Glass, Light, Nature }
 /// <summary>Un modèle de bloc, décliné dans chaque famille.</summary>
 public sealed record Piece(
     string Name, string Role, KitKind Kind, Mat Mat, Box[]? Shapes, int Facings = 1, Connect Connect = Connect.None,
-    bool Cross = false, bool Opaque = false, bool Solid = true, int Light = 0, Mat[]? Extra = null, Mat? Top = null);
+    bool Cross = false, bool Opaque = false, bool Solid = true, int Light = 0, Mat[]? Extra = null, Mat? Top = null,
+    string? Opens = null, Box[][]? Variants = null);
 
 /// <summary>Le catalogue de construction : chaque modèle existe dans chaque famille de biome.</summary>
 public static partial class Kit
@@ -154,6 +155,7 @@ public static partial class Kit
         Plant("Buisson", "Rond et dense.", Mat.Buisson);
         Plant("Liane", "Retombe des murs et des corniches.", Mat.Liane);
         Shape("Œuf de dragon", "Tacheté, encore tiède.", KitKind.Nature, Mat.Chapeau, EggShape, light: 6);
+        list.AddRange(OpenPieces());
 
         return list;
     }
@@ -188,7 +190,8 @@ public static partial class Kit
             var next = FirstId + family.Index * PerFamily;
             foreach (var piece in pieces)
             {
-                var first = (Block)next;
+                // Un état ouvert compte pour le même objet que le bloc fermé.
+                var first = piece.Opens is null ? (Block)next : Find(family.Index, piece.Opens).First;
                 for (var turn = 0; turn < Width(piece); turn++)
                     yield return Info(family, piece, (Block)next++, first, turn);
             }
@@ -211,6 +214,7 @@ public static partial class Kit
         Box[]? boxes = p.Shapes switch
         {
             null => null,
+            _ when p.Variants is { } variants => variants[turn],
             var b when p.Facings == 2 && ReferenceEquals(b, SlabShape) || p.Facings == 2 && ReferenceEquals(b, TrapShape) => turn == 0 ? b : Flip(b),
             var b when p.Facings == 8 => turn < 4 ? Turn(b, turn) : Flip(Turn(b, turn - 4)),
             var b => Turn(b, turn),
@@ -307,6 +311,8 @@ public static partial class Kit
             {
                 var item = next;
                 next += Width(p);
+                // Un état ouvert n'est pas un objet : rien à fabriquer.
+                if (p.Opens is not null) continue;
                 (int, int)[] needs;
                 var count = 4;
                 if (p.Kind == KitKind.Stone && stone == 0) { stone = item; needs = [((int)Block.Pierre, 4), ((int)f.Signature, 1)]; }

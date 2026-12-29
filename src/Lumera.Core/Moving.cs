@@ -37,6 +37,14 @@ public static partial class Mesher
         return m;
     }
 
+    /// <summary>Des volumes du catalogue, placés par rapport à <paramref name="origin"/> (une charnière).</summary>
+    public static MeshData Parts(Box[] boxes, BlockInfo info, Vector3 origin)
+    {
+        var m = new MeshData();
+        foreach (var box in boxes) Piece(m, -origin, box, info);
+        return m;
+    }
+
     /// <summary>Le panneau d'une porte, centré : large selon X si <paramref name="alongX"/>, sinon selon Z.</summary>
     public static MeshData DoorPanel(bool alongX)
     {
