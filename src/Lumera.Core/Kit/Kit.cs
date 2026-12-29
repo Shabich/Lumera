@@ -127,7 +127,7 @@ public static partial class Kit
         Shape("Caisse", "Renforcée aux angles.", KitKind.Wood, Mat.Planches, CrateShape, extra: [Mat.Ecorce, Mat.Ecorce, Mat.Ecorce]);
         Shape("Bibliothèque", "Des livres et des rouleaux.", KitKind.Wood, Mat.Planches, ShelfShape, 4, [Mat.Ecorce, Mat.Etoffe, Mat.Brodee]);
         Shape("Fenêtre à croisillons", "Un vrai cadre de fenêtre, avec son appui.", KitKind.Wood, Mat.Planches, WindowShape, 4, [Mat.Ecorce, Mat.Ecorce, Mat.Ecorce]);
-        Shape("Jardinière", "Un bac fleuri.", KitKind.Wood, Mat.Planches, PlanterShape, 4, [Mat.Metal, Mat.Touffe, Mat.Fleur]);
+        Shape("Jardinière", "Un bac fleuri.", KitKind.Wood, Mat.Planches, PlanterShape, 4, [Mat.Metal, Mat.Touffe, Mat.Fleur], solid: false);
 
         // ----- Étoffes -----
         Shape("Tapis", "Habille un sol.", KitKind.Cloth, Mat.Brodee, CarpetShape, solid: false);
@@ -158,6 +158,26 @@ public static partial class Kit
     }
 
     private static int Width(Piece p) => Math.Max(1, p.Facings);
+
+    private static Dictionary<string, (int Offset, int Facings)>? _byName;
+
+    /// <summary>Le premier bloc d'un modèle dans une famille, et son nombre d'orientations.</summary>
+    public static (Block First, int Facings) Find(int family, string piece)
+    {
+        if (_byName is null)
+        {
+            var map = new Dictionary<string, (int, int)>();
+            var next = 0;
+            foreach (var p in Pieces())
+            {
+                map[p.Name] = (next, Width(p));
+                next += Width(p);
+            }
+            _byName = map; // publié entier : la génération tourne sur plusieurs fils
+        }
+        var (offset, facings) = _byName[piece];
+        return ((Block)(FirstId + family * PerFamily + offset), facings);
+    }
 
     internal static IEnumerable<BlockInfo> Build()
     {

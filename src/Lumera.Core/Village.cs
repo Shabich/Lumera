@@ -87,7 +87,7 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
 
 public sealed partial class TerrainGenerator
 {
-    private const int VillageCell = 256, VillageRadius = 22;
+    private const int VillageCell = 256, VillageRadius = 27;
 
     /// <summary>Le village de cette case de 256×256, s'il y a là assez de jungle.</summary>
     public Village? VillageIn(int vx, int vz)
@@ -109,7 +109,7 @@ public sealed partial class TerrainGenerator
         {
             var h = Noise.Hash(Seed + 41, x, i, z);
             var angle = turn + i * Math.Tau / count;
-            var distance = 15 + (int)(h % 4);
+            var distance = 18 + (int)(h % 4);
             nests.Add(new Nest(x + (int)Math.Round(Math.Cos(angle) * distance), ground + 9 + (int)((h >> 4) % 4),
                 z + (int)Math.Round(Math.Sin(angle) * distance), i < 3 ? (Job)i : Job.Maison));
         }
@@ -154,80 +154,6 @@ public sealed partial class TerrainGenerator
             PlaceStilts(chunk, ox, oz, v);
             return;
         }
-        foreach (var lantern in v.Lanterns) Put(chunk, lantern.X - ox, lantern.Y, lantern.Z - oz, Block.LanternePerdue);
-        if (ox + 15 < v.X - VillageRadius || ox > v.X + VillageRadius || oz + 15 < v.Z - VillageRadius || oz > v.Z + VillageRadius)
-            return;
-
-        void Set(int x, int y, int z, Block b) => Put(chunk, x - ox, y, z - oz, b);
-        void Disc(int cx, int y, int cz, int radius, Block b)
-        {
-            for (var dz = -radius; dz <= radius; dz++)
-            for (var dx = -radius; dx <= radius; dx++)
-                if (dx * dx + dz * dz <= radius * radius + 1)
-                    Set(cx + dx, y, cz + dz, b);
-        }
-
-        // La place centrale, autour du grand tronc.
-        var deck = v.Ground + 9;
-        for (var y = deck + 1; y <= deck + 5; y++) Disc(v.X, y, v.Z, 7, Block.Air);
-        Disc(v.X, deck, v.Z, 7, Block.Planches);
-        for (var y = v.Ground - 2; y <= v.Ground + 30; y++) Disc(v.X, y, v.Z, 2, Block.TroncVoute);
-        Disc(v.X, v.Ground + 29, v.Z, 11, Block.FeuillageVoute);
-        Disc(v.X, v.Ground + 30, v.Z, 9, Block.FeuillageVoute);
-        Disc(v.X, v.Ground + 31, v.Z, 5, Block.FeuillageVoute);
-
-        foreach (var nest in v.Nests)
-        {
-            for (var y = nest.Y + 1; y <= nest.Y + 6; y++) Disc(nest.X, y, nest.Z, 4, Block.Air);
-            for (var y = v.Ground - 6; y < nest.Y; y++) Set(nest.X, y, nest.Z, Block.TroncVoute);
-            Disc(nest.X, nest.Y, nest.Z, 3, Block.Planches);
-            // Bord tressé, toit en dôme.
-            for (var dz = -3; dz <= 3; dz++)
-            for (var dx = -3; dx <= 3; dx++)
-            {
-                var d = dx * dx + dz * dz;
-                if (d is <= 10 and > 5) Set(nest.X + dx, nest.Y + 1, nest.Z + dz, Block.FeuillageVoute);
-                if (d is 9 or 10 && (dx + dz) % 2 == 0)
-                    for (var y = 2; y <= 3; y++) Set(nest.X + dx, nest.Y + y, nest.Z + dz, Block.Tronc);
-            }
-            Disc(nest.X, nest.Y + 4, nest.Z, 3, Block.FeuillageVoute);
-            Disc(nest.X, nest.Y + 5, nest.Z, 2, Block.FeuillageVoute);
-            Set(nest.X, nest.Y + 3, nest.Z, Block.Lanterne);
-            var away = (X: Math.Sign(nest.X - v.X), Z: Math.Sign(nest.Z - v.Z));
-            var (first, second) = nest.Job switch
-            {
-                Job.Cuisine => (Block.Four, Block.Table),
-                Job.Tissage => (Block.Table, Block.Chaise),
-                Job.Memoire => (Block.Coffre, Block.Chaise),
-                _ => (Block.Lit, Block.Table),
-            };
-            Set(nest.X + away.X * 2, nest.Y + 1, nest.Z, first);
-            Set(nest.X, nest.Y + 1, nest.Z + away.Z * 2, second);
-        }
-
-        // Les passerelles en dernier : elles traversent les bords.
-        foreach (var nest in v.Nests)
-        {
-            double dx = nest.X - v.X, dz = nest.Z - v.Z;
-            var length = Math.Sqrt(dx * dx + dz * dz);
-            for (var s = 6.0; s <= length - 1; s += 0.5)
-            {
-                // Hauteur au demi-bloc près : on monte sans sauter.
-                var t = Math.Clamp((s - 6) / (length - 9), 0, 1);
-                var top = Math.Round((deck + 1 + (nest.Y - deck) * t) * 2) / 2;
-                var y = (int)Math.Floor(top);
-                for (var side = -0.5; side <= 0.5; side++)
-                {
-                    var x = (int)Math.Round(v.X + dx / length * s - dz / length * side);
-                    var z = (int)Math.Round(v.Z + dz / length * s + dx / length * side);
-                    Set(x, y - 1, z, Block.Planches);
-                    Set(x, y, z, top > y ? Block.Dalle : Block.Air);
-                    for (var up = 1; up <= 3; up++) Set(x, y + up, z, Block.Air);
-                }
-            }
-        }
-
-        // La liane pour monter depuis le sol, au bord de la place.
-        for (var y = v.Ground + 1; y <= deck + 2; y++) Set(v.X + 3, y, v.Z + 3, Block.Liane);
+        PlaceTreeVillage(chunk, ox, oz, v);
     }
 }

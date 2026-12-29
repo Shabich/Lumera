@@ -20,22 +20,24 @@ public sealed class VillageTests
             return world.Create(p.Chunk).Get(x & 15, y, z & 15);
         }
         Assert.InRange(v.Nests.Count, 4, 6);
-        Assert.Equal(Block.Lanterne, At(v.Nests[0].X, v.Nests[0].Y + 3, v.Nests[0].Z));
+        Assert.True(LightField.Emission(At(v.Nests[0].X, v.Nests[0].Y + 4, v.Nests[0].Z)) > 0);
         Assert.All(v.Lanterns, l => Assert.Equal(Block.LanternePerdue, At(l.X, l.Y, l.Z)));
 
-        // De la place à chaque nid, on marche sur un sol sans marche de plus d'un demi-bloc.
+        // De la place à chaque pavillon, on marche sur un sol sans marche de plus d'un demi-bloc.
+        double? Top(int x, int y, int z) => Blocks.IsSolid(At(x, y, z)) ? y + Blocks.BoxesOf(At(x, y, z)).Max(b => b.Y1) : null;
         foreach (var nest in v.Nests)
         {
             double dx = nest.X - v.X, dz = nest.Z - v.Z, length = Math.Sqrt(dx * dx + dz * dz);
+            var rim = length - 4.5 / Math.Max(Math.Abs(dx / length), Math.Abs(dz / length));
             var previous = v.Ground + 10.0;
-            for (var s = 6.0; s <= length - 2; s += 0.5)
+            for (var s = 8.5; s <= rim; s += 0.5)
             {
                 var x = (int)Math.Round(v.X + dx / length * s);
                 var z = (int)Math.Round(v.Z + dz / length * s);
                 var top = double.MinValue;
                 for (var y = v.Ground + 18; y > v.Ground + 5 && top == double.MinValue; y--)
-                    if (At(x, y, z) is Block.Planches or Block.Dalle && At(x, y + 1, z) == Block.Air && y + (At(x, y, z) == Block.Dalle ? 0.5 : 1) <= previous + 0.51)
-                        top = y + (At(x, y, z) == Block.Dalle ? 0.5 : 1);
+                    if (Top(x, y, z) is { } t && !Blocks.IsSolid(At(x, y + 1, z)) && t <= previous + 0.51)
+                        top = t;
                 Assert.True(Math.Abs(top - previous) <= 0.51, $"nid {nest.Job} à {s} : {previous} puis {top}");
                 previous = top;
             }

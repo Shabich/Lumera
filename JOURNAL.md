@@ -246,3 +246,9 @@
 - Formes en volumes, clôtures et murets qui se raccordent, escaliers renversables, dalles hautes, icônes en volume.
 - Règle : dans `Kit.Pieces()`, on ajoute seulement à la fin (les numéros sont dans les sauvegardes).
 - Ensuite : reconstruire les villages, les ruines et les lieux rares avec ces blocs, en architecte (demande de l'utilisateur).
+
+## 2026-12-29, architecture : le village de jungle refait
+- Outil d'architecte (`src/Lumera.Core/Architecture/`) : un bâtiment dessiné une fois, posé dans toute direction.
+- Pavillons : consoles, galerie et garde-corps, colombages, fenêtres à volets, porte en arche, toit à arêtiers, intérieur selon le métier.
+- Arbre central : racines, place en mosaïque, bancs, lampadaires, ramure à lanternes.
+- Vérifié en captures (jour, soir, intérieur). Non testé : parcours à la main, effet sur un village déjà modifié dans une ancienne sauvegarde.
