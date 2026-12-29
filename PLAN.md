@@ -45,5 +45,8 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 1. [ ] Blocs vivants : le coffre s'ouvre vraiment ; portes qui pivotent ; et de même pour ce qui s'y prête
       (volets, fours qui s'allument, lit, lanternes…).
       Fait : coffre, portes, trappes, volets, portillons. Reste : four allumé.
-2. [ ] Shaders pour un rendu plus réaliste (lumière, eau, feuillage qui bouge, brume, reflets).
+2. [ ] (1re passe faite : soleil, ombres de nuages, reflets sur l'eau, halo) Shaders pour un rendu plus réaliste (lumière, eau, feuillage qui bouge, brume, reflets).
 3. [x] Vrais nuages en volume, qui s'entremêlent aux îles volantes.
+4. [ ] **Priorité** — Arbres : bien plus grands et détaillés (les îles volantes, jugées magnifiques, donnent le niveau
+      à atteindre partout). Hauteurs différentes, plusieurs espèces cohérentes par région, racines, branches,
+      feuillages étagés, sous-bois généreux.

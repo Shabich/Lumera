@@ -12,11 +12,23 @@ uniform float couche_plante;
 uniform float couche_flore = 1000.0;
 uniform float couche_algue = 1000.0;
 uniform float mouvement = 1.0;
+uniform vec3 soleil = vec3(0.4, 0.85, 0.35);
+uniform float effets = 1.0;
 
 varying flat float couche;
 varying float ciel;
 varying float ombre;
 varying float lampe;
+varying vec3 position_monde;
+varying flat vec3 normale_monde;
+
+float hasard(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+float bruit(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hasard(i), hasard(i + vec2(1, 0)), f.x), mix(hasard(i + vec2(0, 1)), hasard(i + vec2(1, 1)), f.x), f.y);
+}
 
 void vertex() {
 	ciel = floor(UV2.x / 1000.0) / 15.0;
@@ -33,6 +45,8 @@ void vertex() {
 		vec3 monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		VERTEX.x += sin(TIME * 1.1 + monde.y * 0.7 + floor(monde.x / 3.0) + floor(monde.z / 3.0)) * 0.16 * mouvement;
 	}
+	position_monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	normale_monde = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
 void fragment() {
@@ -41,6 +55,14 @@ void fragment() {
 	// La lampe ne s'ajoute pas au jour : elle le remplace là où il fait plus sombre.
 	vec3 eclairage = max(lumiere * ciel, vec3(1.0, 0.82, 0.55) * lampe * 1.15);
 	vec3 couleur = c.rgb * eclairage * ombre;
+	// Le soleil : chaud sur les faces qu'il touche, bleuté à l'ombre. Seulement à ciel ouvert et de jour.
+	float dehors = ciel * ciel * (1.0 - nuit) * effets;
+	float touche = max(dot(normale_monde, soleil), 0.0);
+	couleur *= mix(vec3(1.0), mix(vec3(0.86, 0.91, 1.05), vec3(1.17, 1.07, 0.91), touche), dehors);
+	// L'ombre des nuages glisse sur le paysage.
+	vec2 p = position_monde.xz / 55.0 + vec2(TIME * 0.035, TIME * 0.014) * mouvement;
+	float passage = smoothstep(0.52, 0.72, bruit(p) * 0.65 + bruit(p * 2.3) * 0.35);
+	couleur *= 1.0 - 0.22 * passage * dehors * max(normale_monde.y, 0.25);
 	// Ce qui luit se voit la nuit, et toujours dans les grottes.
 	couleur += texture(lueur, vec3(UV, couche)).rgb * max(nuit, 1.0 - ciel);
 	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));

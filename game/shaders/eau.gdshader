@@ -7,6 +7,9 @@ uniform vec3 brume : source_color;
 uniform float brume_debut;
 uniform float brume_fin;
 uniform float mouvement = 1.0;
+uniform vec3 soleil = vec3(0.4, 0.85, 0.35);
+uniform float nuit = 0.0;
+uniform float effets = 1.0;
 
 varying flat float couche;
 varying float ombre;
@@ -36,4 +39,18 @@ void fragment() {
 	float miroir = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 3.0);
 	ALBEDO = mix(mix(c.rgb * lumiere * ombre, brume, miroir * 0.75), brume, voile);
 	ALPHA = mix(mix(c.a, 0.95, miroir), 1.0, voile);
+	if (dessus > 0.5 && effets > 0.5) {
+		// Des vaguelettes, et le soleil (ou les lunes) qui scintille dessus.
+		float t = TIME * mouvement;
+		vec2 pente = vec2(
+			cos(monde.x * 1.3 + t * 1.7) + cos((monde.x + monde.z) * 2.9 - t * 2.3) * 0.6 + cos(monde.x * 5.7 + monde.z * 2.1 + t * 3.1) * 0.35,
+			cos(monde.z * 1.6 - t * 1.4) + cos((monde.z - monde.x) * 2.5 + t * 2.0) * 0.6 + cos(monde.z * 5.1 - monde.x * 2.7 - t * 2.8) * 0.35) * 0.075;
+		vec3 n = normalize(vec3(-pente.x, 1.0, -pente.y));
+		vec3 vers_oeil = normalize(CAMERA_POSITION_WORLD - monde);
+		float eclat = pow(max(dot(reflect(-vers_oeil, n), soleil), 0.0), 120.0);
+		vec3 teinte = mix(vec3(1.0, 0.93, 0.76), vec3(0.45, 0.62, 1.0), nuit);
+		ALBEDO += teinte * eclat * ombre * (1.0 - voile) * 1.4;
+		ALBEDO *= 1.0 + (pente.x + pente.y) * 0.35 * (1.0 - voile);
+		ALPHA = max(ALPHA, eclat * (1.0 - voile));
+	}
 }

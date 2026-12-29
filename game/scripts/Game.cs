@@ -86,6 +86,9 @@ public sealed partial class Game : Node3D
         AddChild(_camera);
         AddChild(_outline);
         AddChild(_hud);
+        _environment.GlowIntensity = 0.55f;
+        _environment.GlowBloom = 0.02f;
+        _environment.GlowHdrThreshold = 0.92f;
         _environment.Sky = new Sky { SkyMaterial = _skyMaterial, RadianceSize = Sky.RadianceSizeEnum.Size32 };
         AddChild(new WorldEnvironment { Environment = _environment });
         _camera.Current = true;
@@ -1117,6 +1120,12 @@ public sealed partial class Game : Node3D
         _skyMaterial.SetShaderParameter("uni", flat);
         _skyMaterial.SetShaderParameter("nuit", 1 - day);
         _skyMaterial.SetShaderParameter("pluie", _rain);
+        // Le soleil se lève à l'est, passe au zénith un peu au sud et se couche à l'ouest ; la nuit, les lunes.
+        var angle = (Time - 0.25) * Math.Tau;
+        var sunward = new Vector3((float)Math.Cos(angle), (float)Math.Abs(Math.Sin(angle)) + 0.12f, 0.42f).Normalized();
+        _materials.Set("soleil", sunward);
+        // Un léger halo autour de ce qui luit.
+        _environment.GlowEnabled = _materials.Fine;
         _materials.Set("lumiere", light);
         _materials.Set("brume", sky);
         _materials.Set("nuit", 1 - day);
