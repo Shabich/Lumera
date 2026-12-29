@@ -168,3 +168,17 @@ Gestes : « Curieux » = menace (rugissement, écoute), « Fuite » = attaque.
 | Harpie d'orage | ciel d'orage | visage pâle, ronde d'éclairs |
 | Léviathan des nuages | au-dessus des Îles Flottantes | six voiles, croissant de cornes, cœurs d'orage à viser |
 | Hydre des roseaux | marais des Lacs Miroirs | trois têtes différentes, un marais sur le dos |
+
+## Cauchemars
+
+Six monstres de la nuit. Modèles et animations dans `src/Lumera.Core/Bestiary/Nightmares.cs`, une voix chacun.
+Pour l'instant ici : ni comportement, ni apparition. Geste « Curieux » = attaque.
+
+| Cauchemar | Signe particulier | Attaque |
+|---|---|---|
+| Songecreux | très maigre, sans visage, les bras traînent au sol | lève les deux bras puis les abat |
+| Chuchoteur | voile noir qui flotte, trois petits yeux pâles | s'ouvre en grand et tend des doigts d'ombre |
+| Pantin | marionnette de bois cassée, fils vers le vide, gestes saccadés | hissé bras levés, puis lâché |
+| Mange-rêves | bête trapue, un coussin déchiré sur le dos | ouvre sa gueule d'ombre, aspire, claque |
+| Brame-nuit | grand cerf décharné, bois en ronces, lueur entre les côtes | gratte le sol, baisse les bois et charge |
+| Main rampante | main d'ombre qui court sur ses doigts | se ramasse, bondit et agrippe |

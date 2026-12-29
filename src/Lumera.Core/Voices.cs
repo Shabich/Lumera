@@ -75,6 +75,18 @@ public static partial class Sounds
         Sound.VoixHarpieOrage => Mix(2.0, 9000, (m, r) => { m.Flute(0, 880, 0.4, 0.8); m.Tone(0.3, 0.8, 1300, 2100, 1, 2); m.Noise(r, 1.1, 0.8, 200, 2.5); m.Noise(r, 1.1, 0.08, 6000, 40); }),
         Sound.VoixLeviathanNuages => Mix(3.8, 10000, (m, r) => { m.Flute(0, 110, 1.8, 1); m.Flute(1.4, 147, 1.6, 0.9); m.Tone(2.4, 1.3, 165, 82, 0.8, 1); m.Noise(r, 0, 3.4, 600, 0.8); m.Bell(1.6, 880, 2, 0.2); }),
         Sound.VoixHydreRoseaux => Mix(2.2, 9500, (m, r) => { for (var h = 0; h < 3; h++) { m.Tone(h * 0.45, 0.8, 140 + h * 55, 80 + h * 30, 1, 2.5); m.Noise(r, h * 0.45, 0.5, 3000, 8); } }),
+        // Un long soupir creux qui descend.
+        Sound.VoixSongecreux => Mix(2.4, 6000, (m, r) => { m.Noise(r, 0, 2.2, 420, 1.6); m.Flute(0.1, 155.56, 1.2, 0.8); m.Flute(1.1, 116.54, 1.2, 0.7); }),
+        // Des murmures hachés, puis une note pâle.
+        Sound.VoixChuchoteur => Mix(1.8, 4000, (m, r) => { for (var i = 0; i < 9; i++) m.Noise(r, i * 0.13 + (i % 3) * 0.03, 0.1, 2600 + (i % 4) * 700, 20); m.Tone(0.9, 0.8, 1245, 1175, 0.18, 3); }),
+        // Bois qui claque, fil qui grince.
+        Sound.VoixPantin => Mix(1.1, 6500, (m, r) => { foreach (var at in (double[])[0, 0.11, 0.3, 0.36, 0.62]) { m.Noise(r, at, 0.03, 1900, 90); m.Tone(at, 0.07, 430, 300, 0.7, 40); } m.Tone(0.65, 0.4, 700, 1180, 0.35, 5); }),
+        // Une aspiration, puis un claquement sourd.
+        Sound.VoixMangeReves => Mix(1.5, 8500, (m, r) => { m.Tone(0, 1.0, 70, 240, 0.7, 0.4); m.Noise(r, 0, 1.0, 900, 0.8); m.Noise(r, 1.1, 0.12, 600, 25); m.Tone(1.1, 0.35, 110, 55, 1, 9); }),
+        // Un brame fêlé, à deux voix qui frottent.
+        Sound.VoixBrameNuit => Mix(2.4, 9500, (m, r) => { m.Tone(0, 0.9, 150, 330, 0.8, 0.6); m.Tone(0.85, 1.4, 330, 110, 1, 1.2); m.Tone(0.85, 1.4, 349, 104, 0.6, 1.2); m.Noise(r, 0.2, 1.6, 800, 2); }),
+        // Des ongles qui courent sur la pierre.
+        Sound.VoixMainRampante => Mix(0.9, 5000, (m, r) => { for (var i = 0; i < 11; i++) m.Noise(r, i * 0.055 + (i % 2) * 0.015, 0.02, 2800 + (i % 3) * 600, 140); m.Noise(r, 0.55, 0.3, 500, 9); }),
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 }
