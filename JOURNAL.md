@@ -261,7 +261,10 @@
 
 ## Version 0.24.0 (2026-12-29)
 Catalogue de construction et architecture refaite, publiés ensemble.
-- Nature : rochers, galets, champignons, cristaux, touffes et fleurs du catalogue semés selon le biome (pas encore dans une release).
+- Nature : rochers, galets, champignons, cristaux, touffes et fleurs du catalogue semés selon le biome (0.25.0).
 - Lieux enfouis (`Architecture/Underground.cs`) : mine boisée, bibliothèque des veilleurs, sanctuaire de cristal, nid de guivre ; édicule en surface, puits à lianes, coffres garnis. Vérifiés en captures ; la descente à pied n'est pas essayée à la main.
 - Rattrapage en chute : la compagne fée-dragon nous reprend sur son dos, une sauvage proche amortit ; une chute voulue (double Espace) n'est pas rattrapée. Testé automatiquement, pas à la main.
 - Force du lien (1 à 5) : grandit avec le temps passé sur le dos du compagnon, rend la monture un peu plus rapide ; le profil montre le lien, la date et la durée. Testé automatiquement ; l'écran de profil avec compagnon n'est pas vérifié à l'image.
+
+## Version 0.25.0 (2026-12-29)
+Nature semée par biome, lieux enfouis, rattrapage en chute, force du lien.

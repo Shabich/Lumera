@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.24.0 : les bâtisseurs.** 920 blocs de construction, et tous les bâtiments refaits.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.25.0 : sous la terre.** Mines, bibliothèques, sanctuaires et nids cachés ; la fée-dragon rattrape les chutes ; le lien grandit avec le temps.
 
 ## Lancer le jeu
 

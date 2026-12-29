@@ -1,4 +1,4 @@
-# Catalogue (version 0.24.0)
+# Catalogue (version 0.25.0)
 
 ## Blocs
 | Bloc | Où le trouver | À quoi il sert |
@@ -248,3 +248,10 @@ Dix Veilleurs (5 hommes, 5 femmes, au choix dans les Options), cinq Kitsa, trois
 |---|---|---|
 | Orque des lagons | nage au large, vient voir qui tient du nectar | nectar ; air partagé |
 | Basilic | vit sur le sable d'ambre | ragoût ; pétrifie les rôdeurs (2 cristaux) |
+
+## Lieux enfouis (0.25.0)
+Signalés en surface par un petit édicule ; on descend par la liane du puits.
+- **Mine abandonnée** : galeries boisées, filons de lunargent et d'ambre de braise, deux coffres.
+- **Bibliothèque des veilleurs** : grande salle à deux étages de rayonnages, table et lustres.
+- **Sanctuaire de cristal** : dôme, lac immobile et baldaquin de marbre.
+- **Nid de guivre** : œufs luisants, couronne de racines et d'os.
