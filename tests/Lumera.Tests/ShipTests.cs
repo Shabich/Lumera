@@ -14,6 +14,7 @@ public sealed class ShipTests
         var fleet = Fleet(g);
         foreach (var kind in Enum.GetValues<ShipKind>()) Assert.Contains(fleet, s => s.Kind == kind);
         Assert.All(fleet, s => Assert.True(g.HeightAt(s.X, s.Z) < WorldConst.SeaLevel - 4));
+        Assert.All(fleet, s => Assert.False(g.StackNear(s.X, s.Z)));
         Assert.All(fleet.Where(s => s.Kind == ShipKind.Pirate), s => Assert.True((long)s.X * s.X + (long)s.Z * s.Z >= 300 * 300));
     }
 

@@ -57,10 +57,25 @@ public sealed partial class TerrainGenerator
         for (var dx = -18; dx <= 18; dx += 6)
         for (var dz = -6; dz <= 6; dz += 6)
             if (HeightAt(x + dx, z + dz) > WorldConst.SeaLevel - 5 || IsLake(x + dx, z + dz)) return null;
+        // Une aiguille de roche (ou son arche) ne doit pas traverser la coque.
+        if (StackNear(x, z)) return null;
         var draw = (int)((r >> 3) % 100);
         // Pas de pirates près du départ : on a le temps d'apprendre.
         var kind = draw < 40 ? ShipKind.Marchand : draw < 75 || (long)x * x + (long)z * z < 300 * 300 ? ShipKind.Peche : ShipKind.Pirate;
         return new(kind, x, z, r);
+    }
+
+    public bool StackNear(int x, int z)
+    {
+        var (sx, sz) = ((int)Math.Floor(x / (double)StackCell), (int)Math.Floor(z / (double)StackCell));
+        for (var dz = -1; dz <= 1; dz++)
+        for (var dx = -1; dx <= 1; dx++)
+            if (StackIn(sx + dx, sz + dz) is { } s)
+            {
+                var east = s.Arch ? 11 : 0;
+                if (x > s.X - 20 - s.Radius && x < s.X + east + 20 + s.Radius && Math.Abs(z - s.Z) < 8 + s.Radius) return true;
+            }
+        return false;
     }
 
     /// <summary>Le navire sur lequel se trouve ce point, ou null.</summary>
