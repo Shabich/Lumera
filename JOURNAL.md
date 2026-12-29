@@ -359,3 +359,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - 9 défauts de menus corrigés (connexion annulable, invité qui quitte, nom gardé, pause, sac ouvert en l'air, F11…). Testé : tests, compilation, accueil en capture ; pas rejoués un par un en jeu.
 - Guide des premiers pas en survie (une étape à la fois, en haut à gauche ; Options pour le cacher). Vu en capture, pas joué.
 - Les touches se changent dans « Commandes » (clic, puis la nouvelle touche ; échange si déjà prise). Testé par un test et vu en capture, pas en jouant.
+- 2e lot de défauts corrigés (sac plein, cultures d'un invité, monde chargé autour des amis, chunk illisible, portes empilées, montures, chute au retour…). Testé : tests et compilation ; pas en jouant ni à deux.

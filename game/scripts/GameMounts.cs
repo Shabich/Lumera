@@ -17,6 +17,7 @@ public sealed partial class Game
     private CreatureView? _mountView, _walkerView;
     private Trial? _trial;
     private Species _trialSpecies;
+    private int _trialCreature;
     private Vector3 _trialStart;
     private bool _behind = true;
     private Farewell? _farewell;
@@ -44,6 +45,7 @@ public sealed partial class Game
         TakeOne();
         _trialStart = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
         (_trialSpecies, _trial) = (wild.Species, new Trial(new Random()));
+        _trialCreature = wild.Id;
         _body.Mount = wild.Species;
         (_body.X, _body.Y, _body.Z) = (wild.X, wild.Y + 0.1, wild.Z);
         _hud.Announce("Tiens bon ! Penche-toi avec Q et D pour garder l'équilibre.");
@@ -80,6 +82,8 @@ public sealed partial class Game
         };
         _companion = new CompanionData(_trialSpecies, name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         _companion.Save(CompanionFile);
+        // La bête sauvage devient la nôtre : elle ne reste pas en double.
+        if (Session is not ClientSession) _wildlife.Tame(_trialCreature);
         _merge.Play(new Vector3((float)_body.X, (float)_body.Y + 1, (float)_body.Z));
         _hud.Announce($"Le lien est créé ! {name} est ton compagnon. X : descendre · G : siffler · V : vue.");
     }
@@ -111,6 +115,7 @@ public sealed partial class Game
         if (_companion is not { } c) return;
         _body.Mount = c.Species;
         (_body.X, _body.Y, _body.Z) = (_walker.Body.X, _walker.Body.Y + 0.1, _walker.Body.Z);
+        _body.MoveToSafety(_world.Peek, false);
         _walker.Hide();
     }
 
@@ -167,6 +172,7 @@ public sealed partial class Game
         if (_body.Mount is not { } species || _trial is not null) return;
         _walker.Leave(species, _body.X, _body.Y, _body.Z, _yaw);
         _body.Mount = null;
+        _body.MoveToSafety(_world.Peek, false);
     }
 
     public void Whistle()

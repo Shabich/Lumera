@@ -458,6 +458,9 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
 
     public IReadOnlyList<Creature> All => _creatures;
 
+    /// <summary>La bête devenue compagnon quitte la vie sauvage.</summary>
+    public void Tame(int id) => _creatures.RemoveAll(c => c.Id == id);
+
     public Creature Add(Species species, double x, double y, double z)
     {
         var c = new Creature { Id = _nextId++, Species = species, X = x, Y = y, Z = z, Yaw = random.NextSingle() * MathF.Tau };

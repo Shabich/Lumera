@@ -68,6 +68,34 @@ public sealed partial class WorldView : Node3D
         }
     }
 
+    private const int GuestRadius = 2;
+    private ChunkPos[] _guests = [];
+    /// <summary>Les chunks illisibles : on ne les redemande pas sans fin.</summary>
+    private readonly HashSet<ChunkPos> _broken = [];
+    private readonly ConcurrentQueue<ChunkPos> _failed = new();
+
+    /// <summary>Chez l'hôte : les chunks où sont ses amis, gardés en mémoire (mais pas dessinés).</summary>
+    public ChunkPos[] Guests
+    {
+        set
+        {
+            if (_guests.SequenceEqual(value)) return;
+            _guests = value;
+            if (_center is { } center) UnloadFar(center);
+        }
+    }
+
+    private bool NearGuest(ChunkPos p) =>
+        _guests.Any(g => Math.Abs(p.X - g.X) <= GuestRadius && Math.Abs(p.Z - g.Z) <= GuestRadius);
+
+    private void UnloadFar(ChunkPos center)
+    {
+        var limit = (_radius + 2) * (_radius + 2);
+        foreach (var pos in _world.Loaded.Where(p => (p.X - center.X) * (p.X - center.X) + (p.Z - center.Z) * (p.Z - center.Z) > limit &&
+                     !NearGuest(p)).ToArray())
+            _world.Unload(pos);
+    }
+
     public WorldView(World world, BlockMaterials materials, int radius)
     {
         _world = world;
@@ -91,6 +119,11 @@ public sealed partial class WorldView : Node3D
         var center = ChunkPos.Of(Mathf.FloorToInt(player.X), Mathf.FloorToInt(player.Z));
         if (center != _center) Recenter(center);
 
+        while (_failed.TryDequeue(out var lost))
+        {
+            _generating.Remove(lost);
+            _broken.Add(lost);
+        }
         for (var i = 0; i < MaxJobs && _generated.TryDequeue(out var chunk); i++)
         {
             _generating.Remove(chunk.Pos);
@@ -107,23 +140,35 @@ public sealed partial class WorldView : Node3D
 
     private void RequestChunks(ChunkPos center)
     {
+        foreach (var guest in _guests)
+            for (var dz = -GuestRadius; dz <= GuestRadius; dz++)
+            for (var dx = -GuestRadius; dx <= GuestRadius; dx++)
+                if (!Request(new ChunkPos(guest.X + dx, guest.Z + dz))) return;
         // Un anneau de plus que l'affichage : le maillage a besoin des voisins.
         foreach (var o in _ring)
         {
             for (var dz = -1; dz <= 1; dz++)
             for (var dx = -1; dx <= 1; dx++)
-            {
-                if (_generating.Count >= MaxJobs) return;
-                var pos = new ChunkPos(center.X + o.X + dx, center.Z + o.Z + dz);
-                if (_world.TryGet(pos, out _) || !_generating.Add(pos)) continue;
-                Task.Run(() =>
-                {
-                    try { _generated.Enqueue(_world.Create(pos)); }
-                    // Un fichier abîmé n'est pas écrasé : le chunk reste vide et l'erreur est signalée.
-                    catch (Exception e) { _error = $"Chunk {pos} : {e.Message}"; }
-                });
-            }
+                if (!Request(new ChunkPos(center.X + o.X + dx, center.Z + o.Z + dz))) return;
         }
+    }
+
+    /// <summary>Lance le calcul d'un chunk ; faux quand toutes les places sont prises.</summary>
+    private bool Request(ChunkPos pos)
+    {
+        if (_generating.Count >= MaxJobs) return false;
+        if (_world.TryGet(pos, out _) || _broken.Contains(pos) || !_generating.Add(pos)) return true;
+        Task.Run(() =>
+        {
+            try { _generated.Enqueue(_world.Create(pos)); }
+            // Un fichier abîmé n'est pas écrasé : le chunk reste vide et l'erreur est signalée.
+            catch (Exception e)
+            {
+                _error = $"Chunk {pos} : {e.Message}";
+                _failed.Enqueue(pos);
+            }
+        });
+        return true;
     }
 
     private void QueueReadyChunks(ChunkPos center)
@@ -326,6 +371,6 @@ public sealed partial class WorldView : Node3D
             _sections.Remove(key);
         }
         _lit.RemoveWhere(k => Far(k.Pos));
-        foreach (var pos in _world.Loaded.Where(p => Far(p)).ToArray()) _world.Unload(pos);
+        UnloadFar(center);
     }
 }

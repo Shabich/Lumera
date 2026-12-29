@@ -124,6 +124,7 @@ public sealed partial class Game : Node3D
         {
             (_body.X, _body.Y, _body.Z) = (saved.X, saved.Y, saved.Z);
             (_yaw, _pitch) = (saved.Yaw, saved.Pitch);
+            _body.Cradle();
         }
         else
         {
@@ -310,8 +311,13 @@ public sealed partial class Game : Node3D
     private void Receive(int item, int count)
     {
         var lost = _bag.Add(item, count);
-        // Sac plein : on remet dans le coffre ce qui ne tient pas.
-        if (lost > 0 && _chest is { } p) (Session as ClientSession)?.Deposit(p, item, lost);
+        // Sac plein : retour dans le coffre ouvert, sinon mis de côté jusqu'à ce qu'il y ait de la place.
+        if (lost > 0 && _chest is { } p && Session is ClientSession client) client.Deposit(p, item, lost);
+        else if (lost > 0)
+        {
+            _bag.Keep(item, lost);
+            _hud.Announce("Ton sac est plein : le reste t'attend, fais de la place.");
+        }
         _hud.Refresh();
     }
 
@@ -422,6 +428,7 @@ public sealed partial class Game : Node3D
             UpdateMap(p.Chunk);
             SwingDoor(p);
             HearChime(p);
+            if (_world.Peek(p) is { } sown && Farming.IsGrowing(sown)) _farming.Watch(p);
             // Chez un ami, on ne voit que le bloc ouvert arriver : une pose ordinaire ne s'anime pas.
             if (_world.Peek(p) is { } now && Kit.SwingOf(now, _yaw) is { } opened && now != opened.Closed) SwingPanels(p, opened);
         };
@@ -440,6 +447,7 @@ public sealed partial class Game : Node3D
         _hud.Refresh();
         _view.Reload(pos);
         UpdateMap(pos);
+        if (_world.TryGet(pos, out var merged)) _farming.Scan(merged);
         // Un chunk ne change pas sous un joueur sans le replacer en lieu sûr.
         if (ChunkPos.Of((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) == pos)
             _body.MoveToSafety(_world.Peek, _body.OnGround);
@@ -480,6 +488,8 @@ public sealed partial class Game : Node3D
                 AddChild(avatar);
             }
             avatar.Hold(other.Held, _materials);
+            // La hauteur de selle ajoutée à l'image précédente ne compte pas dans le déplacement.
+            if (_seated.Remove(id, out var lift)) avatar.Position -= new Vector3(0, lift, 0);
             var moving = avatar.Position.DistanceTo(target);
             avatar.Animate(moving > 0.5f ? Anim.Fuite : moving > 0.05f ? Anim.Marche : Anim.Repos, delta);
             // Lisse le mouvement entre deux messages.
@@ -487,9 +497,15 @@ public sealed partial class Game : Node3D
             avatar.Rotation = new Vector3(0, other.Yaw, 0);
             ShowOthersMounts(id, other, avatar.Position, delta);
             // En selle : assis au-dessus de sa monture.
-            if (other.Mounting.Ride is not null) avatar.Position = avatar.Position with { Y = avatar.Position.Y + Saddle(other.Mounting.Ride) - SaddleHeight * 0.7f };
+            if (other.Mounting.Ride is not null)
+            {
+                _seated[id] = Saddle(other.Mounting.Ride) - SaddleHeight * 0.7f;
+                avatar.Position += new Vector3(0, _seated[id], 0);
+            }
         }
     }
+
+    private readonly Dictionary<int, float> _seated = [];
 
     /// <summary>Fait vivre les animaux (chez l'hôte ou seul) et les affiche.</summary>
     private void UpdateCreatures(double delta)
@@ -543,7 +559,7 @@ public sealed partial class Game : Node3D
         if (creatureId == -1 && held == Items.Flute) return new(false, 0, 0, _wildlife.Call(player.X, player.Y, player.Z));
         var c = _wildlife.All.FirstOrDefault(c => c.Id == creatureId);
         // Un peu large : la baleine est grande, et l'invité la voit avec un léger retard.
-        if (c is null || Math.Abs(c.X - player.X) > 11 || Math.Abs(c.Z - player.Z) > 11) return default;
+        if (c is null || Math.Abs(c.X - player.X) > 11 || Math.Abs(c.Z - player.Z) > 11) return new(false, 0, 0, "Elle s'est éloignée.", Refund: true);
         return _wildlife.Interact(creatureId, held);
     }
 
@@ -698,6 +714,8 @@ public sealed partial class Game : Node3D
         var frozen = Paused && Session is null && !_filming;
         if (!frozen) Time = (Time + delta / DayLength) % 1;
         var p = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
+        if (Session is HostSession shared)
+            _view.Guests = shared.Others.Values.Select(o => ChunkPos.Of((int)Math.Floor(o.X), (int)Math.Floor(o.Z))).ToArray();
         _view.Update(p);
         UpdateMoving(delta);
         UpdateBlazes(delta);
@@ -742,6 +760,7 @@ public sealed partial class Game : Node3D
         _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen;
         if (hit is { } h) _outline.Position = new Vector3(h.Block.X, h.Block.Y, h.Block.Z);
 
+        if (_bag.Reclaim()) _hud.Refresh();
         _sinceSave += delta;
         if (_sinceSave > 30) Save();
 
@@ -867,12 +886,16 @@ public sealed partial class Game : Node3D
             Edit(pos.Offset(0, dy, 0), Block.Air);
         if (!Rules.IsDoor(block)) return;
         // Une porte fait deux blocs mais ne rend qu'un objet.
-        foreach (var half in (BlockPos[])[above, pos.Offset(0, -1, 0)])
-            if (_world.Peek(half) is { } other && Rules.IsDoor(other))
-            {
-                Edit(half, Block.Air);
-                break;
-            }
+        var half = DoorPartner(pos);
+        if (_world.Peek(half) is { } other && Rules.IsDoor(other)) Edit(half, Block.Air);
+    }
+
+    /// <summary>L'autre moitié d'une porte : on compte depuis le bas de la pile de portes.</summary>
+    private BlockPos DoorPartner(BlockPos pos)
+    {
+        var under = 0;
+        while (pos.Y - under - 1 >= 0 && _world.Peek(pos.Offset(0, -under - 1, 0)) is { } b && Rules.IsDoor(b)) under++;
+        return pos.Offset(0, under % 2 == 0 ? 1 : -1, 0);
     }
 
     /// <summary>Applique un changement chez soi, l'affiche et le transmet.</summary>
@@ -1021,13 +1044,12 @@ public sealed partial class Game : Node3D
             if (next == Block.PorteFermee && _body.Overlaps(hit.Block)) return;
             Edit(hit.Block, next);
             SwingDoor(hit.Block);
-            foreach (var half in (BlockPos[])[above, hit.Block.Offset(0, -1, 0)])
-                if (_world.Peek(half) == target)
-                {
-                    Edit(half, next);
-                    SwingDoor(half);
-                    break;
-                }
+            var half = DoorPartner(hit.Block);
+            if (_world.Peek(half) == target)
+            {
+                Edit(half, next);
+                SwingDoor(half);
+            }
         }
         else if (Held == Items.Houe && target is Block.Herbe or Block.Terre or Block.Mousse)
         {

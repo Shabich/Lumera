@@ -122,7 +122,14 @@ public sealed class WorldStorage
     public PlayerState? LoadPlayer()
     {
         var path = Path.Combine(_root, "player.json");
-        return File.Exists(path) ? JsonSerializer.Deserialize<PlayerState>(File.ReadAllText(path)) : null;
+        if (!File.Exists(path)) return null;
+        try { return JsonSerializer.Deserialize<PlayerState>(File.ReadAllText(path)); }
+        catch (JsonException)
+        {
+            // On garde le fichier : la prochaine sauvegarde ne l'effacera pas.
+            File.Copy(path, path + ".illisible", overwrite: true);
+            return null;
+        }
     }
 
     public void SavePlayer(PlayerState state) =>

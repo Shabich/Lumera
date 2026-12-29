@@ -124,6 +124,7 @@ public sealed partial class Main
 
     private void Play(string folder)
     {
-        if (Start(folder, null, _settings.Radius) is not null) Resume();
+        // Les réglages ne servent qu'à la création : un monde existant garde les siens.
+        if (Start(folder, null, _settings.Radius, new WorldOptions()) is not null) Resume();
     }
 }
