@@ -107,6 +107,8 @@ public sealed partial class Game : Node3D
         var state = _world.Storage?.LoadPlayer();
         _bag.Load(state?.Bag);
         _vitals.Load(state?.Vitals);
+        // On reprend à l'heure où l'on est parti.
+        if (state?.Time is { } hour && double.IsFinite(hour)) Time = ((hour % 1) + 1) % 1;
         if (state?.Home is [var hx, var hy, var hz]) _home = new BlockPos(hx, hy, hz);
         if (Arrival is { } arrival)
         {
@@ -686,7 +688,9 @@ public sealed partial class Game : Node3D
 
     public override void _Process(double delta)
     {
-        Time = (Time + delta / DayLength) % 1;
+        // Seul, le menu arrête le temps ; à plusieurs, le monde continue pour les autres.
+        var frozen = Paused && Session is null && !_filming;
+        if (!frozen) Time = (Time + delta / DayLength) % 1;
         var p = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
         _view.Update(p);
         UpdateMoving(delta);
@@ -701,8 +705,11 @@ public sealed partial class Game : Node3D
         _body.Boots = _bag.Slots.Any(s => s?.Item == Items.Bottes);
         UpdateSounds(delta);
         DrawTrial();
-        Grow(delta);
-        Resonate(delta);
+        if (!frozen)
+        {
+            Grow(delta);
+            Resonate(delta);
+        }
         _hud.SetFriends(!_showFriends ? null
             : Session is null ? "Partie solo : ouvre-la aux amis depuis le menu."
             : Session.Others.Count == 0 ? "Aucun ami dans la partie." : string.Join("\n", Companions()));
@@ -1253,7 +1260,7 @@ public sealed partial class Game : Node3D
         {
             _world.Save();
             _world.Storage?.SavePlayer(new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
-                _home is { } h ? [h.X, h.Y, h.Z] : null));
+                _home is { } h ? [h.X, h.Y, h.Z] : null, Time));
             if (MapFile is { } file && _map.Changed) _map.Save(file);
         }
         catch (IOException e)
