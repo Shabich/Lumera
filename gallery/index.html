@@ -416,7 +416,8 @@ function overview() {
       el("td", { className: "nombre", textContent: t.valide }),
       el("td", { className: "nombre", textContent: t.revoir }));
   });
-  const noted = items.filter(i => notes[i.id]).sort((a, b) => (notes[b.id].date ?? "").localeCompare(notes[a.id].date ?? ""));
+  // Une note remise à zéro (corrigée) ne s'affiche plus tant que tu n'en écris pas une autre.
+  const noted = items.filter(i => notes[i.id]?.text || notes[i.id]?.status).sort((a, b) => (notes[b.id].date ?? "").localeCompare(notes[a.id].date ?? ""));
   return [
     el("div", { className: "tuiles" },
       tile("Assets", all.total, null, `${kinds.length} rubriques`),

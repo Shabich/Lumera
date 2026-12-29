@@ -133,10 +133,14 @@ var catalogue = new Lazy<JsonElement>(() =>
           (r.Station switch { Station.Workbench => " (à l'établi).", Station.Furnace => " (au four).", _ => "." })
         : "";
     static string Hex(int color) => $"#{color:x6}";
+    string[] Bosses = ["GolemMontagne", "GuivreCavernes", "HarpieOrage", "LeviathanNuages", "HydreRoseaux",
+        "Songecreux", "Chuchoteur", "Pantin", "MangeReves", "BrameNuit", "MainRampante"];
     // La variante 0 garde l'identifiant de l'espèce : les notes déjà écrites restent en place.
     var creatures = Creatures.Models.SelectMany(m => Enumerable.Range(0, Creatures.Variants(m.Species)).Select(v => new
     {
-        id = v == 0 ? $"creature:{m.Species}" : $"creature:{m.Species}:{v}", kind = "Créatures",
+        id = v == 0 ? $"creature:{m.Species}" : $"creature:{m.Species}:{v}",
+        // Deux rubriques : ceux qui attaquent en survie (les boss compris), et les autres.
+        kind = Wildlife.IsMonster(m.Species) || Bosses.Contains(m.Species.ToString()) ? "Monstres" : "Créatures pacifiques",
         name = Creatures.Variants(m.Species) == 1 ? m.Name : $"{m.Name} {v + 1}", role = Creatures.Get(m.Species, v).Role, version = GameInfo.Version,
         shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(), species = m.Species.ToString(), variant = v,
         // La forme d'avant tes commentaires, gardée sur cet ordinateur pour comparer.
