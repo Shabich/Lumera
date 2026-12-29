@@ -2,7 +2,15 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine, Colosse, Etincelle, Hippocampe, Plumet, Orune, Airan, Aiguillette, Requin, Crabe }
+public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balancin, Fouisseur, Rodeur, Kitsa, Orque, Basilic, Cabri, Dragon, Carpe, Neli, Meduse, Tortue, Golem, Baleine, Colosse, Etincelle, Hippocampe, Plumet, Orune, Airan, Aiguillette, Requin, Crabe,
+    Mousseron, RenardBraise, HibouEcorce, LievrePissenlit, OursRuche, CerfCerisier, EcureuilPlaneur, PapillonVitrail,
+    PanthereLiane, ParesseuxJardin, GrenouilleCloche, ToucanLanterne, SerpentPlumes, GorilleMousse,
+    LezardCristal, ScorpionAmbre, VautourVoile, BelierRoc, VerSables, FennecEcho,
+    YetiDoux, ChevreNuage, AigleTonnerre, LoupGivre, SalamandreBrume,
+    CygneLune, LoutrePerle, Libellule, Axolotl, HeronRoseau,
+    RaieManteau, PieuvrePeintre, MureneRuban, TortueMarine, DauphinComete, PoissonAbysses, HomardForteresse, Leviathan,
+    RaieNuages, ColibriPrisme, LionAile, Ballonneau, Phenix,
+    ChauveSouris, TaupeGeode, AraigneeTisseuse, FeuFollet, TortueMontagne }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR }
 
@@ -15,6 +23,19 @@ public sealed record CreatureModel(
 {
     /// <summary>Tout le modèle : des volumes et des voiles aux textures en pixels, en triangles.</summary>
     public IReadOnlyList<Tri> Triangles { get; init; } = [];
+
+    // Ce qui suit est facultatif : chaque créature du bestiaire règle ici ses propres gestes.
+
+    /// <summary>Gestes propres à l'espèce ; null pour un membre qui suit les gestes communs.</summary>
+    public Func<Limb, Anim, float, LimbPose?>? Moves { get; init; }
+    /// <summary>Hauteur propre du corps entier ; null pour la hauteur commune.</summary>
+    public Func<Anim, float, float?>? Bob { get; init; }
+    /// <summary>Membres cachés selon l'animation (ailes repliées et déployées).</summary>
+    public Func<Limb, Anim, bool>? Shows { get; init; }
+    /// <summary>De combien le corps s'abaisse pour dormir (valeur négative).</summary>
+    public float SleepLift { get; init; } = -0.3f;
+    /// <summary>Appuis des pattes à genoux ; null pour des pattes simples.</summary>
+    internal Creatures.Rig? Legs { get; init; }
 }
 
 /// <summary>Rotation d'un membre : Pitch positif lève la tête ou avance un pied ; Roll bat des ailes.</summary>
@@ -23,7 +44,8 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 /// <summary>Les modèles et leurs animations. Le jeu et la galerie lisent la même chose.</summary>
 public static partial class Creatures
 {
-    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant(), SkyFolk(), Needlefish(), Shark(), Crab()];
+    public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant(), SkyFolk(), Needlefish(), Shark(), Crab(),
+        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -42,12 +64,20 @@ public static partial class Creatures
         });
     }
 
+    /// <summary>Les créatures du bestiaire (après le crabe) portent leurs gestes avec leur modèle.</summary>
+    private static CreatureModel? Extra(Species s) => s > Species.Crabe ? Models[(int)s] : null;
+
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
 
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
         var f = (float)t;
+        if (Extra(s) is { } own)
+        {
+            if (own.Bob?.Invoke(anim, f) is { } lift) return lift;
+            if (anim == Anim.Sommeil) return own.SleepLift + MathF.Sin(f * 1.2f) * 0.012f;
+        }
         return anim switch
         {
             Anim.Sommeil => s switch
@@ -75,6 +105,7 @@ public static partial class Creatures
     /// </summary>
     public static bool Visible(Species s, Limb limb, Anim anim)
     {
+        if (Extra(s)?.Shows is { } shows) return shows(limb, anim);
         var flying = anim is Anim.Vol or Anim.Fuite;
         // Les membranes du drake ne sortent que pour planer.
         if (s == Species.Drake) return flying || limb is not (Limb.WingL or Limb.WingR);
@@ -103,7 +134,8 @@ public static partial class Creatures
     public static bool Jointed(Species s) => s is Species.FeeDragon or Species.Drake or Species.Basilic or Species.Orque or Species.Dragon;
 
     /// <summary>Les bêtes dont les pattes ont des genoux et des pieds qui se posent.</summary>
-    public static bool Walks(Species s) => (Jointed(s) && s != Species.Orque) || s is Species.CerfLanterne or Species.Cabri or Species.Rodeur or Species.Colosse;
+    public static bool Walks(Species s) => (Jointed(s) && s != Species.Orque) || s is Species.CerfLanterne or Species.Cabri or Species.Rodeur or Species.Colosse
+        || Extra(s)?.Legs is not null;
 
     /// <summary>
     /// La cadence des pas des dragons articulés (radians par seconde) : un cycle et demi par seconde,
@@ -155,7 +187,7 @@ public static partial class Creatures
             _ => (-1, 0),
         };
         if (index < 0) return null;
-        var rig = s switch
+        var rig = Extra(s)?.Legs ?? s switch
         {
             Species.FeeDragon => FairyRig, Species.Basilic => BasiliskRig, Species.CerfLanterne => DeerRig,
             Species.Cabri => GoatRig, Species.Rodeur => ProwlerRig, Species.Colosse => ColossusRig, Species.Dragon => GreatRig, _ => DrakeRig,
@@ -166,7 +198,7 @@ public static partial class Creatures
         // Couché, le drake garde les pieds au sol et plie les pattes. La fée-dragon a sa propre pose.
         var folding = anim == Anim.Sommeil && s is Species.Drake or Species.Basilic or Species.Dragon;
         // Le cerf, le cabri et le rôdeur se couchent les pattes repliées sous eux.
-        if (anim == Anim.Sommeil && s is Species.CerfLanterne or Species.Cabri or Species.Rodeur or Species.Colosse)
+        if (anim == Anim.Sommeil && (s is Species.CerfLanterne or Species.Cabri or Species.Rodeur or Species.Colosse || Extra(s)?.Legs is not null))
         {
             var bend = front ? -1.35f : 1.35f;
             return new(part == 0 ? bend : part == 1 ? -2.05f * bend : 1.05f * bend, 0);
@@ -246,6 +278,7 @@ public static partial class Creatures
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
     {
         var f = (float)t;
+        if (Extra(s)?.Moves?.Invoke(limb, anim, f) is { } move) return move;
         if (Jointed(s) && DragonSpine(s, limb, anim, f) is { } spine) return spine;
         if (Walks(s) && DragonLegs(s, limb, anim, f) is { } step) return step;
         var leg = limb is Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR;
