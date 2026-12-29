@@ -66,7 +66,6 @@ public static partial class Creatures
         m.Beam(Limb.Head, At(0, 0.72f, -0.4f), At(0, 0.88f, -0.62f), 0.22f, 0.22f, Rosettes(5));
         m.Box(Limb.Head, At(0, 0.93f, -0.72f), At(0.32f, 0.25f, 0.27f), px =>
         {
-            if (Craft.Eye(px, 4, 4, Eye, Ink, true, 2, 2) is { } eye) return eye;
             if (px.Face == Face.Near)
             {
                 var x = Math.Min(px.X, px.Columns - 1 - px.X);

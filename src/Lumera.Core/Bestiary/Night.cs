@@ -817,7 +817,6 @@ public static partial class Creatures
         {
             if (px.Face is Face.Left or Face.Right)
             {
-                if (Craft.Eye(px, 5, 10, Gold, Ink, true, 4, 4) is { } eye) return eye;
                 if (px.Y == 15 && px.X is >= 3 and <= 11) return SkinDark;
                 if (px.Y == 8 && px.X is >= 4 and <= 9) return SkinDark;
                 if (px.Y == 3) return SkinDark;
@@ -825,7 +824,7 @@ public static partial class Creatures
             }
             if (px.Face == Face.Near)
             {
-                if (px.Y is >= 9 and <= 11 && (px.X == 1 || px.X == px.Columns - 2)) return new(Gold, true);
+                if (px.Y is >= 9 and <= 11 && Math.Min(px.X, px.Columns - 1 - px.X) is 1 or 2) return new(Gold, true);
                 if (px.Y == 12 && (px.X <= 3 || px.X >= px.Columns - 4)) return Ink;
                 if (px.Y < 4) return Belly;
             }

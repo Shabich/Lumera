@@ -842,8 +842,7 @@ public static partial class Creatures
         {
             // Des orbites sombres, où veille un trait violet.
             m.Box(Limb.Neck2, At(side * 0.14f, 2.04f, -0.94f), At(0.035f, 0.085f, 0.13f), Flat(Hoof));
-            m.Box(Limb.Neck2, At(side * 0.16f, 2.04f, -0.955f), At(0.015f, 0.03f, 0.08f), Shine(Pale));
-            m.Box(Limb.Neck2, At(side * 0.07f, 2.035f, -1.025f), At(0.05f, 0.028f, 0.02f), Shine(Pale));
+            m.Box(Limb.Neck2, At(side * 0.11f, 2.08f, -1.03f), At(0.05f, 0.045f, 0.02f), Shine(Pale));
             m.Flap(Limb.Neck2, At(side * 0.13f, 2.08f, -0.8f), At(side * 0.44f, 2.09f, -0.66f), Vector3.UnitY, 0.13f,
                 (t, s, edge) => edge < 0.02f ? Light : t is > 0.2f and < 0.75f && MathF.Abs(s) < 0.025f ? Bramble : Dark);
 

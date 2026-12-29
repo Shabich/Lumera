@@ -70,7 +70,6 @@ public static partial class Creatures
         m.Beam(Limb.Head, At(0, 1.04f, -0.56f), At(0, 1.08f, -0.76f), 0.44f, 0.44f, fur);
         m.Box(Limb.Head, At(0, 1.09f, -0.89f), At(0.52f, 0.44f, 0.36f), px =>
         {
-            if (Craft.Eye(px, 7, 7, 0x6A3E18, Ink, wide: 2, tall: 2) is { } eye) return eye;
             if (px.Face == Face.Near && Craft.Gaze(px, 3, 7, 0x7A4A20, Ink, false) is { } look) return look;
             return fur(px);
         });
@@ -383,7 +382,6 @@ public static partial class Creatures
         m.Pivots[Limb.Head] = At(0, 0.82f, -0.13f);
         m.Box(Limb.Head, At(0, 0.84f, -0.2f), At(0.17f, 0.15f, 0.14f), px =>
         {
-            if (Craft.Eye(px, 1, 1, Band, Ink, true, 2, 2) is { } eye) return eye;
             if (px.Face == Face.Near && px.X is 1 or 3 && px.Y is 1 or 2) return new(px.Y == 2 ? 0xBFFFF4 : Band, true);
             return fur(px);
         });

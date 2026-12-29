@@ -873,7 +873,6 @@ public static partial class Creatures
             m.Beam(Limb.Head, At(side * 0.3f, 1.17f, -1.44f), At(side * 0.46f, 1.34f, -1.66f), 0.1f, 0.1f, _ => Orange);
             MerBloc(m, Limb.Head, side * 0.36f, side * 0.6f, 1.28f, 1.5f, -1.82f, -1.6f, px =>
             {
-                if (MerOeil(px, 2, 2, Cyan, Ink) is { } eye) return eye;
                 if (px.Face == Face.Near)
                 {
                     int u = px.X - 2, v = px.Y - 1;

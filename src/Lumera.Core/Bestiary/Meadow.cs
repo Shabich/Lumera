@@ -64,7 +64,6 @@ public static partial class Creatures
         m.Pivots[Limb.Head] = At(0, 0.26f, -0.22f);
         m.Box(Limb.Head, At(0, 0.27f, -0.34f), At(0.29f, 0.25f, 0.18f), px =>
         {
-            if (Craft.Eye(px, 3, 4, 0x4A2E1C, Dark, wide: 2, tall: 2) is { } eye) return eye;
             if (px.Face == Face.Top) return px.X < 2 ? skin(px) : Back(px);
             if (px.Face == Face.Near && Craft.Gaze(px, 1, 3, 0x5A3820, Dark, false) is { } look) return look;
             return skin(px);

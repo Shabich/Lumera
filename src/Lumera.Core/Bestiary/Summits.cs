@@ -567,10 +567,6 @@ public static partial class Creatures
             }
             if (px.Face is Face.Left or Face.Right)
             {
-                // L'œil en amande, ambré, avec sa paupière sombre.
-                int u = px.X - 5, v = px.Y - 5;
-                if (v == 2 && u is >= -1 and <= 2 || v == 1 && u is -2 or 3) return Nose;
-                if (v is 0 or 1 && u is >= 0 and <= 2) return u == 2 && v == 1 ? new Paint(0xFFFFFF, true) : u == 1 ? (Paint)Nose : new Paint(Amber, true);
                 if (px.Y < 4 - (px.Columns - 1 - px.X) / 4) return Snow;
                 if (px.Y >= 7) return Deep;
                 return Back;
