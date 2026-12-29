@@ -696,11 +696,16 @@ public sealed partial class Game : Node3D
         UpdateMoving(delta);
         UpdateBlazes(delta);
         if (!Paused && !_hud.PanelOpen) Control(delta);
-        else StopMining();
+        else
+        {
+            StopMining();
+            // Le sac ouvert, ou le menu à plusieurs : le corps continue de tomber et de sentir les coups.
+            if (!frozen) Drift(delta);
+        }
         UpdateSession(delta);
         UpdateCreatures(delta);
         UpdateCompanion(delta);
-        UpdateMagic(delta);
+        UpdateMagic(frozen ? 0 : delta);
         _body.Cape = _bag.Slots.Any(s => s?.Item == Items.Cape);
         _body.Boots = _bag.Slots.Any(s => s?.Item == Items.Bottes);
         UpdateSounds(delta);
@@ -735,6 +740,17 @@ public sealed partial class Game : Node3D
 
         _hud.SetDebug($"{Engine.GetFramesPerSecond()} images/s   x {_body.X:F0}  y {_body.Y:F0}  z {_body.Z:F0}" +
                       $"   sections {_view.SectionCount}{(_body.Flying ? "   (vol)" : "")}");
+    }
+
+    private void Drift(double delta)
+    {
+        if (_trial is not null || _ride is not null) return;
+        _deck.Carry(_body, Wild);
+        _body.Step(_world.Peek, new MoveInput(0, 0, false, false, false), delta);
+        _deck.Settle(_body, Wild);
+        Breathe();
+        CatchFall(_world.Peek);
+        Live(delta);
     }
 
     private void Control(double delta)

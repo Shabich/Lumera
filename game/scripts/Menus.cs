@@ -74,6 +74,7 @@ public sealed partial class Main
         Input.MouseMode = Input.MouseModeEnum.Visible;
 
         var box = Screen(null, 360, left: !inGame);
+        _onHome = !inGame;
         var title = Centered(new Label { Text = inGame ? "Pause" : "Lumera" });
         title.AddThemeFontSizeOverride("font_size", inGame ? 34 : 68);
         title.AddThemeColorOverride("font_color", Theming.Turquoise);
@@ -105,7 +106,7 @@ public sealed partial class Main
         }
         else if (_game.Session is null)
         {
-            AddField(box, "Ton nom de veilleur", _playerName, text => _playerName = text);
+            AddField(box, "Ton nom de veilleur", _playerName, Rename);
             AddButton(box, "Ouvrir aux amis", () => ShowMenu(OpenToFriends(HostSession.NewCode())));
         }
 
@@ -117,7 +118,8 @@ public sealed partial class Main
         AddWide(grid, "Options", ShowOptions);
         AddWide(grid, "Commandes", ShowControls);
 
-        AddButton(box, _game?.Session is ClientSession ? "Quitter la partie" : inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
+        if (_game?.Session is ClientSession) AddButton(box, "Quitter la partie", Leave);
+        else AddButton(box, inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
         box.AddChild(Note($"Version {GameInfo.Version}", 12));
     }
 
@@ -125,7 +127,7 @@ public sealed partial class Main
     {
         var box = Screen("Rejoindre un ami", 380);
         box.AddChild(Note("Ton ami ouvre sa partie, puis te donne son adresse et son code."));
-        AddField(box, "Ton nom de veilleur", _playerName, text => _playerName = text);
+        AddField(box, "Ton nom de veilleur", _playerName, Rename);
         AddField(box, "Adresse de l'ami", _address, text => _address = text);
         AddField(box, "Code d'invitation", _code, text => _code = text);
         AddBig(box, "Rejoindre", () =>
@@ -161,6 +163,7 @@ public sealed partial class Main
     private void ShowOptions()
     {
         var box = Screen("Options", 760);
+        _onOptions = true;
         var columns = new HBoxContainer();
         columns.AddThemeConstantOverride("separation", 26);
         box.AddChild(columns);

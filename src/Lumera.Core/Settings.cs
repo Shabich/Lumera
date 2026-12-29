@@ -6,8 +6,11 @@ public enum Quality { Bas, Moyen, Eleve }
 
 /// <summary>Les réglages de cet ordinateur.</summary>
 public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, int TextureSize = 32, bool Minimap = true, int Effects = 80, int Music = 60, int Look = 0,
-    int Mouse = 100, int Fov = 75, bool Fullscreen = false)
+    int Mouse = 100, int Fov = 75, bool Fullscreen = false, string Name = Settings.DefaultName)
 {
+    public const string DefaultName = "Veilleur";
+    public const int MaxName = 24;
+
     public const int MinRadius = 3, MaxRadius = 14, MinFov = 60, MaxFov = 100, MinMouse = 25, MaxMouse = 250;
 
     /// <summary>Les trois réglages tout faits ; chacun reste modifiable ensuite.</summary>
@@ -33,6 +36,7 @@ public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, i
                     Look = Skin.From(s.Look)?.Code ?? Math.Clamp(s.Look, 0, Creatures.Variants(Species.Veilleur) - 1),
                     Mouse = Math.Clamp(s.Mouse, MinMouse, MaxMouse),
                     Fov = Math.Clamp(s.Fov, MinFov, MaxFov),
+                    Name = string.IsNullOrWhiteSpace(s.Name) ? DefaultName : s.Name.Trim()[..Math.Min(s.Name.Trim().Length, MaxName)],
                 };
         }
         catch (Exception e) when (e is IOException or JsonException) { }

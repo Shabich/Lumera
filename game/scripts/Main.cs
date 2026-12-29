@@ -14,7 +14,8 @@ public sealed partial class Main : Node
     private Game? _game;
     private Settings _settings = new();
     // Jamais le nom de l'ordinateur ou de l'utilisateur : le joueur choisit ce que les autres voient.
-    private string _playerName = "Veilleur";
+    private string _playerName = Settings.DefaultName;
+    private bool _onHome, _onOptions;
     private string _address = "";
     private string _code = "";
     private Task<ClientSession>? _connecting;
@@ -34,6 +35,7 @@ public sealed partial class Main : Node
         GetTree().AutoAcceptQuit = false;
         GetWindow().Theme = Theming.Build();
         _settings = Settings.Load(SettingsFile);
+        _playerName = _settings.Name;
         _materials = new BlockMaterials(_settings.TextureSize);
         ApplyMotion();
         AddChild(_menu);
@@ -101,7 +103,35 @@ public sealed partial class Main : Node
         // Deux fenêtres d'essai sur le même ordinateur ne doivent pas partager la même identité.
         _connecting = ClientSession.ConnectAsync(text, port, _code.ToUpperInvariant(), _playerName,
             _auto is null ? _identity : Identity.Create(), look: _settings.Look);
-        ShowMenu("Connexion…");
+        ShowWaiting("Connexion…", CancelJoin);
+    }
+
+    /// <summary>Un écran d'attente : rien d'autre à cliquer, pour ne pas lancer une seconde partie.</summary>
+    private void ShowWaiting(string message, Action? cancel)
+    {
+        var box = Screen(message, 380);
+        if (cancel is not null) AddButton(box, "Annuler", cancel);
+    }
+
+    private void CancelJoin()
+    {
+        // La connexion encore en route est fermée dès qu'elle aboutit.
+        _connecting?.ContinueWith(t =>
+        {
+            if (t.IsCompletedSuccessfully) t.Result.Dispose();
+            else _ = t.Exception;
+        });
+        _connecting = null;
+        _joining?.Dispose();
+        _joining = null;
+        ShowMenu();
+    }
+
+    private void Rename(string name)
+    {
+        _playerName = name.Length > Settings.MaxName ? name[..Settings.MaxName] : name;
+        _settings = _settings with { Name = _playerName };
+        _settings.Save(SettingsFile);
     }
 
     /// <summary>Demande à GitHub s'il existe une version plus récente. Sans Internet, rien ne se passe.</summary>
@@ -132,7 +162,7 @@ public sealed partial class Main : Node
             await Updates.Download(_http, update, archive);
             return Installer.Unpack(archive, work);
         });
-        ShowMenu($"Téléchargement de la version {update.Version}…");
+        if (_game is null) ShowWaiting($"Téléchargement de la version {update.Version}…", null);
     }
 
     private void UpdateStep()
@@ -148,7 +178,7 @@ public sealed partial class Main : Node
             _update = check.Result;
             if (_update is null) return;
             if (_autoUpdate) InstallUpdate();
-            else if (_game is null && _connecting is null && _joining is null) ShowMenu();
+            else if (_onHome) ShowMenu();
         }
         if (_installing is { IsCompleted: true } install)
         {
@@ -267,7 +297,7 @@ public sealed partial class Main : Node
     {
         ClearMenu();
         _game!.Paused = false;
-        Input.MouseMode = Input.MouseModeEnum.Captured;
+        Input.MouseMode = _game.InventoryOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
     private async void CaptureMenu(string path)
@@ -485,29 +515,45 @@ public sealed partial class Main : Node
 
     private void ClearMenu()
     {
+        _onHome = _onOptions = false;
         foreach (var child in _menu.GetChildren()) child.QueueFree();
     }
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_game is null || e is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if (key.Keycode == Key.Escape)
-        {
-            if (!_game.Paused && _game.InventoryOpen) _game.ToggleInventory();
-            else if (!_game.Paused) ShowMenu();
-            else Resume();
-        }
-        else if (key.Keycode == Key.F11)
+        if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (key.Keycode == Key.F11)
         {
             var window = GetWindow();
             // F11 est retenu comme le réglage.
             Apply(_settings with { Fullscreen = window.Mode != Window.ModeEnum.Fullscreen });
+            if (_onOptions) ShowOptions();
+        }
+        else if (_game is not null && key.Keycode == Key.Escape)
+        {
+            if (!_game.Paused && _game.InventoryOpen) _game.ToggleInventory();
+            else if (!_game.Paused) ShowMenu();
+            else
+            {
+                // Le compagnon a pu être renommé dans son profil.
+                _game.ReloadCompanion();
+                Resume();
+            }
         }
     }
 
     public override void _Notification(int what)
     {
         if (what == NotificationWMCloseRequest) Quit();
+    }
+
+    /// <summary>Un invité quitte la partie de son ami et revient à l'accueil.</summary>
+    private void Leave()
+    {
+        _game?.Save();
+        _game?.QueueFree();
+        _game = null;
+        ShowMenu();
     }
 
     private void Quit()

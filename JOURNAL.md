@@ -356,3 +356,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Optimisation : chargement du monde deux fois plus rapide (tâches selon le nombre de cœurs) : rayon 8 de 7,5 à 4 s, rayon 12 de 15,6 à 8,1 s sur ce Mac ; fluidité inchangée en mouvement. Banc d'essai : --course=20.
 - L'heure du monde est sauvegardée ; seul, le menu pause arrête le temps et les cultures. Testé par un test et la compilation, pas en jouant.
 - La lanterne s'éteint et se rallume (clic droit, main vide). Testé par un test et la compilation, pas en jouant.
+- 9 défauts de menus corrigés (connexion annulable, invité qui quitte, nom gardé, pause, sac ouvert en l'air, F11…). Testé : tests, compilation, accueil en capture ; pas rejoués un par un en jeu.
