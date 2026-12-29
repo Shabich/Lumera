@@ -11,7 +11,7 @@ if (args.Contains("--archive"))
     var folder = Path.Combine(history, GameInfo.Version);
     Directory.CreateDirectory(folder);
     foreach (var tile in Textures.All)
-        File.WriteAllBytes(Path.Combine(folder, $"{tile}.png"), Png.Encode(Textures.Draw(tile).Color));
+        File.WriteAllBytes(Path.Combine(folder, $"{Textures.NameOf(tile)}.png"), Png.Encode(Textures.Draw(tile).Color));
     Console.WriteLine($"Textures archivées dans {folder}");
     return;
 }
@@ -57,9 +57,9 @@ app.MapGet("/api/items", () =>
     {
         var current = Png.Encode(Textures.Draw(tile).Color);
         return versions
-            .Select(v => (v, path: Path.Combine(history, v, $"{tile}.png")))
+            .Select(v => (v, path: Path.Combine(history, v, $"{Textures.NameOf(tile)}.png")))
             .Where(x => File.Exists(x.path) && !File.ReadAllBytes(x.path).SequenceEqual(current))
-            .Select(x => (object)new { version = x.v, url = $"/history/{x.v}/{tile}.png" })
+            .Select(x => (object)new { version = x.v, url = $"/history/{x.v}/{Textures.NameOf(tile)}.png" })
             .ToArray();
     }
 
@@ -169,9 +169,10 @@ app.MapGet("/sound/{name}.wav", (string name) =>
 
 app.MapGet("/history/{version}/{name}.png", (string version, string name) =>
 {
-    if (!System.Version.TryParse(version, out var v) || !Enum.TryParse<Tile>(name, out var tile) || !Enum.IsDefined(tile))
+    // Seuls les noms de textures connus sont acceptés.
+    if (!System.Version.TryParse(version, out var v) || !Textures.All.Any(t => Textures.NameOf(t) == name))
         return Results.NotFound();
-    var path = Path.Combine(history, v.ToString(), $"{tile}.png");
+    var path = Path.Combine(history, v.ToString(), $"{name}.png");
     return File.Exists(path) ? Results.File(path, "image/png") : Results.NotFound();
 });
 
