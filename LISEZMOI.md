@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.26.0 : en balade.** Grappin de lianes, bottes en pierre-plume, balades sur cerf et baleine, nids de dragons dans les îles.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.27.0 : la jungle mord.** Plante-mâchoire, et les balades à deux plus fiables.
 
 ## Lancer le jeu
 

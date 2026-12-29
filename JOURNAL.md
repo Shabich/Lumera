@@ -277,3 +277,6 @@ Nids de dragons, balades sur cerf et baleine, grappin, bottes.
 - 0.26.0 : hôte et invité essayés sur un seul Mac (l'invité rejoint et voit l'hôte). Les mondes d'essai à deux sont rangés à part pour ne pas encombrer le menu. Balades et coffres à deux : pas essayés.
 - À deux : test automatique du trésor d'une mine pris par un invité ; portée des gestes d'un invité élargie (baleine). Pas encore dans une release.
 - Plante-mâchoire en jungle : mord de près (pas en monture), se casse facilement. Test automatique ; pas essayée à la main.
+
+## Version 0.27.0 (2026-12-29)
+Plante-mâchoire ; portée des gestes d'un invité élargie.
