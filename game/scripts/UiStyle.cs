@@ -35,8 +35,20 @@ public static class UiStyle
         theme.SetColor("font_placeholder_color", "LineEdit", new Color("777da8"));
         theme.SetColor("font_pressed_color", "Button", Colors.White);
         theme.SetColor("font_color", "CheckButton", Theming.Cream);
+        // Interrupteur : turquoise à droite quand c'est oui, sombre à gauche quand c'est non.
+        theme.SetIcon("checked", "CheckButton", Toggle(true));
+        theme.SetIcon("unchecked", "CheckButton", Toggle(false));
         foreach (var state in (string[])["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"])
             theme.SetStylebox(state, "CheckButton", new StyleBoxEmpty());
+    }
+
+    private static ImageTexture Toggle(bool on)
+    {
+        var image = Image.CreateEmpty(44, 22, false, Image.Format.Rgba8);
+        image.FillRect(new Rect2I(0, 0, 44, 22), new Color(on ? "38e8d0" : "4b5590"));
+        image.FillRect(new Rect2I(2, 2, 40, 18), new Color(on ? "1f5f66" : "0d1024"));
+        image.FillRect(new Rect2I(on ? 24 : 4, 4, 16, 14), on ? Theming.Cream : new Color("777da8"));
+        return ImageTexture.CreateFromImage(image);
     }
 
     private static ImageTexture Diamond(Color color)
