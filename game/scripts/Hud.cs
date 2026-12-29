@@ -436,6 +436,7 @@ public static class Theming
         theme.SetStylebox("normal", "LineEdit", Slot(new Color("3b4478"), new Color("0d1024"), 9));
         theme.SetStylebox("focus", "LineEdit", Slot(Turquoise, new Color(0, 0, 0, 0), 9));
         theme.SetStylebox("panel", "TooltipPanel", Slot(Gold, new Color("10132bf8"), 10));
+        UiStyle.Complete(theme);
         return theme;
     }
 }
