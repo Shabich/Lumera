@@ -65,6 +65,8 @@ public sealed partial class TerrainGenerator
             var r = Noise.Hash(Seed + 35, cx, 0, cz);
             var x = cx * Size + 3 + (int)(r % 8);
             var z = cz * Size + 3 + (int)((r >> 6) % 8);
+            // Un champignon géant ou une côte fossile seraient tranchés par un lieu bâti sous terre.
+            if (NearDeep(x, z, 34)) continue;
             var kind = GrottoAt(x, z);
             if (kind == Grotto.Cristaux || kind == Grotto.Fossiles && (r >> 12) % 9 != 0) continue;
             if (CavernAt(x, z) is not var (floor, room) || floor <= LavaLevel || room < 6 || floor + room > HeightAt(x, z) - 12) continue;

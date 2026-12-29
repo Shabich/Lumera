@@ -96,6 +96,7 @@ public sealed partial class TerrainGenerator(long seed)
         PlaceFlora(chunk, ox, oz);
         PlaceVillage(chunk, ox, oz);
         PlaceAltar(chunk);
+        DropFloating(chunk);
         chunk.Compact();
         return chunk;
     }

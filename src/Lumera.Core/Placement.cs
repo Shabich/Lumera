@@ -14,14 +14,7 @@ public sealed partial class TerrainGenerator
         if (InVillage(x, z) || NearRuin(x, z)) return true;
 
         static int Cell(int a, int size) => (int)Math.Floor(a / (double)size);
-        for (var j = Cell(z, DeepCell) - 1; j <= Cell(z, DeepCell) + 1; j++)
-        for (var i = Cell(x, DeepCell) - 1; i <= Cell(x, DeepCell) + 1; i++)
-        {
-            var r = Noise.Hash(Seed + 110, i, 0, j);
-            var px = i * DeepCell + 40 + (int)((r >> 8) % 112);
-            var pz = j * DeepCell + 40 + (int)((r >> 20) % 112);
-            if (Math.Abs(x - px) < 14 && Math.Abs(z - pz) < 14 && DeepIn(i, j) is not null) return true;
-        }
+        if (NearDeep(x, z, 14)) return true;
 
         var (ax, az) = (Cell(x, AltarCell), Cell(z, AltarCell));
         var roll = Noise.Hash(Seed + 20, ax, 0, az);
@@ -32,6 +25,70 @@ public sealed partial class TerrainGenerator
         if (Close(WorldTree, x, z)) return true;
         var rare = _rare.GetOrAdd((Cell(x, RareCell), Cell(z, RareCell)), k => RareIn(k.Item1, k.Item2));
         return rare is not null && Close(rare, x, z);
+    }
+
+    /// <summary>Un lieu enfoui à moins de <paramref name="reach"/> blocs.</summary>
+    private bool NearDeep(int x, int z, int reach)
+    {
+        var (ci, cj) = ((int)Math.Floor(x / (double)DeepCell), (int)Math.Floor(z / (double)DeepCell));
+        for (var j = cj - 1; j <= cj + 1; j++)
+        for (var i = ci - 1; i <= ci + 1; i++)
+        {
+            var r = Noise.Hash(Seed + 110, i, 0, j);
+            var px = i * DeepCell + 40 + (int)((r >> 8) % 112);
+            var pz = j * DeepCell + 40 + (int)((r >> 20) % 112);
+            if (Math.Abs(x - px) < reach && Math.Abs(z - pz) < reach && DeepIn(i, j) is not null) return true;
+        }
+        return false;
+    }
+
+    private static HashSet<Block>? _standing;
+
+    /// <summary>Ce qui pousse ou repose sur un sol, dans tous les biomes. Lianes, racines et lanternes pendent : elles n'y sont pas.</summary>
+    public static bool Stands(Block block)
+    {
+        if (_standing is null)
+        {
+            var set = new HashSet<Block>
+            {
+                Block.HerbeLueur, Block.BleSauvage, Block.BuissonBaies, Block.RonceBraise, Block.Fougere, Block.FleurEtoile,
+                Block.Anemone, Block.Clochette, Block.GrandeFeuille, Block.Corolle, Block.Mycene, Block.HerbeHaute,
+                Block.PlanteMachoire, Block.HerbeNuage, Block.FleurAzur, Block.Roseau, Block.ChampignonPhare,
+                Block.Algue, Block.HerbeMarine, Block.CorailRose, Block.CorailBleu, Block.CorailBraise, Block.EtoileDeMer, Block.Coquillage,
+            };
+            string[] pieces = ["Rocher", "Galets", "Grand champignon", "Grappe de cristaux", "Stalagmite", "Touffe", "Haute fleur", "Parterre", "Buisson"];
+            foreach (var family in Kit.Families)
+            foreach (var piece in pieces)
+            {
+                var (first, facings) = Kit.Find(family.Index, piece);
+                for (var turn = 0; turn < facings; turn++) set.Add((Block)((int)first + turn));
+            }
+            _standing = set; // publié entier : la génération tourne sur plusieurs fils
+        }
+        return _standing.Contains(block);
+    }
+
+    /// <summary>
+    /// Dernier passage : une construction ou un creux a pu retirer le sol sous une plante ou un rocher.
+    /// De bas en haut, ce qui ne repose plus sur rien disparaît.
+    /// </summary>
+    private static void DropFloating(Chunk chunk)
+    {
+        for (var section = 0; section < WorldConst.SectionCount; section++)
+        {
+            if (chunk.Section(section).IsEmpty) continue;
+            for (var y = Math.Max(1, section * 16); y < section * 16 + 16; y++)
+            for (var z = 0; z < 16; z++)
+            for (var x = 0; x < 16; x++)
+            {
+                var block = chunk.Get(x, y, z);
+                if (!Stands(block)) continue;
+                var below = chunk.Get(x, y - 1, z);
+                var aquatic = Blocks.IsAquatic(block);
+                if (below == Block.Air || below == Block.Eau && !aquatic)
+                    chunk.Set(x, y, z, aquatic ? Block.Eau : Block.Air);
+            }
+        }
     }
 
     /// <summary>Le terrain est-il assez plat autour de ce point pour y bâtir ?</summary>

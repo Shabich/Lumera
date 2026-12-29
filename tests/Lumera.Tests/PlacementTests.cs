@@ -44,3 +44,31 @@ public class PlacementTests
         Assert.True(checkedTrees > 20, $"{checkedTrees} arbres");
     }
 }
+
+public class FloatingPlantTests
+{
+    [Fact]
+    public void DansTousLesBiomesAucunePlanteNeFlotte()
+    {
+        var generator = new TerrainGenerator(1);
+        var cells = (from z in Enumerable.Range(-6, 12) from x in Enumerable.Range(-6, 12) select (x, z)).ToList();
+        // Départ, jungle, brumes, grands lieux et ruines.
+        var places = new List<(int X, int Z)> { (184, 184), (920, 379), (500, 260), (generator.WorldTree.X, generator.WorldTree.Z) };
+        places.AddRange(cells.Select(c => generator.DeepIn(c.x, c.z)).Where(p => p is not null).Take(4).Select(p => (p!.Value.X, p.Value.Z)));
+        places.AddRange(cells.Select(c => generator.RuinIn(c.x, c.z)).Where(p => p is not null).Take(5).Select(p => (p!.Value.X, p.Value.Z)));
+        places.AddRange(cells.Select(c => generator.VillageIn(c.x, c.z)).Where(v => v is not null).Take(4).Select(v => (v!.X, v.Z)));
+
+        foreach (var (px, pz) in places)
+        for (var dz = -2; dz <= 2; dz++)
+        for (var dx = -2; dx <= 2; dx++)
+        {
+            var chunk = generator.Generate(new ChunkPos((px >> 4) + dx, (pz >> 4) + dz));
+            for (var y = 1; y < WorldConst.Height; y++)
+            for (var z = 0; z < 16; z++)
+            for (var x = 0; x < 16; x++)
+                if (TerrainGenerator.Stands(chunk.Get(x, y, z)))
+                    Assert.True(chunk.Get(x, y - 1, z) != Block.Air,
+                        $"{chunk.Get(x, y, z)} en {chunk.Pos.X * 16 + x} {y} {chunk.Pos.Z * 16 + z}");
+        }
+    }
+}
