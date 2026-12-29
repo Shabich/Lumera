@@ -90,8 +90,8 @@ public sealed partial class TerrainGenerator
 
         // Les pins, penchés par le vent, là où le sol est à peu près plat.
         static int Cell(int a) => (int)Math.Floor(a / (double)PineCell);
-        for (var cz = Cell(oz - 8); cz <= Cell(oz + 23); cz++)
-        for (var cx = Cell(ox - 8); cx <= Cell(ox + 23); cx++)
+        for (var cz = Cell(oz - TreeReach); cz <= Cell(oz + 15 + TreeReach); cz++)
+        for (var cx = Cell(ox - TreeReach); cx <= Cell(ox + 15 + TreeReach); cx++)
         {
             var r = Noise.Hash(Seed + 63, cx, 0, cz);
             if (r % 3 != 0) continue;
@@ -102,28 +102,10 @@ public sealed partial class TerrainGenerator
             if (ground <= WorldConst.SeaLevel + 2 || Math.Abs(HeightAt(x + 1, z) - ground) > 1 ||
                 Math.Abs(HeightAt(x, z + 1) - ground) > 1 || Math.Abs(HeightAt(x - 1, z) - ground) > 1) continue;
             var (dx, dz) = ((r >> 12) % 4) switch { 0 => (1, 0), 1 => (-1, 0), 2 => (0, 1), _ => (0, -1) };
-            var trunk = 4 + (int)((r >> 16) % 4);
-            int tx = x, tz = z;
-            for (var y = 1; y <= trunk; y++)
-            {
-                if (y % 2 == 0) (tx, tz) = (tx + dx, tz + dz);
-                // Deux blocs au coude, pour que le tronc reste d'un seul tenant.
-                if (y % 2 == 0) Put(chunk, tx - dx - ox, ground + y, tz - dz - oz, Block.Tronc);
-                Put(chunk, tx - ox, ground + y, tz - oz, Block.Tronc);
-            }
-            void Pad(int px, int y, int pz, int radius)
-            {
-                for (var b = -radius; b <= radius; b++)
-                for (var a = -radius; a <= radius; a++)
-                {
-                    int lx = px + a - ox, lz = pz + b - oz;
-                    if (a * a + b * b <= radius * radius + 1 && (uint)lx < 16 && (uint)lz < 16 && chunk.Get(lx, y, lz) == Block.Air)
-                        chunk.Set(lx, y, lz, Block.AiguillesPin);
-                }
-            }
-            Pad(tx + dx, ground + trunk, tz + dz, 3);
-            Pad(tx + dx, ground + trunk + 1, tz + dz, 2);
-            Pad(x - dx, ground + trunk - 2, z - dz, 1);
+            // Au sommet des aiguilles, les pins restent bas : le ciel des îles commence à 300.
+            var tall = Math.Min(7 + (int)((r >> 16) % 10), Math.Max(4, 296 - ground));
+            new TreeBuilder(chunk, ox, oz, new TreeSpot(TreeKind.Sapin, x, ground, z, tall,
+                Noise.Hash(Seed + 133, x, 0, z))).WindPine(dx, dz);
         }
     }
 }

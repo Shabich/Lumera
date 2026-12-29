@@ -1,6 +1,6 @@
 namespace Lumera.Core;
 
-public enum TreeKind { Chene, Bouleau, Sapin, Saule, Fleuri, Dore, Ancien, Buisson }
+public enum TreeKind { Chene, Bouleau, Sapin, Saule, Fleuri, Dore, Ancien, Buisson, Palmier }
 
 /// <summary>
 /// Les forêts des clairières : de grands arbres de plusieurs espèces, regroupées en bosquets selon le terrain,
@@ -38,7 +38,15 @@ public sealed partial class TerrainGenerator
         if (roll >= chance && !bush) return null;
 
         var ground = HeightAt(x, z);
-        if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || IsJungle(x, z, ground) || Canyon(x, z) > 0.3 || Mist(x, z) > 0.3 || Lake(x, z) > 0.3 || InVillage(x, z))
+        // En jungle, sous les colosses : des palmiers-fougères et d'épais buissons.
+        if (IsJungle(x, z, ground))
+        {
+            if (InVillage(x, z) || NearRuin(x, z) || NearGiant(x, z) || r % 100 >= 55) return null;
+            var young = (r >> 25) % 100 < 60;
+            return new TreeSpot(young ? TreeKind.Palmier : TreeKind.Buisson, x, ground, z,
+                young ? 4 + (int)((r >> 8) % 9) : 1 + (int)((r >> 8) % 3), Noise.Hash(Seed + 131, x, 0, z));
+        }
+        if (ground <= WorldConst.SeaLevel + 1 || ground > 250 || Canyon(x, z) > 0.3 || Mist(x, z) > 0.3 || Lake(x, z) > 0.3 || InVillage(x, z))
             return null;
         if (Math.Abs(x - Start.X) < 9 && Math.Abs(z - Start.Z) < 9) return null;
         if (NearRuin(x, z)) return null;
@@ -68,6 +76,12 @@ public sealed partial class TerrainGenerator
             _ => (1, 3),
         };
         return new TreeSpot(kind, x, ground, z, low + (high - low) * age / 99, Noise.Hash(Seed + 131, x, 0, z));
+    }
+
+    private bool NearGiant(int x, int z)
+    {
+        var (cx, cz) = ((int)Math.Floor(x / (double)GiantCell), (int)Math.Floor(z / (double)GiantCell));
+        return GiantTreeIn(cx, cz) is { } giant && Math.Abs(x - giant.X) < 6 && Math.Abs(z - giant.Z) < 6;
     }
 
     private bool NearRuin(int x, int z)
@@ -112,6 +126,7 @@ public sealed partial class TerrainGenerator
                 case TreeKind.Saule: Willow(); break;
                 case TreeKind.Fleuri: Blossom(); break;
                 case TreeKind.Ancien: Elder(); break;
+                case TreeKind.Palmier: Palm(); break;
                 default: Bush(); break;
             }
         }
@@ -241,6 +256,95 @@ public sealed partial class TerrainGenerator
             Clump(t.X, Top, t.Z, 7.5f, 4f, Block.Feuillage);
         }
 
+        /// <summary>Un tronc fin et courbe, coiffé de grandes palmes qui retombent.</summary>
+        private void Palm()
+        {
+            var (bx, bz) = ((int)(Dice(1) % 3) - 1, (int)(Dice(2) % 3) - 1);
+            int x = t.X, z = t.Z;
+            for (var k = -2; k <= t.Height; k++)
+            {
+                if (k > 0 && k % 3 == 0) (x, z) = (x + bx, z + bz);
+                Wood(x, t.Ground + k, z, Block.TroncVoute);
+            }
+            var top = t.Ground + t.Height;
+            ReadOnlySpan<(int X, int Z)> ways = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)];
+            var leaves = Dice(3) % 3 == 0 ? Block.FeuillageVoute : Block.FeuillageClair;
+            var long_ = 3 + t.Height / 4;
+            for (var i = 0; i < ways.Length; i++)
+            {
+                var (wx, wz) = ways[i];
+                var length = i < 4 ? long_ : long_ - 1;
+                for (var k = 1; k <= length; k++)
+                {
+                    var y = top + (k < 2 ? 1 : k < length - 1 ? 0 : -(k - length + 2));
+                    Leaf(x + wx * k, y, z + wz * k, leaves);
+                }
+            }
+            Leaf(x, top + 1, z, leaves);
+            Leaf(x, top + 2, z, leaves);
+        }
+
+        /// <summary>Un colosse de la jungle : contreforts, maîtresses branches à mi-hauteur et couronne inégale.</summary>
+        public void Giant()
+        {
+            Roots(Block.TroncVoute, 3, 7);
+            var limbs = 4 + (int)(Dice(1) % 3);
+            var turn = Dice(2) % 628 / 100.0;
+            for (var i = 0; i < limbs; i++)
+            {
+                var angle = turn + i * Math.Tau / limbs;
+                var from = t.Ground + t.Height * (42 + (int)(Dice(3, i) % 38)) / 100;
+                var length = 5 + (int)(Dice(4, i) % 4);
+                var (x, z) = (t.X + (int)Math.Round(Math.Cos(angle) * length), t.Z + (int)Math.Round(Math.Sin(angle) * length));
+                var y = from + 2 + (int)(Dice(5, i) % 4);
+                Limb(t.X, from, t.Z, x, y, z, Block.TroncVoute);
+                Limb(t.X, from - 1, t.Z, x, y - 1, z, Block.TroncVoute);
+                Clump(x, y + 1, z, 3.6f, 2.2f, i % 3 == 0 ? Block.FeuillageClair : Block.FeuillageVoute);
+                for (var k = 0; k < 4; k++)
+                {
+                    int hx = x + (int)(Dice(6, i * 8 + k) % 5) - 2, hz = z + (int)(Dice(7, i * 8 + k) % 5) - 2;
+                    var drop = 2 + (int)(Dice(8, i * 8 + k) % 9);
+                    for (var d = 0; d < drop; d++) Leaf(hx, y - 2 - d, hz, Block.Liane);
+                }
+            }
+            // Au-dessus des disques de la couronne, des masses qui cassent le plat.
+            for (var i = 0; i < 4; i++)
+            {
+                var angle = turn + i * Math.Tau / 4 + 0.7;
+                Clump(t.X + (int)Math.Round(Math.Cos(angle) * 5), Top + 2 + (int)(Dice(9, i) % 3), t.Z + (int)Math.Round(Math.Sin(angle) * 5),
+                    4.2f, 2.4f, i == 0 ? Block.Feuillage : Block.FeuillageVoute);
+            }
+            Clump(t.X, Top + 5, t.Z, 4f, 3f, Block.FeuillageVoute);
+        }
+
+        /// <summary>Un vieux pin tordu par le vent : un fût qui se penche et des plateaux d'aiguilles étagés.</summary>
+        public void WindPine(int dx, int dz)
+        {
+            int x = t.X, z = t.Z;
+            for (var k = -2; k <= t.Height; k++)
+            {
+                if (k > 1 && k % 3 == 0)
+                {
+                    // Deux blocs au coude, pour que le tronc reste d'un seul tenant.
+                    Wood(x + dx, t.Ground + k - 1, z + dz, Block.TroncSombre);
+                    (x, z) = (x + dx, z + dz);
+                }
+                Wood(x, t.Ground + k, z, Block.TroncSombre);
+                if (k < 3 || k >= t.Height - 1 || k % 3 != 1) continue;
+                // Une branche d'un côté puis de l'autre, qui porte son plateau.
+                var side = k % 2 == 0 ? 1 : -1;
+                var reach = 3 + (int)(Dice(1, k) % 3);
+                var (px, pz) = (x + dz * side * reach - dx, z + dx * side * reach - dz);
+                Limb(x, t.Ground + k - 1, z, px, t.Ground + k, pz, Block.TroncSombre);
+                Disc(px, t.Ground + k + 1, pz, 2.6f, Block.AiguillesPin);
+                Disc(px, t.Ground + k + 2, pz, 1.4f, Block.AiguillesPin);
+            }
+            Roots(Block.TroncSombre, 1, 3);
+            Disc(x + dx, Top, z + dz, 4f, Block.AiguillesPin);
+            Disc(x + dx, Top + 1, z + dz, 2.8f, Block.AiguillesPin);
+            Disc(x + dx, Top + 2, z + dz, 1.2f, Block.AiguillesPin);
+        }
+
         private void Bush()
         {
             var leaves = (t.Seed % 7) switch { 0 => Block.FeuillageRose, 1 or 2 => Block.FeuillageClair, _ => Block.Feuillage };
@@ -265,12 +369,19 @@ public sealed partial class TerrainGenerator
             {
                 var (wx, wz) = ways[(i + (int)(Dice(9) % 8)) % 8];
                 var length = 1 + (int)(Dice(10, i) % (uint)reach);
+                var (x, z) = (t.X + (wx > 0 ? thick / 2 : 0), t.Z + (wz > 0 ? thick / 2 : 0));
                 for (var k = 1; k <= length; k++)
                 {
-                    var step = wx != 0 && wz != 0 ? (k + 1) / 2 : k;
-                    var (x, z) = (t.X + wx * step + (wx > 0 ? thick / 2 : 0), t.Z + wz * step + (wz > 0 ? thick / 2 : 0));
-                    var high = t.Ground + Math.Max(0, (length - k) * thick / 2);
-                    for (var y = t.Ground - 2; y <= high; y++) Wood(x, y, z, wood);
+                    // Un pas à la fois, en x puis en z : la racine reste d'un seul tenant.
+                    if (wx != 0 && (wz == 0 || k % 2 == 1)) x += wx;
+                    else z += wz;
+                    int lx = x - ox, lz = z - oz;
+                    if ((uint)lx >= 16 || (uint)lz >= 16) continue;
+                    // Elle suit le sol, épaisse au pied et à fleur de terre au bout.
+                    var ground = chunk.GeneratedGround(lx, lz);
+                    if (Math.Abs(ground - t.Ground) > 3) continue;
+                    var high = ground + (length - k) * thick / 3;
+                    for (var y = ground - 1; y <= high; y++) Wood(x, y, z, wood);
                 }
             }
         }

@@ -121,6 +121,9 @@ public sealed class Chunk
 
     internal void SetGround(int[] ground) => _ground = ground;
 
+    /// <summary>La hauteur du terrain d'origine, connue pendant la génération.</summary>
+    internal int GeneratedGround(int x, int z) => _ground![z * 16 + x];
+
     public void Compact()
     {
         foreach (var s in _sections) s.Compact();

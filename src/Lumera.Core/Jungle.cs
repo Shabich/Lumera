@@ -23,8 +23,8 @@ public sealed partial class TerrainGenerator
     private void PlaceGiantTrees(Chunk chunk, int ox, int oz)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)GiantCell);
-        for (var cz = Cell(oz - CrownRadius); cz <= Cell(oz + 15 + CrownRadius); cz++)
-        for (var cx = Cell(ox - CrownRadius); cx <= Cell(ox + 15 + CrownRadius); cx++)
+        for (var cz = Cell(oz - TreeReach); cz <= Cell(oz + 15 + TreeReach); cz++)
+        for (var cx = Cell(ox - TreeReach); cx <= Cell(ox + 15 + TreeReach); cx++)
         {
             if (GiantTreeIn(cx, cz) is not { } tree) continue;
             int tx = tree.X - ox, tz = tree.Z - oz, top = tree.Ground + tree.Height;
@@ -50,9 +50,8 @@ public sealed partial class TerrainGenerator
             for (var dx = -1; dx <= 1; dx++)
             for (var y = tree.Ground - 2; y <= top; y++)
                 Put(chunk, tx + dx, y, tz + dz, Block.TroncVoute);
-            foreach (var (dx, dz) in ((int, int)[])[(2, 1), (-2, -1), (1, -2), (-1, 2)])
-            for (var y = tree.Ground - 2; y <= tree.Ground + 3; y++)
-                Put(chunk, tx + dx, y, tz + dz, Block.TroncVoute);
+            new TreeBuilder(chunk, ox, oz, new TreeSpot(TreeKind.Ancien, tree.X, tree.Ground, tree.Z, tree.Height,
+                Noise.Hash(Seed + 132, tree.X, 0, tree.Z))).Giant();
 
             // Une liane continue, du sol au-dessus de la couronne : le chemin pour monter.
             for (var y = tree.Ground + 1; y <= top + 1; y++) Put(chunk, tx + 2, y, tz, Block.Liane);

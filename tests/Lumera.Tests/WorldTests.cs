@@ -67,7 +67,7 @@ public class GenerationTests
                 hash.AppendData(blocks);
             }
         }
-        Assert.Equal("52B1F4AA4C2D9572B2A7DD3177D75BD746DE16E86C20991082E1792BCA52BB50", Convert.ToHexString(hash.GetHashAndReset()));
+        Assert.Equal("A89EFEC208F77116BEFBD228D06B7F92289636D70852AE6FB6DC4FE8129B3CB1", Convert.ToHexString(hash.GetHashAndReset()));
     }
 }
 
