@@ -6,10 +6,22 @@ public enum Sound
     Carillon, Casser, Poser, PasHerbe, PasPierre, PasBois, PasSable, Eau, Manger, Sifflet, Don, Choc,
     Cerf, Pelotin, Veilleur, FeeDragon, Drake,
     AmbianceJour, AmbianceNuit, AmbianceGrotte, MusiqueJour, MusiqueNuit, Balancin, AmbianceJungle, Fouisseur, AmbianceCanyon, Rodeur, Kitsa, Orque, Basilic, AmbiancePluie, Cabri, AmbiancePics, Dragon, AmbianceLacs, Carpe, Neli, Clochette,
+    // Une voix par créature (Voices.cs).
+    VoixMeduse, VoixTortue, VoixGolem, VoixBaleine, VoixColosse, VoixEtincelle,
+    VoixHippocampe, VoixPlumet, VoixOrune, VoixAiran, VoixAiguillette, VoixRequin,
+    VoixCrabe, VoixMousseron, VoixRenardBraise, VoixHibouEcorce, VoixLievrePissenlit, VoixOursRuche,
+    VoixCerfCerisier, VoixEcureuilPlaneur, VoixPapillonVitrail, VoixPanthereLiane, VoixParesseuxJardin, VoixGrenouilleCloche,
+    VoixToucanLanterne, VoixSerpentPlumes, VoixGorilleMousse, VoixLezardCristal, VoixScorpionAmbre, VoixVautourVoile,
+    VoixBelierRoc, VoixVerSables, VoixFennecEcho, VoixYetiDoux, VoixChevreNuage, VoixAigleTonnerre,
+    VoixLoupGivre, VoixSalamandreBrume, VoixCygneLune, VoixLoutrePerle, VoixLibellule, VoixAxolotl,
+    VoixHeronRoseau, VoixRaieManteau, VoixPieuvrePeintre, VoixMureneRuban, VoixTortueMarine, VoixDauphinComete,
+    VoixPoissonAbysses, VoixHomardForteresse, VoixLeviathan, VoixRaieNuages, VoixColibriPrisme, VoixLionAile,
+    VoixBallonneau, VoixPhenix, VoixChauveSouris, VoixTaupeGeode, VoixAraigneeTisseuse, VoixFeuFollet,
+    VoixTortueMontagne,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
-public static class Sounds
+public static partial class Sounds
 {
     public const int Rate = 22050;
 
@@ -27,18 +39,15 @@ public static class Sounds
         Sound.AmbianceGrotte => "Sous terre", Sound.MusiqueJour => "Thème de Lumera, jour",
         Sound.Balancin => "Balancin", Sound.AmbianceJungle => "Jungle-Cathédrale",
         Sound.Fouisseur => "Fouisseur d'ambre", Sound.Rodeur => "Rôdeur d'ombre", Sound.Kitsa => "Kitsa", Sound.Orque => "Orque des lagons", Sound.Basilic => "Basilic", Sound.AmbianceCanyon => "Canyons d'Ambre", Sound.AmbiancePluie => "Pluie", Sound.Cabri => "Cabri de brume", Sound.AmbiancePics => "Pics de Brume", Sound.Dragon => "Dragon carmin", Sound.AmbianceLacs => "Lacs Miroirs", Sound.Carpe => "Carpe-lune", Sound.Neli => "Nélis", Sound.Clochette => "Clochette d'écho",
-        _ => "Thème de Lumera, nuit",
+        Sound.MusiqueNuit => "Thème de Lumera, nuit",
+        _ => VoiceName(s),
     };
 
-    /// <summary>La voix d'une espèce.</summary>
+    /// <summary>La voix d'une espèce : chacune la sienne.</summary>
     public static Sound Voice(Species s) => s switch
     {
-        Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur,
-        Species.FeeDragon => Sound.FeeDragon, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur or Species.Colosse => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, Species.Cabri => Sound.Cabri, Species.Dragon => Sound.Dragon, Species.Carpe or Species.Aiguillette or Species.Requin or Species.Crabe => Sound.Carpe, Species.Neli => Sound.Neli, Species.Orune => Sound.Balancin, Species.Airan => Sound.Neli,
-        Species.RenardBraise => Sound.Kitsa, Species.Mousseron or Species.LievrePissenlit or Species.EcureuilPlaneur => Sound.Pelotin, Species.HibouEcorce => Sound.Veilleur,
-        Species.OursRuche => Sound.Fouisseur, Species.CerfCerisier => Sound.Cerf, Species.PapillonVitrail => Sound.Balancin,
-        Species.PanthereLiane or Species.SerpentPlumes => Sound.Basilic, Species.ParesseuxJardin => Sound.Fouisseur, Species.GrenouilleCloche => Sound.Balancin,
-        Species.ToucanLanterne => Sound.Kitsa, Species.GorilleMousse => Sound.Rodeur, _ => Sound.Drake,
+        Species.CerfLanterne => Sound.Cerf, Species.Pelotin => Sound.Pelotin, Species.Veilleur => Sound.Veilleur, Species.FeeDragon => Sound.FeeDragon, Species.Drake => Sound.Drake, Species.Balancin => Sound.Balancin, Species.Fouisseur => Sound.Fouisseur, Species.Rodeur => Sound.Rodeur, Species.Kitsa => Sound.Kitsa, Species.Orque => Sound.Orque, Species.Basilic => Sound.Basilic, Species.Cabri => Sound.Cabri, Species.Dragon => Sound.Dragon, Species.Carpe => Sound.Carpe, Species.Neli => Sound.Neli,
+        _ => Enum.TryParse<Sound>("Voix" + s, out var voice) ? voice : Sound.Drake,
     };
 
     public static short[] Make(Sound s) => s switch
@@ -187,7 +196,7 @@ public static class Sounds
             m.Tone(0, 1.3, 75, 48, 1, 2);
         }),
         Sound.MusiqueNuit => Music(night: true),
-        _ => throw new ArgumentOutOfRangeException(nameof(s)),
+        _ => MakeVoice(s),
     };
 
     /// <summary>Carillon de la fusion des rêves : un motif de quatre notes (ré, la, si, fa dièse).</summary>
