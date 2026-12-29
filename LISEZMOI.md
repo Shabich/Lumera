@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.30.0 : un monde habité.** 48 nouvelles créatures, une mer vivante, une baleine céleste sur laquelle on marche, un village et une ruine reconstruits, des forêts plus variées et de beaux soirs.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.30.0 : un monde habité.** 48 créatures dessinées (pas encore présentes dans le monde), une mer vivante, une baleine céleste sur laquelle on marche, un village et une ruine reconstruits, des forêts plus variées et de beaux soirs.
 
 ## Lancer le jeu
 
