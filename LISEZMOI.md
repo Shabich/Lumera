@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.27.0 : la jungle mord.** Plante-mâchoire, et les balades à deux plus fiables.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.28.0 : le chant de la flûte.** La flûte à dragon fait venir une fée-dragon.
 
 ## Lancer le jeu
 

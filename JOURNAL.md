@@ -281,3 +281,6 @@ Nids de dragons, balades sur cerf et baleine, grappin, bottes.
 ## Version 0.27.0 (2026-12-29)
 Plante-mâchoire ; portée des gestes d'un invité élargie.
 - Flûte à dragon (3 roseaux, 1 lunargent) : la fée-dragon sauvage des environs vient, ou il en arrive une ; chez un ami, c'est l'hôte qui l'appelle. Test automatique ; pas essayée à la main.
+
+## Version 0.28.0 (2026-12-29)
+Flûte à dragon.
