@@ -16,6 +16,7 @@ public sealed partial class Game : Node3D
     private readonly PlayerBody _body = new();
     private readonly Camera3D _camera = new() { Fov = 75, Far = 1500 };
     public float Fov { set => _camera.Fov = value; }
+    private bool _showFriends;
     private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
     /// <summary>1 = vitesse normale de la souris.</summary>
     public float MouseSpeed { get; set; } = 1;
@@ -702,6 +703,9 @@ public sealed partial class Game : Node3D
         DrawTrial();
         Grow(delta);
         Resonate(delta);
+        _hud.SetFriends(!_showFriends ? null
+            : Session is null ? "Partie solo : ouvre-la aux amis depuis le menu."
+            : Session.Others.Count == 0 ? "Aucun ami dans la partie." : string.Join("\n", Companions()));
         if (Creative) _vitals.Refill();
         _hud.SetVitals(_vitals);
         _hud.Creative = Creative;
@@ -1119,12 +1123,25 @@ public sealed partial class Game : Node3D
                 else _lastSpace = now;
             }
             else if (code == Key.F3) _hud.ToggleDebug();
+            else if (code == Key.Tab) _showFriends = !_showFriends;
             else if (code == Key.X && _ride is not null) Alight();
             else if (code == Key.X) Dismount();
             else if (code == Key.G) Whistle();
             else if (code == Key.V) _behind = !_behind;
             else if (code == Key.R) Cast();
             else if (code == Key.T) _magic.Next();
+        }
+    }
+
+    /// <summary>Les autres joueurs : nom, distance et direction.</summary>
+    public IEnumerable<string> Companions()
+    {
+        if (Session is null) yield break;
+        foreach (var other in Session.Others.Values.OrderBy(o => o.Name))
+        {
+            var (dx, dy, dz) = (other.X - _body.X, other.Y - _body.Y, other.Z - _body.Z);
+            var height = dy > 6 ? ", plus haut" : dy < -6 ? ", plus bas" : "";
+            yield return $"{Lumera.Core.Friends.Arrow(dx, dz, _yaw)}  {other.Name} — {Math.Sqrt(dx * dx + dz * dz):F0} blocs{height}";
         }
     }
 

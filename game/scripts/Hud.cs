@@ -52,6 +52,12 @@ public sealed partial class Hud : CanvasLayer
         cross.GrowHorizontal = cross.GrowVertical = Control.GrowDirection.Both;
         root.AddChild(cross);
         root.AddChild(_debug);
+        _friends.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopRight);
+        _friends.GrowHorizontal = Control.GrowDirection.Begin;
+        (_friends.OffsetRight, _friends.OffsetTop) = (-16, 16);
+        _friends.AddThemeColorOverride("font_outline_color", new Color("05060f"));
+        _friends.AddThemeConstantOverride("outline_size", 6);
+        root.AddChild(_friends);
         _notice.AddThemeColorOverride("font_color", Theming.Turquoise);
         root.AddChild(_notice);
 
@@ -215,6 +221,15 @@ public sealed partial class Hud : CanvasLayer
         bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
         bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.07f, 0.08f, 0.17f, 0.85f) });
         return bar;
+    }
+
+    private readonly Label _friends = new() { Visible = false };
+
+    /// <summary>La liste des amis (touche Tab), ou null pour la cacher.</summary>
+    public void SetFriends(string? text)
+    {
+        _friends.Visible = text is not null;
+        if (text is not null) _friends.Text = text;
     }
 
     /// <summary>En créatif : pas de jauges, et le livre devient le catalogue de tout.</summary>

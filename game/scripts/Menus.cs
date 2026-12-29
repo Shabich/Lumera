@@ -112,7 +112,7 @@ public sealed partial class Main
         var grid = new GridContainer { Columns = 2 };
         box.AddChild(grid);
         AddWide(grid, "Mon compagnon", () => ShowCompanion());
-        AddWide(grid, "Amis et identité", () => ShowFriends());
+        AddWide(grid, "Amis", () => ShowFriends());
         AddWide(grid, "Options", ShowOptions);
         AddWide(grid, "Commandes", ShowControls);
 
@@ -146,7 +146,7 @@ public sealed partial class Main
             ("ZQSD", "Avancer"), ("Maj", "Courir"), ("Espace", "Sauter ; deux fois : voler ou redescendre"),
             ("F / C", "Voler / descendre en vol"), ("Clic gauche maintenu", "Casser"), ("Clic droit", "Poser, semer, ouvrir, manger"),
             ("Molette ou 1 à 9", "Choisir l'objet"), ("E", "Sac et recettes"), ("M", "Carte"), ("R", "Magie"),
-            ("G", "Siffler son compagnon"), ("X", "Descendre de monture"), ("F11", "Plein écran"), ("Échap", "Menu"),
+            ("G", "Siffler son compagnon"), ("X", "Descendre de monture"), ("Tab", "Voir où sont les amis"), ("F11", "Plein écran"), ("Échap", "Menu"),
         })
         {
             var name = new Label { Text = key };

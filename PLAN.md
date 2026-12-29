@@ -63,7 +63,7 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 11. [x] Créer un monde : nom, graine, survie ou créatif. (à essayer en jouant)
 12. [x] Affiner la génération (relief, forêts, constructions, îles, grottes).
 13. [x] Choisir les créatures présentes dans le monde et leur quantité.
-14. [ ] Voir ses amis dans le jeu (onglet : qui est là, rejoindre).
+14. [x] Voir ses amis (écran « Amis », touche Tab en jeu). (à essayer à deux)
 15. [ ] Gérer son apparence (skin).
 Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels sont à l'autre session).
 

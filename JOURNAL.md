@@ -348,3 +348,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Saules refaits (branches en ombrelle, rameaux espacés) et moins serrés sur les lacs ; de loin, les couronnes restent encore assez compactes. Vue des lacs refaite.
 - Shaders : brume dorée vers le soleil ; nappe de brume au ras de l'eau au matin et au soir (coupée en qualité basse).
 - Menu « Mes mondes » (créer, renommer, retirer sans effacer) ; nouveau monde en survie ou créatif, avec réglages du paysage et des créatures ; options souris, champ de vision, plein écran. Testé par des tests et des captures, pas encore en jouant.
+- Écran « Amis » (qui est là, parties ouvertes, rejoindre, retirer) et touche Tab en jeu. Testé : flèches et détection d'une partie ouverte ; la liste avec de vrais amis et la touche Tab restent à voir à deux.

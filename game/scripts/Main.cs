@@ -96,12 +96,7 @@ public sealed partial class Main : Node
 
     private void Connect()
     {
-        // « adresse » ou « adresse:port »
-        var text = _address.Trim();
-        var port = Protocol.DefaultPort;
-        var colon = text.LastIndexOf(':');
-        if (colon > 0 && text.IndexOf(':') == colon && int.TryParse(text[(colon + 1)..], out var chosen))
-            (text, port) = (text[..colon], chosen);
+        var (text, port) = Friends.Address(_address);
         // Deux fenêtres d'essai sur le même ordinateur ne doivent pas partager la même identité.
         _connecting = ClientSession.ConnectAsync(text, port, _code.ToUpperInvariant(), _playerName,
             _auto is null ? _identity : Identity.Create(), look: _settings.Look);
@@ -438,68 +433,6 @@ public sealed partial class Main : Node
         return container;
     }
 
-    /// <summary>Les membres des mondes, et le changement d'ordinateur.</summary>
-    private void ShowFriends(string? message = null)
-    {
-        var box = Screen("Amis et identité", 460);
-        if (message is not null)
-            box.AddChild(new Label { Text = message, HorizontalAlignment = HorizontalAlignment.Center });
-
-        var host = _game?.Session as HostSession;
-        var shown = 0;
-        foreach (var (folder, meta) in Worlds())
-        {
-            var path = MembersFile(Path.Combine(WorldsFolder, folder));
-            var members = host is not null && _game!.World.Storage!.Folder == Path.Combine(WorldsFolder, folder)
-                ? host.Members : new Members(path);
-            var friends = members.Active.Where(m => m.Key != _identity.PublicKey).ToList();
-            if (friends.Count == 0 || shown++ >= 3) continue;
-            box.AddChild(new Label { Text = meta.Name == "" ? "Mon monde" : meta.Name });
-            foreach (var friend in friends)
-            {
-                var row = new HBoxContainer();
-                box.AddChild(row);
-                var online = host?.Others.Values.Any(o => o.Name == friend.Name) == true ? "  (en ligne)" : "";
-                row.AddChild(new Label { Text = friend.Name + online, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-                AddButton(row, "Retirer", () =>
-                {
-                    if (host is not null && members == host.Members) host.Expel(friend.Key);
-                    else members.Remove(friend.Key);
-                    ShowFriends($"{friend.Name} a été retiré.");
-                });
-            }
-        }
-
-        if (_game is null)
-        {
-            box.AddChild(new Label
-            {
-                Text = "Changer d'ordinateur : ton identité et tes mondes\ndans un fichier protégé. Ne le partage jamais.",
-                HorizontalAlignment = HorizontalAlignment.Center,
-            });
-            var secret = new LineEdit
-            {
-                PlaceholderText = $"Mot de passe ({IdentityArchive.MinPassword} caractères au moins)",
-                Secret = true,
-            };
-            secret.TextChanged += text => _password = text;
-            _password = "";
-            box.AddChild(secret);
-            AddButton(box, "Exporter mon identité…", () => PickFile(FileDialog.FileModeEnum.SaveFile, file =>
-            {
-                IdentityArchive.Export(DataFolder, file, _password);
-                return "Exporté. Garde ce fichier et le mot de passe en lieu sûr.";
-            }));
-            AddButton(box, "Importer une identité…", () => PickFile(FileDialog.FileModeEnum.OpenFile, file =>
-            {
-                IdentityArchive.Import(DataFolder, file, _password);
-                _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
-                return "Identité importée. L'ancienne est gardée de côté.";
-            }));
-        }
-        AddButton(box, "Retour", () => ShowMenu());
-    }
-
     /// <summary>Test : le jeu exporté sait-il chiffrer puis relire une identité ?</summary>
     private void SelfTestArchive(string capture)
     {
@@ -525,10 +458,10 @@ public sealed partial class Main : Node
         };
         dialog.FileSelected += file =>
         {
-            try { ShowFriends(action(file)); }
+            try { ShowIdentity(action(file)); }
             catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
             {
-                ShowFriends(e.Message);
+                ShowIdentity(e.Message);
             }
         };
         _menu.AddChild(dialog);
