@@ -82,6 +82,15 @@ Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels s
 
 - [x] Navires en mer : marchands, pêcheurs, pirates qui pillent et attaquent. (à voir en jeu)
 
+## Demandes du 2026-12-30, en autonomie
+1. [ ] **Priorité** — Images par seconde : on peut tomber sous 20 ; viser bien au-dessus partout.
+2. [ ] Les navires naviguent : ils avancent sur l'eau.
+3. [ ] Coups ressentis : recul, bruit, éclat à l'écran pour les dégâts reçus et donnés.
+4. [ ] Fissures progressives sur le bloc qu'on casse.
+5. [ ] Consommables : la main bouge, un bruit.
+6. [ ] Une animation d'attaque propre à chaque monstre.
+7. [ ] Menus et interfaces plus travaillés (regarder comment font les jeux de blocs).
+
 ## Faces des blocs (demande du 2026-12-29)
 
 - [x] Coffre et four : serrure et gueule seulement devant, tournés vers le joueur qui pose.

@@ -36,6 +36,9 @@ nuit-en-foret|-312,206,-470|0.4|0.08|0.02
 village-orune|428,252,-371|-0.785|-0.62|0.36
 ruine-des-veilleurs|72,222,376|0.45|0.0|0.36
 arbre-monde|390,300,800|3.14|0|0.4|24
+navire-marchand|50,202,-72|0.7|-0.14|0.36
+navire-pirate|-257,202,256|0.7|-0.14|0.36
+barque-de-peche|-73,200,133|0.7|-0.2|0.36
 profondeurs|226,102,602|0|-0.05|0.5
 LIST
 rm -rf "$TMP"

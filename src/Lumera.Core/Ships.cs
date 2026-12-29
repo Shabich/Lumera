@@ -2,10 +2,10 @@ namespace Lumera.Core;
 
 public enum ShipKind { Marchand, Peche, Pirate }
 
-/// <summary>Un navire à l'ancre : son centre, sa nature et son équipage. Le pont est à SeaLevel + 1.</summary>
+/// <summary>Un navire à l'ancre : son centre, sa nature et son équipage. Le pont est à SeaLevel + 2.</summary>
 public sealed record Ship(ShipKind Kind, int X, int Z, uint Seed)
 {
-    public const int Deck = WorldConst.SeaLevel + 1;
+    public const int Deck = WorldConst.SeaLevel + 2;
 
     public int Half => Kind == ShipKind.Peche ? 8 : 13;
     public int Beam => Kind == ShipKind.Peche ? 3 : 5;
@@ -116,7 +116,7 @@ public sealed partial class TerrainGenerator
         for (var i = -half; i <= half; i++)
         for (var y = -4; y <= 0; y++)
         {
-            var w = Width(i) - Math.Max(0, -y - 1);
+            var w = Width(i) - Math.Max(0, -y - 2);
             if (w < 0) continue;
             for (var z = -w; z <= w; z++)
             {
@@ -134,9 +134,24 @@ public sealed partial class TerrainGenerator
             for (var y = 1; y <= 22; y++) a.Air(i, y, z);
             if ((Math.Abs(z) == Width(i) || Math.Abs(i) == half) && Math.Abs(i) > 1) a.Put(i, 1, z, "Clôture");
         }
-        // Une marche au ras de l'eau, de chaque côté.
+        // La proue et la poupe se relèvent : la silhouette d'un vrai navire.
+        for (var i = -half; i <= half; i++)
+        {
+            if (Math.Abs(i) < half - 2) continue;
+            var w = Width(i);
+            foreach (var z in (int[])[-w, w])
+            {
+                a.Put(i, 1, z, "Planches");
+                if (Math.Abs(i) >= half - 1) a.Put(i, 2, z, "Clôture");
+            }
+        }
+        // Deux marches depuis l'eau, de chaque côté.
         foreach (var side in (int[])[-1, 1])
-            for (var i = -1; i <= 1; i++) a.Put(i, -1, side * (beam + 1), "Planches");
+            for (var i = -1; i <= 1; i++)
+            {
+                a.Put(i, -1, side * (beam + 1), "Planches");
+                a.Put(i, -2, side * (beam + 2), "Planches");
+            }
 
         // Le château arrière et sa cabine, sur les grands navires.
         if (s.Kind != ShipKind.Peche)
