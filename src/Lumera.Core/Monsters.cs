@@ -4,38 +4,65 @@ namespace Lumera.Core;
 /// Un monstre : à quelle distance il te repère, sa portée, ses dégâts par seconde, combien de coups
 /// il encaisse, ce qu'il laisse, et s'il ne chasse que la nuit.
 /// </summary>
-public sealed record Menace(double Sight, double Reach, double Damage, int Health, int Drop, int Count, bool NightOnly = false);
+public sealed record Menace(double Sight, double Reach, double Damage, int Health, int Drop, int Count, bool NightOnly = false)
+{
+    public Tactic Tactic { get; init; }
+    /// <summary>Part de sa vitesse de course quand il approche.</summary>
+    public double Pace { get; init; } = 0.75;
+    /// <summary>Ta vitesse tant qu'il te tient (1 : normale, 0 : cloué sur place).</summary>
+    public double Slow { get; init; } = 1;
+    /// <summary>Secondes de venin après le dernier contact.</summary>
+    public double Venom { get; init; }
+    /// <summary>Points de faim creusés par seconde.</summary>
+    public double Hunger { get; init; }
+    /// <summary>Souffle coupé par seconde.</summary>
+    public double Choke { get; init; }
+    /// <summary>Blocs par seconde : positif il repousse, négatif il aspire.</summary>
+    public double Push { get; init; }
+    /// <summary>Soulève du sol.</summary>
+    public bool Lift { get; init; }
+    /// <summary>Cuirassé : à mains nues, les coups comptent moitié.</summary>
+    public bool Armored { get; init; }
+    /// <summary>Couleur de ce qu'il lance (pour les tireurs).</summary>
+    public int Shot { get; init; } = 0x9B6CFF;
+}
+
+/// <summary>
+/// La façon de chasser : au contact, tirer de loin, charger, avancer par à-coups,
+/// piquer puis repartir, ou bondir.
+/// </summary>
+public enum Tactic { Contact, Shoot, Charge, Jerk, HitAndRun, Leap }
 
 /// <summary>Les créatures qui attaquent. Toutes les autres sont pacifiques.</summary>
 public sealed partial class Wildlife
 {
     public static readonly IReadOnlyDictionary<Species, Menace> Monsters = new Dictionary<Species, Menace>
     {
-        // Les ombres des profondeurs ont leur propre comportement (Prowl).
-        [Species.Rodeur] = new(16, 1.4, 2.5, 4, (int)Block.Cristal, 1),
+        // Pour les tireurs, la portée est la distance du tir.
+        [Species.Rodeur] = new(16, 1.4, 2.5, 4, (int)Block.Cristal, 1) { Tactic = Tactic.Leap, Pace = 0.45 },
         // Les cauchemars de la nuit.
-        [Species.Songecreux] = new(18, 2, 4.5, 10, (int)Block.Cristal, 4),
-        [Species.Chuchoteur] = new(18, 1.5, 1.5, 3, (int)Block.Cristal, 1),
-        [Species.Pantin] = new(16, 1.5, 2.5, 5, Items.Baton, 3),
-        [Species.MangeReves] = new(14, 1.8, 3.5, 9, Items.Duvet, 3),
-        [Species.BrameNuit] = new(18, 2.2, 4, 9, (int)Block.Lunargent, 1),
-        [Species.MainRampante] = new(14, 1.2, 1.2, 2, (int)Block.Cristal, 1),
-        [Species.Colosse] = new(16, 2.6, 4.5, 14, (int)Block.Cristal, 6),
+        [Species.Songecreux] = new(18, 2.6, 3.5, 14, (int)Block.Cristal, 4) { Pace = 0.4, Slow = 0.45 },
+        [Species.Chuchoteur] = new(20, 9, 0.8, 3, (int)Block.Cristal, 1) { Tactic = Tactic.Shoot, Shot = 0xC8C0F0, Hunger = 0.6 },
+        [Species.Pantin] = new(16, 1.5, 2.5, 5, Items.Baton, 3) { Tactic = Tactic.Jerk },
+        [Species.MangeReves] = new(14, 5, 2.5, 9, Items.Duvet, 3) { Pace = 0.5, Push = -2.2, Armored = true },
+        [Species.BrameNuit] = new(20, 2.2, 5, 9, (int)Block.Lunargent, 1) { Tactic = Tactic.Charge, Push = 9 },
+        [Species.MainRampante] = new(14, 1.2, 1, 2, (int)Block.Cristal, 1) { Pace = 1.2, Slow = 0.7 },
+        [Species.Colosse] = new(16, 3, 5, 18, (int)Block.Cristal, 6) { Pace = 0.45, Push = 7, Armored = true },
         // Grottes.
-        [Species.ChauveSouris] = new(10, 1.3, 0.8, 2, Items.Duvet, 1),
-        [Species.AraigneeTisseuse] = new(12, 1.6, 1.8, 4, Items.Duvet, 2),
+        [Species.ChauveSouris] = new(12, 1.3, 1.5, 2, Items.Duvet, 1) { Tactic = Tactic.HitAndRun, Pace = 1.1 },
+        [Species.AraigneeTisseuse] = new(13, 7, 0.7, 4, Items.Duvet, 2) { Tactic = Tactic.Shoot, Shot = 0xF4F4F4, Slow = 0.3 },
         // Canyons.
-        [Species.ScorpionAmbre] = new(12, 1.6, 2, 5, (int)Block.AmbreBraise, 1),
-        [Species.VerSables] = new(9, 2, 3, 7, (int)Block.AmbreBraise, 2),
+        [Species.ScorpionAmbre] = new(12, 1.6, 1.2, 5, (int)Block.AmbreBraise, 1) { Venom = 4, Armored = true },
+        [Species.VerSables] = new(9, 2, 3, 7, (int)Block.AmbreBraise, 2) { Lift = true },
         // Chasseurs de nuit.
-        [Species.LoupGivre] = new(16, 1.6, 2, 4, (int)Block.Cristal, 1, NightOnly: true),
-        [Species.PanthereLiane] = new(16, 1.7, 2.8, 6, Items.Duvet, 2, NightOnly: true),
+        [Species.LoupGivre] = new(16, 1.6, 2, 4, (int)Block.Cristal, 1, NightOnly: true) { Pace = 1, Slow = 0.6 },
+        [Species.PanthereLiane] = new(16, 1.7, 2.8, 6, Items.Duvet, 2, NightOnly: true) { Tactic = Tactic.Leap },
         // Ne s'en prend qu'à qui vient trop près.
-        [Species.GorilleMousse] = new(6, 2, 4, 12, (int)Block.Lunargent, 2),
-        [Species.HomardForteresse] = new(5, 2, 3, 10, (int)Block.Coquillage, 3),
+        [Species.GorilleMousse] = new(9, 8, 1.6, 12, (int)Block.Lunargent, 2) { Tactic = Tactic.Shoot, Shot = 0x8A8A80, Push = 3 },
+        [Species.HomardForteresse] = new(5, 2, 2, 10, (int)Block.Coquillage, 3) { Slow = 0, Armored = true },
         // La mer : seulement si tu es dans l'eau.
-        [Species.MureneRuban] = new(11, 1.6, 2, 4, Items.Poisson, 1),
-        [Species.PoissonAbysses] = new(11, 1.6, 2, 3, (int)Block.Lunargent, 1),
+        [Species.MureneRuban] = new(11, 1.6, 3, 4, Items.Poisson, 1) { Tactic = Tactic.HitAndRun },
+        [Species.PoissonAbysses] = new(12, 7, 0.5, 3, (int)Block.Lunargent, 1) { Tactic = Tactic.Shoot, Shot = 0x4AA8FF, Choke = 1.2 },
     };
 
     /// <summary>Ceux qui sortent à la nuit tombée, partout en surface.</summary>
@@ -102,12 +129,33 @@ public sealed partial class Wildlife
     private Interaction Fight(Creature c, int held)
     {
         var name = Creatures.Get(c.Species).Name;
-        if (!Monsters.TryGetValue(c.Species, out var menace)) return new(false, 0, 0, $"{name} ne te veut aucun mal.");
+        if (!Monsters.TryGetValue(c.Species, out var menace)) return Provoke(c);
         // Un outil compte double.
-        c.Wounds += held is >= Items.PiocheBois and <= Items.HachePierre ? 2 : 1;
-        if (c.Wounds < menace.Health) return new(false, 0, 0, $"{name} encaisse le coup.");
+        // On compte en demi-coups.
+        var tool = held is >= Items.PiocheBois and <= Items.HachePierre;
+        c.Wounds += tool ? 4 : menace.Armored ? 1 : 2;
+        if (c.Wounds < menace.Health * 2) return new(false, 0, 0, $"{name} encaisse le coup.");
         _creatures.Remove(c);
         return new(false, menace.Drop, menace.Count, $"{name} est vaincu.");
+    }
+
+    /// <summary>Vrai si ce monstre atteint quelqu'un qui se trouve là (chacun le calcule chez soi).</summary>
+    public static bool Assails(Creature c, double x, double y, double z, out Menace menace) =>
+        (c.Anim == Anim.Curieux && Monsters.TryGetValue(c.Species, out menace!) ||
+         c.Anim == Anim.Riposte && Ripostes.TryGetValue(c.Species, out menace!) || (menace = null!) is not null) &&
+        (c.X - x) * (c.X - x) + (c.Z - z) * (c.Z - z) < menace.Reach * menace.Reach &&
+        Math.Abs(c.Y - y) < (menace.Tactic == Tactic.Shoot ? 6 : 1.8);
+
+    /// <summary>Les effets d'un monstre sur sa victime, pendant ce temps.</summary>
+    public static void Afflict(Creature c, Menace menace, Vitals vitals, PlayerBody body, Func<BlockPos, Block?> blockAt, double dt)
+    {
+        vitals.Hurt(dt * menace.Damage);
+        vitals.Weaken(dt * menace.Hunger, dt * menace.Choke, menace.Venom);
+        body.Hamper(menace.Slow);
+        double dx = body.X - c.X, dz = body.Z - c.Z, far = Math.Max(0.3, Math.Sqrt(dx * dx + dz * dz));
+        if (menace.Push != 0 && (menace.Push > 0 || far > 1.2))
+            body.Shove(blockAt, dx / far * menace.Push * dt, dz / far * menace.Push * dt);
+        if (menace.Lift) body.Toss(7);
     }
 
     /// <summary>Un monstre qui a repéré quelqu'un s'approche et attaque ; faux s'il vaque à ses affaires.</summary>
@@ -125,31 +173,7 @@ public sealed partial class Wildlife
         var sea = home.Way is Motion.Swim or Motion.Seabed;
         if (sea && !Water(world, prey.X, prey.Y + 0.4, prey.Z)) return false;
 
-        c.Yaw = (float)Math.Atan2(-(prey.X - c.X), -(prey.Z - c.Z));
-        var flat = Math.Sqrt((prey.X - c.X) * (prey.X - c.X) + (prey.Z - c.Z) * (prey.Z - c.Z));
-        if (flat <= menace.Reach - 0.2 && Math.Abs(prey.Y - c.Y) < 1.8)
-        {
-            c.Anim = Anim.Curieux;
-            return true;
-        }
-        c.Anim = home.Way == Motion.Fly ? Anim.Vol : Anim.Marche;
-        var step = Math.Min(flat, Creatures.Get(c.Species).Run * 0.75 * dt);
-        double dx = -Math.Sin(c.Yaw) * step, dz = -Math.Cos(c.Yaw) * step;
-        var climb = Math.Clamp(prey.Y + 0.2 - c.Y, -3 * dt, 3 * dt);
-        switch (home.Way)
-        {
-            case Motion.Walk:
-                Step(world, c, dx, dz);
-                break;
-            case Motion.Seabed:
-                var bed = world.Generator.HeightAt((int)Math.Floor(c.X + dx), (int)Math.Floor(c.Z + dz));
-                if (Math.Abs(bed + 1 - c.Y) <= 1.5 && Water(world, c.X + dx, bed + 1.5, c.Z + dz)) (c.X, c.Y, c.Z) = (c.X + dx, bed + 1, c.Z + dz);
-                break;
-            default:
-                var clear = sea ? Water(world, c.X + dx, c.Y + climb, c.Z + dz) : world.Peek(Cell(c.X + dx, c.Y + climb, c.Z + dz)) == Block.Air;
-                if (clear) (c.X, c.Y, c.Z, c.AnchorY) = (c.X + dx, c.Y + climb, c.Z + dz, c.Y + climb);
-                break;
-        }
+        Chase(world, c, menace, home.Way, prey, dt);
         return true;
     }
 }

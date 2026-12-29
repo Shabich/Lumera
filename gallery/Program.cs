@@ -200,7 +200,7 @@ app.MapGet("/api/creature/{name}", (HttpContext context, string name, int? v, in
             t.Color, t.Glow ? 1 : 0,
         }).ToArray()),
         // 4 secondes de chaque animation, 20 images par seconde.
-        anims = (still ? [Anim.Repos] : Enum.GetValues<Anim>()).ToDictionary(a => a.ToString(), a => Enumerable.Range(0, still ? 1 : 80).Select(i => new
+        anims = (still ? [Anim.Repos] : Enum.GetValues<Anim>().Where(a => a != Anim.Riposte)).ToDictionary(a => a.ToString(), a => Enumerable.Range(0, still ? 1 : 80).Select(i => new
         {
             lift = Creatures.Lift(m.Species, a, i / 20.0),
             hidden = m.Pivots.Keys.Where(l => !Creatures.Visible(m.Species, l, a)).Select(l => l.ToString()),

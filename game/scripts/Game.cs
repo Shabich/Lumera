@@ -399,17 +399,16 @@ public sealed partial class Game : Node3D
         }
         // Les monstres qui nous touchent blessent ; chacun le calcule chez soi.
         foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
-            if (!Creative && animal.Anim == Anim.Curieux && Wildlife.Monsters.TryGetValue(animal.Species, out var menace) &&
-                Math.Abs(animal.X - _body.X) < menace.Reach && Math.Abs(animal.Z - _body.Z) < menace.Reach &&
-                Math.Abs(animal.Y - _body.Y) < 1.8)
+            if (!Creative && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out var menace))
             {
-                _vitals.Hurt(delta * menace.Damage);
+                Wildlife.Afflict(animal, menace, _vitals, _body, _world.Peek, delta);
                 if (_bite <= 0)
                 {
                     _bite = 1;
                     _sounds.Play(Sound.Choc);
                 }
             }
+        Volleys(delta);
         _vitals.Update(delta, running, Blocks.IsWater(_world.Peek(eye)), Saddles.Swims(_body.Mount));
         if (_vitals.Dead)
         {
@@ -847,8 +846,8 @@ public sealed partial class Game : Node3D
     private void Mine(double delta)
     {
         if (_actionCooldown <= 0 && Petrify()) return;
-        // Devant un monstre, le clic gauche frappe.
-        if (TargetCreature() is { } shadow && Wildlife.IsMonster(shadow.Species))
+        // Devant une bête, le clic gauche frappe (les peuples exceptés).
+        if (TargetCreature() is { } shadow && Wildlife.CanBeStruck(shadow.Species))
         {
             StopMining();
             if (_actionCooldown > 0) return;

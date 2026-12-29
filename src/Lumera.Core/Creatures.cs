@@ -16,7 +16,7 @@ public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balanci
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR }
 
-public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol }
+public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol, Riposte }
 
 /// <summary>Un animal ou un personnage. Le modèle regarde vers -Z, les pieds à la hauteur 0.</summary>
 public sealed record CreatureModel(
@@ -75,6 +75,7 @@ public static partial class Creatures
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
+        if (anim == Anim.Riposte) anim = Anim.Curieux; // la même posture d'attaque
         var f = (float)t;
         if (Extra(s) is { } own)
         {
@@ -110,6 +111,7 @@ public static partial class Creatures
     /// </summary>
     public static bool Visible(Species s, Limb limb, Anim anim)
     {
+        if (anim == Anim.Riposte) anim = Anim.Curieux; // la même posture d'attaque
         if (Extra(s)?.Shows is { } shows) return shows(limb, anim);
         var flying = anim is Anim.Vol or Anim.Fuite;
         // Les membranes du drake ne sortent que pour planer.
@@ -289,6 +291,7 @@ public static partial class Creatures
 
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
     {
+        if (anim == Anim.Riposte) anim = Anim.Curieux; // la même posture d'attaque
         var f = (float)t;
         if (Extra(s)?.Moves?.Invoke(limb, anim, f) is { } move) return move;
         if (Jointed(s) && DragonSpine(s, limb, anim, f) is { } spine) return spine;
@@ -423,6 +426,8 @@ public sealed class Creature
     internal double Timer;
     internal long NextGiftMs;
     internal int Wounds;
+    /// <summary>Secondes de rancune (ou de peur) après un coup ; rythme de la tactique de chasse.</summary>
+    internal double Anger, Cycle, Spent;
     internal bool Lit;
     internal Nest? Home;
     /// <summary>Le centre du vol d'un dragon.</summary>
@@ -494,6 +499,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         Settle(world, players);
         foreach (var c in _creatures)
             if (c.Carry > 0 && c.Species == Species.CerfLanterne) Trot(world, c, dt);
+            else if (c.Anger > 0) Enraged(world, c, players, dt);
             else if (c.Called > 0) Answer(c, dt);
             else if (IsShadow(c.Species)) Prowl(world, c, players, dt);
             else if (c.Species == Species.Dragon) Soar(world, c, dt);
@@ -877,9 +883,11 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         var model = Creatures.Get(c.Species);
         var speed = 0.0;
         if (c.Lit) (c.Anim, c.Yaw, speed) = (Anim.Fuite, towards + MathF.PI, model.Run);
-        else if (distance < Monsters[c.Species].Reach - 0.1) (c.Anim, c.Yaw) = (Anim.Curieux, towards);
         else if (distance < Monsters[c.Species].Sight && Math.Abs(c.Y - nearest.Y) < 8)
-            (c.Anim, c.Yaw, speed) = (c.Species == Species.Chuchoteur ? Anim.Vol : Anim.Marche, towards, model.Run * 0.8);
+        {
+            Chase(world, c, Monsters[c.Species], WayOf(c.Species), nearest, dt);
+            return;
+        }
         else c.Anim = Anim.Repos;
         if (speed > 0) Step(world, c, -Math.Sin(c.Yaw) * speed * dt, -Math.Cos(c.Yaw) * speed * dt);
     }
