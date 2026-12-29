@@ -171,6 +171,8 @@ public sealed record BlockInfo(
     public Block Item { get; init; } = Id;
     public int Facings { get; init; } = 1;
     public int Light { get; init; }
+    /// <summary>Une lampe fabriquée (et non une plante qui luit) : elle tient les monstres à distance.</summary>
+    public bool Lamp { get; init; }
     /// <summary>Pour un bloc qui a un avant : la face du maillage (2 est, 3 ouest, 4 sud, 5 nord) et sa texture.</summary>
     public int FrontFace { get; init; } = -1;
     public Tile Front { get; init; }

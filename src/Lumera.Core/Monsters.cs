@@ -31,6 +31,52 @@ public sealed partial class Wildlife
         [Species.PoissonAbysses] = new(11, 1.6, 2, 3, (int)Block.Lunargent, 1),
     };
 
+    /// <summary>Ceux qui sortent à la nuit tombée, partout en surface.</summary>
+    private static readonly Species[] Nightly = [Species.Rodeur];
+    public const int NightmaresPerPlayer = 3;
+    private readonly HashSet<int> _nightmares = [];
+
+    /// <summary>En survie, la nuit amène des cauchemars loin des lumières ; l'aube les emporte.</summary>
+    private void Haunt(World world, IReadOnlyList<Presence> players, bool night)
+    {
+        var options = world.Generator.Options;
+        if (!night || options.Mode == GameMode.Creatif)
+        {
+            if (_nightmares.Count == 0) return;
+            _creatures.RemoveAll(c => _nightmares.Contains(c.Id));
+            _nightmares.Clear();
+            return;
+        }
+        _nightmares.IntersectWith(_creatures.Select(c => c.Id));
+        if (!options.Shadows || options.Creatures == Amount.Aucun) return;
+        foreach (var p in players)
+        {
+            if (IsDeep(world, p) || _creatures.Count(c => _nightmares.Contains(c.Id) && Distance2(c, p) < 40 * 40) >= options.Crowd(NightmaresPerPlayer))
+                continue;
+            var angle = random.NextDouble() * Math.Tau;
+            var distance = 11 + random.NextDouble() * 4;
+            double x = p.X + Math.Cos(angle) * distance, z = p.Z + Math.Sin(angle) * distance;
+            int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z), y = world.Generator.HeightAt(bx, bz) + 1;
+            if (world.Peek(new BlockPos(bx, y - 1, bz)) is not { } floor || !Blocks.IsSolid(floor) || !Free(world, bx, y, bz) ||
+                NearLamp(world, x, y, z) || NearLamp(world, p.X, p.Y, p.Z))
+                continue;
+            _nightmares.Add(Add(Nightly[random.Next(Nightly.Length)], bx + 0.5, y, bz + 0.5).Id);
+        }
+    }
+
+    /// <summary>Une lampe posée par quelqu'un à moins de six blocs ; la flore qui luit ne protège pas.</summary>
+    public static bool NearLamp(World world, double x, double y, double z)
+    {
+        var at = Cell(x, y + 0.5, z);
+        for (var dy = -3; dy <= 3; dy++)
+        for (var dz = -6; dz <= 6; dz++)
+        for (var dx = -6; dx <= 6; dx++)
+            if (world.Peek(at.Offset(dx, dy, dz)) is { } b &&
+                (b == Block.Lanterne || Blocks.IsFurnace(b) || Blocks.Get(b).Lamp))
+                return true;
+        return false;
+    }
+
     public static bool IsMonster(Species s) => Monsters.ContainsKey(s);
 
     /// <summary>Un coup donné avec l'objet tenu : un nombre négatif à part des autres gestes.</summary>
@@ -57,7 +103,7 @@ public sealed partial class Wildlife
         if (distance > menace.Sight) return false;
         // Ce qu'il aime, tenu en main, le calme ; la lumière d'une lanterne tient les monstres à distance.
         if (Gifts.TryGetValue(c.Species, out var gift) && gift.Want != 0 && prey.Held == gift.Want) return false;
-        if (home.Land != Land.Cave && NearLight(world, prey.X, prey.Y, prey.Z)) return false;
+        if (home.Land != Land.Cave && NearLamp(world, prey.X, prey.Y, prey.Z)) return false;
         var sea = home.Way is Motion.Swim or Motion.Seabed;
         if (sea && !Water(world, prey.X, prey.Y + 0.4, prey.Z)) return false;
 

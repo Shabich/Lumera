@@ -514,6 +514,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         if (_sinceSpawn < 2) return;
         _sinceSpawn = 0;
         var options = world.Generator.Options;
+        Haunt(world, players, night);
         foreach (var p in players)
         {
             // Les villageois restent : ils font partie des constructions, pas de la faune.
@@ -868,7 +869,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         if (c.Timer <= 0)
         {
             c.Timer = 0.6;
-            c.Lit = NearLight(world, c.X, c.Y, c.Z);
+            // En surface, les cauchemars ne craignent que les lampes ; sous terre, les ombres craignent toute lueur.
+            c.Lit = _nightmares.Contains(c.Id) ? NearLamp(world, c.X, c.Y, c.Z) : NearLight(world, c.X, c.Y, c.Z);
         }
         var model = Creatures.Get(c.Species);
         var speed = 0.0;

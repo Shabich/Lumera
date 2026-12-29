@@ -168,3 +168,19 @@ Gestes : « Curieux » = menace (rugissement, écoute), « Fuite » = attaque.
 | Harpie d'orage | ciel d'orage | visage pâle, ronde d'éclairs |
 | Léviathan des nuages | au-dessus des Îles Flottantes | six voiles, croissant de cornes, cœurs d'orage à viser |
 | Hydre des roseaux | marais des Lacs Miroirs | trois têtes différentes, un marais sur le dos |
+
+## Pacifiques et monstres (survie)
+
+**Monstres** (ils t'attaquent ; clic gauche pour frapper) :
+- La nuit, partout en surface : les cauchemars (le rôdeur d'ombre, puis ceux à venir).
+- Sous terre : rôdeur et colosse d'ombre, chauve-souris, araignée tisseuse.
+- Canyons : scorpion d'ambre, ver des sables.
+- La nuit seulement : loup de givre (pics de brume), panthère-liane (jungle).
+- Si tu t'approches trop : gorille de pierre moussue, homard-forteresse.
+- Dans l'eau : murène-ruban, poisson des abysses.
+- Et la plante-mâchoire.
+
+**Pacifiques** : toutes les autres (dont les montures, les dragons, les peuples et le requin, qui chasse les poissons).
+
+Se protéger : une lanterne tient les monstres à distance ; certains se calment si tu tiens ce qu'ils aiment.
+Les boss viendront avec leurs combats. Le mode créatif n'a ni attaques ni cauchemars.

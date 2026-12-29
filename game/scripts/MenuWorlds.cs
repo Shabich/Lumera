@@ -116,7 +116,7 @@ public sealed partial class Main
         Row(life, "Créatures fantastiques", Switch(on => chosen = chosen with { Beasts = on }));
         Row(life, "Dragons et montures", Switch(on => chosen = chosen with { Dragons = on }));
         Row(life, "Vie marine", Switch(on => chosen = chosen with { SeaLife = on }));
-        Row(life, "Ombres des profondeurs", Switch(on => chosen = chosen with { Shadows = on }));
+        Row(life, "Monstres de la nuit et des ombres", Switch(on => chosen = chosen with { Shadows = on }));
 
         AddBig(box, "Créer et jouer", () => Play(WorldCatalog.Create(WorldsFolder, name, seed, chosen)));
         AddButton(box, "Retour", () => ShowWorlds());

@@ -232,6 +232,7 @@ public static partial class Kit
             Item = item,
             Facings = Width(p),
             Light = p.Light,
+            Lamp = p.Kind == KitKind.Light,
             Extra = p.Extra?.Select(m => TileOf(f, m)).ToArray(),
             Family = f,
             Climbable = p.Name == Ladder,
