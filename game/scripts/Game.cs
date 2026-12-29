@@ -374,6 +374,7 @@ public sealed partial class Game : Node3D
         if (_vitals.Dead)
         {
             var spawn = _home ?? _world.Generator.FindSpawn();
+            LeaveEverything();
             (_body.X, _body.Y, _body.Z, _body.VelocityY) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
             _vitals.Revive();
             _hud.Announce("Tu t'es évanoui. Ton rêve te ramène à l'arrivée, sac intact.");
@@ -841,6 +842,7 @@ public sealed partial class Game : Node3D
         if (Held == Items.Rappel)
         {
             var home = _home ?? _world.Generator.FindSpawn();
+            LeaveEverything();
             (_body.X, _body.Y, _body.Z, _body.VelocityY) = (home.X + 0.5, home.Y + 0.5, home.Z + 0.5, 0);
             _bag.Slots[_slot] = _bag.Slots[_slot]!.Count > 1 ? _bag.Slots[_slot]! with { Count = _bag.Slots[_slot]!.Count - 1 } : null;
             _sounds.Play(Sound.Don);

@@ -284,3 +284,4 @@ Plante-mâchoire ; portée des gestes d'un invité élargie.
 
 ## Version 0.28.0 (2026-12-29)
 Flûte à dragon.
+- Correction : s'évanouir ou utiliser la pierre de rappel pendant une balade ou un grappin ramenait aussitôt en arrière. Pas encore dans une release.

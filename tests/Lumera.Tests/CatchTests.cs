@@ -186,3 +186,18 @@ public class FluteTests
         Assert.True(near < 4, $"restée à {near:F1}");
     }
 }
+
+public class UnhookTests
+{
+    [Fact]
+    public void RentrerChezSoiLacheLeGrappin()
+    {
+        var body = new PlayerBody { X = 0.5, Y = 50, Z = 0.5 };
+        body.Hook(40, 80, 0.5);
+        body.Unhook();
+        body.Step(p => p.Y <= 49 ? Block.Pierre : Block.Air, default, 0.05);
+        Assert.False(body.Hooked);
+        Assert.Equal(0.5, body.X);
+        Assert.True(body.Y <= 50);
+    }
+}

@@ -152,6 +152,13 @@ public sealed partial class Game
         _hud.Announce("Tu redescends doucement.");
     }
 
+    /// <summary>Avant d'être ramené chez soi : on quitte la balade et on lâche la liane.</summary>
+    private void LeaveEverything()
+    {
+        _ride = null;
+        _body.Unhook();
+    }
+
     private void Dismount()
     {
         if (_body.Mount is not { } species || _trial is not null) return;

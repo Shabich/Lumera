@@ -51,6 +51,13 @@ public sealed class PlayerBody
     private (double X, double Y, double Z)? _hook;
     private double _hooked;
     public bool Hooked => _hook is not null;
+    /// <summary>Après un voyage instantané : plus de grappin qui tire, ni d'élan.</summary>
+    public void Unhook()
+    {
+        _hook = null;
+        _cradled = _dropping = false;
+        VelocityY = 0;
+    }
 
     /// <summary>Le grappin a accroché : on est tiré jusqu'à ce point, et la suite de la chute est sans mal.</summary>
     public void Hook(double x, double y, double z) => (_hook, _hooked, _dropping) = ((x, y, z), 0, true);
