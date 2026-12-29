@@ -3,6 +3,21 @@ namespace Lumera.Core;
 /// <summary>Les textures du catalogue, peintes par le code. Le dessin change d'une famille à l'autre.</summary>
 public static partial class Kit
 {
+    /// <summary>Le motif de mosaïque de chaque pays : trois rangées de trois carreaux, du centre vers le bord.</summary>
+    private static readonly string[] MosaicQuarters =
+    [
+        "###" + "#.." + "#.#", // prés : fleur
+        "###" + "#.." + "#..", // jungle : grande croix
+        "###" + "##." + "#..", // ambre : losange
+        "..#" + "..#" + "##.", // brume : anneau
+        "###" + "..." + "##.", // lacs : vagues
+        "#.." + ".#." + "..#", // violet : étoile en diagonale
+        "##." + "#.#" + ".##", // nacre : coquillage
+        ".#." + "###" + ".#.", // nuage : petites croix
+        "#.." + "##." + "###", // granit : montagne
+        "#.#" + "..." + "#.#", // lune : glyphe
+    ];
+
     internal static void Paint(Tile tile, Image32 color, Image32 glow)
     {
         var index = (int)tile - FirstTile;
@@ -231,7 +246,11 @@ public static partial class Kit
                 {
                     float cx = x / 4 * 4 + 2 - 16, cy = y / 4 * 4 + 2 - 16;
                     var d = MathF.Sqrt(cx * cx + cy * cy);
-                    var tint = Emblem(cx, cy, 9) ? f.Accent : d is > 11 and < 15 ? f.Fabric : d >= 15 ? f.Trim : f.Rock;
+                    // L'emblème est donné pour un quart, en petits carreaux à partir du centre, puis mis en miroir :
+                    // il est ainsi toujours centré.
+                    int i = (int)Math.Abs(cx) / 4, j = (int)Math.Abs(cy) / 4;
+                    var motif = i < 3 && j < 3 && MosaicQuarters[f.Index][j * 3 + i] == '#';
+                    var tint = motif ? f.Accent : d is > 11 and < 15 ? f.Fabric : d >= 15 ? f.Trim : f.Rock;
                     var by = 1 + ((int)(Rnd(x / 4, y / 4, 11) % 7) - 3) * 0.035f;
                     Put(x, y, x % 4 == 0 || y % 4 == 0 ? f.Joint : Tone(tint, x % 4 == 1 || y % 4 == 1 ? by * 1.12f : by));
                 }
