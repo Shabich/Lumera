@@ -500,7 +500,6 @@ public static partial class Creatures
         m.Beam(Limb.Head, At(0, 0.98f, -0.4f), At(0, 1.24f, -0.72f), 0.3f, 0.32f, fur);
         m.Beam(Limb.Head, At(0, 1.3f, -0.68f), At(0, 1.29f, -0.98f), 0.38f, 0.36f, px =>
         {
-            if (CielOeil(px, 4, 6, Turquoise, Night) is { } eye) return eye;
             if (px.Face == Face.Far)
             {
                 var x = Math.Min(px.X, px.Columns - 1 - px.X);

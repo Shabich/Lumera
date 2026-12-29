@@ -259,12 +259,6 @@ public static partial class Creatures
         m.Box(Limb.Head, At(0, 1.22f, -0.6f), At(0.34f, 0.29f, 0.29f), px =>
         {
             if (px.Face == Face.Near && Craft.Gaze(px, 0, 4, Iris, Lilac) is { } front) return front;
-            if (px.Face is Face.Left or Face.Right)
-            {
-                int u = px.X - 1, v = px.Y - 4;
-                if (v == 2 && u is >= 0 and <= 2 || v == 1 && u == -1) return Lilac;
-                if (v is 0 or 1 && u is >= 0 and <= 2) return v == 1 && u == 0 ? new Paint(0xFFFFFF, true) : u == 1 ? (Paint)Ink : new Paint(Iris, true);
-            }
             return face(px);
         });
         m.Beam(Limb.Head, At(0, 1.155f, -0.72f), At(0, 1.12f, -0.86f), 0.18f, 0.15f, px =>
@@ -359,10 +353,8 @@ public static partial class Creatures
             }
             if (px.Face is Face.Left or Face.Right)
             {
-                // L'œil perçant sous une arcade, et un trait d'éclair qui file vers la nuque.
+                // Un trait d'éclair qui file vers la nuque.
                 int u = px.X - 6, v = px.Y - 4;
-                if (v == 2 && u is >= -1 and <= 3 || v == 3 && u is >= 1 and <= 4) return Night;
-                if (v is 0 or 1 && u is >= 0 and <= 2) return u == 2 && v == 1 ? new Paint(0xFFFFFF, true) : u == 1 ? (Paint)0x14101E : new Paint(Iris, true);
                 if (px.Y == 3 && u is >= -3 and < 0 || px.Y == 4 && u is >= -5 and <= -3) return new(Bolt, true);
                 if (px.Y >= 3 && px.Y <= 6 && u >= -4 && u <= 4) return Storm;
             }
@@ -695,7 +687,7 @@ public static partial class Creatures
             m.Box(Limb.Head, At(side * 0.14f, 0.41f, -0.54f), At(0.125f, 0.11f, 0.14f), px =>
             {
                 if (px.Face == Face.Top) return Ruby;
-                if (px.Face is Face.Near || px.Face == (side < 0 ? Face.Left : Face.Right))
+                if (px.Face == Face.Near)
                 {
                     if (px.Y == px.Rows - 1) return Ink;
                     if (px.Y == 0) return Coral;

@@ -314,7 +314,6 @@ public static partial class Creatures
             m.Box(Limb.Head, At(side * 0.18f, 0.71f, -0.32f), At(0.15f, 0.12f, 0.16f), Hide(5));
             m.Box(Limb.Head, At(side * 0.18f, 0.705f, -0.405f), At(0.09f, 0.07f, 0.02f), px =>
                 px.Y == px.Rows - 1 ? Dark : px.X == 1 ? Ink : new Paint(Orange, true));
-            m.Box(Limb.Head, At(side * 0.258f, 0.705f, -0.33f), At(0.012f, 0.07f, 0.09f), px => px.Y == px.Rows - 1 ? Dark : px.X == 1 ? Ink : new Paint(Orange, true));
             m.Box(Limb.Head, At(side * 0.05f, 0.605f, -0.543f), At(0.025f, 0.02f, 0.01f), Flat(Ink));
         }
         // Une campanule pousse sur sa tête.
