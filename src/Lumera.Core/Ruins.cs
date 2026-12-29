@@ -26,7 +26,9 @@ public sealed partial class TerrainGenerator
         if (h <= WorldConst.SeaLevel + 2 || h > 235 || Canyon(x, z) > 0.4 || Mist(x, z) > 0.4) return null;
         // Pas de temple ni de tête de géant à cheval sur une pente.
         if (!Level(x, z, 10, 6)) return null;
-        return new(IsJungle(x, z) ? RuinKind.Temple : RuinKind.Statue, x, h, z, r);
+        if (IsJungle(x, z)) return new(RuinKind.Temple, x, h, z, r);
+        // Le colosse est un lieu rare : environ une case sur huit, au lieu d'une sur deux.
+        return (r >> 3) % 100 < 22 ? new(RuinKind.Statue, x, h, z, r) : null;
     }
 
     /// <summary>L'observatoire d'une grande île, ou null.</summary>

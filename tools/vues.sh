@@ -34,7 +34,7 @@ iles-volantes|-18,385,55|0|-0.03|0.35
 crepuscule|312,232,330|1.2|-0.12|0.735
 nuit-en-foret|-312,206,-470|0.4|0.08|0.02
 village-orune|428,252,-371|-0.785|-0.62|0.36
-ruine-des-veilleurs|59,224,353|0.42|-0.25|0.36
+ruine-des-veilleurs|72,222,376|0.45|0.0|0.36
 arbre-monde|390,300,800|3.14|0|0.4|24
 profondeurs|226,102,602|0|-0.05|0.5
 LIST

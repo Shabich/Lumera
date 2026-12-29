@@ -371,3 +371,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Douze nouvelles montures (seize en tout). Testé par des tests et vu en capture ; l'épreuve et le pilotage pas joués.
 - Les six cauchemars sont dans le jeu : ils sortent la nuit avec le rôdeur. Testé : chacun s'approche et se laisse vaincre ; pas joué.
 - Version 0.34.0 publiée.
+- Colosse des veilleurs : il flotte (plus de trou carré dans le sol), escalier de pierres pour monter, beaucoup plus rare (avis de la vue).

@@ -5,17 +5,13 @@ public sealed partial class TerrainGenerator
 {
     private void Statue(Chunk chunk, int ox, int oz, Ruin r)
     {
-        var h = r.Ground;
+        // Le monument flotte au-dessus du point le plus haut alentour : il ne creuse plus le terrain.
+        var h = Hover(r);
         var moon = RuinPlan(chunk, ox, oz, r, h);
         var white = moon.At(0, 0, 0, otherFamily: 7);
         var night = moon.At(0, 0, 0, otherFamily: 5);
         var bronze = moon.At(0, 0, 0, otherFamily: 2);
         uint Roll(int x, int y, int z) => (uint)(Noise.Hash(Seed + 93, r.X + x, y, r.Z + z) % 1000);
-
-        for (var dz = -15; dz <= 15; dz++)
-        for (var dx = -15; dx <= 15; dx++)
-        for (var y = 1; y <= 30; y++)
-            moon.Air(dx, y, dz);
 
         // Le parvis rond : cercles de pierre, rayons de nuit, et l'herbe qui revient.
         for (var dz = -15; dz <= 15; dz++)
@@ -23,7 +19,7 @@ public sealed partial class TerrainGenerator
         {
             var d = dx * dx + dz * dz;
             if (d > 225) continue;
-            Foundation(chunk, ox, oz, r.X + dx, r.Z + dz, h - 1);
+            Underside(chunk, ox, oz, r.X + dx, r.Z + dz, h - 1, d);
             if (d > 130 && Roll(dx, 0, dz) < (d - 130) * 9) { moon.Raw(dx, 0, dz, Block.Mousse); continue; }
             if (d is >= 196 and <= 216) bronze.Put(dx, 0, dz, "Frise");
             else if (d is >= 100 and <= 120) white.Put(dx, 0, dz, "Mosaïque");
@@ -32,8 +28,8 @@ public sealed partial class TerrainGenerator
         }
 
         // Le grand anneau dressé derrière la tête ; un quart est tombé.
-        const int RingY = 13, RingZ = -8;
-        for (var y = 0; y <= 27; y++)
+        const int RingY = 17, RingZ = -8;
+        for (var y = 0; y <= 31; y++)
         for (var dx = -15; dx <= 15; dx++)
         {
             var ry = y - RingY;
@@ -55,7 +51,7 @@ public sealed partial class TerrainGenerator
         }
 
         // La tête : un ovale allongé, le menton plus étroit.
-        const int HeadY = 11, HeadZ = -3, Ry = 10, Rz = 6;
+        const int HeadY = 15, HeadZ = -3, Ry = 10, Rz = 6;
         static int Width(int ry) => ry < -5 ? 6 + (ry + 5) / 2 : 7;
         static bool Inside(int x, int ry, int z)
         {
@@ -143,8 +139,8 @@ public sealed partial class TerrainGenerator
         {
             var d = x * x * 36 + (z + 3) * (z + 3) * 100;
             if (d is < 2300 or > 3900) continue;
-            night.Put(x, 1, z, "Briques");
-            if (d > 3000) bronze.Put(x, 2, z, Math.Abs(x) % 3 == 0 ? "Pierre ciselée" : "Frise");
+            night.Put(x, 3, z, "Briques");
+            if (d > 3000) bronze.Put(x, 4, z, Math.Abs(x) % 3 == 0 ? "Pierre ciselée" : "Frise");
         }
 
         // Deux mains sorties de terre portent la vasque.
@@ -179,7 +175,6 @@ public sealed partial class TerrainGenerator
             [(-13, 6, 9), (-14, -1, 4), (-12, -8, 11), (13, 6, 3), (14, -1, 10), (12, -8, 6), (-9, 12, 3), (9, 12, 7)];
         foreach (var (x, z, tall) in columns)
         {
-            Foundation(chunk, ox, oz, r.X + x, r.Z + z, h);
             night.Put(x, 1, z, "Socle de colonne");
             for (var y = 2; y <= tall; y++) white.Put(x, y, z, "Colonne cannelée");
             if (tall >= 6)
@@ -211,5 +206,62 @@ public sealed partial class TerrainGenerator
         foreach (var (x, y, z) in ((int, int, int)[])[(10, 1, -3), (11, 1, -3), (11, 2, -3), (12, 1, -2), (11, 1, -4), (10, 1, 2), (11, 1, 2), (10, 2, 2)])
             if (z < 0) bronze.Put(x, y, z, "Briques");
             else white.Put(x, y, z, "Pierre polie");
+
+        // Sous la tête, qui lévite elle aussi : un fil de cristaux.
+        for (var y = 1; y <= 3; y += 2) moon.Raw(0, y, HeadZ, Block.Cristal);
+        FloatingDebris(chunk, ox, oz, r, h);
+    }
+
+    /// <summary>La hauteur du parvis : huit blocs au-dessus du plus haut point qu'il recouvre.</summary>
+    public int Hover(Ruin r)
+    {
+        var top = r.Ground;
+        for (var dz = -16; dz <= 16; dz += 4)
+        for (var dx = -16; dx <= 16; dx += 4)
+            top = Math.Max(top, HeightAt(r.X + dx, r.Z + dz));
+        return top + 8;
+    }
+
+    /// <summary>Le rocher sous le parvis, en pointe, avec ses racines pendantes et ses cristaux.</summary>
+    private void Underside(Chunk chunk, int ox, int oz, int wx, int wz, int top, int d)
+    {
+        var roll = Noise.Hash(Seed + 99, wx, 0, wz);
+        var depth = 1 + (225 - d) * (225 - d) / 3600 + (int)(roll % 3);
+        for (var y = top; y > top - depth; y--)
+            Put(chunk, wx - ox, y, wz - oz,
+                y > top - 2 ? RuinStone(wx, y, wz, 70) : Noise.Value3(Seed + 99, wx, y, wz, 4) < 24000 ? Block.Mousse : Block.Pierre);
+        if ((roll >> 8) % 11 != 0) return;
+        var hang = 2 + (int)((roll >> 16) % 6);
+        for (var k = 0; k < hang; k++) Put(chunk, wx - ox, top - depth - k, wz - oz, Block.Liane);
+        if ((roll >> 24) % 4 == 0) Put(chunk, wx - ox, top - depth - hang, wz - oz, Block.Cristal);
+    }
+
+    /// <summary>Les éclats en suspension autour, et l'escalier de pierres flottantes qui monte jusqu'au parvis.</summary>
+    private void FloatingDebris(Chunk chunk, int ox, int oz, Ruin r, int h)
+    {
+        void Set(int x, int y, int z, Block b) => Put(chunk, x - ox, y, z - oz, b);
+        for (var i = 0; i < 16; i++)
+        {
+            var roll = Noise.Hash(Seed + 100, r.X, i, r.Z);
+            var angle = i * Math.Tau / 16 + (roll % 100) / 300.0;
+            var far = 17.0;
+            int x = r.X + (int)Math.Round(Math.Cos(angle) * far), z = r.Z + (int)Math.Round(Math.Sin(angle) * far);
+            var y = h - 3 + (int)((roll >> 8) % 22);
+            Set(x, y, z, RuinStone(x, y, z, 60));
+            if (i % 2 == 0) Set(x, y - 1, z, Block.Pierre);
+            if (i % 3 == 0) Set(x, y + 1, z, Block.Cristal);
+            if (i % 4 == 1) Set(x - Math.Sign(x - r.X), y, z, Block.Mousse);
+        }
+        // Une pierre tous les deux ou trois pas, chacune un bloc plus bas, jusqu'à toucher terre.
+        for (var k = 0; k < 60; k++)
+        {
+            var angle = Math.PI / 2 + k * 0.16;
+            int x = r.X + (int)Math.Round(Math.Cos(angle) * 16), z = r.Z + (int)Math.Round(Math.Sin(angle) * 16);
+            var y = h - k;
+            for (var dz = 0; dz <= 1; dz++)
+            for (var dx = 0; dx <= 1; dx++)
+                Set(x + dx, y, z + dz, RuinStone(x + dx, y, z + dz, 30));
+            if (y <= HeightAt(x, z) + 1) break;
+        }
     }
 }
