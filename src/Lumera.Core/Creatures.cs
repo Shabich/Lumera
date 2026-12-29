@@ -50,7 +50,7 @@ public static partial class Creatures
     public static CreatureModel Get(Species s) => Models[(int)s];
 
     /// <summary>Combien d'apparences a cette espèce. Elles bougent toutes de la même façon.</summary>
-    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, Species.Orune => 2, Species.Airan => 2, _ => 1 };
+    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, Species.Orune => 2, Species.Airan => 2, Species.ParesseuxJardin => Nesters.Length, _ => 1 };
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Species, int), CreatureModel> Others = new();
 
@@ -61,7 +61,7 @@ public static partial class Creatures
         if (v == 0) return Get(s);
         return Others.GetOrAdd((s, v), key => key.Item1 switch
         {
-            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), Species.Orune => Giant(key.Item2), Species.Airan => SkyFolk(key.Item2), _ => Fisher(key.Item2),
+            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), Species.Orune => Giant(key.Item2), Species.Airan => SkyFolk(key.Item2), Species.ParesseuxJardin => ParesseuxJardinModel(key.Item2), _ => Fisher(key.Item2),
         });
     }
 

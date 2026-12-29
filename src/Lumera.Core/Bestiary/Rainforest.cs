@@ -134,7 +134,10 @@ public static partial class Creatures
     }
 
     // ---------- 10. Le Paresseux-jardin : tant il est lent que des plantes poussent sur son dos ----------
-    private static CreatureModel ParesseuxJardinModel()
+    /// <summary>Cinq paresseux : un couple d'oiseaux, un oiseau seul, ou seulement le nid ; les couleurs changent.</summary>
+    private static readonly int[][] Nesters = [[0x6AB8FF, 0xFF8AB4], [0xFF5A4A, 0xFFD23C], [0x6AB8FF], [0xFFD23C], []];
+
+    private static CreatureModel ParesseuxJardinModel(int look = 0)
     {
         const int Coat = 0x8F7A5C, Light = 0xB09A74, Dark = 0x6A573E, Face_ = 0xF0E2C4, Mask = 0x4A3424, Ink = 0x1A100A,
             Moss = 0x6BAA48, Sprig = 0x9AD464, Claw = 0xE8D8B0, Wood = 0x7A5434, Blue = 0x6AB8FF, Pink = 0xFF8AB4, White = 0xFFF8F0;
@@ -157,22 +160,24 @@ public static partial class Creatures
         foreach (var side in (float[])[-1, 1])
             m.Tuft(Limb.Body, At(side * 0.3f, 0.5f, -0.1f + i * 0.11f), At(side * 0.39f, 0.26f - (i & 1) * 0.05f, -0.06f + i * 0.12f), Vector3.UnitZ, 0.13f, Coat, Light);
 
-        // Le jardin : un jeune arbre, des fougères, des fleurs et des champignons.
-        Vector3 a = At(0.06f, 0.82f, 0.24f), b = At(0.1f, 1.06f, 0.27f), c = At(0.03f, 1.26f, 0.24f);
-        m.Beam(Limb.Body, a, b, 0.065f, 0.065f, Flat(Wood));
-        m.Beam(Limb.Body, b, c, 0.045f, 0.045f, Flat(Wood));
-        m.Beam(Limb.Body, b, b + At(0.14f, 0.09f, 0), 0.03f, 0.03f, Flat(Wood));
-        foreach (var (at, size) in ((Vector3, float)[])[(c + At(0, 0.06f, 0), 0.22f), (b + At(0.17f, 0.11f, 0), 0.13f), (c + At(-0.12f, -0.03f, 0.05f), 0.12f)])
+        // Sur le dos, un nid de brindilles avec ses œufs, parmi les fougères et les fleurs.
+        var nest = At(0, 0.87f, 0.18f);
+        m.Box(Limb.Body, nest, At(0.3f, 0.05f, 0.3f), px => Pelt.Grain(px.X, px.Y, 125, 3) == 0 ? 0xC8A860 : 0xA88848);
+        for (var layer = 0; layer < 3; layer++)
+        for (var i = 0; i < 10; i++)
         {
-            Ball(m, Limb.Body, at, At(size, size * 0.7f, size), px => Pelt.Grain(px.X + (int)px.Face * 5, px.Y, 125, 4) switch { 0 => Sprig, 1 => 0x4E8A36, _ => Moss });
-            for (var i = 0; i < 5; i++)
-            {
-                var way = At(MathF.Cos(i * 1.257f), 0.05f, MathF.Sin(i * 1.257f));
-                Leaf(m, Limb.Body, at + way * size * 0.35f, at + way * size * 0.85f, size * 0.45f, At(-way.Z, 0, way.X));
-            }
+            var turn = i * 0.628f + layer * 0.31f;
+            var radius = 0.17f + layer * 0.012f;
+            Vector3 from = nest + At(MathF.Cos(turn) * radius, 0.02f + layer * 0.028f, MathF.Sin(turn) * radius);
+            Vector3 to = nest + At(MathF.Cos(turn + 0.8f) * radius, 0.035f + layer * 0.028f, MathF.Sin(turn + 0.8f) * radius);
+            m.Beam(Limb.Body, from, to, 0.028f, 0.028f, Flat((i + layer) % 3 == 0 ? 0x5A3C24 : (i + layer) % 3 == 1 ? Wood : 0x9A7040));
         }
-        Blossom(m, Limb.Body, c + At(0.02f, 0.15f, -0.01f), Vector3.UnitY, 0.07f, White, 0xFFFFFF, 0xFFD840);
-        foreach (var (x, y, z) in ((float, float, float)[])[(-0.18f, 0.82f, 0.04f), (-0.14f, 0.8f, 0.36f), (0.2f, 0.81f, 0.06f)])
+        foreach (var (x, z) in ((float, float)[])[(-0.055f, -0.02f), (0.055f, -0.03f), (0.005f, 0.065f)])
+        {
+            Paint Shell(Pixel px) => Pelt.Grain(px.X + (int)px.Face * 3, px.Y, 126, 6) == 0 ? 0x6FD8C8 : 0xF4F8EC;
+            Ball(m, Limb.Body, nest + At(x, 0.075f, z), At(0.09f, 0.115f, 0.09f), Shell);
+        }
+        foreach (var (x, y, z) in ((float, float, float)[])[(-0.2f, 0.8f, -0.06f), (-0.16f, 0.76f, 0.44f), (0.2f, 0.79f, -0.04f)])
         {
             var root = At(x, y, z);
             for (var i = 0; i < 5; i++)
@@ -181,7 +186,7 @@ public static partial class Creatures
                 Leaf(m, Limb.Body, root, root + way, 0.065f, At(-way.Z, 0, way.X));
             }
         }
-        foreach (var (x, y, z, color) in ((float, float, float, int)[])[(-0.07f, 0.9f, 0.14f, Pink), (0.17f, 0.88f, 0.36f, Blue), (-0.22f, 0.83f, 0.22f, White), (0.04f, 0.87f, -0.04f, Blue)])
+        foreach (var (x, y, z, color) in ((float, float, float, int)[])[(0.25f, 0.86f, 0.36f, Blue), (-0.27f, 0.85f, 0.14f, White), (0.04f, 0.87f, -0.07f, Pink)])
         {
             m.Beam(Limb.Body, At(x, y - 0.1f, z), At(x, y, z), 0.014f, 0.014f, Flat(Moss));
             Blossom(m, Limb.Body, At(x, y, z), At(x * 0.5f, 1, -0.2f), 0.058f, color, 0xFFFFFF, 0xFFE860, x * 30);
@@ -209,12 +214,23 @@ public static partial class Creatures
             m.Tuft(Limb.Head, At(i * 0.06f, 0.89f, -0.5f), At(i * 0.09f, 0.98f, -0.36f), Vector3.UnitX, 0.1f, Coat, Light);
         Blossom(m, Limb.Head, At(0.14f, 0.91f, -0.52f), At(0.5f, 1, -0.7f), 0.07f, Pink, 0xFFC8DC, 0xFFE860);
 
-        // Un petit oiseau bleu a élu domicile sur son épaule.
-        m.Pivots[Limb.Tail] = At(-0.22f, 0.9f, -0.12f);
-        m.Box(Limb.Tail, At(-0.22f, 0.945f, -0.12f), At(0.08f, 0.08f, 0.11f), px => px.Face == Face.Bottom || px.Face == Face.Near && px.Y < 1 ? White : Blue);
-        m.Box(Limb.Tail, At(-0.22f, 1.005f, -0.16f), At(0.07f, 0.065f, 0.065f), px => px.Face is Face.Left or Face.Right && px.X == 0 && px.Y == 1 ? Ink : Blue);
-        m.Box(Limb.Tail, At(-0.22f, 0.998f, -0.205f), At(0.025f, 0.022f, 0.035f), Flat(0xFFB030));
-        Leaf(m, Limb.Tail, At(-0.22f, 0.95f, -0.07f), At(-0.22f, 1.0f, 0.03f), 0.06f, Vector3.UnitX);
+        // Les oiseaux du nid, perchés sur le bord et tournés l'un vers l'autre.
+        var birds = Nesters[look];
+        for (var i = 0; i < birds.Length; i++)
+        {
+            var (limb, side) = i == 0 ? (Limb.Tail, -1f) : (Limb.WingL, 1f);
+            var color = birds[i];
+            var perch = nest + At(side * 0.19f, 0.09f, i == 0 ? -0.06f : 0.07f);
+            m.Pivots[limb] = perch;
+            m.Box(limb, perch + At(0, 0.055f, 0), At(0.11f, 0.095f, 0.085f), px => px.Face == Face.Bottom ? White : color);
+            // Le ventre clair, du côté du nid.
+            m.Box(limb, perch + At(-side * 0.045f, 0.04f, 0), At(0.035f, 0.065f, 0.065f), Flat(White));
+            var head = perch + At(-side * 0.035f, 0.135f, 0);
+            m.Box(limb, head, At(0.075f, 0.072f, 0.07f), px => px.Face is Face.Near or Face.Far && px.Y == 1 && px.X == 1 ? Ink : color);
+            m.Box(limb, head + At(-side * 0.052f, -0.008f, 0), At(0.035f, 0.022f, 0.025f), Flat(0xFF9820));
+            m.Beam(limb, perch + At(side * 0.05f, 0.06f, 0), perch + At(side * 0.13f, 0.1f, 0), 0.035f, 0.035f, Flat(color));
+        }
+        if (!m.Pivots.ContainsKey(Limb.Tail)) m.Pivots[Limb.Tail] = nest;
 
         // De très longs bras devant, des jambes courtes derrière, trois grandes griffes partout.
         foreach (var (limb, side, front) in FourLegs.Select(Foot))
@@ -234,15 +250,16 @@ public static partial class Creatures
         }
 
         return new(Species.ParesseuxJardin, "Paresseux-jardin",
-            "Il bouge si peu qu'un jardin a poussé sur son dos, avec un arbre et un petit oiseau.", 0.25f, 0.9f, m.Pivots)
+            "Il bouge si peu qu'on a fait un nid sur son dos, parmi la mousse et les fleurs.", 0.25f, 0.9f, m.Pivots)
         {
             Triangles = m.Tris, SleepLift = -0.2f,
             Bob = (anim, f) => anim is Anim.Marche or Anim.Fuite ? MathF.Abs(MathF.Sin(f * 2)) * 0.035f : null,
             Moves = (limb, anim, f) =>
             {
-                if (limb == Limb.Tail)
-                    // L'oiseau sautille et regarde de côté.
-                    return anim == Anim.Sommeil ? default(LimbPose) : new(MathF.Max(0, MathF.Sin(f * 4)) * -0.2f, MathF.Sin(f * 0.8f) * 0.8f);
+                if (limb is Limb.Tail or Limb.WingL)
+                    // Les oiseaux sautillent et regardent de côté, chacun à son rythme.
+                    return anim == Anim.Sommeil ? default(LimbPose)
+                        : new(0, MathF.Sin(f * (limb == Limb.Tail ? 0.8f : 1.1f)) * 0.5f, MathF.Max(0, MathF.Sin(f * (limb == Limb.Tail ? 4 : 3.3f))) * 0.15f);
                 if (limb == Limb.Head)
                     return anim switch
                     {
