@@ -317,6 +317,14 @@ public static partial class Textures
                     for (var k = 0; k < 3; k++) s.Bar(5 + dx, 15 + k * 3, 1 + dx, 10 + k * 3, 1.4f, Tone(0xF0FAFF, shade), true);
                 }
                 break;
+            case Tile.Flute:
+                // Un roseau percé, bagué d'argent, avec son cordon et quelques notes.
+                s.Bar(5, 27, 25, 7, 4.5f, 0xC9A86A);
+                foreach (var t in (float[])[0.05f, 0.5f, 0.95f]) s.Ball(5 + 20 * t, 27 - 20 * t, 3, 3, 0xC8D4E8);
+                for (var i = 0; i < 4; i++) s.Ball(10 + i * 3.2f, 22 - i * 3.2f, 1, 1, 0x4A3018);
+                s.Bar(8, 24, 13, 30, 1, 0x38E8D0, true);
+                foreach (var (x, y) in ((int, int)[])[(26, 16), (29, 4)]) { s.Ball(x, y + 4, 2, 1.6f, 0x8FFFF0, true); s.Bar(x + 1.5f, y + 4, x + 1.5f, y - 1, 1, 0x8FFFF0, true); }
+                break;
             case Tile.IconeDalle:
                 Board(2, 16, 30, 25);
                 s.Fill((x, y) => x >= 2 && x < 30 && y >= 12 && y < 16, (x, y) => Tone(WoodLight, x % 9 == 0 ? 0.85f : 1.22f));

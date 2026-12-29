@@ -5,7 +5,7 @@ public static partial class Textures
 {
     private static bool DrawFlora(Tile tile, Image32 color, Image32 glow)
     {
-        if (tile is < Tile.Fougere or Tile.Grappin or Tile.BottesPlume) return false; // ceux-là sont des objets
+        if (tile is < Tile.Fougere or Tile.Grappin or Tile.BottesPlume or Tile.Flute) return false; // ceux-là sont des objets
         uint Rnd(int a, int b = 0) => Dice(tile, 80, a, b);
 
         void Put(int x, int y, int rgb, bool shine = false)

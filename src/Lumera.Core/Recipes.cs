@@ -34,6 +34,7 @@ public static class Recipes
         new(Items.Talisman, 1, [(Items.Ecaille, 1), ((int)Block.Lunargent, 2)], Station.Workbench),
         new(Items.Filet, 1, [((int)Block.Roseau, 4)], Station.Workbench),
         new(Items.Grappin, 1, [((int)Block.Liane, 6), ((int)Block.Lunargent, 1), (Items.Baton, 2)], Station.Workbench),
+        new(Items.Flute, 1, [((int)Block.Roseau, 3), ((int)Block.Lunargent, 1)], Station.Workbench),
         new(Items.Bottes, 1, [((int)Block.PierrePlume, 4), (Items.Duvet, 2)], Station.Workbench),
         new(Items.PoissonGrille, 1, [(Items.Poisson, 1)], Station.Furnace),
         new(Items.Rappel, 1, [((int)Block.Cristal, 4), ((int)Block.Lunargent, 1)], Station.Workbench),

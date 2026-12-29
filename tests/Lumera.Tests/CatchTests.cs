@@ -166,3 +166,23 @@ public class SnapPlantTests
         Assert.True(found > 0);
     }
 }
+
+public class FluteTests
+{
+    [Fact]
+    public void LaFluteFaitVenirUneFeeDragon()
+    {
+        var world = new World(1);
+        var spawn = world.Generator.FindSpawn();
+        for (var cz = -3; cz <= 3; cz++)
+        for (var cx = -3; cx <= 3; cx++)
+            world.GetOrCreate(new ChunkPos((spawn.X >> 4) + cx, (spawn.Z >> 4) + cz));
+        double x = spawn.X + 0.5, y = spawn.Y + 1, z = spawn.Z + 0.5;
+        var wild = new Wildlife(new Random(1));
+        wild.Call(x, y, z);
+        for (var i = 0; i < 200; i++) wild.Update(world, [new Presence(0, x, y, z, 0)], false, 0.1);
+        var near = wild.All.Where(c => c.Species == Species.FeeDragon)
+            .Min(c => Math.Max(Math.Abs(c.X - x), Math.Max(Math.Abs(c.Y - y), Math.Abs(c.Z - z))));
+        Assert.True(near < 4, $"restée à {near:F1}");
+    }
+}

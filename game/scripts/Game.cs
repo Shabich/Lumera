@@ -507,6 +507,7 @@ public sealed partial class Game : Node3D
     /// <summary>Le geste d'un invité, vérifié par l'hôte.</summary>
     private Interaction InteractFor(Veilleur player, int creatureId, int held)
     {
+        if (creatureId == -1 && held == Items.Flute) return new(false, 0, 0, _wildlife.Call(player.X, player.Y, player.Z));
         var c = _wildlife.All.FirstOrDefault(c => c.Id == creatureId);
         // Un peu large : la baleine est grande, et l'invité la voit avec un léger retard.
         if (c is null || Math.Abs(c.X - player.X) > 11 || Math.Abs(c.Z - player.Z) > 11) return default;
@@ -823,6 +824,15 @@ public sealed partial class Game : Node3D
     private void Use()
     {
         _actionCooldown = 0.22;
+        if (Held == Items.Flute)
+        {
+            _actionCooldown = 3;
+            _sounds.Play(Sound.Sifflet);
+            // Chez un ami, c'est l'hôte qui fait venir les bêtes.
+            if (Session is ClientSession guest) guest.Interact(-1, Items.Flute);
+            else _hud.Announce(_wildlife.Call(_body.X, _body.Y, _body.Z));
+            return;
+        }
         if (Held == Items.Grappin && _body.Mount is null)
         {
             Grapple();

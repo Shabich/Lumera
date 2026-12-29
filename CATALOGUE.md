@@ -269,3 +269,6 @@ La main vide : le grand cerf-lanterne emmène 45 secondes, la baleine céleste 9
 
 ## Plante dangereuse
 **Plante-mâchoire** (jungle) : elle mord quand on passe tout près. Casse-la, ou passe au large.
+
+## Flûte à dragon
+Clic droit : une fée-dragon sauvage vient à toi ; offre-lui des baies. (3 roseaux, 1 lunargent, à l'établi.)

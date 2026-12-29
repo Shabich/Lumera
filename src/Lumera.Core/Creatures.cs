@@ -352,6 +352,8 @@ public sealed class Creature
     internal double AnchorX, AnchorY, AnchorZ;
     /// <summary>Secondes restantes d'un trajet avec un voyageur sur le dos.</summary>
     internal double Carry;
+    /// <summary>Appelée par une flûte : où elle va, et pour combien de temps encore.</summary>
+    internal double Called, CallX, CallY, CallZ;
 }
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
@@ -409,6 +411,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         Settle(world, players);
         foreach (var c in _creatures)
             if (c.Carry > 0 && c.Species == Species.CerfLanterne) Trot(world, c, dt);
+            else if (c.Called > 0) Answer(c, dt);
             else if (c.Species is Species.Rodeur or Species.Colosse) Prowl(world, c, players, dt);
             else if (c.Species == Species.Dragon) Soar(world, c, dt);
             else if (c.Species == Species.Baleine) Cruise(c, dt);
@@ -834,6 +837,36 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     }
 
     /// <summary>Elle décrit un très grand cercle, sans jamais se presser.</summary>
+    /// <summary>La flûte à dragon : la fée-dragon sauvage des environs vient, sinon il en arrive une.</summary>
+    public string Call(double x, double y, double z)
+    {
+        var c = _creatures.FirstOrDefault(c => c.Species == Species.FeeDragon && (c.X - x) * (c.X - x) + (c.Z - z) * (c.Z - z) < 90 * 90);
+        if (c is null)
+        {
+            var angle = random.NextDouble() * Math.Tau;
+            c = Add(Species.FeeDragon, x + Math.Cos(angle) * 30, y + 10, z + Math.Sin(angle) * 30);
+        }
+        (c.Called, c.CallX, c.CallY, c.CallZ) = (40, x, y, z);
+        return "Un battement d'ailes te répond : offre-lui des baies.";
+    }
+
+    /// <summary>Elle vole droit vers l'appel, se pose tout près et attend un moment.</summary>
+    private static void Answer(Creature c, double dt)
+    {
+        c.Called -= dt;
+        double dx = c.CallX - c.X, dy = c.CallY - c.Y, dz = c.CallZ - c.Z, flat = Math.Sqrt(dx * dx + dz * dz);
+        if (flat < 3 && Math.Abs(dy) < 0.3)
+        {
+            c.Anim = Anim.Curieux;
+            return;
+        }
+        if (flat >= 3) c.Yaw = (float)Math.Atan2(-dx, -dz);
+        var step = Math.Min(1, Creatures.Get(c.Species).Run * dt / Math.Max(0.01, Math.Sqrt(flat * flat + dy * dy)));
+        if (flat >= 3) (c.X, c.Z) = (c.X + dx * step, c.Z + dz * step);
+        c.Y += Math.Abs(dy) < 0.3 ? dy : dy * step;
+        c.Anim = Anim.Vol;
+    }
+
     public static bool CanCarry(Species s) => s is Species.CerfLanterne or Species.Baleine;
 
     /// <summary>Un cerf en voyage trotte droit devant lui et contourne ce qui le gêne.</summary>
