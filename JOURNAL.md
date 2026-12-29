@@ -324,3 +324,5 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Publication : créatures, mer vivante, baleine, constructions refaites, faces avant, lit.
 - Relief des nouveaux mondes : grandes collines, buttes et vallons, avec des plaines calmes et les hauts plateaux inchangés. Les anciens mondes gardent leur relief.
 - Grottes : plus de cristaux ni de stalagmites accrochés dans le vide ; vue des profondeurs prise dans une vraie salle.
+- Cristaux taillés en grappes de pointes (vers le bas quand ils pendent).
+- À surveiller : `dotnet test` a pris deux fois 3 à 5 minutes au lieu de 20 secondes, et une fois plus de 11 minutes sans finir ; non reproduit en 10 essais, cause inconnue.

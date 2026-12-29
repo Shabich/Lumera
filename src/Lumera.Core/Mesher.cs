@@ -137,6 +137,19 @@ public static partial class Mesher
                 Fill(solid, own, s.Sky(x, y, z));
                 continue;
             }
+            // Un cristal pris dans un mur reste un bloc plein ; dégagé, il se taille en pointes.
+            if (block == Block.Cristal)
+            {
+                var open = 0;
+                foreach (var (dx, dz) in (ReadOnlySpan<(int, int)>)[(1, 0), (-1, 0), (0, 1), (0, -1)])
+                    if (!Blocks.IsOpaque(s[x + dx, y, z + dz])) open++;
+                Box[] shape = open >= 3 ? Blocks.Crystal(s[x, y - 1, z], s[x, y + 1, z]) : [new(0, 0, 0, 1, 1, 1)];
+                foreach (var box in shape)
+                    Cuboid(solid, at + new Vector3(box.X0, box.Y0, box.Z0),
+                        new Vector3(box.X1 - box.X0, box.Y1 - box.Y0, box.Z1 - box.Z0), (int)info.Side);
+                Fill(solid, own, s.Sky(x, y, z));
+                continue;
+            }
             if (info.Shape == Shape.Boxes)
             {
                 foreach (var box in Blocks.BoxesOf(block))

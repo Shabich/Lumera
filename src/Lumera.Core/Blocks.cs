@@ -223,7 +223,8 @@ public static class Blocks
         Cube(Block.GresSombre, "Grès sombre", "Strates des canyons, veinées de braise.", Tile.GresSombre),
         Cube(Block.SableAmbre, "Sable d'ambre", "Sol des plateaux des canyons.", Tile.SableAmbre),
         Plant(Block.RonceBraise, "Ronce-braise", "Plante des canyons ; son suc soigne.", Tile.RonceBraise),
-        Cube(Block.Cristal, "Cristal de mémoire", "Luit au fond des cavernes ; sert à la pierre de rappel.", Tile.Cristal),
+        new(Block.Cristal, "Cristal de mémoire", "Luit au fond des cavernes ; sert à la pierre de rappel.",
+            Shape.Boxes, true, false, true, Tile.Cristal, Tile.Cristal, Tile.Cristal),
         Plant(Block.ChampignonPhare, "Champignon-phare", "Éclaireur des profondeurs ; se cuisine en ragoût.", Tile.ChampignonPhare),
         new(Block.Lave, "Lave", "Brûlante. Ne pas s'y baigner.", Shape.Cube, false, true, false, Tile.Lave, Tile.Lave, Tile.Lave),
         new(Block.LanternePerdue, "Lanterne perdue", "Égarée par les Kitsas ; rapporte-la à leur conteuse.",
@@ -301,6 +302,7 @@ public static class Blocks
     /// <summary>La forme d'un bloc, pour le dessin et les collisions.</summary>
     public static Box[] BoxesOf(Block id) => id switch
     {
+        Block.Cristal => CrystalUp,
         Block.Dalle => Slab,
         Block.EscalierNord => StairN,
         Block.EscalierEst => StairE,
@@ -316,6 +318,30 @@ public static class Blocks
         Block.EtoileDeMer or Block.Coquillage => SeabedBoxes,
         _ => Get(id).Shapes ?? Full,
     };
+
+    /// <summary>Une grappe de pointes posée au sol : une grande et trois petites.</summary>
+    private static readonly Box[] CrystalUp =
+    [
+        new(0.30f, 0, 0.30f, 0.64f, 0.60f, 0.64f), new(0.35f, 0.60f, 0.35f, 0.57f, 0.83f, 0.57f), new(0.41f, 0.83f, 0.41f, 0.50f, 1, 0.50f),
+        new(0.09f, 0, 0.52f, 0.30f, 0.40f, 0.73f), new(0.14f, 0.40f, 0.57f, 0.25f, 0.56f, 0.68f),
+        new(0.63f, 0, 0.12f, 0.84f, 0.28f, 0.33f), new(0.68f, 0.28f, 0.17f, 0.79f, 0.44f, 0.28f),
+        new(0.62f, 0, 0.64f, 0.76f, 0.20f, 0.78f),
+    ];
+    private static readonly Box[] CrystalDown = [.. CrystalUp.Select(b => new Box(b.X0, 1 - b.Y1, b.Z0, b.X1, 1 - b.Y0, b.Z1))];
+    private static readonly Box[] CrystalShaft =
+    [
+        new(0.28f, 0, 0.28f, 0.68f, 1, 0.68f),
+        new(0.64f, 0.18f, 0.38f, 0.82f, 0.56f, 0.56f), new(0.16f, 0.46f, 0.36f, 0.32f, 0.80f, 0.52f),
+    ];
+
+    /// <summary>Le dessin d'un cristal selon ses voisins : une pointe en haut, en bas, ou le milieu d'une colonne.</summary>
+    public static Box[] Crystal(Block below, Block above)
+    {
+        bool Holds(Block b) => b != Block.Cristal && IsOpaque(b);
+        if (Holds(above) && !Holds(below)) return below == Block.Cristal ? CrystalShaft : CrystalDown;
+        if (above == Block.Cristal) return Holds(below) || below == Block.Cristal ? CrystalShaft : CrystalDown;
+        return CrystalUp;
+    }
 
     /// <summary>La forme à cet endroit : les clôtures, murets et vitres tendent des bras vers leurs voisins.</summary>
     public static IEnumerable<Box> BoxesAt(Block id, Func<int, int, Block> neighbor)
