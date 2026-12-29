@@ -155,3 +155,16 @@ usages de leur description (filons indiqués, grottes, traînées…).
 | 46 | Araignée tisse-lumière | Douce tisseuse des grottes. Ses toiles éclairent les passages ; offre-lui une fleur et elle te laisse un fil de soie. | 5300 |
 | 47 | Feu-follet | Petite flamme curieuse qui ne brûle pas. Elle éclaire les grottes et mène parfois vers un souvenir oublié. | 1022 |
 | 48 | Tortue-montagne | Une colline qui marche. Elle dort des jours entiers ; grimpe sur son dos pour cueillir cristaux et fleurs rares. | 22678 |
+
+## Boss (modèles faits, pas encore dans le monde)
+
+Modèles et animations dans `src/Lumera.Core/Bestiary/Boss*.cs`. Ni comportement, ni combat, ni apparition pour l'instant.
+Gestes : « Curieux » = menace (rugissement, écoute), « Fuite » = attaque.
+
+| Boss | Où il est prévu | Signe particulier |
+|---|---|---|
+| Golem-montagne | lieu rare | corniches à escalader, gueule qui mène au cœur de cristal |
+| Guivre des cavernes | nids sous terre | sans yeux, entend la pioche |
+| Harpie d'orage | ciel d'orage | visage pâle, ronde d'éclairs |
+| Léviathan des nuages | au-dessus des Îles Flottantes | six voiles, croissant de cornes, cœurs d'orage à viser |
+| Hydre des roseaux | marais des Lacs Miroirs | trois têtes différentes, un marais sur le dos |

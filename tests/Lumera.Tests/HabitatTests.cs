@@ -6,10 +6,10 @@ namespace Lumera.Tests;
 public sealed class HabitatTests
 {
     [Fact]
-    public void ToutLeBestiaireAUnPaysSaufLeBoss()
+    public void ToutLeBestiaireAUnPaysSaufLesBoss()
     {
         var missing = Enum.GetValues<Species>().Where(s => s > Species.Crabe && !Wildlife.Homes.ContainsKey(s));
-        Assert.Equal([Species.Leviathan], missing);
+        Assert.Equal([Species.Leviathan, Species.GolemMontagne, Species.GuivreCavernes, Species.HarpieOrage, Species.LeviathanNuages, Species.HydreRoseaux], missing);
     }
 
     [Fact]

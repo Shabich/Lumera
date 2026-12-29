@@ -38,6 +38,9 @@ internal sealed class Model
     /// <summary>Le côté d'un pixel de texture : la même finesse que les blocs (32 par bloc).</summary>
     public const float Pixel = 1f / 32;
 
+    /// <summary>Le côté d'un pixel pour ce modèle : plus gros pour les très grandes bêtes, qui auraient sinon trop de triangles.</summary>
+    public float Dot = Pixel;
+
     public readonly List<Tri> Tris = [];
     public readonly Dictionary<Limb, Vector3> Pivots = [];
 
@@ -77,7 +80,7 @@ internal sealed class Model
 
     private void Cuboid(Limb limb, Vector3 center, Quaternion turn, Vector3 size, Func<Pixel, Paint> paint)
     {
-        int Count(float length) => Math.Max(1, (int)MathF.Round(length / Pixel));
+        int Count(float length) => Math.Max(1, (int)MathF.Round(length / Dot));
         int nx = Count(size.X), ny = Count(size.Y), nz = Count(size.Z);
         var h = size / 2;
 
@@ -119,11 +122,11 @@ internal sealed class Model
     {
         var min = new Vector2(outline.Min(p => p.X), outline.Min(p => p.Y));
         var max = new Vector2(outline.Max(p => p.X), outline.Max(p => p.Y));
-        int columns = (int)MathF.Ceiling((max.X - min.X) / Pixel), rows = (int)MathF.Ceiling((max.Y - min.Y) / Pixel);
+        int columns = (int)MathF.Ceiling((max.X - min.X) / Dot), rows = (int)MathF.Ceiling((max.Y - min.Y) / Dot);
 
-        Grid(limb, origin + right * min.X + up * min.Y, right * Pixel, up * Pixel, columns, rows, (x, y) =>
+        Grid(limb, origin + right * min.X + up * min.Y, right * Dot, up * Dot, columns, rows, (x, y) =>
         {
-            var p = min + new Vector2(x + 0.5f, y + 0.5f) * Pixel;
+            var p = min + new Vector2(x + 0.5f, y + 0.5f) * Dot;
             var inside = false;
             var edge = float.MaxValue;
             for (int i = 0, j = outline.Length - 1; i < outline.Length; j = i++)
