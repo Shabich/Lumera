@@ -660,6 +660,7 @@ public sealed partial class Game : Node3D
         UpdateCompanion(delta);
         UpdateMagic(delta);
         _body.Cape = _bag.Slots.Any(s => s?.Item == Items.Cape);
+        _body.Boots = _bag.Slots.Any(s => s?.Item == Items.Bottes);
         UpdateSounds(delta);
         DrawTrial();
         Grow(delta);
@@ -811,6 +812,11 @@ public sealed partial class Game : Node3D
     private void Use()
     {
         _actionCooldown = 0.22;
+        if (Held == Items.Grappin && _body.Mount is null)
+        {
+            Grapple();
+            return;
+        }
         if (Held == Items.Rappel)
         {
             var home = _home ?? _world.Generator.FindSpawn();
@@ -936,6 +942,26 @@ public sealed partial class Game : Node3D
         double fx = -Math.Sin(_yaw), fz = -Math.Cos(_yaw);
         if (Math.Abs(fx) > Math.Abs(fz)) return fx > 0 ? Block.EscalierEst : Block.EscalierOuest;
         return fz > 0 ? Block.EscalierSud : Block.EscalierNord;
+    }
+
+    private const float GrappleReach = 32;
+
+    private void Grapple()
+    {
+        _actionCooldown = 0.6;
+        var eye = new NVector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
+        var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
+        if (Raycast.Cast(_world.Peek, eye, new NVector3(d.X, d.Y, d.Z), GrappleReach) is not { } hit)
+        {
+            _hud.Announce("Trop loin : la liane n'accroche rien.");
+            return;
+        }
+        // Sur le dessus du bloc s'il est libre, sinon contre sa face.
+        var top = hit.Block.Offset(0, 1, 0);
+        var at = _world.Peek(top) is { } above && !Blocks.IsSolid(above) ? top : hit.Previous;
+        _body.Flying = false;
+        _body.Hook(at.X + 0.5, at.Y + 0.05, at.Z + 0.5);
+        _sounds.Play(Sound.Poser);
     }
 
     private RayHit? Target()

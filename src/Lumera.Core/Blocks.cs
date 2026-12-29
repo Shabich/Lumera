@@ -126,6 +126,7 @@ public enum Tile
     Calcaire, Basalte, OsFossile, RacineAncienne, MousseLueur, ChapeauLueur,
     // Le ciel.
     HerbeNuage, FleurAzur, CristalAzur,
+    Grappin, BottesPlume,
 }
 
 public sealed record BlockInfo(

@@ -262,3 +262,7 @@ Nouveau bloc « Œuf de dragon » dans les dix familles (930 blocs de constructi
 
 ## Trajets
 La main vide : le grand cerf-lanterne emmène 45 secondes, la baleine céleste 90. X pour descendre.
+
+## Objets de déplacement
+- **Grappin de lianes** : clic droit sur un bloc au loin (6 lianes, 1 lunargent, 2 bâtons, à l'établi).
+- **Bottes en pierre-plume** : dans le sac, saut plus haut et chutes sans mal (4 pierres-plumes, 2 duvets, à l'établi).

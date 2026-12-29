@@ -296,6 +296,27 @@ public static partial class Textures
                 s.Ball(16, 9, 2.4f, 2.4f, 0xD9C878);
                 foreach (var (x, y) in ((int, int)[])[(16, 15), (15, 16), (17, 16), (16, 17), (12, 21), (20, 21)]) s.Dot(x, y, 0x8FFFF0, true);
                 break;
+            case Tile.Grappin:
+                // Un rouleau de liane et son crochet à trois dents.
+                for (var i = 0; i < 40; i++)
+                {
+                    var a = i / 40f * MathF.Tau;
+                    s.Ball(12 + MathF.Cos(a) * 7, 21 + MathF.Sin(a) * 6, 1.9f, 1.9f, i % 5 == 0 ? 0x8FFFF0 : 0x3F8F5A);
+                }
+                s.Bar(17, 17, 24, 9, 2, 0x56A86C);
+                s.Bar(24, 9, 27, 4, 2.4f, 0xC8D4E8);
+                s.Bar(24, 9, 18, 5, 2, 0xC8D4E8);
+                s.Bar(24, 9, 29, 14, 2, 0xC8D4E8);
+                foreach (var (x, y) in ((int, int)[])[(27, 3), (17, 4), (30, 15)]) s.Dot(x, y, 0xF5FAFF, true);
+                break;
+            case Tile.BottesPlume:
+                foreach (var (dx, shade) in ((int, float)[])[(9, 0.75f), (0, 1f)])
+                {
+                    s.Polygon([(5 + dx, 8), (13 + dx, 8), (13 + dx, 20), (20 + dx, 23), (20 + dx, 28), (5 + dx, 28)], (x, y) =>
+                        Tone(y > 25 ? 0xD8E4F0 : y < 11 ? 0xF5ECD9 : 0x6C8CC8, shade * (x < 8 + dx ? 1.2f : 1)));
+                    for (var k = 0; k < 3; k++) s.Bar(5 + dx, 15 + k * 3, 1 + dx, 10 + k * 3, 1.4f, Tone(0xF0FAFF, shade), true);
+                }
+                break;
             case Tile.IconeDalle:
                 Board(2, 16, 30, 25);
                 s.Fill((x, y) => x >= 2 && x < 30 && y >= 12 && y < 16, (x, y) => Tone(WoodLight, x % 9 == 0 ? 0.85f : 1.22f));

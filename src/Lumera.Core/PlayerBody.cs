@@ -46,6 +46,14 @@ public sealed class PlayerBody
     public int Bond = 1;
     /// <summary>Don d'Apesanteur : sauts hauts, chute lente et sans mal.</summary>
     public bool Weightless;
+    /// <summary>Les bottes en pierre-plume sont dans le sac.</summary>
+    public bool Boots;
+    private (double X, double Y, double Z)? _hook;
+    private double _hooked;
+    public bool Hooked => _hook is not null;
+
+    /// <summary>Le grappin a accroché : on est tiré jusqu'à ce point, et la suite de la chute est sans mal.</summary>
+    public void Hook(double x, double y, double z) => (_hook, _hooked, _dropping) = ((x, y, z), 0, true);
     /// <summary>La cape de veilleur est dans le sac.</summary>
     public bool Cape;
     public bool Gliding { get; private set; }
@@ -71,6 +79,24 @@ public sealed class PlayerBody
         var here = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z)));
         var inWater = here == Block.Lave || Blocks.IsWater(here);
         var flying = Flying || Mount == Species.FeeDragon;
+        if (_hook is { } to)
+        {
+            // Sauter ou se baisser lâche la liane ; une mauvaise prise aussi, au bout de trois secondes.
+            double hx = to.X - X, hy = to.Y - Y, hz = to.Z - Z, far = Math.Sqrt(hx * hx + hy * hy + hz * hz);
+            if (!flying && Mount is null && far > 0.8 && (_hooked += dt) < 3 && !(_hooked > 0.2 && (input.Jump || input.Down)))
+            {
+                var pull = Math.Min(24 * dt, far) / far;
+                double bx = X, by = Y, bz = Z;
+                Move(blockAt, 1, hy * pull);
+                Move(blockAt, 0, hx * pull);
+                Move(blockAt, 2, hz * pull);
+                VelocityY = 0;
+                OnGround = false;
+                if (Math.Abs(X - bx) + Math.Abs(Y - by) + Math.Abs(Z - bz) > 0.01) return;
+            }
+            _hook = null;
+            VelocityY = 5;
+        }
         var drake = Mount == Species.Drake;
         var speed = Mount == Species.FeeDragon ? 13.0 : Flying ? 14.0 : inWater ? 3.0 : drake ? 9.0 : 4.6;
         var orca = Mount == Species.Orque;
@@ -91,7 +117,7 @@ public sealed class PlayerBody
         else
         {
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
-            if (input.Jump && OnGround && !orca) VelocityY = drake ? 11 : Weightless ? 14 : 8.6;
+            if (input.Jump && OnGround && !orca) VelocityY = drake ? 11 : Weightless ? 14 : Boots ? 11.5 : 8.6;
             if (Weightless) VelocityY = Math.Max(VelocityY, -4);
             if (_cradled) VelocityY = Math.Max(VelocityY, -6);
         }
@@ -117,7 +143,7 @@ public sealed class PlayerBody
         {
             OnGround = VelocityY < 0;
             // Une monture amortit la chute.
-            if (OnGround && !inWater && Mount is null && !Weightless && !_dropping && !_cradled) LandingSpeed = -VelocityY;
+            if (OnGround && !inWater && Mount is null && !Weightless && !Boots && !_dropping && !_cradled) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
         if (OnGround || inWater || Flying) _dropping = _cradled = false;
