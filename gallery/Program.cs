@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Lumera.Core;
+using Microsoft.AspNetCore.ResponseCompression;
 
 // Galerie locale : tout ce que le jeu contient, avec les notes du joueur.
 // « --archive » garde une copie des textures de la version actuelle, pour comparer plus tard.
@@ -16,14 +18,18 @@ if (args.Contains("--archive"))
     return;
 }
 
-const string Address = "http://127.0.0.1:5080";
+// Un autre port peut être choisi pour essayer une nouvelle galerie sans fermer l'ancienne.
+var port = int.TryParse(Environment.GetEnvironmentVariable("LUMERA_GALERIE_PORT"), out var chosen) ? chosen : 5080;
+var address = $"http://127.0.0.1:{port}";
 var notesPath = Path.Combine(root, "notes", "notes.json");
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web) { WriteIndented = true };
 var compact = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 var gate = new object();
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args });
-builder.WebHost.UseUrls(Address); // uniquement cet ordinateur
+builder.WebHost.UseUrls(address); // uniquement cet ordinateur
+// Les listes et les formes d'animaux sont compressées : environ sept fois plus légères.
+builder.Services.AddResponseCompression(o => o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["image/svg+xml"]));
 builder.Logging.SetMinimumLevel(LogLevel.Warning);
 var app = builder.Build();
 
@@ -42,16 +48,29 @@ app.Use(async (context, next) =>
     await next();
 });
 
+app.UseResponseCompression();
+
+// Ce que le jeu dessine ne change pas tant que la galerie tourne : on le calcule une fois,
+// et le navigateur garde sa copie jusqu'au prochain redémarrage.
+var ready = new ConcurrentDictionary<string, byte[]>();
+var stamp = new Microsoft.Net.Http.Headers.EntityTagHeaderValue($"\"{Guid.NewGuid():N}\"");
+IResult Cached(HttpContext context, string key, string type, Func<byte[]> make)
+{
+    context.Response.Headers.CacheControl = "no-cache"; // toujours vérifier, mais ne renvoyer que si besoin
+    return Results.Bytes(ready.GetOrAdd(key, _ => make()), type, entityTag: stamp);
+}
+
 Dictionary<string, Note> ReadNotes() => File.Exists(notesPath)
     ? JsonSerializer.Deserialize<Dictionary<string, Note>>(File.ReadAllText(notesPath), json) ?? []
     : [];
 
 app.MapGet("/", () => Results.File(Path.Combine(root, "gallery", "index.html"), "text/html; charset=utf-8"));
 
-app.MapGet("/api/items", () =>
+var catalogue = new Lazy<JsonElement>(() =>
 {
     var versions = Directory.Exists(history)
-        ? Directory.GetDirectories(history).Select(d => Path.GetFileName(d)!).Order().ToArray()
+        ? Directory.GetDirectories(history).Select(d => Path.GetFileName(d)!)
+            .OrderBy(d => System.Version.TryParse(d, out var v) ? v : new System.Version()).ToArray()
         : [];
     object[] Older(Tile tile)
     {
@@ -59,7 +78,13 @@ app.MapGet("/api/items", () =>
         return versions
             .Select(v => (v, path: Path.Combine(history, v, $"{Textures.NameOf(tile)}.png")))
             .Where(x => File.Exists(x.path) && !File.ReadAllBytes(x.path).SequenceEqual(current))
-            .Select(x => (object)new { version = x.v, url = $"/history/{x.v}/{Textures.NameOf(tile)}.png" })
+            // Une même image gardée sur plusieurs versions n'est montrée qu'une fois.
+            .GroupBy(x => Convert.ToBase64String(File.ReadAllBytes(x.path)))
+            .Select(g => (object)new
+            {
+                version = g.Count() == 1 ? g.First().v : $"{g.First().v} à {g.Last().v}",
+                url = $"/history/{g.Last().v}/{Textures.NameOf(tile)}.png",
+            })
             .ToArray();
     }
 
@@ -112,8 +137,14 @@ app.MapGet("/api/items", () =>
         role = sound == Sound.Carillon ? "Joué quand deux mondes se mêlent." : Sounds.Loops(sound) ? "Ambiance, en boucle." : "Son du jeu.",
         version = GameInfo.Version, shape = "Sound", top = "", side = $"/sound/{sound}.wav", bottom = "", older = Array.Empty<object>(),
     });
+    return JsonSerializer.SerializeToElement(creatures.Concat<object>(blocks).Concat(building).Concat(objects).Concat(textures).Concat(sounds).ToArray(), compact);
+});
+
+app.MapGet("/api/items", () =>
+{
+    var items = catalogue.Value;
     lock (gate)
-        return Results.Json(new { items = creatures.Concat<object>(blocks).Concat(building).Concat(objects).Concat(textures).Concat(sounds), notes = ReadNotes() }, compact);
+        return Results.Json(new { items, notes = ReadNotes() }, compact);
 });
 
 // La forme d'un animal est lourde : elle n'est envoyée que lorsqu'on le regarde.
@@ -124,11 +155,17 @@ app.MapGet("/anciennes/{name}.json", (string name) =>
     return File.Exists(path) ? Results.File(path, "application/json") : Results.NotFound();
 });
 
-app.MapGet("/api/creature/{name}", (string name, int? v) =>
+// « vignette » : une seule pose au repos, pour les cartes ; les animations viennent au survol.
+app.MapGet("/api/creature/{name}", (HttpContext context, string name, int? v, int? vignette) =>
 {
     if (!Enum.TryParse<Species>(name, out var species) || !Enum.IsDefined(species)) return Results.NotFound();
-    var m = Creatures.Get(species, v ?? 0);
-    return Results.Json(new
+    var variant = v ?? 0;
+    if (variant < 0 || variant >= Creatures.Variants(species)) return Results.NotFound();
+    var still = vignette == 1;
+    return Cached(context, $"creature:{species}:{variant}:{still}", "application/json", () =>
+    {
+    var m = Creatures.Get(species, variant);
+    return JsonSerializer.SerializeToUtf8Bytes(new
     {
         parents = m.Pivots.Keys.Where(l => Creatures.Parent(l) is not null).ToDictionary(l => l.ToString(), l => Creatures.Parent(l).ToString()),
         pivots = m.Pivots.ToDictionary(p => p.Key.ToString(), p => new[] { p.Value.X, p.Value.Y, p.Value.Z }),
@@ -139,7 +176,7 @@ app.MapGet("/api/creature/{name}", (string name, int? v) =>
             t.Color, t.Glow ? 1 : 0,
         }).ToArray()),
         // 4 secondes de chaque animation, 20 images par seconde.
-        anims = Enum.GetValues<Anim>().ToDictionary(a => a.ToString(), a => Enumerable.Range(0, 80).Select(i => new
+        anims = (still ? [Anim.Repos] : Enum.GetValues<Anim>()).ToDictionary(a => a.ToString(), a => Enumerable.Range(0, still ? 1 : 80).Select(i => new
         {
             lift = Creatures.Lift(m.Species, a, i / 20.0),
             hidden = m.Pivots.Keys.Where(l => !Creatures.Visible(m.Species, l, a)).Select(l => l.ToString()),
@@ -150,21 +187,22 @@ app.MapGet("/api/creature/{name}", (string name, int? v) =>
             }),
         }).ToArray()),
     }, compact);
+    });
 });
 
-app.MapGet("/texture/{name}.png", (string name) =>
+app.MapGet("/texture/{name}.png", (HttpContext context, string name) =>
     Enum.TryParse<Tile>(name, out var tile) && Textures.All.Contains(tile)
-        ? Results.File(Png.Encode(Textures.Draw(tile).Color), "image/png")
+        ? Cached(context, $"texture:{tile}", "image/png", () => Png.Encode(Textures.Draw(tile).Color))
         : Results.NotFound());
 
-app.MapGet("/icon/{id:int}.png", (int id) =>
+app.MapGet("/icon/{id:int}.png", (HttpContext context, int id) =>
     id >= Kit.FirstId && id <= ushort.MaxValue && Blocks.IsKnown((ushort)id)
-        ? Results.File(Png.Encode(Kit.Icon((Block)id)), "image/png")
+        ? Cached(context, $"icone:{id}", "image/png", () => Png.Encode(Kit.Icon((Block)id)))
         : Results.NotFound());
 
-app.MapGet("/sound/{name}.wav", (string name) =>
+app.MapGet("/sound/{name}.wav", (HttpContext context, string name) =>
     Enum.TryParse<Sound>(name, out var sound) && Enum.IsDefined(sound)
-        ? Results.File(Sounds.Wav(Sounds.Make(sound)), "audio/wav")
+        ? Cached(context, $"son:{sound}", "audio/wav", () => Sounds.Wav(Sounds.Make(sound)))
         : Results.NotFound());
 
 app.MapGet("/history/{version}/{name}.png", (string version, string name) =>
@@ -193,7 +231,7 @@ app.MapPost("/api/notes", (NoteRequest request) =>
     return Results.Ok();
 });
 
-Console.WriteLine($"Galerie ouverte : {Address}   (Ctrl+C pour arrêter)");
+Console.WriteLine($"Galerie ouverte : {address}   (Ctrl+C pour arrêter)");
 app.Run();
 
 static string FindRoot()

@@ -3,48 +3,142 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Galerie de Lumera</title>
+<link rel="icon" href="data:,">
 <style>
-  body { margin: 0; padding: 24px; background: #10132b; color: #f5ecd9; font: 15px system-ui, sans-serif; }
-  h1, h2 { color: #38e8d0; font-weight: 600; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-  .card { background: #191d3d; border: 2px solid #ffffff1f; border-radius: 8px; padding: 14px; content-visibility: auto; contain-intrinsic-size: auto 340px; }
-  .card.validé { border-color: #38e8d0; }
-  .card.revoir { border-color: #e8a838; }
-  .stage { height: 130px; display: flex; align-items: center; justify-content: center; perspective: 500px; }
+  /* Toute l'interface est en gris : seules les images du jeu gardent leurs couleurs. */
+  :root {
+    color-scheme: dark;
+    --fond: #111111; --plan: #181818; --carte: #1f1f1f; --creux: #141414; --bord: #2e2e2e; --bord-fort: #5a5a5a;
+    --texte: #ececec; --doux: #a3a3a3; --pale: #8a8a8a; --plein: #ececec; --revoir: #8c8c8c;
+    --rayures: repeating-linear-gradient(45deg, var(--revoir) 0 3px, #555 3px 6px);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font: 14px/1.45 system-ui, sans-serif; }
+  button, input, select, textarea { font: inherit; color: inherit; background: var(--creux); border: 1px solid var(--bord); border-radius: 6px; padding: 6px 10px; }
+  button, select { cursor: pointer; }
+  button:hover { border-color: var(--bord-fort); }
+  :focus-visible { outline: 2px solid var(--texte); outline-offset: 1px; }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
   img { image-rendering: pixelated; }
-  .cube { width: 64px; height: 64px; position: relative; transform-style: preserve-3d; animation: turn 12s linear -1.6s infinite paused; }
+  small { color: var(--doux); }
+
+  #menu { position: fixed; inset: 0 auto 0 0; width: 232px; overflow-y: auto; background: var(--plan); border-right: 1px solid var(--bord); padding: 16px 10px; }
+  #menu h1 { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; padding: 0 8px 12px; }
+  #menu h2 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--pale); padding: 14px 8px 4px; }
+  #menu a { display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 6px; color: var(--doux); text-decoration: none; }
+  #menu a:hover { background: var(--carte); color: var(--texte); }
+  #menu a.ici { background: var(--texte); color: var(--fond); }
+  #menu a b { font-weight: 400; font-variant-numeric: tabular-nums; opacity: .7; }
+
+  #page { margin-left: 232px; transition: margin .15s; }
+  body.ouvert #page { margin-right: 400px; }
+  #barre { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--fond); border-bottom: 1px solid var(--bord); padding: 12px 20px; }
+  #barre h2 { font-size: 18px; margin-right: auto; }
+  #barre input { width: 240px; }
+  .choix { display: flex; flex-wrap: wrap; }
+  .choix button { border-radius: 0; margin-left: -1px; }
+  .choix button:first-child { border-radius: 6px 0 0 6px; }
+  .choix button:last-child { border-radius: 0 6px 6px 0; }
+  .choix button[aria-pressed=true] { background: var(--texte); color: var(--fond); border-color: var(--texte); }
+  #contenu { padding: 20px; }
+
+  .tuiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tuile { text-align: left; background: var(--carte); padding: 14px 16px; border-radius: 8px; }
+  .tuile strong { display: block; font-size: 32px; font-weight: 600; line-height: 1.2; }
+  .deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+  .bloc { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+  .bloc > h3 { font-size: 14px; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-weight: 400; font-size: 12px; color: var(--pale); padding: 4px 6px; }
+  td { padding: 5px 6px; border-top: 1px solid var(--bord); }
+  th.nombre, td.nombre { text-align: right; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--creux); }
+  td a { color: inherit; text-decoration: none; }
+  .jauge { display: flex; gap: 2px; height: 8px; min-width: 90px; background: var(--creux); border-radius: 4px; overflow: hidden; }
+  .jauge i:first-child { background: var(--plein); }
+  .jauge i:last-child { background: var(--rayures); }
+  .legende { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--doux); }
+  .legende span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--creux); border: 1px solid var(--bord-fort); }
+  .legende .v::before { background: var(--plein); }
+  .legende .r::before { background: var(--rayures); }
+  .note { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
+  .note p { margin: 4px 0 0; white-space: pre-wrap; }
+  .note .reponse { color: var(--doux); }
+
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; overflow: hidden; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 225px; }
+  .carte:hover { border-color: var(--bord-fort); }
+  .carte.choisie { border-color: var(--texte); box-shadow: inset 0 0 0 1px var(--texte); }
+  .scene { height: 150px; display: flex; align-items: center; justify-content: center; perspective: 500px; background: var(--creux); overflow: hidden; }
+  .scene audio { width: 92%; }
+  .infos { padding: 8px 10px 10px; }
+  .infos h3 { font-size: 13px; }
+  .infos small, .infos h3 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pastilles { display: flex; gap: 4px; margin-top: 6px; min-height: 20px; }
+  .pastille { font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 10px; border: 1px solid var(--bord-fort); color: var(--doux); white-space: nowrap; }
+  .pastille.validé { background: var(--texte); border-color: var(--texte); color: var(--fond); }
+  .pastille.revoir { background: #4a4a4a; color: var(--texte); border-style: dashed; border-color: var(--doux); }
+  .vide { color: var(--doux); padding: 32px 0; text-align: center; }
+  #suite { height: 1px; }
+
+  .cube { width: 64px; height: 64px; position: relative; transform-style: preserve-3d; animation: tourne 12s linear -1.6s infinite paused; }
   .cube img { position: absolute; width: 64px; height: 64px; }
-  @keyframes turn { from { transform: rotateX(-25deg) rotateY(0); } to { transform: rotateX(-25deg) rotateY(360deg); } }
-  .view { height: 130px; width: 200px; display: flex; justify-content: center; align-items: flex-end; perspective: 700px; }
-  .card:hover .cube { animation-play-state: running; }
-  .stage.tall { height: 170px; }
-  h3 { margin: 4px 0; font-size: 16px; }
-  small { opacity: .65; }
-  textarea { width: 100%; box-sizing: border-box; margin: 8px 0; background: #10132b; color: inherit; border: 1px solid #ffffff33; border-radius: 4px; padding: 6px; }
-  button, select { background: #10132b; color: inherit; border: 1px solid #38e8d0; border-radius: 4px; padding: 5px 10px; }
-  .stage { cursor: zoom-in; }
-  dialog { width: 94vw; height: 92vh; max-width: none; max-height: none; box-sizing: border-box; background: #191d3d; color: inherit; border: 2px solid #38e8d0; border-radius: 10px; padding: 16px; }
-  dialog::backdrop { background: #000000c0; }
-  dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  dialog header { align-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .big { flex: 1; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .big .view { height: auto; width: auto; cursor: grab; }
-  .zoomed { transform: scale(5); perspective: 500px; display: flex; justify-content: center; }
-  .zoomed .cube { animation-play-state: running; }
-  .reply { margin-top: 8px; border-left: 3px solid #9b6cff; padding-left: 8px; white-space: pre-wrap; }
+  .carte:hover .cube, #fiche .cube { animation-play-state: running; }
+  @keyframes tourne { from { transform: rotateX(-25deg) rotateY(0); } to { transform: rotateX(-25deg) rotateY(360deg); } }
+  canvas { display: block; max-width: 100%; }
+
+  #fiche { position: fixed; inset: 0 0 0 auto; z-index: 3; width: 400px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; background: var(--plan); border-left: 1px solid var(--bord); padding: 16px; }
+  #fiche[hidden] { display: none; }
+  #fiche.large { width: 100%; }
+  #fiche > * { flex: none; }
+  .tete { display: flex; gap: 6px; align-items: center; }
+  .tete small { margin-right: auto; }
+  .grand { height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--creux); border: 1px solid var(--bord); border-radius: 8px; overflow: hidden; }
+  #fiche.large .grand { flex: 1; min-height: 300px; }
+  .grand canvas { cursor: grab; touch-action: none; }
+  .grand .loupe { transform: scale(3); perspective: 500px; display: flex; justify-content: center; }
+  .grand audio { width: 90%; }
+  .avant { display: flex; flex-wrap: wrap; gap: 8px; }
+  .avant figure { margin: 0; max-width: 90px; text-align: center; }
+  .avant img { width: 56px; height: 56px; background: var(--creux); border-radius: 6px; }
+  #fiche textarea { width: 100%; resize: vertical; }
+  .reply { border-left: 3px solid var(--doux); padding-left: 10px; white-space: pre-wrap; }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .principal { background: var(--texte); color: var(--fond); border-color: var(--texte); font-weight: 600; }
+
+  @media (max-width: 1100px) { body.ouvert #page { margin-right: 0; } }
+  @media (max-width: 760px) {
+    #menu { position: static; width: auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--bord); }
+    #page { margin-left: 0; }
+    #fiche { width: 100%; }
+    .deux { grid-template-columns: 1fr; }
+  }
 </style>
-<h1>Galerie de Lumera</h1>
-<p>Écris une note, choisis « validé » ou « à revoir », puis « Publier ».</p>
-<main id="main"></main>
+<nav id="menu"></nav>
+<div id="page">
+  <header id="barre">
+    <h2 id="titre">Chargement…</h2>
+    <input id="cherche" type="search" placeholder="Chercher un nom, un rôle…" aria-label="Chercher">
+    <div class="choix" id="filtre"></div>
+  </header>
+  <main id="contenu"></main>
+</div>
+<aside id="fiche" hidden></aside>
 <script>
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
+  node.append(...children.filter(c => c !== null && c !== false));
   return node;
 };
+const $ = id => document.getElementById(id);
+
+// ---------- Les animaux en 3D ----------
 
 // Une seule surface 3D, partagée : chaque animal s'y dessine puis on recopie l'image dans sa carte.
-const gl3d = (() => {
+let surface;
+function gl3d() {
+  if (surface) return surface;
   const canvas = document.createElement("canvas");
   const gl = canvas.getContext("webgl", { antialias: true, alpha: true, preserveDrawingBuffer: true });
   const program = gl.createProgram();
@@ -64,7 +158,7 @@ const gl3d = (() => {
     return { at, buffer };
   });
   gl.enable(gl.DEPTH_TEST);
-  return (width, height, positions, colors) => {
+  return surface = (width, height, positions, colors) => {
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     gl.viewport(0, 0, width, height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -76,7 +170,7 @@ const gl3d = (() => {
     gl.drawArrays(gl.TRIANGLES, 0, positions.length / 3);
     return canvas;
   };
-})();
+}
 
 // L'ombre d'une face selon son orientation, la même que dans le jeu.
 function colors(tris) {
@@ -92,7 +186,7 @@ function colors(tris) {
 }
 
 // Un animal fait de cubes, membre par membre.
-function creature(item, W = 200, H = 130) {
+function creature(data, W, H) {
   const ratio = window.devicePixelRatio || 1;
   const canvas = el("canvas", { width: W * ratio, height: H * ratio, style: `width:${W}px;height:${H}px` });
   const pen = canvas.getContext("2d");
@@ -105,42 +199,38 @@ function creature(item, W = 200, H = 130) {
     c = Math.cos(yaw), s = Math.sin(yaw);
     return [x * c + z * s, y, -x * s + z * c];
   };
-  const choice = el("select", {}, ...Object.keys(item.anims).map(a => el("option", { value: a, textContent: a })));
-  let frame = 0, angle = 2.3, timer = 0, zoom = 1, held = null, scale = 1, base = 8;
-  // Le cadrage tient compte de ce qui se voit dans l'animation choisie, ailes comprises.
   // Un sommet suit son membre, puis tous les membres qui le portent.
   const place = (pose, limb, x, y, z) => {
-    for (let l = limb; l; l = item.parents[l]) {
-      const pivot = item.pivots[l], [pitch, yaw, roll] = pose.limbs[l];
+    for (let l = limb; l; l = data.parents[l]) {
+      const pivot = data.pivots[l], [pitch, yaw, roll] = pose.limbs[l];
       const v = turn([x - pivot[0], y - pivot[1], z - pivot[2]], pitch, yaw, roll);
       [x, y, z] = [v[0] + pivot[0], v[1] + pivot[1], v[2] + pivot[2]];
     }
     return [x, y + pose.lift, z];
   };
+  let anim = "Repos", frame = 0, angle = 2.3, zoom = 1, held = null, running = 0;
   // Le cadrage tient compte de la pose de départ de l'animation choisie, cou et queue dépliés compris.
   const fits = {};
-  const fit = () => {
-    [scale, base] = fits[choice.value] ??= (() => {
-      const pose = item.anims[choice.value][0];
-      let wide = 0, tall = 0;
-      for (const [limb, tris] of Object.entries(item.meshes))
-        if (!pose.hidden.includes(limb))
-          for (const [p] of tris) for (let i = 0; i < 9; i += 3) {
-            const [x, y, z] = place(pose, limb, p[i], p[i + 1], p[i + 2]);
-            wide = Math.max(wide, Math.hypot(x, z));
-            tall = Math.max(tall, y);
-          }
-      // Vu légèrement de haut, ce qui est devant descend : on garde de la place dessous et on centre.
-      const below = wide * 0.28, all = tall + below * 2;
-      const size = Math.min((W / 2 - 6) / wide, (H - 14) / all);
-      return [size, (H - all * size) / 2 + below * size];
-    })();
-  };
-  const tints = Object.fromEntries(Object.entries(item.meshes).map(([limb, tris]) => [limb, colors(tris)]));
+  const fit = () => fits[anim] ??= (() => {
+    const pose = data.anims[anim][0];
+    let wide = 0, tall = 0;
+    for (const [limb, tris] of Object.entries(data.meshes))
+      if (!pose.hidden.includes(limb))
+        for (const [p] of tris) for (let i = 0; i < 9; i += 3) {
+          const [x, y, z] = place(pose, limb, p[i], p[i + 1], p[i + 2]);
+          wide = Math.max(wide, Math.hypot(x, z));
+          tall = Math.max(tall, y);
+        }
+    // Vu légèrement de haut, ce qui est devant descend : on garde de la place dessous et on centre.
+    const below = wide * 0.28, all = tall + below * 2;
+    const size = Math.min((W / 2 - 6) / wide, (H - 14) / all);
+    return [size, (H - all * size) / 2 + below * size];
+  })();
+  const tints = data.tints ??= Object.fromEntries(Object.entries(data.meshes).map(([limb, tris]) => [limb, colors(tris)]));
   const draw = () => {
-    fit();
-    const pose = item.anims[choice.value][frame];
-    const shown = Object.entries(item.meshes).filter(([limb]) => !pose.hidden.includes(limb));
+    const [scale, base] = fit();
+    const pose = data.anims[anim][frame % data.anims[anim].length];
+    const shown = Object.entries(data.meshes).filter(([limb]) => !pose.hidden.includes(limb));
     const size = shown.reduce((sum, [, tris]) => sum + tris.length * 9, 0);
     const positions = new Float32Array(size), painted = new Float32Array(size);
     let at = 0;
@@ -155,60 +245,62 @@ function creature(item, W = 200, H = 130) {
       }
     }
     pen.clearRect(0, 0, canvas.width, canvas.height);
-    pen.drawImage(gl3d(canvas.width, canvas.height, positions, painted), 0, 0);
+    pen.drawImage(gl3d()(canvas.width, canvas.height, positions, painted), 0, 0);
   };
   draw();
-  const view = el("div", { style: "text-align:center" }, el("div", { className: "view" }, canvas), choice);
-  view.canvas = canvas;
-  view.choice = choice;
-  // En grand : on fait tourner l'animal à la souris et la molette le rapproche.
-  view.explore = () => {
-    canvas.onpointerdown = e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); };
-    canvas.onpointermove = e => { if (held === null) return; angle += (e.clientX - held) * 0.01; held = e.clientX; draw(); };
-    canvas.onpointerup = () => held = null;
-    canvas.onwheel = e => { e.preventDefault(); zoom = Math.min(4, Math.max(0.5, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
+  return {
+    canvas,
+    show: name => { anim = name; frame = 0; draw(); },
+    // 20 images par seconde ; s'arrête tout seul si l'animal quitte la page.
+    play() {
+      cancelAnimationFrame(running);
+      let last = 0;
+      const step = now => {
+        if (!canvas.isConnected) return;
+        running = requestAnimationFrame(step);
+        if (now - last < 48) return;
+        last = now;
+        frame++;
+        if (held === null) angle += 0.022;
+        draw();
+      };
+      running = requestAnimationFrame(step);
+    },
+    stop: () => cancelAnimationFrame(running),
+    // En fiche : on fait tourner l'animal à la souris et la molette le rapproche.
+    explore() {
+      canvas.onpointerdown = e => { held = e.clientX; canvas.setPointerCapture(e.pointerId); };
+      canvas.onpointermove = e => { if (held === null) return; angle += (e.clientX - held) * 0.01; held = e.clientX; draw(); };
+      canvas.onpointerup = canvas.onpointercancel = () => held = null;
+      canvas.onwheel = e => { e.preventDefault(); zoom = Math.min(4, Math.max(0.5, zoom * (e.deltaY < 0 ? 1.1 : 0.9))); draw(); };
+    },
   };
-  choice.onchange = () => { frame = 0; draw(); };
-  // Seul l'animal survolé bouge : la page reste fluide.
-  view.play = () => { clearInterval(timer); timer = setInterval(() => { frame = (frame + 1) % 80; if (held === null) angle += 0.022; draw(); }, 50); };
-  view.stop = () => clearInterval(timer);
-  return view;
 }
 
-const load = item => item.loading ??= fetch(item.url ?? `/api/creature/${item.species}?v=${item.variant}`).then(r => r.json()).then(data => Object.assign(item, data));
-
-// La place d'un animal : sa forme n'est demandée que lorsqu'il arrive à l'écran.
-const watcher = new IntersectionObserver(entries => {
-  for (const entry of entries) if (entry.isIntersecting) { watcher.unobserve(entry.target); entry.target.fill(); }
-}, { rootMargin: "200px" });
-function lazyCreature(item) {
-  const holder = el("div", { style: "min-height:160px;text-align:center" });
-  let view = null, hovered = false;
-  holder.fill = async () => {
-    await load(item);
-    view = creature(item);
-    holder.append(view);
-    holder.choice = view.choice;
-    if (hovered) view.play();
-  };
-  holder.play = () => { hovered = true; view?.play(); };
-  holder.stop = () => { hovered = false; view?.stop(); };
-  watcher.observe(holder);
-  return holder;
+// La forme n'est demandée qu'une fois. La vignette (une seule pose) suffit tant que rien ne bouge.
+const formes = new Map();
+function forme(item, vignette = false) {
+  const url = item.url ?? `/api/creature/${item.species}?v=${item.variant}${vignette ? "&vignette=1" : ""}`;
+  if (!formes.has(url))
+    formes.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .catch(error => { formes.delete(url); throw error; }));
+  return formes.get(url);
 }
 
-function preview(item) {
-  if (item.shape === "Creature") return lazyCreature(item);
-  const image = (src, transform = "") => el("img", { src, alt: item.name, style: transform && `transform:${transform}` });
-  if (item.shape === "Sound") return el("audio", { src: item.side, controls: true, style: "width:100%" });
-  if (item.shape === "Flat") return Object.assign(image(item.side), { width: 96, height: 96 });
-  if (item.shape === "Icon") return Object.assign(image(item.icon), { width: 96, height: 96, loading: "lazy" });
+// ---------- Les vignettes ----------
+
+const image = (src, name, transform = "") => el("img", { src, alt: name, loading: "lazy", decoding: "async", style: transform && `transform:${transform}` });
+
+function model(item, shape = item.shape) {
+  if (shape === "Sound") return el("audio", { src: item.side, controls: true, preload: "none" });
+  if (shape === "Flat") return Object.assign(image(item.side, item.name), { width: 96, height: 96 });
+  if (shape === "Icon") return Object.assign(image(item.icon, item.name), { width: 96, height: 96 });
   const cube = el("div", { className: "cube" });
-  if (item.shape === "Boxes") {
+  if (shape === "Boxes") {
     for (const [x0, y0, z0, x1, y1, z1] of item.boxes) {
       const w = (x1 - x0) * 64, h = (y1 - y0) * 64, d = (z1 - z0) * 64;
       const cx = ((x0 + x1) / 2 - .5) * 64, cy = (.5 - (y0 + y1) / 2) * 64, cz = ((z0 + z1) / 2 - .5) * 64;
-      const face = (fw, fh, turn, depth) => Object.assign(image(item.side), { style:
+      const face = (fw, fh, turn, depth) => Object.assign(image(item.side, item.name), { style:
         `width:${fw}px;height:${fh}px;left:${32 - fw / 2}px;top:${32 - fh / 2}px;` +
         `transform:translate3d(${cx}px,${cy}px,${cz}px) ${turn} translateZ(${depth / 2}px)` });
       cube.append(face(w, h, "", d), face(w, h, "rotateY(180deg)", d), face(d, h, "rotateY(90deg)", w),
@@ -216,88 +308,309 @@ function preview(item) {
     }
     return cube;
   }
-  if (item.shape === "Cross") cube.append(image(item.side, "rotateY(45deg)"), image(item.side, "rotateY(-45deg)"));
+  const face = (src, transform) => image(src, item.name, transform);
+  if (shape === "Cross") cube.append(face(item.side, "rotateY(45deg)"), face(item.side, "rotateY(-45deg)"));
   else cube.append(
-    image(item.side, "translateZ(32px)"), image(item.side, "rotateY(90deg) translateZ(32px)"),
-    image(item.side, "rotateY(180deg) translateZ(32px)"), image(item.side, "rotateY(-90deg) translateZ(32px)"),
-    image(item.top, "rotateX(90deg) translateZ(32px)"), image(item.bottom, "rotateX(-90deg) translateZ(32px)"));
+    face(item.side, "translateZ(32px)"), face(item.side, "rotateY(90deg) translateZ(32px)"),
+    face(item.side, "rotateY(180deg) translateZ(32px)"), face(item.side, "rotateY(-90deg) translateZ(32px)"),
+    face(item.top, "rotateX(90deg) translateZ(32px)"), face(item.bottom, "rotateX(-90deg) translateZ(32px)"));
   return cube;
 }
 
-// L'asset choisi, en grand dans la fenêtre. Échap, « Fermer » ou un clic à côté le referment.
-const dialog = document.body.appendChild(el("dialog"));
-let showing = null;
-dialog.onclose = () => { showing?.stop?.(); showing = null; dialog.replaceChildren(); };
-dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
+// Un animal n'est dessiné que lorsque sa carte arrive à l'écran.
+const watcher = new IntersectionObserver(entries => {
+  for (const entry of entries) if (entry.isIntersecting) { watcher.unobserve(entry.target); entry.target.fill(); }
+}, { rootMargin: "200px" });
 
-async function enlarge(item, anim) {
-  const big = el("div", { className: "big" });
-  const header = el("header", {}, el("div", {}, el("h3", { textContent: item.name }), el("small", { textContent: item.role })),
-    el("button", { textContent: "Fermer", onclick: () => dialog.close() }));
-  dialog.replaceChildren(header, big);
-  dialog.showModal();
-  if (item.shape === "Creature") {
-    await load(item);
-    if (!dialog.open) return;
-    showing = creature(item, big.clientWidth - 20, big.clientHeight - 50);
-    showing.choice.value = anim ?? "Repos";
-    showing.choice.onchange();
-    showing.explore();
-    big.append(showing);
-    header.querySelector("small").textContent += " · Glisse pour tourner, molette pour zoomer.";
-    showing.play();
-  } else big.append(el("div", { className: "zoomed" }, preview(item.shape === "Icon" ? { ...item, shape: item.full } : item)));
+function thumbnail(item, card) {
+  const scene = el("div", { className: "scene" });
+  if (item.shape !== "Creature") { scene.append(model(item)); return scene; }
+  let still = null, live = null, hovered = false;
+  const animate = async () => {
+    const data = await forme(item);
+    if (!hovered) return;
+    live ??= creature(data, 180, 130);
+    scene.replaceChildren(live.canvas);
+    live.play();
+  };
+  scene.fill = async () => {
+    try {
+      still = creature(await forme(item, true), 180, 130);
+      if (!scene.firstChild) scene.append(still.canvas);
+    } catch { scene.replaceChildren(el("small", { textContent: "Forme indisponible" })); }
+  };
+  card.onmouseenter = () => { hovered = true; animate(); };
+  card.onmouseleave = () => { hovered = false; live?.stop(); };
+  watcher.observe(scene);
+  return scene;
 }
 
-function card(item, note = { text: "", status: "", reply: "" }) {
-  const box = el("div", { className: "card" });
-  const paint = status => box.className = "card " + (status === "validé" ? "validé" : status ? "revoir" : "");
-  const text = el("textarea", { rows: 3, value: note.text, placeholder: "Ta note…" });
-  const status = el("select", {}, ...["", "validé", "à revoir"].map(v => el("option", { value: v, textContent: v || "sans avis" })));
-  status.value = note.status;
-  const info = el("small");
-  const publish = el("button", { textContent: "Publier" });
-  publish.onclick = async () => {
-    const response = await fetch("/api/notes", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: item.id, text: text.value, status: status.value })
-    });
-    info.textContent = response.ok ? " enregistré" : " échec";
-    if (response.ok) paint(status.value);
-  };
-  paint(note.status);
-  const shown = preview(item);
-  if (shown.play) (box.onmouseenter = shown.play, box.onmouseleave = shown.stop);
-  const stage = el("div", { className: item.shape === "Creature" ? "stage tall" : "stage", title: "Ouvrir en grand" }, shown);
-  if (item.shape !== "Sound") stage.onclick = e => { if (e.target !== shown.choice) enlarge(item, shown.choice?.value); };
-  box.append(stage,
-    el("h3", { textContent: item.name }), el("small", { textContent: `${item.role} · version ${item.version}` }));
-  for (const old of item.older)
-    box.append(el("div", {}, el("small", { textContent: `avant (${old.version}) ` }), el("img", { src: old.url, width: 48, height: 48 })));
-  if (item.before)
-    box.append(el("button", { textContent: "Voir l'ancienne version", onclick: () =>
-      enlarge({ shape: "Creature", name: `${item.name} (avant)`, role: "La forme d'avant tes commentaires.", url: item.before }) }));
-  box.append(text, status, " ", publish, info);
-  if (note.reply) box.append(el("div", { className: "reply", textContent: note.reply }));
+// ---------- Les données et la navigation ----------
+
+let items = [], notes = {};
+const drafts = new Map(); // ce qui est écrit mais pas encore publié
+const FILTRES = { tous: "Tous", revoir: "À revoir", valide: "Validés", note: "Annotés", sans: "Sans avis" };
+const statusOf = item => notes[item.id]?.status ?? "";
+const passe = (item, filtre) => filtre === "tous" || (
+  filtre === "valide" ? statusOf(item) === "validé" :
+  filtre === "revoir" ? statusOf(item) === "à revoir" :
+  filtre === "note" ? Boolean(notes[item.id]?.text) : statusOf(item) === "");
+const tally = list => ({ total: list.length, valide: list.filter(i => passe(i, "valide")).length, revoir: list.filter(i => passe(i, "revoir")).length });
+const nombre = n => n.toLocaleString("fr-FR");
+
+// L'adresse garde la rubrique et le filtre : le bouton « retour » du navigateur fonctionne.
+const state = () => {
+  const p = new URLSearchParams(location.hash.slice(1));
+  return { rubrique: p.get("r"), filtre: FILTRES[p.get("f")] ? p.get("f") : "tous" };
+};
+const address = (rubrique, filtre = "tous") => {
+  const p = new URLSearchParams();
+  if (rubrique) p.set("r", rubrique);
+  if (filtre !== "tous") p.set("f", filtre);
+  return "#" + p;
+};
+const go = (rubrique, filtre) => { $("cherche").value = ""; location.hash = address(rubrique, filtre); };
+
+function menu() {
+  const { rubrique, filtre } = state();
+  const kinds = [...new Set(items.map(i => i.kind))];
+  const link = (label, kind, count, current) =>
+    el("a", { href: address(kind), className: current ? "ici" : "", onclick: () => $("cherche").value = "" },
+      el("span", { textContent: label }), el("b", { textContent: nombre(count) }));
+  const count = kind => items.filter(i => i.kind === kind).length;
+  const building = kinds.filter(k => k.startsWith("Construction : "));
+  $("menu").replaceChildren(
+    el("h1", { textContent: "Lumera" }),
+    link("Vue d'ensemble", null, items.length, !rubrique && filtre === "tous"),
+    el("h2", { textContent: "Rubriques" }),
+    ...kinds.filter(k => !building.includes(k)).map(k => link(k, k, count(k), k === rubrique)),
+    el("h2", { textContent: "Construction" }),
+    ...building.map(k => {
+      const label = k.slice("Construction : ".length);
+      return link(label[0].toUpperCase() + label.slice(1), k, count(k), k === rubrique);
+    }));
+}
+
+// ---------- La vue d'ensemble ----------
+
+const jauge = t => el("div", { className: "jauge", title: `${t.valide} validés, ${t.revoir} à revoir, sur ${t.total}` },
+  ...[t.valide, t.revoir].map(n => el("i", { style: `width:${n / t.total * 100}%;${n ? "min-width:3px" : "display:none"}` })));
+
+function pastille(status) {
+  if (!status) return null;
+  const valide = status === "validé";
+  return el("span", { className: "pastille " + (valide ? "validé" : "revoir"), textContent: valide ? "✓ validé" : "! à revoir" });
+}
+
+function overview() {
+  const all = tally(items);
+  const tile = (label, value, filtre, detail) =>
+    el("button", { className: "tuile", onclick: () => filtre ? go(null, filtre) : null },
+      el("small", { textContent: label }), el("strong", { textContent: nombre(value) }), el("small", { textContent: detail }));
+  const part = n => `${(n / (all.total || 1) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % du total`;
+  const kinds = [...new Set(items.map(i => i.kind))];
+  const rows = kinds.map(kind => {
+    const t = tally(items.filter(i => i.kind === kind));
+    return el("tr", { onclick: () => go(kind) },
+      el("td", {}, el("a", { href: address(kind), textContent: kind })),
+      el("td", { className: "nombre", textContent: nombre(t.total) }),
+      el("td", {}, jauge(t)),
+      el("td", { className: "nombre", textContent: t.valide }),
+      el("td", { className: "nombre", textContent: t.revoir }));
+  });
+  const noted = items.filter(i => notes[i.id]).sort((a, b) => (notes[b.id].date ?? "").localeCompare(notes[a.id].date ?? ""));
+  return [
+    el("div", { className: "tuiles" },
+      tile("Assets", all.total, null, `${kinds.length} rubriques`),
+      tile("Validés", all.valide, "valide", part(all.valide)),
+      tile("À revoir", all.revoir, "revoir", part(all.revoir)),
+      tile("Sans avis", all.total - all.valide - all.revoir, "sans", part(all.total - all.valide - all.revoir))),
+    el("div", { className: "deux" },
+      el("section", { className: "bloc" }, el("h3", { textContent: "Avancement par rubrique" }),
+        el("table", {},
+          el("thead", {}, el("tr", {}, ...["Rubrique", "Assets", "Avancement", "Validés", "À revoir"]
+            .map((h, i) => el("th", { textContent: h, className: i === 1 || i > 2 ? "nombre" : "" })))),
+          el("tbody", {}, ...rows)),
+        el("div", { className: "legende" }, ...[["v", "Validé"], ["r", "À revoir"], ["", "Sans avis"]]
+          .map(([c, t]) => el("span", { className: c, textContent: t })))),
+      el("section", { className: "bloc" }, el("h3", { textContent: `Tes notes et les réponses (${noted.length})` }),
+        ...noted.map(item => {
+          const note = notes[item.id];
+          return el("button", { className: "note", onclick: () => open(item, noted) },
+            el("strong", { textContent: item.name + " " }), pastille(note.status), el("small", { textContent: ` ${note.date ?? ""}` }),
+            note.text ? el("p", { textContent: note.text }) : null,
+            note.reply ? el("p", { className: "reponse", textContent: "↳ " + note.reply }) : null);
+        }),
+        noted.length ? null : el("p", { className: "vide", textContent: "Aucune note pour l'instant." }))),
+  ];
+}
+
+// ---------- La grille ----------
+
+function card(item, list) {
+  const box = el("div", { className: "carte" + (item === showing ? " choisie" : ""), tabIndex: 0 });
+  box.dataset.id = item.id;
+  const badges = () => [pastille(statusOf(item)),
+    notes[item.id]?.text ? el("span", { className: "pastille", textContent: "✎ note" }) : null,
+    item.older?.length || item.before ? el("span", { className: "pastille", textContent: "↺ avant" }) : null];
+  const row = el("div", { className: "pastilles" }, ...badges());
+  box.repaint = () => row.replaceChildren(...badges().filter(Boolean));
+  box.append(thumbnail(item, box), el("div", { className: "infos" },
+    el("h3", { textContent: item.name, title: item.name }), el("small", { textContent: item.role, title: item.role }), row));
+  box.onclick = e => { if (e.target.tagName !== "AUDIO") open(item, list); };
+  box.onkeydown = e => { if (e.key === "Enter" && e.target === box) open(item, list); };
   return box;
 }
 
-fetch("/api/items").then(r => r.json()).then(({ items, notes }) => {
-  const main = document.getElementById("main");
-  // Une rubrique à la fois : avec plus de mille assets, tout afficher d'un coup serait lent.
-  const kinds = [...new Set(items.map(i => i.kind))];
-  const count = kind => items.filter(i => i.kind === kind).length;
-  const pick = el("select", {}, ...kinds.map(k => el("option", { value: k, textContent: `${k} (${count(k)})` })));
-  const shelf = el("div");
-  const show = () => {
-    localStorage.rubrique = pick.value;
-    shelf.replaceChildren(el("h2", { textContent: pick.value }),
-      el("div", { className: "grid" }, ...items.filter(i => i.kind === pick.value).map(i => card(i, notes[i.id]))));
+// Les cartes arrivent par paquets quand on descend : la page reste légère même avec des milliers d'assets.
+let more = null;
+const bottom = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) more?.(); }, { rootMargin: "600px" });
+
+function grid(list) {
+  if (!list.length) return [el("p", { className: "vide", textContent: "Rien à afficher avec ce filtre." })];
+  const shelf = el("div", { className: "grille" }), end = el("div", { id: "suite" });
+  let next = 0;
+  more = () => {
+    shelf.append(...list.slice(next, next + 60).map(i => card(i, list)));
+    next += 60;
+    bottom.unobserve(end);
+    if (next < list.length) bottom.observe(end); // si le bas reste visible, le paquet suivant arrive aussitôt
   };
-  pick.onchange = show;
-  if (kinds.includes(localStorage.rubrique)) pick.value = localStorage.rubrique;
-  main.append(el("p", {}, `${items.length} assets. Rubrique : `, pick), shelf);
-  show();
-});
+  more();
+  return [shelf, end];
+}
+
+function render() {
+  const { rubrique, filtre } = state();
+  const words = $("cherche").value.trim().toLocaleLowerCase("fr");
+  watcher.disconnect();
+  bottom.disconnect();
+  more = null;
+  const scope = items.filter(i => (!rubrique || i.kind === rubrique) &&
+    (!words || `${i.name} ${i.role} ${i.kind}`.toLocaleLowerCase("fr").includes(words)));
+  const list = scope.filter(i => passe(i, filtre));
+  const home = !rubrique && !words && filtre === "tous";
+  $("titre").textContent = home ? "Vue d'ensemble" :
+    `${words ? "Recherche" : rubrique ?? "Tous les assets"} · ${nombre(list.length)}`;
+  $("filtre").replaceChildren(...Object.entries(FILTRES).map(([key, label]) => {
+    const button = el("button", { textContent: label, onclick: () => location.hash = address(rubrique, key) });
+    button.setAttribute("aria-pressed", key === filtre);
+    return button;
+  }));
+  menu();
+  $("contenu").replaceChildren(...(home ? overview() : grid(list)));
+}
+
+// ---------- La fiche d'un asset ----------
+
+let showing = null, shownList = [], animal = null;
+
+function close() {
+  animal?.stop();
+  animal = showing = null;
+  $("fiche").hidden = true;
+  $("fiche").classList.remove("large");
+  document.body.classList.remove("ouvert");
+  document.querySelector(".carte.choisie")?.classList.remove("choisie");
+}
+
+function open(item, list) {
+  animal?.stop();
+  animal = null;
+  showing = item;
+  shownList = list;
+  const panel = $("fiche"), note = notes[item.id] ?? { text: "", status: "", reply: "" };
+  const draft = drafts.get(item.id) ?? { text: note.text, status: note.status };
+  const index = list.indexOf(item);
+  const big = el("div", { className: "grand" });
+  const info = el("small");
+  const text = el("textarea", { rows: 4, value: draft.text, placeholder: "Ta note…", maxLength: 4000 });
+  const remember = () => { drafts.set(item.id, draft); info.textContent = "Pas encore publié"; };
+  text.oninput = () => { draft.text = text.value; remember(); };
+  const choices = el("div", { className: "choix" });
+  const paint = () => choices.replaceChildren(...[["", "Sans avis"], ["validé", "✓ Validé"], ["à revoir", "! À revoir"]].map(([value, label]) => {
+    const button = el("button", { textContent: label, onclick: () => { draft.status = value; remember(); paint(); } });
+    button.setAttribute("aria-pressed", value === draft.status);
+    return button;
+  }));
+  paint();
+  if (drafts.has(item.id)) info.textContent = "Pas encore publié";
+  const publish = el("button", { textContent: "Publier", className: "principal" });
+  publish.onclick = async () => {
+    const sent = { id: item.id, text: draft.text, status: draft.status };
+    info.textContent = "Envoi…";
+    const response = await fetch("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent) })
+      .catch(() => null);
+    if (!response?.ok) { info.textContent = "Échec : la galerie est-elle toujours ouverte ?"; return; }
+    notes[item.id] = { ...note, text: sent.text, status: sent.status, date: new Date().toLocaleString("sv-SE").slice(0, 16) };
+    Object.assign(note, notes[item.id]);
+    if (draft.text === sent.text && draft.status === sent.status) drafts.delete(item.id);
+    info.textContent = "Enregistré";
+    document.querySelector(`.carte[data-id="${CSS.escape(item.id)}"]`)?.repaint();
+    if (!state().rubrique && state().filtre === "tous" && !$("cherche").value) render();
+  };
+
+  const older = item.older?.length ? el("div", {}, el("small", { textContent: "Anciennes versions" }),
+    el("div", { className: "avant" }, ...item.older.map(o => el("figure", {},
+      image(o.url, `${item.name} ${o.version}`), el("figcaption", {}, el("small", { textContent: o.version })))))) : null;
+  const step = (label, title, to) => el("button", { textContent: label, title, disabled: to < 0 || to >= list.length || index < 0,
+    onclick: () => open(list[to], list) });
+  panel.replaceChildren(
+    el("div", { className: "tete" }, el("small", { textContent: `${item.kind} · ${index + 1} / ${list.length}` }),
+      step("←", "Précédent (flèche gauche)", index - 1), step("→", "Suivant (flèche droite)", index + 1),
+      el("button", { textContent: "⤢", title: "Agrandir", onclick: () => { panel.classList.toggle("large"); open(item, list); } }),
+      el("button", { textContent: "✕", title: "Fermer (Échap)", onclick: close })),
+    el("div", {}, el("h2", { textContent: item.name }), el("small", { textContent: `version ${item.version}` }),
+      el("p", { textContent: item.role })),
+    big);
+  if (older) panel.append(older);
+  panel.append(choices, text, el("div", { className: "actions" }, publish, info));
+  if (note.reply) panel.append(el("div", { className: "reply", textContent: note.reply }));
+  panel.hidden = false;
+  document.body.classList.add("ouvert");
+  document.querySelector(".carte.choisie")?.classList.remove("choisie");
+  document.querySelector(`.carte[data-id="${CSS.escape(item.id)}"]`)?.classList.add("choisie");
+
+  if (item.shape === "Creature") showCreature(item, big);
+  else if (item.shape === "Sound") big.append(model(item));
+  else big.append(el("div", { className: "loupe" }, model(item, item.shape === "Icon" ? item.full : item.shape)));
+}
+
+async function showCreature(item, big, before = false) {
+  animal?.stop();
+  animal = null;
+  big.replaceChildren(el("small", { textContent: "Chargement…" }));
+  let data;
+  try { data = await forme(before ? { url: item.before } : item); }
+  catch { big.replaceChildren(el("small", { textContent: "Forme indisponible" })); return; }
+  if (showing !== item || !big.isConnected) return;
+  const view = animal = creature(data, big.clientWidth - 16, big.clientHeight - 96);
+  const choice = el("select", { title: "Animation" }, ...Object.keys(data.anims).map(a => el("option", { value: a, textContent: a })));
+  choice.value = "Repos";
+  choice.onchange = () => view.show(choice.value);
+  const compare = item.before ? el("button", { textContent: before ? "Voir la forme actuelle" : "Voir l'ancienne forme",
+    onclick: () => showCreature(item, big, !before) }) : null;
+  big.replaceChildren(view.canvas, el("div", { className: "actions" }, choice, compare),
+    el("small", { textContent: (before ? "Avant tes commentaires · " : "") + "Glisse pour tourner, molette pour zoomer" }));
+  view.explore();
+  view.play();
+}
+
+// ---------- Démarrage ----------
+
+$("cherche").oninput = () => render();
+window.onhashchange = () => { close(); render(); window.scrollTo(0, 0); };
+window.onbeforeunload = e => { if (drafts.size) e.preventDefault(); };
+window.onkeydown = e => {
+  if (e.key === "Escape" && showing) return close();
+  if (!showing || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT|AUDIO)$/.test(e.target.tagName)) return;
+  const to = shownList.indexOf(showing) + (e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0);
+  if (to >= 0 && shownList[to] && shownList[to] !== showing) open(shownList[to], shownList);
+};
+
+fetch("/api/items").then(r => r.json()).then(data => {
+  ({ items, notes } = data);
+  render();
+}).catch(() => { $("titre").textContent = "La galerie ne répond pas"; });
 </script>
 </html>
