@@ -116,7 +116,7 @@ public sealed partial class Main
         AddWide(grid, "Mon compagnon", () => ShowCompanion());
         AddWide(grid, "Amis", () => ShowFriends());
         AddWide(grid, "Options", ShowOptions);
-        AddWide(grid, "Commandes", ShowControls);
+        AddWide(grid, "Commandes", () => ShowControls());
 
         if (_game?.Session is ClientSession) AddButton(box, "Quitter la partie", Leave);
         else AddButton(box, inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
@@ -137,28 +137,45 @@ public sealed partial class Main
         AddButton(box, "Retour", () => ShowMenu());
     }
 
-    private void ShowControls()
+    private void ShowControls(Act? waiting = null)
     {
-        var box = Screen("Commandes", 520);
-        var grid = new GridContainer { Columns = 2 };
-        grid.AddThemeConstantOverride("h_separation", 28);
-        grid.AddThemeConstantOverride("v_separation", 7);
+        var box = Screen("Commandes", 760);
+        box.AddChild(Note(waiting is { } asked
+            ? $"Appuie sur la touche pour « {Bindings.Label(asked)} » (Échap : annuler)"
+            : "Clique sur une touche pour la changer."));
+        var grid = new GridContainer { Columns = 4 };
+        grid.AddThemeConstantOverride("h_separation", 18);
+        grid.AddThemeConstantOverride("v_separation", 6);
         box.AddChild(grid);
-        foreach (var (key, action) in new[]
+        var keys = Bindings.Load(_settings.Keys);
+        foreach (var act in Enum.GetValues<Act>())
         {
-            ("ZQSD", "Avancer"), ("Maj", "Courir"), ("Espace", "Sauter ; deux fois : voler ou redescendre"),
-            ("F / C", "Voler / descendre en vol"), ("Clic gauche maintenu", "Casser"), ("Clic droit", "Poser, semer, ouvrir, manger"),
-            ("Molette ou 1 à 9", "Choisir l'objet"), ("E", "Sac et recettes"), ("M", "Carte"), ("R", "Magie"),
-            ("G", "Siffler son compagnon"), ("X", "Descendre de monture"), ("Tab", "Voir où sont les amis"), ("F11", "Plein écran"), ("Échap", "Menu"),
-        })
-        {
-            var name = new Label { Text = key };
-            name.AddThemeColorOverride("font_color", Theming.Gold);
-            grid.AddChild(name);
-            grid.AddChild(new Label { Text = action });
+            grid.AddChild(new Label { Text = Bindings.Label(act) });
+            // Le nom écrit sur la touche de ce clavier-ci.
+            var name = act == Act.Map && keys[act] == (long)Key.M ? "M" : KeyName((Key)keys[act]);
+            AddWide(grid, waiting == act ? "…" : name, () =>
+            {
+                ShowControls(act);
+                _rebinding = act;
+            });
         }
+        box.AddChild(Note("Clic gauche maintenu : casser · clic droit : poser, semer, ouvrir, manger · molette ou 1 à 9 : objet\n" +
+                          "Sauter deux fois : voler ou redescendre · F11 : plein écran · Échap : menu"));
+        AddButton(box, "Touches d'origine", () =>
+        {
+            SaveKeys(new Bindings());
+            ShowControls();
+        });
         AddButton(box, "Retour", () => ShowMenu());
     }
+
+    private static string KeyName(Key physical) =>
+        OS.GetKeycodeString(DisplayServer.KeyboardGetKeycodeFromPhysical(physical)) switch
+        {
+            "Space" => "Espace", "Shift" => "Maj", "Comma" => ",", "Semicolon" => ";", "Up" => "Flèche haut",
+            "Down" => "Flèche bas", "Left" => "Flèche gauche", "Right" => "Flèche droite", "Enter" => "Entrée",
+            var other => other,
+        };
 
     private void ShowOptions()
     {

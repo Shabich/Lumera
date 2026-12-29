@@ -358,3 +358,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - La lanterne s'éteint et se rallume (clic droit, main vide). Testé par un test et la compilation, pas en jouant.
 - 9 défauts de menus corrigés (connexion annulable, invité qui quitte, nom gardé, pause, sac ouvert en l'air, F11…). Testé : tests, compilation, accueil en capture ; pas rejoués un par un en jeu.
 - Guide des premiers pas en survie (une étape à la fois, en haut à gauche ; Options pour le cacher). Vu en capture, pas joué.
+- Les touches se changent dans « Commandes » (clic, puis la nouvelle touche ; échange si déjà prise). Testé par un test et vu en capture, pas en jouant.

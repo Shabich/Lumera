@@ -17,6 +17,10 @@ public sealed partial class Game : Node3D
     private readonly Camera3D _camera = new() { Fov = 75, Far = 1500 };
     public float Fov { set => _camera.Fov = value; }
     private bool _showFriends;
+    /// <summary>Les touches choisies dans « Commandes ».</summary>
+    public Bindings Keys { get; set; } = new();
+    private bool Pressed(Act act) => Input.IsPhysicalKeyPressed((Key)Keys[act]);
+
     /// <summary>Le réglage « Premiers pas ».</summary>
     public bool ShowGuide { get; set; } = true;
     private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
@@ -375,7 +379,7 @@ public sealed partial class Game : Node3D
             if (_vitals.Health < before) _sounds.Play(Sound.Choc);
         }
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
-        var running = Input.IsPhysicalKeyPressed(Key.Shift) && !_body.Flying;
+        var running = Pressed(Act.Run) && !_body.Flying;
         if (Under(0.3) == Block.Lave && !_bag.Slots.Any(s => s?.Item == Items.Talisman)) _vitals.Hurt(delta * 7);
         if (_body.Mount is null && _body.Bitten(_world.Peek))
         {
@@ -758,12 +762,11 @@ public sealed partial class Game : Node3D
 
     private void Control(double delta)
     {
-        static float Axis(Key negative, Key positive) =>
-            (Input.IsPhysicalKeyPressed(positive) ? 1 : 0) - (Input.IsPhysicalKeyPressed(negative) ? 1 : 0);
+        float Axis(Act negative, Act positive) => (Pressed(positive) ? 1 : 0) - (Pressed(negative) ? 1 : 0);
 
         // Touches lues par leur position : ZQSD sur un clavier français, WASD ailleurs.
-        var side = Axis(Key.A, Key.D);
-        var forward = Axis(Key.S, Key.W);
+        var side = Axis(Act.Left, Act.Right);
+        var forward = Axis(Act.Back, Act.Forward);
         if (_trial is not null)
         {
             RideTrial(side, delta);
@@ -780,9 +783,9 @@ public sealed partial class Game : Node3D
         _body.Step(_world.Peek, new MoveInput(
             cos * side - sin * forward,
             -sin * side - cos * forward,
-            Input.IsPhysicalKeyPressed(Key.Space),
-            Input.IsPhysicalKeyPressed(Key.Shift),
-            Input.IsPhysicalKeyPressed(Key.C)), delta);
+            Pressed(Act.Jump),
+            Pressed(Act.Run),
+            Pressed(Act.Descend)), delta);
         _deck.Settle(_body, Wild);
         Breathe();
         CatchFall(_world.Peek);
@@ -1112,15 +1115,16 @@ public sealed partial class Game : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (Paused) return;
-        if (e is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.E })
+        if (e is InputEventKey { Pressed: true, Echo: false } bag && Keys.Of((long)bag.PhysicalKeycode) == Act.Bag)
         {
             ToggleInventory();
             return;
         }
         if (_hud.PanelOpen) return;
-        if (e is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Semicolon or Key.M })
+        // M est à droite du L sur un clavier français, d'où les deux positions.
+        if (e is InputEventKey { Pressed: true, Echo: false } map && (Keys.Of((long)map.PhysicalKeycode) == Act.Map ||
+                map.PhysicalKeycode == Key.Semicolon && Keys[Act.Map] == (long)Key.M))
         {
-            // M est à droite du L sur un clavier français, d'où les deux positions.
             ToggleMap();
             return;
         }
@@ -1145,25 +1149,27 @@ public sealed partial class Game : Node3D
         {
             var code = key.PhysicalKeycode;
             if (code is >= Key.Key1 and <= Key.Key9) Select((int)(code - Key.Key1));
-            else if (code == Key.F) ToggleFlight();
-            else if (code == Key.Space && _body.Mount is null)
-            {
-                var now = Godot.Time.GetTicksMsec();
-                if (now - _lastSpace < 300)
-                {
-                    ToggleFlight();
-                    _lastSpace = 0;
-                }
-                else _lastSpace = now;
-            }
             else if (code == Key.F3) _hud.ToggleDebug();
-            else if (code == Key.Tab) _showFriends = !_showFriends;
-            else if (code == Key.X && _ride is not null) Alight();
-            else if (code == Key.X) Dismount();
-            else if (code == Key.G) Whistle();
-            else if (code == Key.V) _behind = !_behind;
-            else if (code == Key.R) Cast();
-            else if (code == Key.T) _magic.Next();
+            else switch (Keys.Of((long)code))
+            {
+                case Act.Fly: ToggleFlight(); break;
+                case Act.Jump when _body.Mount is null:
+                    var now = Godot.Time.GetTicksMsec();
+                    if (now - _lastSpace < 300)
+                    {
+                        ToggleFlight();
+                        _lastSpace = 0;
+                    }
+                    else _lastSpace = now;
+                    break;
+                case Act.Friends: _showFriends = !_showFriends; break;
+                case Act.Dismount when _ride is not null: Alight(); break;
+                case Act.Dismount: Dismount(); break;
+                case Act.Whistle: Whistle(); break;
+                case Act.View: _behind = !_behind; break;
+                case Act.Magic: Cast(); break;
+                case Act.NextGift: _magic.Next(); break;
+            }
         }
     }
 

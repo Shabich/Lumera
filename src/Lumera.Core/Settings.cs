@@ -6,7 +6,7 @@ public enum Quality { Bas, Moyen, Eleve }
 
 /// <summary>Les réglages de cet ordinateur.</summary>
 public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, int TextureSize = 32, bool Minimap = true, int Effects = 80, int Music = 60, int Look = 0,
-    int Mouse = 100, int Fov = 75, bool Fullscreen = false, string Name = Settings.DefaultName, bool Guide = true)
+    int Mouse = 100, int Fov = 75, bool Fullscreen = false, string Name = Settings.DefaultName, bool Guide = true, Dictionary<string, long>? Keys = null)
 {
     public const string DefaultName = "Veilleur";
     public const int MaxName = 24;

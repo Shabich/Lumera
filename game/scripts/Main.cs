@@ -16,6 +16,8 @@ public sealed partial class Main : Node
     // Jamais le nom de l'ordinateur ou de l'utilisateur : le joueur choisit ce que les autres voient.
     private string _playerName = Settings.DefaultName;
     private bool _onHome, _onOptions;
+    /// <summary>L'action qui attend sa nouvelle touche.</summary>
+    private Act? _rebinding;
     private string _address = "";
     private string _code = "";
     private Task<ClientSession>? _connecting;
@@ -354,6 +356,7 @@ public sealed partial class Main : Node
         game.SetVolumes(_settings.Effects, _settings.Music);
         game.Fov = _settings.Fov;
         game.ShowGuide = _settings.Guide;
+        game.Keys = Bindings.Load(_settings.Keys);
         game.MouseSpeed = _settings.Mouse / 100f;
     }
 
@@ -518,7 +521,30 @@ public sealed partial class Main : Node
     private void ClearMenu()
     {
         _onHome = _onOptions = false;
+        _rebinding = null;
         foreach (var child in _menu.GetChildren()) child.QueueFree();
+    }
+
+    /// <summary>La touche pressée devient celle de l'action choisie ; Échap annule.</summary>
+    public override void _Input(InputEvent e)
+    {
+        if (_rebinding is not { } act || e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        GetViewport().SetInputAsHandled();
+        var code = (long)key.PhysicalKeycode;
+        if (key.Keycode != Key.Escape && !Bindings.Reserved(code))
+        {
+            var keys = Bindings.Load(_settings.Keys);
+            keys.Set(act, code);
+            SaveKeys(keys);
+        }
+        ShowControls();
+    }
+
+    private void SaveKeys(Bindings keys)
+    {
+        _settings = _settings with { Keys = keys.Save() };
+        _settings.Save(SettingsFile);
+        if (_game is not null) _game.Keys = keys;
     }
 
     public override void _UnhandledInput(InputEvent e)

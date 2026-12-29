@@ -224,8 +224,7 @@ public sealed partial class Game
         }
     }
 
-    private static bool MovingKeys => Input.IsPhysicalKeyPressed(Key.W) || Input.IsPhysicalKeyPressed(Key.A) ||
-                                      Input.IsPhysicalKeyPressed(Key.S) || Input.IsPhysicalKeyPressed(Key.D);
+    private bool MovingKeys => Pressed(Act.Forward) || Pressed(Act.Left) || Pressed(Act.Back) || Pressed(Act.Right);
 
     /// <summary>Crée, déplace ou retire l'affichage d'une créature.</summary>
     private void Show(ref CreatureView? view, Species? species, Vector3 at, float yaw, Anim anim, double delta)
