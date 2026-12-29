@@ -173,3 +173,25 @@ public sealed class RiposteTests
     [Fact]
     public void OnNeFrappePasLesPeuples() => Assert.False(Wildlife.CanBeStruck(Species.Neli));
 }
+
+public sealed class AttackAnimationTests
+{
+    [Fact]
+    public void ChaqueBeteASonPropreGesteDAttaque()
+    {
+        var seen = new Dictionary<string, Species>();
+        foreach (var species in Wildlife.Monsters.Keys.Concat(Wildlife.Ripostes.Keys))
+        {
+            var anim = Wildlife.Monsters.ContainsKey(species) ? Anim.Curieux : Anim.Riposte;
+            var limbs = Creatures.Get(species).Pivots.Keys.ToList();
+            string Gesture(Anim a) => string.Join(";", new[] { 0.1, 0.35, 0.8, 1.3 }.SelectMany(t => limbs.Select(l =>
+            {
+                var p = Creatures.Pose(species, l, a, t);
+                return $"{p.Pitch:F2},{p.Yaw:F2},{p.Roll:F2}";
+            })));
+            var strike = Gesture(anim);
+            Assert.True(strike != Gesture(Anim.Repos), $"{species} attaque sans bouger");
+            Assert.True(seen.TryAdd(strike, species), $"{species} a le même geste que {seen.GetValueOrDefault(strike)}");
+        }
+    }
+}

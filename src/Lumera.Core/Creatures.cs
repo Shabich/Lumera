@@ -76,6 +76,7 @@ public static partial class Creatures
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
+        if (Attacking(s, anim) && AttackLift(s, (float)t) is { } leap) return leap;
         if (anim == Anim.Riposte) anim = Anim.Curieux; // la même posture d'attaque
         var f = (float)t;
         if (Extra(s) is { } own)
@@ -292,6 +293,7 @@ public static partial class Creatures
 
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
     {
+        if (Attacking(s, anim) && Attack(s, limb, (float)t) is { } strike) return strike;
         if (anim == Anim.Riposte) anim = Anim.Curieux; // la même posture d'attaque
         var f = (float)t;
         if (Extra(s)?.Moves?.Invoke(limb, anim, f) is { } move) return move;
