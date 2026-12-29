@@ -534,10 +534,17 @@ public sealed partial class Main : Node
             box.AddChild(Preview(companion.Species));
             var model = Creatures.Get(companion.Species);
             box.AddChild(new Label { Text = model.Name, HorizontalAlignment = HorizontalAlignment.Center });
+            var since = DateTimeOffset.FromUnixTimeMilliseconds(companion.BondedMs).LocalDateTime;
+            box.AddChild(new Label
+            {
+                Text = $"Lien {companion.StrengthName}  {new string('●', companion.Strength)}{new string('○', 5 - companion.Strength)}\n" +
+                       $"Ensemble depuis le {since:dd/MM/yyyy} · {(int)(companion.Seconds / 60)} min sur son dos",
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
             var name = new LineEdit { Text = companion.Name, MaxLength = CompanionData.MaxName };
             name.TextChanged += text =>
             {
-                if (text.Trim().Length > 0) (companion with { Name = text.Trim() }).Save(path);
+                if (text.Trim().Length > 0) ((CompanionData.Load(path) ?? companion) with { Name = text.Trim() }).Save(path);
             };
             box.AddChild(name);
             if (!confirm) AddButton(box, "Libérer…", () => ShowCompanion(true));

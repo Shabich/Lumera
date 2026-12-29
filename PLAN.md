@@ -27,7 +27,7 @@
       Profondeurs ; reste : vie des océans, contenu des îles flottantes)
 - [ ] 9. Montures, magie, créatures, survie
       (fait : fée-dragon, drake, basilic, orque, dragon carmin, 3 dons ; reste : cerf et baleines du ciel,
-      motifs du lien, profil complet ; fait : rattrapage en chute)
+      motifs du lien ; fait : rattrapage en chute, force du lien au profil)
 - [ ] 10. Villages, coopération, boss
       (fait : village kitsa ; fait : Nélis, Orunes, Aïrans, ruines ; reste : lieux rares, boss)
 - [ ] 11. Sons, finitions, mises à jour, exports

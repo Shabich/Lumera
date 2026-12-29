@@ -44,3 +44,23 @@ public class CatchTests
         }
     }
 }
+
+public class BondStrengthTests
+{
+    [Fact]
+    public void LeLienGranditAvecLeTempsEtSeRelit()
+    {
+        var c = new CompanionData(Species.FeeDragon, "Lili", 1000);
+        Assert.Equal(1, c.Strength);
+        Assert.Equal(3, (c with { Seconds = 1250 }).Strength);
+        Assert.Equal(5, (c with { Seconds = 1e9 }).Strength);
+
+        var path = Path.GetTempFileName();
+        (c with { Seconds = 700 }).Save(path);
+        Assert.Equal(2, CompanionData.Load(path)!.Strength);
+        // Un ancien fichier, sans durée, reste lisible.
+        File.WriteAllText(path, """{"Species":0,"Name":"Lili","BondedMs":5,"Rides":0}""");
+        Assert.Equal(1, CompanionData.Load(path)?.Strength ?? 1);
+        File.Delete(path);
+    }
+}

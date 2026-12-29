@@ -3,9 +3,18 @@ using System.Text.Json;
 namespace Lumera.Core;
 
 /// <summary>Le compagnon lié : un seul par joueur, rangé avec son identité et non avec un monde.</summary>
-public sealed record CompanionData(Species Species, string Name, long BondedMs, int Rides = 0)
+public sealed record CompanionData(Species Species, string Name, long BondedMs, int Rides = 0, double Seconds = 0)
 {
     public const int MaxName = 16;
+    public const double SecondsPerLevel = 600;
+
+    /// <summary>La force du lien, de 1 à 5 : un cran toutes les dix minutes passées sur son dos.</summary>
+    public int Strength => 1 + (int)Math.Clamp(Seconds / SecondsPerLevel, 0, 4);
+
+    public string StrengthName => Strength switch
+    {
+        1 => "naissant", 2 => "confiant", 3 => "complice", 4 => "profond", _ => "inséparable",
+    };
 
     public static bool IsMount(Species s) => s is Species.FeeDragon or Species.Drake or Species.Orque or Species.Basilic;
 

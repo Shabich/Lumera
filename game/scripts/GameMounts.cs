@@ -150,11 +150,29 @@ public sealed partial class Game
         if (_body.Mount is null) _walker.Whistle(c.Species, _body.X, _body.Y, _body.Z);
     }
 
+    private double _ridden;
+
+    /// <summary>Le temps passé sur son dos renforce le lien ; on le note toutes les vingt secondes.</summary>
+    private void GrowBond(double delta)
+    {
+        _body.Bond = _companion?.Strength ?? 1;
+        // Le compagnon d'essai (BondedMs = 1) n'est pas enregistré.
+        if (_companion is not { BondedMs: > 1 } c || _body.Mount != c.Species || _trial is not null) return;
+        _ridden += delta;
+        if (_ridden < 20 || CompanionData.Load(CompanionFile) is not { } saved) return;
+        var grown = saved with { Seconds = saved.Seconds + _ridden };
+        _ridden = 0;
+        grown.Save(CompanionFile);
+        _companion = grown;
+        if (grown.Strength > saved.Strength) _hud.Announce($"Ton lien avec {grown.Name} grandit : il est {grown.StrengthName}.");
+    }
+
     private void UpdateCompanion(double delta)
     {
         // Libéré ou renommé depuis le menu.
         if (_companion is null || _walker.Body.Species != _companion.Species)
             _walker.Hide();
+        if (!Paused) GrowBond(delta);
         if (!Paused && _walker.Update(_world, _body.X, _body.Y, _body.Z, delta) is { } message) _hud.Announce(message);
 
         var riding = _body.Mount;

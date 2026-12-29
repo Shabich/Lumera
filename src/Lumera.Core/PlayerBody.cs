@@ -42,6 +42,8 @@ public sealed class PlayerBody
     }
     /// <summary>La monture, ou null à pied.</summary>
     public Species? Mount;
+    /// <summary>Force du lien avec la monture, de 1 à 5 : elle va un peu plus vite à mesure qu'il grandit.</summary>
+    public int Bond = 1;
     /// <summary>Don d'Apesanteur : sauts hauts, chute lente et sans mal.</summary>
     public bool Weightless;
     /// <summary>La cape de veilleur est dans le sac.</summary>
@@ -74,6 +76,7 @@ public sealed class PlayerBody
         var orca = Mount == Species.Orque;
         if (orca) speed = inWater ? 11 : 1.5;
         if (Mount == Species.Basilic) speed = inWater ? 3 : 6;
+        if (Mount is not null) speed *= 1 + 0.06 * (Math.Clamp(Bond, 1, 5) - 1);
         if (input.Sprint) speed *= Flying ? 2.5 : Mount == Species.FeeDragon ? 1.7 : 1.45;
 
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
