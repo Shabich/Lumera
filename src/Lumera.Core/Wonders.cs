@@ -5,69 +5,50 @@ namespace Lumera.Core;
 /// <summary>Les merveilles paisibles : méduse de vent, tortue-jardin, golem de mousse, baleine céleste.</summary>
 public static partial class Creatures
 {
-    /// <summary>Une fleur de lumière qui flotte : une corolle de pétales ajourés, un cœur doré et de longs rubans.</summary>
+    /// <summary>Simple et élégante : un dôme lisse d'un bleu pâle, un bord de lumière et de longs fils fins.</summary>
     private static CreatureModel Jellyfish()
     {
-        const int Violet = 0x9A78F0, Deep = 0x5A46B0, Rose = 0xF29AD8, Pale = 0xF4F0FF, Cyan = 0x7FF0F0, Gold = 0xFFE29A;
+        const int Top = 0xD8F0FF, Mid = 0xAAD2FF, Low = 0x8CA8F4, Rim = 0xD6FFFC, Heart = 0xFFE9F4;
         var m = new Model();
-        // Des pétales de dentelle : un liseré, des nervures, et des jours entre elles.
-        Func<float, float, float, Paint> Petal(int main, int heart) => (t, side, edge) =>
-        {
-            if (edge < 0.02f) return new Paint(Cyan, true);
-            if (MathF.Abs(side) < 0.016f) return new Paint(Gold, true);
-            var vein = MathF.Abs(MathF.IEEERemainder(MathF.Abs(side) - t * 0.35f, 0.14f));
-            if (vein < 0.016f) return new Paint(heart, true);
-            if (t > 0.45f && t < 0.8f && vein > 0.06f && edge > 0.1f) return Paint.Empty;
-            return Pelt.Tone(main, 0.85f + t * 0.35f);
-        };
-
         m.Pivots[Limb.Body] = At(0, 1.5f, 0);
-        // Huit grands pétales en cloche, qui se retroussent au bord ; huit petits, roses, entre eux.
-        for (var i = 0; i < 8; i++)
+        // Le dôme : des anneaux arrondis, chacun fait de trois volumes croisés, du plus clair au plus soutenu.
+        (float Y, float Half, int Color)[] rings =
+            [(1.92f, 0.17f, Top), (1.85f, 0.3f, Top), (1.76f, 0.39f, Mid), (1.65f, 0.45f, Mid), (1.53f, 0.48f, Low)];
+        foreach (var (y, half, color) in rings)
         {
-            var angle = i * MathF.Tau / 8;
-            var (c, s) = (MathF.Cos(angle), MathF.Sin(angle));
-            Vector3 Out(float radius, float y, float turn = 0) => At(MathF.Cos(angle + turn) * radius, y, MathF.Sin(angle + turn) * radius);
-            var across = At(-s, 0, c);
-            m.Flap(Limb.Body, Out(0.04f, 2.04f), Out(0.56f, 1.72f), across, 0.46f, Petal(Violet, Deep));
-            m.Flap(Limb.Body, Out(0.5f, 1.77f), Out(0.74f, 1.24f), across, 0.56f, Petal(Violet, Cyan));
-            m.Flap(Limb.Body, Out(0.7f, 1.3f), Out(0.98f, 1.34f), across, 0.3f, Petal(Rose, Pale));
-            var half = MathF.Tau / 16;
-            var between = At(-MathF.Sin(angle + half), 0, MathF.Cos(angle + half));
-            m.Flap(Limb.Body, Out(0.1f, 1.94f, half), Out(0.54f, 1.36f, half), between, 0.3f, Petal(Rose, Violet));
-            // Les étamines, chacune avec sa perle.
-            m.Beam(Limb.Body, Out(0.14f, 1.62f), Out(0.34f, 1.08f, half), 0.02f, 0.02f, _ => new Paint(Pale, true));
-            m.Box(Limb.Body, Out(0.34f, 1.05f, half), At(0.07f, 0.07f, 0.07f), _ => new Paint(i % 2 == 0 ? Gold : Cyan, true));
+            var high = y > 1.8f ? 0.08f : y > 1.7f ? 0.1f : 0.12f;
+            Func<Pixel, Paint> skin = px =>
+                new Paint(px.Face is Face.Left or Face.Right or Face.Near or Face.Far && px.X % 9 == 4 ? Pelt.Tone(color, 1.1f) : color, true);
+            m.Box(Limb.Body, At(0, y, 0), At(half * 2, high, half * 1.1f), skin);
+            m.Box(Limb.Body, At(0, y - 0.002f, 0), At(half * 1.1f, high, half * 2), skin);
+            m.Box(Limb.Body, At(0, y - 0.004f, 0), At(half * 1.64f, high, half * 1.64f), skin);
         }
-        // Le bouton du sommet et le cœur.
-        m.Box(Limb.Body, At(0, 2.06f, 0), At(0.2f, 0.1f, 0.2f), _ => new Paint(Rose, true));
-        m.Box(Limb.Body, At(0, 2.16f, 0), At(0.09f, 0.14f, 0.09f), _ => new Paint(Gold, true));
-        m.Box(Limb.Body, At(0, 1.66f, 0), At(0.3f, 0.3f, 0.3f), px => new Paint((px.X + px.Y) % 4 < 2 ? Gold : 0xFFF6D0, true));
-        m.Box(Limb.Body, At(0, 1.48f, 0), At(0.18f, 0.14f, 0.18f), _ => new Paint(Rose, true));
+        // Le bord de lumière, et un cœur rosé qu'on devine dessous.
+        m.Box(Limb.Body, At(0, 1.455f, 0), At(0.98f, 0.035f, 0.54f), _ => new Paint(Rim, true));
+        m.Box(Limb.Body, At(0, 1.452f, 0), At(0.54f, 0.035f, 0.98f), _ => new Paint(Rim, true));
+        m.Box(Limb.Body, At(0, 1.449f, 0), At(0.8f, 0.035f, 0.8f), _ => new Paint(Rim, true));
+        m.Box(Limb.Body, At(0, 1.39f, 0), At(0.24f, 0.14f, 0.24f), _ => new Paint(Heart, true));
 
-        // Quatre longs rubans qui ondulent, terminés par une petite lanterne.
+        // Quatre longs fils souples, qui ondulent l'un après l'autre.
         Limb[] strands = [Limb.Tail, Limb.Tail2, Limb.Tail3, Limb.Tail4];
         for (var i = 0; i < 4; i++)
         {
-            var angle = i * MathF.Tau / 4 + MathF.Tau / 16;
-            float c = MathF.Cos(angle), s = MathF.Sin(angle);
-            var from = At(c * 0.16f, 1.5f, s * 0.16f);
+            var angle = i * MathF.Tau / 4 + MathF.Tau / 8;
+            float c = MathF.Cos(angle), t = MathF.Sin(angle);
+            var from = At(c * 0.25f, 1.42f, t * 0.25f);
             m.Pivots[strands[i]] = from;
-            for (var k = 1; k <= 5; k++)
+            for (var k = 1; k <= 8; k++)
             {
-                var wave = k % 2 == 0 ? -0.11f : 0.11f;
-                var to = At(c * (0.16f + k * 0.08f) - s * wave, 1.5f - k * 0.3f, s * (0.16f + k * 0.08f) + c * wave);
-                m.Flap(strands[i], from, to + (to - from) * 0.12f, At(-s, 0, c), 0.19f - k * 0.025f, (t, side, edge) =>
-                    edge < 0.012f ? new(Cyan, true) : MathF.Abs(side) < 0.014f ? new(Gold, true) : (Paint)(k % 2 == 0 ? Rose : Violet));
+                var out_ = 0.25f + MathF.Sin(k * 0.8f) * 0.08f + k * 0.012f;
+                var to = At(c * out_, 1.42f - k * 0.16f, t * out_);
+                var thick = 0.04f - k * 0.003f;
+                m.Beam(strands[i], from, to, thick, thick, _ => new Paint(k < 4 ? Mid : k < 7 ? Low : Rim, true));
                 from = to;
             }
-            m.Box(strands[i], from + At(0, -0.07f, 0), At(0.08f, 0.1f, 0.08f), _ => new Paint(Gold, true));
-            m.Box(strands[i], from + At(0, 0.01f, 0), At(0.1f, 0.025f, 0.1f), _ => new Paint(Deep));
-            m.Box(strands[i], from + At(0, -0.13f, 0), At(0.05f, 0.025f, 0.05f), _ => new Paint(Deep));
         }
         m.Scale(1.25f);
         return new(Species.Meduse, "Méduse de vent",
-            "Une fleur de lumière qui flotte au-dessus des prés et des îles. Touche-la : sa brise te rend léger un moment.", 0.5f, 1.2f, m.Pivots) { Triangles = m.Tris };
+            "Flotte sans bruit au-dessus des prés et des îles. Touche-la : sa brise te rend léger un moment.", 0.5f, 1.2f, m.Pivots) { Triangles = m.Tris };
     }
 
     /// <summary>Une vieille tortue qui porte un petit jardin sur son dos.</summary>
