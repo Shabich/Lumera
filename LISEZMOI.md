@@ -259,6 +259,7 @@ nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et c
 | E | sac et livre de recettes |
 | M | grande carte |
 | G / X / V | siffler son compagnon / descendre / changer de vue |
+| Clic droit, main vide, sur un grand cerf ou près d'une baleine | partir en balade sur son dos (X pour descendre) |
 | R / T | lancer un don / changer de don |
 | C | descendre (liane, vol, orque des lagons sous l'eau) |
 | Espace deux fois | s'envoler, ou se laisser tomber (sans mal) ; F fait pareil |
