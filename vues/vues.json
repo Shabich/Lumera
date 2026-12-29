@@ -22,12 +22,17 @@
  {
   "fichier": "canyons.jpg",
   "titre": "Canyons",
-  "texte": "Grès ambre et arches."
+  "texte": "La gorge, sa rivière et ses parois rayées."
  },
  {
   "fichier": "lacs-miroirs.jpg",
   "titre": "Lacs miroirs",
   "texte": "Eau calme et îlots."
+ },
+ {
+  "fichier": "ocean.jpg",
+  "titre": "Océan",
+  "texte": "Aiguilles de roche et arches au large."
  },
  {
   "fichier": "fonds-marins.jpg",

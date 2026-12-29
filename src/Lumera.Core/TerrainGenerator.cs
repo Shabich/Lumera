@@ -121,6 +121,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1)
         PlaceArches(chunk, ox, oz);
         PlaceCanyonDecor(chunk, ox, oz);
         PlaceLakeStones(chunk, ox, oz);
+        PlaceStacks(chunk, ox, oz);
         PlaceMist(chunk, ox, oz);
         PlaceIslands(chunk, ox, oz);
         PlaceSkyNests(chunk, ox, oz);
