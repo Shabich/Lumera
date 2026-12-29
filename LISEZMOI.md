@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.25.0 : sous la terre.** Mines, bibliothèques, sanctuaires et nids cachés ; la fée-dragon rattrape les chutes ; le lien grandit avec le temps.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.26.0 : en balade.** Grappin de lianes, bottes en pierre-plume, balades sur cerf et baleine, nids de dragons dans les îles.
 
 ## Lancer le jeu
 

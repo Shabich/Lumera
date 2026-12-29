@@ -271,3 +271,6 @@ Nature semée par biome, lieux enfouis, rattrapage en chute, force du lien.
 - Nids de dragons sur les grandes îles sauvages (couronne de troncs, œufs, coffre) ; nouveau bloc « Œuf de dragon » dans les 10 familles (930 blocs). Vérifié en capture.
 - Trajets sans lien : clic droit la main vide sur un grand cerf, ou tout près d'une baleine céleste ; X pour descendre (chute douce). Vu en captures, pas joué à la main ; pas essayé à deux.
 - Grappin de lianes (32 blocs de portée ; sauter ou C pour lâcher) et bottes en pierre-plume (saut plus haut, chutes sans mal). Tests automatiques ; pas essayés à la main.
+
+## Version 0.26.0 (2026-12-29)
+Nids de dragons, balades sur cerf et baleine, grappin, bottes.
