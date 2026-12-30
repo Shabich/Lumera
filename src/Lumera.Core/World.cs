@@ -13,6 +13,8 @@ public sealed class World
     public TerrainGenerator Generator { get; }
     public WorldStorage? Storage { get; }
     public long Seed => Generator.Seed;
+    /// <summary>Secondes de navigation : la place des navires en dépend. L'hôte la partage avec ses invités.</summary>
+    public double SailTime { get; set; }
 
     public World(long seed, WorldStorage? storage = null, Func<long>? utcNowMs = null)
     {
