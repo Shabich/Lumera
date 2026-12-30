@@ -207,6 +207,12 @@ public sealed partial class Main
 
     private void Play(string folder)
     {
+        // Un ami a peut-être pris la suite : on propose de le rejoindre plutôt que de séparer les copies.
+        if (!OfferFriendsGame(folder)) PlayAlone(folder);
+    }
+
+    private void PlayAlone(string folder)
+    {
         // Les réglages ne servent qu'à la création : un monde existant garde les siens.
         if (Start(folder, null, _settings.Radius, new WorldOptions()) is not null) Resume();
     }

@@ -459,3 +459,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Les anciens mondes ne changent pas : un test compare leurs chunks à des empreintes prises avant (reliefs 1 à 4).
 - Lampes du catalogue : clic droit, main vide, pour les éteindre et les rallumer (testé par `dotnet test`, pas en jouant).
 - Vu en photo ; pas parcouru à pied. Monter la version à la prochaine publication (nouveaux blocs et nouveau relief).
+- Après l'essai à deux joueurs : rouvrir un monde qu'un ami tient propose de le rejoindre ; pseudo choisi au premier lancement et modifiable dans Mon apparence. Pas réessayé à deux.

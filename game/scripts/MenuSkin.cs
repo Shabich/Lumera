@@ -58,6 +58,17 @@ public sealed partial class Main
         void Choice(string title, string[] names, Func<Skin, int> get, Func<Skin, int, Skin> set) =>
             Line(title, () => names[get(Current())], by => Keep(set(Current(), (get(Current()) + by + names.Length) % names.Length).Code));
 
+        var pseudo = new HBoxContainer();
+        right.AddChild(pseudo);
+        pseudo.AddChild(new Label { Text = "Pseudo", CustomMinimumSize = new Vector2(120, 0) });
+        var field = new LineEdit
+        {
+            Text = _settings.Name, MaxLength = Settings.MaxName, Alignment = HorizontalAlignment.Center,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        field.TextChanged += text => SaveName(text);
+        pseudo.AddChild(field);
+
         var model = Skin.From(_settings.Look) is null ? _settings.Look : 0;
         Line("Modèle", () => Skin.From(_settings.Look) is null ? $"{model + 1} / {Skin.Presets.Length}" : "personnalisé", by =>
         {

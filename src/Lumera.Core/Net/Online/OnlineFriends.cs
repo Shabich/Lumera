@@ -288,6 +288,14 @@ public sealed class OnlineFriends
         _searching = _online.Find(_current);
     }
 
+    /// <summary>L'ami qui a ce monde ouvert en ce moment, s'il y en a un.</summary>
+    public OnlineFriend? HostingWorld(string worldId)
+    {
+        if (worldId.Length == 0) return null;
+        var tag = Claim.Tag(worldId).ToString();
+        return _friends.FirstOrDefault(f => f is { Playing: true, Lobby: { } lobby } && lobby.Card.GetValueOrDefault("W") == tag);
+    }
+
     private void Update(IReadOnlyList<OnlineLobby> found)
     {
         var changed = false;

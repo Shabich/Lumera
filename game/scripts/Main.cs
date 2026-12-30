@@ -74,7 +74,7 @@ public sealed partial class Main : Node
         if (args is null) CheckForUpdate();
         if (args is null) StartOnlineIfFriends();
         if (args is null) ApplyWindow();
-        if (args is null) ShowMenu();
+        if (args is null) ShowFirstScreen();
         else if (args.Menu)
         {
             ShowMenu();
@@ -275,6 +275,7 @@ public sealed partial class Main : Node
         }
 
         RelayStep();
+        WarnAboutFriendsGame();
     }
 
     /// <summary>La relève de l'hôte et le retour chez la bonne partie, pour le monde ouvert.</summary>

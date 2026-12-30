@@ -317,6 +317,8 @@ internal sealed class EosOnline : IOnline
     {
         if (_me is null) return "Pas encore connecté à Internet.";
         Leave();
+        // Attendre d'être sorti : sinon, en revenant aussitôt, la sortie défaisait la nouvelle entrée.
+        await _leaving;
         var done = new TaskCompletionSource<Result>();
         var join = new JoinLobbyByIdOptions { LocalUserId = _me, LobbyId = lobby.Id };
         _lobbies.JoinLobbyById(ref join, null, (ref JoinLobbyByIdCallbackInfo info) => done.SetResult(info.ResultCode));
@@ -376,12 +378,16 @@ internal sealed class EosOnline : IOnline
         _lobbies.KickMember(ref kick, null, (ref KickMemberCallbackInfo _) => { });
     }
 
+    private Task _leaving = Task.CompletedTask;
+
     public void Leave()
     {
         if (_me is null || _joined is null) return;
         var leave = new LeaveLobbyOptions { LocalUserId = _me, LobbyId = _joined };
         _joined = null;
-        _lobbies.LeaveLobby(ref leave, null, (ref LeaveLobbyCallbackInfo _) => { });
+        var left = new TaskCompletionSource<bool>();
+        _leaving = left.Task;
+        _lobbies.LeaveLobby(ref leave, null, (ref LeaveLobbyCallbackInfo _) => left.TrySetResult(true));
     }
 
     public bool IsMember(string peer) => Members(_mine).Contains(peer) || Members(_joined).Contains(peer);

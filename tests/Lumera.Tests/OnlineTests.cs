@@ -250,6 +250,24 @@ public sealed class OnlineTests
     }
 
     [Fact]
+    public void OnRepereLAmiQuiTientNotreMonde()
+    {
+        var cloud = new Cloud();
+        var host = Friends(cloud, "a", "Hôte", out _);
+        var me = Friends(cloud, "b", "Moi", out _);
+        Assert.Null(me.Add(host.MyCode));
+        host.Open = true;
+        host.Extra = () => new() { ["W"] = Claim.Tag("monde").ToString() };
+        Until(() => me.HostingWorld("monde") is not null, () =>
+        {
+            host.Tick(30);
+            me.Tick(30);
+        });
+        Assert.Null(me.HostingWorld("un autre"));
+        Assert.Null(me.HostingWorld(""));
+    }
+
+    [Fact]
     public void UnInconnuHorsDuSalonNEstPasEcoute()
     {
         using var game = new Game();
