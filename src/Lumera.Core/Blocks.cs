@@ -465,7 +465,8 @@ public static class Blocks
     private static readonly Box[] SeabedBoxes = [new(0.08f, 0, 0.08f, 0.92f, 0.07f, 0.92f)];
 
     /// <summary>Ce qui vit sous l'eau : la case reste une case d'eau pour le reste du jeu.</summary>
-    public static bool IsAquatic(Block? b) => b is >= Block.Algue and <= Block.Coquillage or >= Block.EventailAbyssal and <= Block.FrondeVarech;
+    public static bool IsAquatic(Block? b) => b is >= Block.Algue and <= Block.Coquillage or >= Block.EventailAbyssal and <= Block.FrondeVarech
+        or Block.CorailTube or Block.PerleGeante;
 
     public static bool IsWater(Block? b) => b == Block.Eau || IsAquatic(b) || Fluids.IsWaterFlow(b);
 

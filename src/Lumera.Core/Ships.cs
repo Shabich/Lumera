@@ -127,7 +127,7 @@ public sealed partial class TerrainGenerator
             var kind = draw < 40 ? ShipKind.Marchand : draw < 75 || near ? ShipKind.Peche : ShipKind.Pirate;
             var ship = new Ship(kind, x, z, r, rx, rz);
             // Ni navire contre les phares des galeries d'air.
-            if (Seaworthy(ship) && !NearStation(x, z, Math.Max(rx, rz) + 24)) return ship;
+            if (Seaworthy(ship) && !NearStation(x, z, Math.Max(rx, rz) + 24) && !TallWreckNear(x, z, Math.Max(rx, rz) + 18)) return ship;
         }
         return null;
     }

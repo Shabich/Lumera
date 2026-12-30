@@ -417,6 +417,24 @@ Tout se fabrique (à l'établi, au four ou à la main) et se retrouve dans le li
 - **Couleurs** : douze pigments (tirés de plantes et de roches) pour l'enduit, la laine, le verre, les dalles,
   les escaliers et les tapis.
 
+## Les abysses
+
+Dans les **mondes neufs**, la mer au large se creuse en grands bassins et en fosses. À partir de
+32 blocs d'eau, on entre dans les abysses (les mondes déjà créés ne changent pas).
+
+- **Cinq contrées** : forêts de corail, cathédrales de varech, champs de coquilles géantes (bénitiers,
+  Saint-Jacques, conques et leurs perles), jardins engloutis, et la fosse aux cheminées.
+- **Des galeries d'air** : des dômes de verre reliés par des tunnels, où l'on marche au sec. On y
+  descend par une tour à échelle surmontée d'un phare. Casse une paroi et la mer entre !
+- **Des refuges à bulles** : on traverse le voile pour reprendre son souffle.
+- **Des épaves** dans toutes les eaux, des rivages aux fosses : galion brisé, barque retournée, grand
+  mât, nef couchée, voilier du ciel. Leurs coffres sont pleins.
+- **Quinze créatures** : méduse-cathédrale, nautile, dragon de varech, bénitier, limace de soie,
+  bernard-citadelle, raie-constellation, lampyres (paisibles) ; oursin-astre, calmar d'encre,
+  anguille-foudre, scaphandre errant, ver des cheminées, baudroie-lanterne, chapelet des gouffres
+  (dangereux).
+- Une **conque** gardée en poche allonge le souffle (la grande conque encore plus).
+
 ## Commandes
 
 | Touche | Action |

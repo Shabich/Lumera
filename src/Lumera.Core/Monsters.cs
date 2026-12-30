@@ -74,6 +74,8 @@ public sealed partial class Wildlife
         [Species.AnguilleFoudre] = new(12, 1.8, 3.0, 6, Items.Ecailles, 3) { Tactic = Tactic.Charge, Push = 7, Slow = 0.6 },
         [Species.Scaphandrier] = new(11, 1.9, 3.2, 14, (int)Block.Lunargent, 2) { Pace = 0.6, Push = 4, Armored = true },
         [Species.VerCheminee] = new(9, 8, 1.6, 8, Abysses.Coeur, 1) { Tactic = Tactic.Shoot, Shot = 0xFF8828 },
+        [Species.BaudroieLanterne] = new(11, 2.0, 3.4, 10, (int)Block.Lunargent, 2) { Tactic = Tactic.Leap, Pace = 0.5 },
+        [Species.ChapeletGouffres] = new(8, 2.4, 0.8, 8, Abysses.Encre, 2) { Venom = 4, Pace = 0.5 },
         // Le bénitier ne bouge pas : il pince qui le touche.
         [Species.Benitier] = new(2.6, 1.7, 2.5, 10, Abysses.Perle, 2) { Slow = 0.25, Armored = true },
     };

@@ -122,6 +122,48 @@ public sealed class AbyssTests(ITestOutputHelper output)
         }
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(7)]
+    [InlineData(42)]
+    [InlineData(2026)]
+    public void LesAbyssesSontProfondesEtPasTropLoin(long seed)
+    {
+        var g = Sea(seed);
+        var spawn = g.FindSpawn();
+        int near = int.MaxValue, sea = 0, abyss = 0, deepest = 0;
+        for (var z = -2400; z <= 2400; z += 32)
+        for (var x = -2400; x <= 2400; x += 32)
+        {
+            var depth = WorldConst.SeaLevel - g.HeightAt(spawn.X + x, spawn.Z + z);
+            if (depth >= 3) sea++;
+            if (g.SeaZoneAt(spawn.X + x, spawn.Z + z) == SeaZone.Aucune) continue;
+            Assert.True(depth >= TerrainGenerator.AbyssDepth);
+            abyss++;
+            deepest = Math.Max(deepest, depth);
+            near = Math.Min(near, (int)Math.Sqrt(x * x + z * z));
+        }
+        var station = Spiral<SeaStation>(g.StationIn, 14).FirstOrDefault();
+        output.WriteLine($"graine {seed} : abysses à {near} blocs, {abyss} points sur {sea} de mer, jusqu'à {deepest} de fond ; station {station.X},{station.Floor},{station.Z}");
+        Assert.InRange(near, 0, 1600);
+        Assert.True(abyss * 5 > sea, "les abysses sont trop rares dans la mer");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    public void DesEpavesAussiDansLesPetitsFonds(long seed)
+    {
+        var wrecks = Spiral<Wreck>(Sea(seed).WreckIn, 25).ToList();
+        var shallow = wrecks.Count(w => WorldConst.SeaLevel - w.Floor < 13);
+        var deep = wrecks.Count(w => WorldConst.SeaLevel - w.Floor >= TerrainGenerator.AbyssDepth);
+        var mid = wrecks.Count - shallow - deep;
+        output.WriteLine($"graine {seed} : {wrecks.Count} épaves ({shallow} petits fonds, {mid} haute mer, {deep} abysses)");
+        Assert.True(shallow > 0 && mid > 0 && deep > 0);
+    }
+
     [Fact]
     public void LesMondesDAvantNOntNiAbyssesNiMerCreusee()
     {

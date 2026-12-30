@@ -168,7 +168,7 @@ public static class MonumentSurvey
     {
         MonumentKind.VillageAiran or MonumentKind.Observatoire or MonumentKind.NidDragons => Sky,
         MonumentKind.Mine or MonumentKind.Bibliotheque or MonumentKind.SanctuaireCristal or MonumentKind.NidGuivre => Under,
-        MonumentKind.NavireMarchand or MonumentKind.BarquePeche or MonumentKind.NaviresPirate or MonumentKind.CiteEngloutie => Lands[Surface.Mer],
+        MonumentKind.NavireMarchand or MonumentKind.BarquePeche or MonumentKind.NaviresPirate or MonumentKind.CiteEngloutie or >= MonumentKind.StationAbysses => Lands[Surface.Mer],
         MonumentKind.VillageNeli or MonumentKind.Portique or MonumentKind.Borne => Lands[Surface.Lac],
         _ => Lands[generator.SurfaceAt(site.X, site.Z)],
     };

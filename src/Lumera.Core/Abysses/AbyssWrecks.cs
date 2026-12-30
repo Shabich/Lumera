@@ -24,35 +24,70 @@ public sealed partial class TerrainGenerator
     public Wreck? WreckIn(int cx, int cz) =>
         HasAbysses && Options.Structures ? _wrecks.GetOrAdd((cx, cz), key => FindWreck(key.Item1, key.Item2)) : null;
 
+    /// <summary>
+    /// Les épaves sont partout où il y a de l'eau : les abysses, la haute mer, les petits fonds, les
+    /// rivages où un navire s'est échoué, et le fond des lacs (des barques).
+    /// </summary>
     private Wreck? FindWreck(int cx, int cz)
     {
         if (Noise.Hash(Seed + 350, cx, 0, cz) % 100 >= 75) return null;
-        for (var attempt = 0; attempt < 5; attempt++)
+        for (var attempt = 0; attempt < 6; attempt++)
         {
             var r = Noise.Hash(Seed + 351, cx, attempt, cz);
             var x = cx * WreckCell + 24 + (int)((r >> 6) % (WreckCell - 48));
             var z = cz * WreckCell + 24 + (int)((r >> 16) % (WreckCell - 48));
-            if (!DeepEnough(x, z, 13)) continue;
-            int low = HeightAt(x, z), high = low;
+            var center = HeightAt(x, z);
+            // Au plus un banc de sable à fleur d'eau.
+            if (center > WorldConst.SeaLevel + 1) continue;
+            int low = center, high = center;
             foreach (var (dx, dz) in ((int, int)[])[(11, 0), (-11, 0), (0, 11), (0, -11), (7, 7), (-7, -7), (7, -7), (-7, 7)])
             {
                 var h = HeightAt(x + dx, z + dz);
                 (low, high) = (Math.Min(low, h), Math.Max(high, h));
             }
-            if (high - low > 6 || high > WorldConst.SeaLevel - 11 || NearStation(x, z, 34) || NearGallery(x, z, 18)) continue;
+            var lake = Lake(x, z) > 0.4;
+            var floor = (low + high) / 2;
+            var depth = WorldConst.SeaLevel - floor;
+            var pick = (int)((r >> 24) % 5);
+            WreckKind kind;
+            if (lake)
+            {
+                if (depth < 1 || high - low > 5) continue;
+                kind = WreckKind.Barque;
+            }
+            else if (depth >= 13) kind = (WreckKind)pick;
+            else if (depth >= 4)
+                kind = pick switch { 0 or 1 => WreckKind.Barque, 2 => WreckKind.GrandMat, 3 => WreckKind.Galion, _ => WreckKind.Nef };
+            else
+            {
+                // Échoué : il faut la mer tout près.
+                if (WorldConst.SeaLevel - low < 3) continue;
+                kind = pick < 3 ? WreckKind.Barque : WreckKind.Nef;
+            }
+            if (high - low > (depth >= 13 ? 7 : 9)) continue;
+            // Le grand mât doit sortir de l'eau : il ne s'échoue pas trop profond.
+            if (kind == WreckKind.GrandMat && depth > 30) kind = WreckKind.Galion;
+            if (NearStation(x, z, 34) || NearGallery(x, z, 18)) continue;
+            if (InVillage(x, z) || NearShrine(x, z, 30) || NearRare(x, z, 30)) continue;
             var refuge = false;
             for (var j = CellOf(z - 26, RefugeCell); j <= CellOf(z + 26, RefugeCell) && !refuge; j++)
             for (var i = CellOf(x - 26, RefugeCell); i <= CellOf(x + 26, RefugeCell) && !refuge; i++)
                 refuge = RefugeIn(i, j) is { } f && Math.Abs(f.X - x) < 26 && Math.Abs(f.Z - z) < 26;
             if (refuge) continue;
-            if (RuinIn(CellOf(x, RuinCell), CellOf(z, RuinCell)) is { Kind: RuinKind.CiteEngloutie } city && Math.Abs(city.X - x) < 40 && Math.Abs(city.Z - z) < 40) continue;
-            var depth = WorldConst.SeaLevel - high;
-            var kind = (WreckKind)((r >> 24) % 5);
-            // Le grand mât doit sortir de l'eau : il ne s'échoue pas trop profond.
-            if (kind == WreckKind.GrandMat && depth > 30) kind = WreckKind.Galion;
-            return new Wreck(kind, x, (low + high) / 2, z, (r >> 3) % 628 / 100.0, r);
+            if (RuinIn(CellOf(x, RuinCell), CellOf(z, RuinCell)) is { } ruin && Math.Abs(ruin.X - x) < 40 && Math.Abs(ruin.Z - z) < 40) continue;
+            return new Wreck(kind, x, floor, z, (r >> 3) % 628 / 100.0, r);
         }
         return null;
+    }
+
+    /// <summary>Une épave qui monte jusqu'à la surface : les navires n'y passent pas.</summary>
+    private bool TallWreckNear(int x, int z, int reach)
+    {
+        for (var j = CellOf(z - reach, WreckCell); j <= CellOf(z + reach, WreckCell); j++)
+        for (var i = CellOf(x - reach, WreckCell); i <= CellOf(x + reach, WreckCell); i++)
+            if (WreckIn(i, j) is { } w && (w.Kind == WreckKind.GrandMat || w.Floor > WorldConst.SeaLevel - 16) &&
+                Math.Abs(w.X - x) <= reach && Math.Abs(w.Z - z) <= reach) return true;
+        return false;
     }
 
     private bool NearWreck(int x, int z, int margin)
@@ -105,6 +140,22 @@ public sealed partial class TerrainGenerator
                 At(x, (int)Math.Round(y0 + (y1 - y0) * t), z, b);
             }
         }
+        // Un mât debout, penché, sa vergue et ce qui reste de sa voile.
+        void Mast(double u, double v, double y, int tall, double lean)
+        {
+            if (tall < 4) return;
+            Line(u, v, y - 2, u, v + lean * tall, y + tall, Block.TroncSombre);
+            var yard = y + tall - 2;
+            var at = v + lean * (tall - 2);
+            Line(u, at - 4, yard, u, at + 4, yard, Block.TroncSombre);
+            for (var a = -3; a <= 3; a++)
+            for (var k = 1; k <= Math.Min(6, tall - 3); k++)
+                if (Noise.Hash(Seed + 356, w.X + a, k, w.Z + (int)u) % 5 > 1)
+                {
+                    var (x, z) = Spot(u, at + a - lean * k);
+                    At(x, (int)Math.Round(yard) - k, z, Essentials.Wool(a % 3 == 0 ? 1 : 0));
+                }
+        }
         void Cargo(double u, double v, int count, int spread)
         {
             for (var k = 0; k < count; k++)
@@ -122,9 +173,12 @@ public sealed partial class TerrainGenerator
             case WreckKind.Galion:
             {
                 // Brisé en deux : la poupe a gardé son château, la proue a glissé de travers.
-                Hull(chunk, ox, oz, w, new(fx - cos * 4, fy, fz - sin * 4, w.Yaw, tip * 0.34, 0.08, -13, -0.5, 13, 5.2, 6));
+                Hull(chunk, ox, oz, w, new(fx - cos * 4, fy - 1, fz - sin * 4, w.Yaw, tip * 0.34, 0.08, -13, -0.5, 13, 5.2, 6));
                 var (bx, bz) = Spot(5, tip * 3);
-                Hull(chunk, ox, oz, w, new(bx, fy - 1, bz, w.Yaw + tip * 0.55, -tip * 0.62, -0.1, 0.5, 13, 13, 5.2, 6));
+                Hull(chunk, ox, oz, w, new(bx, fy - 2, bz, w.Yaw + tip * 0.55, -tip * 0.62, -0.1, 0.5, 13, 13, 5.2, 6));
+                // Les deux mâts : l'un tient encore, voile en lambeaux ; l'autre s'est couché.
+                Mast(-7, -tip * 1, fy + 4, (int)Math.Min(13, WorldConst.SeaLevel - fy - 8), tip * 0.22);
+                Mast(9, tip * 4, fy + 3, 5, -tip * 0.3);
                 Line(-2, -tip * 3, fy + 2, 7, -tip * 14, fy + 1, Block.TroncSombre);
                 Line(3, -tip * 8, fy + 2, 7, -tip * 10, fy + 1, Block.TroncSombre);
                 Cargo(1, -tip * 2, 9, 4);
@@ -206,7 +260,7 @@ public sealed partial class TerrainGenerator
             default:
             {
                 // Une grande nef marchande couchée sur le flanc, ses cales ouvertes.
-                Hull(chunk, ox, oz, w, new(fx, fy + 1, fz, w.Yaw, tip * 1.15, 0, -13, 13, 13, 5.5, 7));
+                Hull(chunk, ox, oz, w, new(fx, fy - 1, fz, w.Yaw, tip * 1.15, 0, -13, 13, 13, 5.5, 7));
                 Cargo(-3, tip * 8, 12, 4);
                 Cargo(5, tip * 7, 7, 3);
                 Line(2, tip * 6, fy + 1, -4, tip * 16, fy + 1, Block.TroncSombre);

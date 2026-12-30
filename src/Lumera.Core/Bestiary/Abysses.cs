@@ -2,13 +2,14 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-/// <summary>Bestiaire — Abysses. Onze bêtes des fonds : six paisibles, cinq qui attaquent.</summary>
+/// <summary>Bestiaire — Abysses. Quinze bêtes des fonds, qui luisent dans le noir.</summary>
 public static partial class Creatures
 {
     private static CreatureModel[] AbyssBeasts() =>
     [
         MeduseCathedraleModel(), NautileSpiraleModel(), DragonVarechModel(), BenitierModel(), NudibrancheModel(), BernardCitadelleModel(),
         OursinAstreModel(), CalmarEncreModel(), AnguilleFoudreModel(), ScaphandrierModel(), VerCheminéeModel(),
+        BaudroieLanterneModel(), ChapeletGouffresModel(), RaieConstellationModel(), LampyreModel(),
     ];
 
     private static float Sn(float x) => MathF.Sin(x);
@@ -553,6 +554,162 @@ public static partial class Creatures
                 : anim == Anim.Curieux ? new LimbPose(-Snap(t * 6) * 0.45f + 0.08f, 0, Sn(t * 12) * 0.05f)
                 : new LimbPose(Sn(t * 1.3f) * 0.12f, 0, Sn(t * 1.7f) * 0.12f),
             Bob = (_, _) => 0,
+        };
+    }
+
+    // ---------- Baudroie-lanterne ----------
+
+    private static CreatureModel BaudroieLanterneModel()
+    {
+        const int Ink = 0x1C1430, Plum = 0x342050, Lip = 0x684080, Glow = 0x70FFE0, Lure = 0xFFF0A0, Amber = 0xFFB040;
+        var m = new Model();
+        var skin = Speckle(Ink, Plum, Glow, 101, 38);
+        Pivot(m, At(0, 0.85f, 0), Limb.Body);
+        Ball(m, Limb.Body, At(0, 0.85f, 0.05f), At(1.05f, 0.95f, 1.15f), skin);
+        // La grosse lèvre du haut, sur une bouche sans dents où couve une lueur.
+        m.Box(Limb.Body, At(0, 0.78f, -0.54f), At(0.66f, 0.12f, 0.2f), _ => Lip);
+        m.Box(Limb.Body, At(0, 0.67f, -0.52f), At(0.56f, 0.12f, 0.06f), px => new Paint(px.Y == 0 ? Amber : 0x803018, true));
+        foreach (var side in (float[])[-1, 1])
+        {
+            m.Box(Limb.Body, At(side * 0.36f, 1.1f, -0.48f), At(0.18f, 0.18f, 0.08f), px => px.X == px.Columns / 2 && px.Y == px.Rows / 2 ? 0x080410 : new Paint(Lure, true));
+            var fin = side < 0 ? Limb.WingL : Limb.WingR;
+            Pivot(m, At(side * 0.5f, 0.75f, 0.1f), fin);
+            MerPlat(m, fin, 0.72f, [new(side * 0.46f, -0.1f), new(side * 0.95f, 0.25f), new(side * 0.8f, 0.5f), new(side * 0.46f, 0.36f)],
+                (_, edge) => edge < 0.035f ? new Paint(Glow, true) : (Paint)Plum);
+        }
+        // La mâchoire du bas, qui claque.
+        Pivot(m, At(0, 0.62f, -0.1f), Limb.ArmL);
+        m.Box(Limb.ArmL, At(0, 0.5f, -0.4f), At(0.74f, 0.2f, 0.5f), skin);
+        m.Box(Limb.ArmL, At(0, 0.6f, -0.64f), At(0.68f, 0.08f, 0.08f), _ => Lip);
+        // La canne et sa lanterne, loin devant.
+        Pivot(m, At(0, 1.3f, -0.15f), Limb.Head);
+        m.Beam(Limb.Head, At(0, 1.28f, -0.15f), At(0, 1.85f, -0.45f), 0.06f, 0.06f, _ => Lip);
+        m.Beam(Limb.Head, At(0, 1.85f, -0.45f), At(0, 1.7f, -0.92f), 0.045f, 0.045f, _ => Lip);
+        m.Box(Limb.Head, At(0, 1.56f, -0.95f), At(0.24f, 0.26f, 0.24f), Speckle(Lure, Amber, 0xFFFFFF, 102, 6));
+        m.Box(Limb.Head, At(0, 1.56f, -0.95f), At(0.1f, 0.1f, 0.3f), Shine(0xFFFFE8));
+        foreach (var (x, z) in ((float, float)[])[(-0.08f, -0.9f), (0.07f, -1.02f), (0, -0.86f)])
+            m.Beam(Limb.Head, At(x, 1.44f, z), At(x * 2, 1.22f, z), 0.025f, 0.025f, Shine(Amber));
+        Pivot(m, At(0, 0.85f, 0.6f), Limb.Tail);
+        m.Box(Limb.Tail, At(0, 0.85f, 0.72f), At(0.3f, 0.34f, 0.34f), skin);
+        MerDebout(m, Limb.Tail, 0, [new(0.84f, 0.85f), new(1.28f, 1.26f), new(1.14f, 0.85f), new(1.28f, 0.46f)], (_, edge) => edge < 0.04f ? new Paint(Glow, true) : (Paint)Plum);
+        MerDebout(m, Limb.Body, 0, [new(-0.05f, 1.28f), new(0.2f, 1.58f), new(0.3f, 1.34f), new(0.52f, 1.46f), new(0.56f, 1.2f)], (_, edge) => edge < 0.03f ? new Paint(Glow, true) : (Paint)Plum);
+        return new(Species.BaudroieLanterne, "Baudroie-lanterne", "Une belle lumière dans le noir. Derrière, il y a quelqu'un d'affamé.", 0.5f, 4.2f, m.Pivots)
+        {
+            Triangles = m.Tris,
+            Moves = (limb, anim, t) => limb switch
+            {
+                Limb.Body => default(LimbPose),
+                Limb.Head => new LimbPose(Sn(t * 1.7f) * 0.09f, Sn(t * 0.9f) * 0.16f),
+                Limb.ArmL => new LimbPose(anim == Anim.Curieux ? -0.55f * (1 - Snap(t * 6)) : -0.04f - Sn(t * 1.2f) * 0.03f, 0),
+                Limb.Tail => new LimbPose(0, Sn(t * (anim == Anim.Curieux ? 8 : 2.4f)) * 0.35f),
+                _ => new LimbPose(0, 0, Sn(t * 3) * 0.3f * (limb == Limb.WingL ? 1 : -1)),
+            },
+            Bob = (_, t) => Sn(t * 1.1f) * 0.07f,
+        };
+    }
+
+    // ---------- Chapelet des gouffres ----------
+
+    private static CreatureModel ChapeletGouffresModel()
+    {
+        const int Deep = 0x301060, Violet = 0x6030A8, Rose = 0xFF70C0, Blue = 0x60C8FF, Gold = 0xFFE070;
+        var m = new Model { Dot = 1 / 16f };
+        Limb[] chain = [Limb.Body, Limb.Head, Limb.Tail, Limb.Tail2, Limb.Tail3, Limb.Tail4];
+        // Six cloches enfilées, de plus en plus petites, chacune d'une autre lueur.
+        for (var i = 0; i < chain.Length; i++)
+        {
+            var y = 3.5f - i * 0.58f;
+            var size = 0.72f - i * 0.07f;
+            var light = (i % 3) switch { 0 => Rose, 1 => Blue, _ => Gold };
+            var limb = chain[i];
+            var x = MathF.Sin(i * 1.3f) * 0.12f;
+            Pivot(m, At(x, y + 0.25f, 0), limb);
+            m.Box(limb, At(x, y, 0), At(size, 0.24f, size), px => px.Face == Face.Bottom ? new Paint(light, true) : px.X % 4 == 0 ? new Paint(light, true) : (Paint)(px.Y == 0 ? Violet : Deep));
+            m.Box(limb, At(x, y + 0.17f, 0), At(size * 0.62f, 0.12f, size * 0.62f), Speckle(Violet, Deep, light, 111 + i, 10));
+            m.Box(limb, At(x, y - 0.2f, 0), At(0.09f, 0.18f, 0.09f), Shine(light));
+            // Des filaments urticants de chaque côté.
+            foreach (var side in (float[])[-1, 1])
+            {
+                var root = At(x + side * size * 0.44f, y - 0.1f, side * 0.1f);
+                var end = root + At(side * (0.2f + i % 2 * 0.12f), -0.7f - i % 3 * 0.18f, side * 0.06f);
+                m.Beam(limb, root, end, 0.028f, 0.028f, px => px.Y % 4 == 0 ? new Paint(light, true) : (Paint)Violet);
+                m.Box(limb, end, At(0.07f, 0.07f, 0.07f), Shine(light));
+            }
+        }
+        return new(Species.ChapeletGouffres, "Chapelet des gouffres", "Un collier de cloches qui dérive. Ses filaments brûlent longtemps.", 0.45f, 1.1f, m.Pivots)
+        {
+            Triangles = m.Tris,
+            Moves = (limb, anim, t) => limb == Limb.Body ? default(LimbPose)
+                : anim == Anim.Curieux ? new LimbPose(Snap(t * 6 - (int)limb * 0.5f) * 0.5f, 0, Sn(t * 14 - (int)limb) * 0.25f)
+                : new LimbPose(Sn(t * 1.4f - (int)limb) * 0.12f, 0, Sn(t * 1.1f - (int)limb * 1.4f) * 0.18f),
+            Bob = (_, t) => Sn(t * 0.9f) * 0.2f,
+        };
+    }
+
+    // ---------- Raie-constellation ----------
+
+    private static CreatureModel RaieConstellationModel()
+    {
+        const int Night = 0x101838, Indigo = 0x24306C, Star = 0xE8F4FF, Cyan = 0x60E8F0, Belly = 0x8090C8;
+        var m = new Model { Dot = 1 / 16f };
+        var back = Speckle(Night, Indigo, Star, 121, 26);
+        Pivot(m, At(0, 0.6f, 0), Limb.Body);
+        m.Box(Limb.Body, At(0, 0.6f, 0), At(0.62f, 0.22f, 1.3f), px => px.Face == Face.Bottom ? Belly : back(px));
+        foreach (var side in (float[])[-1, 1])
+        {
+            var wing = side < 0 ? Limb.WingL : Limb.WingR;
+            Pivot(m, At(side * 0.3f, 0.6f, 0), wing);
+            MerPlat(m, wing, 0.6f, [new(side * 0.28f, -0.55f), new(side * 1.2f, -0.18f), new(side * 1.85f, 0.42f), new(side * 1.05f, 0.34f), new(side * 0.28f, 0.6f)], (p, edge) =>
+                edge < 0.045f ? new Paint(Cyan, true)
+                : Pelt.Grain((int)(p.X * 16), (int)(p.Y * 16), 122, 34) == 0 ? new Paint(Star, true)
+                : (Paint)(MathF.Abs(p.X) > 1 ? Indigo : Night));
+            // Les deux cornes de tête, et un œil de chaque côté.
+            m.Beam(Limb.Body, At(side * 0.22f, 0.6f, -0.62f), At(side * 0.3f, 0.56f, -0.98f), 0.12f, 0.07f, px => px.Along > 0.7f ? new Paint(Cyan, true) : (Paint)Indigo);
+            m.Box(Limb.Body, At(side * 0.315f, 0.65f, -0.5f), At(0.02f, 0.08f, 0.1f), Shine(0xFFF0A0));
+        }
+        Pivot(m, At(0, 0.6f, 0.65f), Limb.Tail);
+        m.Beam(Limb.Tail, At(0, 0.6f, 0.62f), At(0, 0.6f, 1.5f), 0.1f, 0.08f, px => (Paint)Indigo);
+        Pivot(m, At(0, 0.6f, 1.5f), Limb.Tail2);
+        m.Beam(Limb.Tail2, At(0, 0.6f, 1.48f), At(0, 0.6f, 2.3f), 0.05f, 0.04f, _ => Night);
+        m.Box(Limb.Tail2, At(0, 0.6f, 2.34f), At(0.12f, 0.12f, 0.12f), Shine(Cyan));
+        m.Scale(1.2f);
+        return new(Species.RaieConstellation, "Raie-constellation", "Elle porte un ciel étoilé sur le dos et vole au ralenti au fond de la mer.", 1.1f, 3.2f, m.Pivots)
+        {
+            Triangles = m.Tris,
+            Moves = (limb, anim, t) => limb switch
+            {
+                Limb.Body => default(LimbPose),
+                Limb.WingL => new LimbPose(0, 0, Sn(t * 1.8f) * 0.34f),
+                Limb.WingR => new LimbPose(0, 0, -Sn(t * 1.8f) * 0.34f),
+                _ => new LimbPose(Sn(t * 1.8f - (int)limb) * 0.08f, Sn(t * 1.1f) * 0.12f),
+            },
+            Bob = (_, t) => Sn(t * 1.8f + 1.5f) * 0.1f,
+        };
+    }
+
+    // ---------- Lampyre des fonds ----------
+
+    private static CreatureModel LampyreModel()
+    {
+        const int Back = 0x183858, Silver = 0x78A8C8, Glow = 0x90FFF0, Gold = 0xFFE880;
+        var m = new Model();
+        Func<Pixel, Paint> skin = px =>
+            px.Face is Face.Left or Face.Right && px.Y == 1 && px.X % 3 == 1 ? new Paint(Glow, true)
+            : px.Face == Face.Top || px.Y >= px.Rows - 2 && px.Face != Face.Bottom ? Back : Silver;
+        Pivot(m, At(0, 0.3f, 0), Limb.Body);
+        m.Box(Limb.Body, At(0, 0.3f, -0.05f), At(0.14f, 0.22f, 0.36f), skin);
+        foreach (var side in (float[])[-1, 1])
+            m.Box(Limb.Body, At(side * 0.075f, 0.34f, -0.17f), At(0.012f, 0.08f, 0.08f), px => px.X == 1 && px.Y == 0 ? new Paint(0x081018, false) : new Paint(Gold, true));
+        m.Box(Limb.Body, At(0, 0.2f, -0.2f), At(0.08f, 0.05f, 0.08f), Shine(Gold));
+        Pivot(m, At(0, 0.3f, 0.13f), Limb.Tail);
+        m.Box(Limb.Tail, At(0, 0.3f, 0.19f), At(0.08f, 0.13f, 0.14f), skin);
+        MerDebout(m, Limb.Tail, 0, [new(0.24f, 0.3f), new(0.4f, 0.44f), new(0.35f, 0.3f), new(0.4f, 0.16f)], (_, edge) => edge < 0.02f ? new Paint(Glow, true) : (Paint)Back);
+        MerDebout(m, Limb.Body, 0, [new(-0.1f, 0.4f), new(0.04f, 0.5f), new(0.1f, 0.4f)], (_, _) => new Paint(Glow, true));
+        return new(Species.Lampyre, "Lampyre des fonds", "Petits poissons-lanternes qui vont en bancs et s'éparpillent d'un éclair.", 1.2f, 3.8f, m.Pivots)
+        {
+            Triangles = m.Tris,
+            Moves = (limb, anim, t) => limb == Limb.Tail ? new LimbPose(0, Sn(t * (anim == Anim.Fuite ? 18 : 8)) * 0.4f) : default(LimbPose),
+            Bob = (_, t) => Sn(t * 2.3f) * 0.05f,
         };
     }
 }

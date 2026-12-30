@@ -45,7 +45,8 @@ public static class Hits
         Species.Orque or Species.Carpe or Species.Meduse or Species.Etincelle or Species.Hippocampe or Species.Aiguillette
             or Species.Requin or Species.RaieManteau or Species.PieuvrePeintre or Species.MureneRuban or Species.TortueMarine
             or Species.DauphinComete or Species.PoissonAbysses or Species.MeduseCathedrale or Species.NautileSpirale or Species.DragonVarech
-            or Species.Nudibranche or Species.CalmarEncre or Species.AnguilleFoudre or Species.VerCheminee => HurtFamily.Aquatique,
+            or Species.Nudibranche or Species.CalmarEncre or Species.AnguilleFoudre or Species.VerCheminee
+            or Species.BaudroieLanterne or Species.ChapeletGouffres or Species.RaieConstellation or Species.Lampyre => HurtFamily.Aquatique,
         Species.PapillonVitrail or Species.Libellule or Species.ScorpionAmbre or Species.AraigneeTisseuse or Species.Crabe
             or Species.HomardForteresse or Species.VerSables or Species.BernardCitadelle or Species.OursinAstre => HurtFamily.Insecte,
         Species.Golem or Species.GolemMontagne or Species.Benitier or Species.Scaphandrier => HurtFamily.Pierre,

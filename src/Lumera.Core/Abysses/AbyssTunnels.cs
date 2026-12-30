@@ -34,23 +34,26 @@ public sealed partial class TerrainGenerator
 
     private SeaStation? FindStation(int cx, int cz)
     {
-        for (var attempt = 0; attempt < 12; attempt++)
+        for (var attempt = 0; attempt < 40; attempt++)
         {
             var r = Noise.Hash(Seed + 320, cx, attempt, cz);
             var x = cx * StationCell + 30 + (int)((r >> 6) % (StationCell - 60));
             var z = cz * StationCell + 30 + (int)((r >> 17) % (StationCell - 60));
-            if (!DeepEnough(x, z, 18)) continue;
+            if (!DeepEnough(x, z, AbyssDepth + 2)) continue;
             var floor = 0;
+            var low = WorldConst.Height;
             var fits = true;
             for (var dz = -12; dz <= 12 && fits; dz += 3)
             for (var dx = -12; dx <= 18 && fits; dx += 3)
             {
                 if (dx * dx + dz * dz > 144 && (dx < 9 || Math.Abs(dz) > 6)) continue;
                 var h = HeightAt(x + dx, z + dz);
-                fits = h <= WorldConst.SeaLevel - 13;
+                fits = h <= WorldConst.SeaLevel - AbyssDepth + 4;
                 floor = Math.Max(floor, h + 1);
+                low = Math.Min(low, h + 1);
             }
-            if (!fits || floor + SeaStation.Rise + 3 > WorldConst.SeaLevel || Lake(x, z) > 0.2) continue;
+            // Sur un fond assez égal : un dôme perché sur un haut socle aurait l'air d'un donjon.
+            if (!fits || floor - low > 7 || floor + SeaStation.Rise + 3 > WorldConst.SeaLevel || Lake(x, z) > 0.2) continue;
             return new SeaStation(x, floor, z, r);
         }
         return null;
@@ -65,7 +68,7 @@ public sealed partial class TerrainGenerator
             if (r % 100 >= 55) return null;
             var x = key.Item1 * RefugeCell + 14 + (int)((r >> 7) % (RefugeCell - 28));
             var z = key.Item2 * RefugeCell + 14 + (int)((r >> 17) % (RefugeCell - 28));
-            if (!DeepEnough(x, z, 12)) return null;
+            if (!DeepEnough(x, z, AbyssDepth)) return null;
             var floor = 0;
             for (var dz = -5; dz <= 5; dz++)
             for (var dx = -5; dx <= 6; dx++)
@@ -115,7 +118,7 @@ public sealed partial class TerrainGenerator
                 for (var dz = -2; dz <= 2; dz += 2)
                 for (var dx = -2; dx <= 2; dx += 2)
                     high = Math.Max(high, HeightAt(px + dx, pz + dz) + 1);
-                if (high > WorldConst.SeaLevel - 7) return null;
+                if (high > WorldConst.SeaLevel - 22) return null;
             }
             floor[i] = high;
         }
@@ -340,6 +343,11 @@ public sealed partial class TerrainGenerator
             At(s.X + v, f + 3, s.Z - 9, Block.Nacre);
             At(s.X - 9, f + 3, s.Z + v, Block.Nacre);
         }
+        // Des anneaux de nacre ceinturent la tour, avec une lampe à chaque point cardinal.
+        for (var y = f + 12; y < sea - 2; y += 9)
+            for (var dz = -4; dz <= 4; dz++)
+            for (var dx = -4; dx <= 4; dx++)
+                if (dx * dx + dz * dz is > 12 and <= 18) At(s.ShaftX + dx, y, s.Z + dz, dx == 0 || dz == 0 ? Block.LampeNacre : Block.Nacre);
         // L'échelle de la tour, contre la paroi nord du puits, et un palier de temps en temps.
         var ladder = Kit.Find(0, "Échelle").First;
         for (var y = f + 1; y <= sea; y++) At(s.ShaftX, y, s.Z - 2, ladder);

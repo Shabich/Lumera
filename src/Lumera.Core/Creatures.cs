@@ -15,7 +15,8 @@ public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balanci
     Songecreux, Chuchoteur, Pantin, MangeReves, BrameNuit, MainRampante,
     Ecumeur, CapitaineEcumeur,
     // Les abysses (Bestiary/Abysses.cs).
-    MeduseCathedrale, NautileSpirale, DragonVarech, Benitier, Nudibranche, BernardCitadelle, OursinAstre, CalmarEncre, AnguilleFoudre, Scaphandrier, VerCheminee }
+    MeduseCathedrale, NautileSpirale, DragonVarech, Benitier, Nudibranche, BernardCitadelle, OursinAstre, CalmarEncre, AnguilleFoudre, Scaphandrier, VerCheminee,
+    BaudroieLanterne, ChapeletGouffres, RaieConstellation, Lampyre }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR }
 

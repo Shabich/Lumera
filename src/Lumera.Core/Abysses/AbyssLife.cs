@@ -4,15 +4,15 @@ namespace Lumera.Core;
 public sealed partial class Wildlife
 {
     /// <summary>Habitants des fonds au plus autour d'un joueur.</summary>
-    public const int AbyssPerPlayer = 11;
+    public const int AbyssPerPlayer = 16;
 
     private static readonly IReadOnlyDictionary<SeaZone, Species[]> Dwellers = new Dictionary<SeaZone, Species[]>
     {
-        [SeaZone.Corail] = [Species.Nudibranche, Species.Nudibranche, Species.NautileSpirale, Species.BernardCitadelle, Species.OursinAstre, Species.DragonVarech],
-        [SeaZone.Varech] = [Species.DragonVarech, Species.DragonVarech, Species.NautileSpirale, Species.MeduseCathedrale, Species.AnguilleFoudre],
-        [SeaZone.Coquilles] = [Species.Benitier, Species.Benitier, Species.BernardCitadelle, Species.Nudibranche, Species.NautileSpirale, Species.OursinAstre],
-        [SeaZone.Jardins] = [Species.MeduseCathedrale, Species.NautileSpirale, Species.Nudibranche, Species.BernardCitadelle, Species.CalmarEncre],
-        [SeaZone.Fosse] = [Species.VerCheminee, Species.VerCheminee, Species.CalmarEncre, Species.AnguilleFoudre, Species.MeduseCathedrale, Species.OursinAstre],
+        [SeaZone.Corail] = [Species.Nudibranche, Species.Nudibranche, Species.NautileSpirale, Species.BernardCitadelle, Species.OursinAstre, Species.DragonVarech, Species.Lampyre],
+        [SeaZone.Varech] = [Species.DragonVarech, Species.DragonVarech, Species.NautileSpirale, Species.MeduseCathedrale, Species.AnguilleFoudre, Species.Lampyre],
+        [SeaZone.Coquilles] = [Species.Benitier, Species.Benitier, Species.BernardCitadelle, Species.Nudibranche, Species.NautileSpirale, Species.OursinAstre, Species.RaieConstellation],
+        [SeaZone.Jardins] = [Species.MeduseCathedrale, Species.NautileSpirale, Species.Nudibranche, Species.BernardCitadelle, Species.CalmarEncre, Species.RaieConstellation, Species.Lampyre, Species.ChapeletGouffres],
+        [SeaZone.Fosse] = [Species.VerCheminee, Species.VerCheminee, Species.CalmarEncre, Species.AnguilleFoudre, Species.MeduseCathedrale, Species.OursinAstre, Species.BaudroieLanterne, Species.BaudroieLanterne, Species.ChapeletGouffres, Species.Lampyre],
     };
 
     private void SummonAbyss(World world, Presence near)

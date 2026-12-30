@@ -14,15 +14,23 @@ public sealed partial class TerrainGenerator
 
     private bool HasAbysses => Relief >= SeaRelief;
 
-    /// <summary>La mer au large s'enfonce un peu, et des fosses la traversent. Les côtes ne bougent pas.</summary>
+    /// <summary>À partir de cette profondeur d'eau, on est dans les abysses : la vie et les galeries des fonds.</summary>
+    public const int AbyssDepth = 32;
+
+    /// <summary>
+    /// La mer au large se creuse en grands bassins, traversés de fosses. Les côtes et les petits fonds ne
+    /// bougent pas : la pente ne commence que là où la mer d'origine avait déjà sept blocs d'eau.
+    /// </summary>
     private int DeepenSea(int x, int z, int height)
     {
         var depth = WorldConst.SeaLevel - height;
         if (depth <= 7 || Lake(x, z) > 0.3) return height;
-        var extra = Math.Min(depth / 2, 14) * Math.Min(depth - 7, 10) / 10;
-        extra += (int)(TrenchAt(x, z) * 36 * Math.Clamp((depth - 12) / 12.0, 0, 1));
-        // Jamais plus de 62 blocs d'eau là où la mer d'origine était moins creuse.
-        return Math.Min(height, Math.Max(height - extra, WorldConst.SeaLevel - 62));
+        var open = Math.Clamp((depth - 7) / 14.0, 0, 1);
+        open = open * open * (3 - 2 * open);
+        var basin = Math.Clamp((Noise.Value2(Seed + 305, x, z, 380) - 20000) / 16000.0, 0, 1);
+        var extra = (int)(open * (18 + 22 * basin) + TrenchAt(x, z) * 24 * Math.Clamp((depth - 14) / 12.0, 0, 1));
+        // Jamais plus de 84 blocs d'eau là où la mer d'origine était moins creuse.
+        return Math.Min(height, Math.Max(height - extra, WorldConst.SeaLevel - 84));
     }
 
     /// <summary>0 hors des fosses, 1 au plus creux ; les bords tombent vite.</summary>
@@ -40,13 +48,13 @@ public sealed partial class TerrainGenerator
     private SeaZone SeaZoneAt(int x, int z, int floor)
     {
         var depth = WorldConst.SeaLevel - floor;
-        if (depth < 5 || Lake(x, z) > 0.4) return SeaZone.Aucune;
-        if (depth >= 24 && TrenchAt(x, z) > 0.45) return SeaZone.Fosse;
+        if (depth < AbyssDepth || Lake(x, z) > 0.4) return SeaZone.Aucune;
+        if (depth >= 50 && TrenchAt(x, z) > 0.45) return SeaZone.Fosse;
         // Un bruit fin brouille les frontières.
         var n = Noise.Value2(Seed + 300, x, z, 150) + (Noise.Value2(Seed + 303, x, z, 17) - 32768) / 8;
         var m = Noise.Value2(Seed + 301, x, z, 170) + (Noise.Value2(Seed + 304, x, z, 19) - 32768) / 8;
         if (n < 29000) return SeaZone.Corail;
-        if (n > 37500 && depth >= 14) return SeaZone.Varech;
+        if (n > 37500) return SeaZone.Varech;
         return m < 32768 ? SeaZone.Coquilles : SeaZone.Jardins;
     }
 
@@ -145,7 +153,7 @@ public sealed partial class TerrainGenerator
     private void Kelp(SeaPut at, int x, int floor, int z, uint r)
     {
         var room = WorldConst.SeaLevel - floor - 3;
-        var tall = Math.Min(room, 11 + (int)(r % 22));
+        var tall = Math.Min(room, 16 + (int)(r % 28));
         if (tall < 7) return;
         double phase = (r >> 8) % 628 / 100.0, wide = 0.9 + (r >> 4) % 10 / 12.0;
         int lx = x, lz = z;
