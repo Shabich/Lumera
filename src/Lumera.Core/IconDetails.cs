@@ -283,11 +283,10 @@ public static partial class Textures
         // Une épée en diagonale : lame claire sur le dessus, garde en travers, poignée de cuir.
         void Sword(int blade)
         {
-            s.Bar(11, 21, 22, 10, 4.6f, blade);
-            // La pointe : la lame s'effile jusqu'à un seul point, en suivant la diagonale.
-            s.Fill((x, y) => x - y is >= 11 and <= 28 && Math.Abs(x + y - 31.5f) <= (28 - (x - y)) * 0.3f + 0.6f,
-                (x, y) => x + y < 31 ? Tone(blade, 1.12f) : Tone(blade, 0.9f));
-            s.Bar(12, 19, 27, 4, 1.2f, Tone(blade, 1.35f));
+            // La lame : largeur égale tout du long, puis une pointe effilée dans son prolongement.
+            s.Fill((x, y) => x - y >= -12 && Math.Abs(x + y - 31.5f) <= Math.Min(3f, (29.5f - (x - y)) * 0.23f),
+                (x, y) => x + y < 31 ? Tone(blade, 1.12f) : x + y > 32 ? Tone(blade, 0.86f) : blade);
+            s.Bar(12, 19, 24, 7, 1.2f, Tone(blade, 1.35f));
             s.Bar(5.5f, 17.5f, 14.5f, 26.5f, 2.8f, 0x9A7A34);
             s.Bar(9, 23, 4, 28, 3, Leather);
             s.Ball(3.5f, 28.5f, 2.2f, 2.2f, 0xD9B45A);

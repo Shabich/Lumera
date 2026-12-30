@@ -124,10 +124,16 @@ var catalogue = new Lazy<JsonElement>(() =>
     });
     var objects = Items.List.Where(i => i.Id >= 1000 && i.Id < Kit.FirstId).Select(i => new
     {
-        id = $"objet:{i.Id}", kind = "Objets", name = i.Name, role = $"{i.Role} {Recipe(i.Id)}", version = GameInfo.Version,
+        id = $"objet:{i.Id}", kind = Shelf(i), name = i.Name, role = $"{i.Role} {Recipe(i.Id)}", version = GameInfo.Version,
         shape = "Flat", top = $"/texture/{i.Icon}.png", side = $"/texture/{i.Icon}.png", bottom = $"/texture/{i.Icon}.png",
         older = Older(i.Icon),
     });
+    // Des rubriques pour s'y retrouver : armes, armures et parures, outils, puis le reste.
+    static string Shelf(ItemInfo i) =>
+        i.Id is >= 1100 and < 1150 || i.Tool is ToolKind.Sword or ToolKind.Weapon or ToolKind.Ranged or ToolKind.Shield ? "Armes"
+        : Gear.Families.Concat(Gear.Armors).Any(f => f.Contains(i.Id)) ? "Armures et parures"
+        : i.Tool != ToolKind.None ? "Outils"
+        : "Objets";
     static string Recipe(int item) => Recipes.List.FirstOrDefault(r => r.Result == item) is { } r
         ? "Recette : " + string.Join(", ", r.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}")) +
           (r.Station switch { Station.Workbench => " (à l'établi).", Station.Furnace => " (au four).", _ => "." })
