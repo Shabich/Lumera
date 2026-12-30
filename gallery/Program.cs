@@ -154,6 +154,36 @@ var catalogue = new Lazy<JsonElement>(() =>
     return JsonSerializer.SerializeToElement(creatures.Concat<object>(blocks).Concat(building).Concat(objects).Concat(textures).Concat(sounds).ToArray(), compact);
 });
 
+// Les monuments se comptent en arrière-plan : la galerie s'ouvre sans attendre.
+var cache = Path.Combine(root, "gallery", "cache");
+var survey = Task.Run(() => MonumentSurvey.LoadOrMeasure(cache));
+
+app.MapGet("/api/monuments", () =>
+{
+    if (survey.IsFaulted)
+    {
+        Console.Error.WriteLine(survey.Exception);
+        return Results.Json(new { ready = false, message = "Le comptage des monuments a échoué : voir le terminal de la galerie." }, compact);
+    }
+    if (!survey.IsCompletedSuccessfully) return Results.Json(new { ready = false, message = MonumentSurvey.Progress }, compact);
+    var result = survey.Result;
+    var photos = ViewFiles();
+    var items = result.Monuments.Select(m => new
+    {
+        id = $"monument:{m.Name}", kind = "Monuments", name = m.Name, role = m.Role, version = GameInfo.Version,
+        shape = "Monument", side = m.Image is null ? "" : $"/monument/{m.Image}?k={result.Key}", older = Array.Empty<object>(),
+        photo = m.View is not null && photos.FirstOrDefault(f => Path.GetFileNameWithoutExtension(f) == m.View) is { } f
+            ? $"/vue/{Uri.EscapeDataString(f)}" : null,
+        m.Biomes, m.Width, m.Depth, m.Height, m.Below, m.Sizes, m.Neighbour, m.FromStart, m.Cut,
+    });
+    return Results.Json(new { ready = true, result.Seeds, result.TotalKm2, items }, compact);
+});
+
+app.MapGet("/monument/{name}.png", (string name) =>
+    Enum.TryParse<MonumentKind>(name, out var kind) && Enum.IsDefined(kind) && File.Exists(Path.Combine(cache, $"{kind}.png"))
+        ? Results.File(Path.Combine(cache, $"{kind}.png"), "image/png")
+        : Results.NotFound());
+
 app.MapGet("/api/items", () =>
 {
     // Les vues sont relues à chaque fois : les photos peuvent être reprises sans redémarrer.
