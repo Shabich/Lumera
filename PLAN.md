@@ -45,7 +45,7 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 1. [ ] Blocs vivants : le coffre s'ouvre vraiment ; portes qui pivotent ; et de même pour ce qui s'y prête
       (volets, fours qui s'allument, lit, lanternes…).
       Fait : coffre, portes, trappes, volets, portillons, four allumé.
-2. [ ] (1re passe faite : soleil, ombres de nuages, reflets sur l'eau, halo) Shaders pour un rendu plus réaliste (lumière, eau, feuillage qui bouge, brume, reflets).
+2. [x] (soleil, ombres portées réglables, ombres de nuages, reflets sur l'eau, halo) Shaders pour un rendu plus réaliste (lumière, eau, feuillage qui bouge, brume, reflets).
 3. [x] Vrais nuages en volume, qui s'entremêlent aux îles volantes.
 4. [x] (forêts, jungle, pins des brumes ; à juger en jouant) **Priorité** — Arbres : bien plus grands et détaillés (les îles volantes, jugées magnifiques, donnent le niveau
       à atteindre partout). Hauteurs différentes, plusieurs espèces cohérentes par région, racines, branches,
@@ -83,13 +83,13 @@ Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels s
 - [x] Navires en mer : marchands, pêcheurs, pirates qui pillent et attaquent. (à voir en jeu)
 
 ## Demandes du 2026-12-30, en autonomie
-1. [ ] **Priorité** — Images par seconde : on peut tomber sous 20 ; viser bien au-dessus partout.
-2. [ ] Les navires naviguent : ils avancent sur l'eau.
-3. [ ] Coups ressentis : recul, bruit, éclat à l'écran pour les dégâts reçus et donnés.
-4. [ ] Fissures progressives sur le bloc qu'on casse.
-5. [ ] Consommables : la main bouge, un bruit.
-6. [ ] Une animation d'attaque propre à chaque monstre.
-7. [ ] Menus et interfaces plus travaillés (regarder comment font les jeux de blocs).
+1. [x] **Priorité** — Images par seconde : au-dessus de 80 en plein écran avec ombres (à confirmer en jouant).
+2. [x] Les navires naviguent : ils avancent sur l'eau.
+3. [x] Coups ressentis : recul, bruit, éclat à l'écran pour les dégâts reçus et donnés.
+4. [x] Fissures progressives sur le bloc qu'on casse.
+5. [x] Consommables : la main bouge, un bruit.
+6. [x] Une animation d'attaque propre à chaque monstre.
+7. [x] Menus et interfaces plus travaillés (à essayer au clic).
 
 ## Faces des blocs (demande du 2026-12-29)
 
