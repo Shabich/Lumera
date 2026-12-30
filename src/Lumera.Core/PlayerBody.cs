@@ -1,6 +1,7 @@
 namespace Lumera.Core;
 
-public readonly record struct MoveInput(float X, float Z, bool Jump, bool Sprint, bool Down);
+/// <param name="Climb">Monture volante ou nageuse : la part du mouvement qui monte (+) ou descend (−), selon le regard.</param>
+public readonly record struct MoveInput(float X, float Z, bool Jump, bool Sprint, bool Down, float Climb = 0);
 
 /// <summary>Déplacement et collisions d'un joueur contre les blocs. La position est celle des pieds.</summary>
 public sealed class PlayerBody
@@ -229,9 +230,9 @@ public sealed class PlayerBody
         double scale = length > 1 ? speed / length : speed;
 
         if (flying)
-            VelocityY = input.Jump ? speed * 0.7 : input.Down ? -speed * 0.7 : 0;
+            VelocityY = input.Jump ? speed * 0.7 : input.Down ? -speed * 0.7 : Saddles.Flies(Mount) ? speed * input.Climb : 0;
         else if (swimmer && inWater)
-            VelocityY = input.Jump ? 6 : input.Down ? -6 : 0;
+            VelocityY = input.Jump ? 6 : input.Down ? -6 : speed * input.Climb;
         else if (inWater)
             VelocityY = input.Jump ? 3.2 : Math.Max(VelocityY - 8 * dt, -2.5);
         else

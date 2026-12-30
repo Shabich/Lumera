@@ -26,6 +26,8 @@ public sealed partial class Game
     private int _look;
     private bool _wasRiding;
 
+    /// <summary>La monture du joueur, pour les essais.</summary>
+    public Species? MountedOn => _body.Mount;
     private bool Riding => _body.Mount is not null || _ride is not null;
     /// <summary>En selle, la vue passe derrière (V pour revenir aux yeux).</summary>
     private bool SeenFromBehind => Riding && _behind;

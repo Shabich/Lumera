@@ -146,7 +146,7 @@ public sealed partial class AutoCapture : Node
         _game.Paused = false;
         Pointer.Mode = Input.MouseModeEnum.Captured;
         // La plante d'essai et l'autel d'essai attendent que le monde soit affiché.
-        SetProcess(_options.Plant > 0 || _options.Offering);
+        SetProcess(_options.Plant > 0 || _options.Offering || _options.Ride is not null);
     }
 
     public override void _Process(double delta)
@@ -212,6 +212,12 @@ public sealed partial class AutoCapture : Node
                 {
                     _game.StageDeaths(shooters);
                     _game.TestShooters();
+                }
+                // En visite, la mise en place est faite : on rend la main et on ne prend aucune image.
+                if (_options.Capture.Length == 0)
+                {
+                    if (_options.Ride is not null) GD.Print($"VISITE en selle : {_game.MountedOn}");
+                    SetProcess(false);
                 }
             }
             else if (_elapsed > (_options.Film is null ? 90 : 900)) Fail("le monde n'est pas affiché après 90 s");

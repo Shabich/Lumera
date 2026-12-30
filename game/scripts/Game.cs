@@ -941,12 +941,16 @@ public sealed partial class Game : Node3D
         var sin = MathF.Sin(_yaw);
         var cos = MathF.Cos(_yaw);
         _deck.Carry(_body, Wild);
+        // En vol ou à la nage sur une monture, on va là où vise le repère du milieu.
+        var aimed = Saddles.Flies(_body.Mount) || Saddles.Swims(_body.Mount);
+        var level = aimed ? forward * MathF.Cos(_pitch) : forward;
         _ships.Step(_world, _body, new MoveInput(
-            cos * side - sin * forward,
-            -sin * side - cos * forward,
+            cos * side - sin * level,
+            -sin * side - cos * level,
             Pressed(Act.Jump),
             Pressed(Act.Run),
-            Pressed(Act.Descend)), delta);
+            Pressed(Act.Descend),
+            aimed ? forward * MathF.Sin(_pitch) : 0), delta);
         _deck.Settle(_body, Wild, _world.Peek);
         Breathe();
         CatchFall(_world.PeekAfloat);
