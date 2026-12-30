@@ -171,6 +171,8 @@ public sealed partial class CreatureView : Node3D
             var wanted = new Vector3(pose.Pitch * (lift > 0 ? 0.4f : 1) + lift, pose.Yaw, pose.Roll);
             // Le bras armé se tend pour viser, ou monte le pavois.
             if (limb == Limb.ArmR && _item is not null && Stance != 0) wanted = new Vector3(Stance == 1 ? 1.5f : 1.0f, 0, 0);
+            // Couché dans l'eau, on relève la tête pour voir devant.
+            if (limb == Limb.Head && Swimming) wanted.X += 0.8f;
             node.Rotation = node.Rotation.Lerp(wanted, blend);
             // Le pavois reste debout quel que soit l'angle du bras.
             // Le harpon levé, lui, pointe vers l'avant.
