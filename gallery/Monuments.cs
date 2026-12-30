@@ -240,8 +240,22 @@ public static class Isometric
                 blocks.TryGetValue(new(p.X + dx, p.Y + dy, p.Z + dz), out var other) && Blocks.Get(other).Shape == Blocks.Get(Block.Pierre).Shape;
             var (upper, side) = Colors.GetOrAdd(block, b =>
                 (Textures.Average(Textures.Draw(Blocks.Get(b).Top).Color), Textures.Average(Textures.Draw(Blocks.Get(b).Side).Color)));
-            // Les petites formes (fleurs, clôtures…) sont dessinées plus étroites qu'un bloc.
-            var full = Blocks.Get(block).Shape == Blocks.Get(Block.Pierre).Shape;
+            // Les dalles, escaliers et autres formes sont dessinés avec leurs vrais volumes ; les plantes
+            // en croix, plus étroites qu'un bloc.
+            var info = Blocks.Get(block);
+            var full = info.Shape == Blocks.Get(Block.Pierre).Shape;
+            if (info.Shapes is { } boxes)
+            {
+                foreach (var b in boxes.OrderBy(b => b.Y0).ThenBy(b => b.X0 + b.Z0))
+                {
+                    double bx0 = p.X - 0.5 + b.X0, bx1 = p.X - 0.5 + b.X1, bz0 = p.Z - 0.5 + b.Z0, bz1 = p.Z - 0.5 + b.Z1,
+                        by0 = p.Y + b.Y0, by1 = p.Y + b.Y1;
+                    Face([(bx0, by1, bz0), (bx1, by1, bz0), (bx1, by1, bz1), (bx0, by1, bz1)], upper, 1.08);
+                    Face([(bx0, by0, bz1), (bx1, by0, bz1), (bx1, by1, bz1), (bx0, by1, bz1)], side, 0.82);
+                    Face([(bx1, by0, bz0), (bx1, by0, bz1), (bx1, by1, bz1), (bx1, by1, bz0)], side, 0.62);
+                }
+                continue;
+            }
             double e = full ? 0 : 0.22, h = full ? 1 : 0.65;
             double x0 = p.X + e - 0.5, x1 = p.X + 0.5 - e, z0 = p.Z + e - 0.5, z1 = p.Z + 0.5 - e, y0 = p.Y, y1 = p.Y + h;
             if (!full || !Hidden(0, 1, 0)) Face([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], upper, 1.08);
