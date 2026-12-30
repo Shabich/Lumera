@@ -167,6 +167,7 @@ public sealed partial class Main
         PixelUi.MakeGreen(play);
         AddMedium(column, "Mes mondes", () => ShowWorlds());
         AddMedium(column, "Jouer avec des amis", () => ShowFriends());
+        AddMedium(column, "Mettre une étoile sur GitHub ★", () => OS.ShellOpen("https://github.com/Shabich/Lumera"));
 
         var row = new HBoxContainer();
         row.AddThemeConstantOverride("separation", 10);
