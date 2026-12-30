@@ -88,7 +88,10 @@ internal sealed partial class SeilDesign
             var rib = Math.Abs(((Turn(x, z) * 5 + y * 0.09) % 2 + 2) % 2 - 1);
             var r = 6.4 + flare + rib * 1.8 + (Noise.Value3(Seed + 31, x, y, z, 4) - 32768) / 26000.0;
             if (x * x + z * z <= r * r)
-                Set(x, y, z, rib > 0.8 && y >= GardenFloor - 1 ? Block.RacineAncienne : Stone(x, y, z));
+            {
+                var rock = Stone(x, y, z);
+                Set(x, y, z, rib > 0.8 && y >= GardenFloor - 1 ? Block.RacineAncienne : rock == Block.Feuillage ? Block.Mousse : rock);
+            }
         }
         // Le petit parvis du jardin : des gradins ronds qui se fondent dans l'herbe de l'île.
         for (var z = -18; z <= 18; z++)
@@ -119,11 +122,17 @@ internal sealed partial class SeilDesign
         for (var z = -5; z <= 5; z++)
         for (var x = -5; x <= 5; x++)
             if (x * x + z * z <= 4.6 * 4.6) Set(x, y, z, x * x + z * z <= 2 ? K(Canyon, "Pierre ciselée") : Block.Air);
+            // La cage est maçonnée : la roche ne se voit pas à l'intérieur.
+            else if (x * x + z * z <= 6 * 6) Set(x, y, z, y % 4 == 0 ? K(Canyon, "Frise") : K(Brume, "Briques"));
         for (var z = -5; z <= 5; z++)
         for (var x = -5; x <= 5; x++)
             if (x * x + z * z <= 4.6 * 4.6) Set(x, GardenFloor, z, K(Canyon, x * x + z * z <= 5 ? "Mosaïque" : "Grandes dalles"));
         Spiral();
-        // La porte du jardin, au sud.
+        // La porte du jardin, au sud, dans son avant-corps maçonné.
+        for (var z = 5; z <= 9; z++)
+        for (var x = -3; x <= 3; x++)
+        for (var y = GardenFloor + 1; y <= GardenFloor + 6; y++)
+            Set(x, y, z, Math.Abs(x) == 3 ? K(Ciel, "Grandes dalles") : y == GardenFloor + 6 ? K(Canyon, "Frise") : K(Ciel, "Petites briques"));
         for (var z = 3; z <= 12; z++)
         for (var x = -2; x <= 2; x++)
         {
@@ -631,15 +640,20 @@ internal sealed partial class SeilDesign
             if (lx == -2 && dz == 0) chunk.Set(x, terrain + 1, z, K(Ciel, "Stèle gravée", East));
         }
 
-        // La liane et le câble de fer derrière elle.
+        // La liane géante : une tige de bois vivant qui ondule, des feuilles et des brins qui pendent autour.
         if (liana)
             for (var y = terrain + 1; y <= top + 1; y++) chunk.Set(x, y, z, Block.Liane);
-        if (dz == 1 && lx is 0 or 1)
-        {
+        if (dz is >= 1 and <= 3 && lx is >= -2 and <= 3)
             for (var y = terrain + 1; y <= top + 3; y++)
-                chunk.Set(x, y, z, y % 4 == 0 ? K(Fonds, "Pierre ciselée") : K(Fonds, "Pilier"));
-            chunk.Set(x, top + 4, z, K(Canyon, "Brasero"));
-        }
+            {
+                // La tige : toujours contre la liane, renflée tantôt d'un côté, tantôt de l'autre.
+                var sway = (y / 7 % 4) switch { 1 => 1, 3 => -1, _ => 0 };
+                var stem = dz == 1 && lx is 0 or 1 || dz == 2 && lx - sway is 0 or 1 && y % 7 is > 1 and < 6;
+                if (stem) chunk.Set(x, y, z, Block.TroncVoute);
+                else if (Noise.Value3(Seed + 51, lx, y, dz, 3) > 44000 && dz <= 2) chunk.Set(x, y, z, Block.FeuillageVoute);
+                else if (Noise.Hash(Seed + 52, lx, y / 6, dz) % 5 == 0) chunk.Set(x, y, z, Block.Liane);
+            }
+        if (dz == 1 && lx == 0) chunk.Set(x, top + 4, z, K(Canyon, "Brasero"));
 
         // Les paliers : une petite terrasse de bois sur un rocher flottant, au nord de la liane.
         var pz = lz - (LadderZ - 2);

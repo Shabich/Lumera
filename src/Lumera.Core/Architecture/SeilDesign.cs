@@ -227,7 +227,7 @@ internal sealed partial class SeilDesign
     /// <summary>Les arbres de l'île d'accueil ne traversent pas le sanctuaire.</summary>
     private void Clearings()
     {
-        Clear(0, 0, 17, -Lift + 4, -4);
+        Clear(0, 0, 21, -Lift + 4, -6);
         Clear(0, 0, 21, -1, 6);
     }
 
@@ -326,9 +326,8 @@ internal sealed partial class SeilDesign
                 if (vertical) py += Math.Sign(y - py);
                 else if (px != x) px += Math.Sign(x - px);
                 else pz += Math.Sign(z - pz);
-                var link = ++count % 3 == 0 ? K(Fonds, "Pierre ciselée")
-                    : vertical ? K(Fonds, "Pilier") : K(Fonds, "Colonnette");
-                if (!vertical && count % 3 != 0) link = K(Fonds, "Poutre", Math.Abs(dx) >= Math.Abs(dz) ? 0 : 1);
+                var link = ++count % 3 == 0 ? Block.Basalte
+                    : vertical ? K(Brume, "Pilier") : K(Brume, "Poutre", Math.Abs(dx) >= Math.Abs(dz) ? 0 : 1);
                 // Une chaîne ne traverse ni les salles ni les ponts.
                 if (this[px, py, pz] == Keep) Set(px, py, pz, link);
             }
@@ -372,7 +371,7 @@ internal sealed partial class SeilDesign
     private void Banners()
     {
         foreach (var (x, y, z, h, l, f) in ((int, int, int, int, int, int)[])
-                 [(6, QuayY, 50, 13, 9, Ciel), (-6, QuayY, 50, 13, 4, Ciel),
+                 [(9, QuayY, 47, 9, 6, Ciel), (-9, QuayY, 47, 9, 4, Ciel),
                   (44, 1, 24, 15, 11, Canyon), (44, 5, -27, 18, 11, Ciel), (-44, 5, -27, 18, 12, Canyon), (-45, 1, 20, 15, 11, Ciel),
                   (5, 8, -52, 17, 13, Ciel), (-5, 8, -52, 17, 4, Canyon),
                   (17, 0, 9, 14, 8, Ciel), (-19, 0, 6, 14, 5, Ciel)])
