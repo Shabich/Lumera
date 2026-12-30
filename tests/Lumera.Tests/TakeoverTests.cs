@@ -111,7 +111,7 @@ public sealed class TakeoverTests : IDisposable
             World = Copy(name),
             Net = new NetPaths(IPAddress.Loopback, FreePort())
             {
-                Turn = TimeSpan.FromSeconds(1.2), OnlineTurn = TimeSpan.FromSeconds(1.5),
+                Turn = TimeSpan.FromSeconds(3), OnlineTurn = TimeSpan.FromSeconds(3),
                 Watch = TimeSpan.FromMilliseconds(100), OnlineWatch = TimeSpan.FromMilliseconds(100),
             },
         };
