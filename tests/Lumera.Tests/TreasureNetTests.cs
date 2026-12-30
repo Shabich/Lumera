@@ -27,7 +27,7 @@ public sealed class TreasureNetTests
         using var client = await ClientSession.ConnectAsync("127.0.0.1", server.Port, "ABCD2345", "Brume");
         var guest = new World(1);
         var got = new Dictionary<int, int>();
-        client.Received += (item, n) => got[item] = got.GetValueOrDefault(item) + n;
+        client.Received += (item, n, _) => got[item] = got.GetValueOrDefault(item) + n;
         void Until(Func<bool> done)
         {
             var watch = Stopwatch.StartNew();

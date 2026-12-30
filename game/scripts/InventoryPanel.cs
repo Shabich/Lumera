@@ -6,6 +6,7 @@ namespace Lumera.Game;
 /// <summary>Une case d'inventaire, avec sa fiche au survol.</summary>
 public sealed partial class SlotButton : Button
 {
+    private readonly WearBar _wear = new();
     public const int Side = 54;
     private readonly Label _count = new() { MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
     private int _look = -1;
@@ -26,6 +27,9 @@ public sealed partial class SlotButton : Button
         _count.AddThemeConstantOverride("outline_size", 5);
         _count.AnchorLeft = _count.AnchorRight = _count.AnchorTop = _count.AnchorBottom = 1;
         (_count.OffsetLeft, _count.OffsetRight, _count.OffsetTop, _count.OffsetBottom) = (-50, -3, -26, -1);
+        _wear.AnchorRight = _wear.AnchorTop = _wear.AnchorBottom = 1;
+        (_wear.OffsetLeft, _wear.OffsetRight, _wear.OffsetTop, _wear.OffsetBottom) = (7, -7, -9, -4);
+        AddChild(_wear);
         AddChild(_count);
     }
 
@@ -46,8 +50,10 @@ public sealed partial class SlotButton : Button
     /// <summary>La couleur du chiffre : rouge quand il en manque.</summary>
     public Color CountColor { set => _count.AddThemeColorOverride("font_color", value); }
 
-    public void Show(Texture2D? icon, int count, string tip, bool selected)
+    /// <param name="left">Ce qu'il reste à l'arme ou à l'outil, de 0 à 1 ; 1 : pas de barre.</param>
+    public void Show(Texture2D? icon, int count, string tip, bool selected, float left = 1)
     {
+        _wear.Left = left;
         Icon = icon;
         _count.Text = count > 1 ? count.ToString() : "";
         TooltipText = tip;
@@ -140,6 +146,7 @@ public sealed partial class InventoryPanel : Control
     private readonly CheckButton _possible = new() { Text = "Faisables seulement", FocusMode = FocusModeEnum.None };
     private readonly GridContainer _results = new() { Columns = 6 };
     private readonly VBoxContainer _detail = new() { CustomMinimumSize = new Vector2(250, 78) };
+    private readonly WearBar _cursorWear = new() { Position = new Vector2(3, 34), Size = new Vector2(34, 5) };
     private readonly TextureRect _cursor = new()
     {
         CustomMinimumSize = new Vector2(40, 40), Size = new Vector2(40, 40), MouseFilter = MouseFilterEnum.Ignore,
@@ -256,6 +263,7 @@ public sealed partial class InventoryPanel : Control
         scroll.AddChild(_results);
 
         AddChild(_cursor);
+        _cursor.AddChild(_cursorWear);
     }
 
     /// <summary>Le haut du sac : ce qu'on porte, le veilleur, et la fabrication.</summary>
@@ -379,10 +387,11 @@ public sealed partial class InventoryPanel : Control
         Changed?.Invoke();
     }
 
-    private static string Tip(int item)
+    private static string Tip(int item, int wear = 0)
     {
         var info = Items.Get(item);
         var tip = $"{info.Name}\n{info.Role}";
+        if (Durability.MaxUses(item) is > 0 and var max) tip += $"\nUtilisations : {max - wear} / {max}";
         if (info.Tool != ToolKind.None) tip += $"\nOutil · niveau {info.Tier}";
         else if (item < Items.Baton) tip += "\nBloc à poser";
         // On fait goûter à un personnage blessé et affamé : ce qu'il regagne, c'est ce que l'objet rend.
@@ -405,7 +414,8 @@ public sealed partial class InventoryPanel : Control
     }
 
     private static void Fill(SlotButton cell, BlockMaterials materials, Stack? stack, bool selected) =>
-        cell.Show(stack is null ? null : materials.IconOf(stack.Item), stack?.Count ?? 0, stack is null ? "" : Tip(stack.Item), selected);
+        cell.Show(stack is null ? null : materials.IconOf(stack.Item), stack?.Count ?? 0, stack is null ? "" : Tip(stack.Item, stack.Wear), selected,
+            stack is null ? 1 : Durability.Left(stack.Item, stack.Wear));
 
     public void Refresh()
     {
@@ -414,6 +424,7 @@ public sealed partial class InventoryPanel : Control
         var held = _picked >= 0 ? _bag.Slots[_picked] : null;
         _cursor.Visible = held is not null;
         if (held is not null) _cursor.Texture = _materials.IconOf(held.Item);
+        _cursorWear.Left = held is null ? 1 : Durability.Left(held.Item, held.Wear);
         _hint.Text = _chest is not null
             ? "Clic : prendre dans le coffre, ou y ranger."
             : "Clic : prendre et poser · Clic droit : la moitié, puis un par un";

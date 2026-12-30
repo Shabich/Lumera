@@ -1,6 +1,7 @@
 namespace Lumera.Core;
 
-public sealed record Stack(int Item, int Count);
+/// <summary>Une pile d'objets. « Wear » : utilisations déjà faites d'une arme ou d'un outil (0 = neuf).</summary>
+public sealed record Stack(int Item, int Count, int Wear = 0);
 
 /// <summary>
 /// L'inventaire d'un joueur, et le carnet des changements faits seul : si la fusion remplace un
@@ -16,12 +17,16 @@ public sealed class Bag
     /// <summary>Objets à rendre qui n'avaient pas de place.</summary>
     public Dictionary<int, int> Overflow { get; } = [];
     public Dictionary<ChunkPos, Dictionary<int, int>> Ledger { get; } = [];
+    /// <summary>Outils usés à rendre qui n'avaient pas de place : chacun garde son usure.</summary>
+    public List<Stack> Waiting { get; } = [];
+    /// <summary>Outils usés rangés hors connexion dans un coffre, pour les rendre tels quels.</summary>
+    public Dictionary<ChunkPos, List<Stack>> Lent { get; } = [];
     public HashSet<int> Discovered { get; } = [];
 
     public int Count(int item) => Slots.Where(s => s?.Item == item).Sum(s => s!.Count);
 
     /// <summary>Ajoute des objets ; renvoie ce qui n'a pas trouvé de place.</summary>
-    public int Add(int item, int count)
+    public int Add(int item, int count, int wear = 0)
     {
         if (!Items.IsKnown(item) || count <= 0) return 0;
         Discovered.Add(item);
@@ -41,16 +46,31 @@ public sealed class Bag
             if (pass == 0 ? slot?.Item != item : slot is not null) continue;
             var put = Math.Min(count, max - (slot?.Count ?? 0));
             if (put <= 0) continue;
-            Slots[i] = new Stack(item, (slot?.Count ?? 0) + put);
+            // Un objet usé ne s'empile pas : son usure ne concerne que lui.
+            Slots[i] = slot is null ? new Stack(item, put, wear) : slot with { Count = slot.Count + put };
             count -= put;
         }
         return count;
     }
 
     /// <summary>Met de côté ce qui n'a pas de place : rien ne se perd.</summary>
-    public void Keep(int item, int count)
+    public void Keep(int item, int count, int wear = 0)
     {
-        if (Items.IsKnown(item) && count > 0) Overflow[item] = Overflow.GetValueOrDefault(item) + count;
+        if (!Items.IsKnown(item) || count <= 0) return;
+        if (wear > 0) Waiting.Add(new Stack(item, 1, wear));
+        else Overflow[item] = Overflow.GetValueOrDefault(item) + count;
+    }
+
+    /// <summary>
+    /// Une utilisation de l'objet de cette case. Vrai s'il vient de se briser (la case est alors vide).
+    /// Sans effet sur ce qui ne s'use pas.
+    /// </summary>
+    public bool Wear(int index)
+    {
+        if (Slots[index] is not { } stack || Durability.MaxUses(stack.Item) is not (> 0 and var max)) return false;
+        var broken = stack.Wear + 1 >= max;
+        Slots[index] = broken ? null : stack with { Wear = stack.Wear + 1 };
+        return broken;
     }
 
     /// <summary>Range ce qui attendait, tant qu'il y a de la place ; vrai si quelque chose est entré.</summary>
@@ -64,6 +84,12 @@ public sealed class Bag
             moved = true;
             if (left == 0) Overflow.Remove(item);
             else Overflow[item] = left;
+        }
+        for (var i = Waiting.Count - 1; i >= 0; i--)
+        {
+            if (Add(Waiting[i].Item, 1, Waiting[i].Wear) > 0) continue;
+            Waiting.RemoveAt(i);
+            moved = true;
         }
         return moved;
     }
@@ -97,10 +123,17 @@ public sealed class Bag
             if (count >= moved.Count) Swap(from, to);
             return;
         }
-        var room = Items.Get(moved.Item).MaxStack - (there?.Count ?? 0);
+        var max = Items.Get(moved.Item).MaxStack;
+        // Deux outils pareils mais pas aussi usés : ils échangent leur place.
+        if (there is not null && max == 1)
+        {
+            Swap(from, to);
+            return;
+        }
+        var room = max - (there?.Count ?? 0);
         var put = Math.Min(Math.Min(count, moved.Count), room);
         if (put <= 0) return;
-        Slots[to] = new Stack(moved.Item, (there?.Count ?? 0) + put);
+        Slots[to] = moved with { Count = (there?.Count ?? 0) + put };
         Slots[from] = put == moved.Count ? null : moved with { Count = moved.Count - put };
     }
 
@@ -131,21 +164,38 @@ public sealed class Bag
     public bool Knows(Recipe recipe) => recipe.Needs.Any(n => Discovered.Contains(n.Item));
 
     /// <summary>Note un changement fait hors connexion : +1 récolté, -1 posé.</summary>
-    public void Note(ChunkPos chunk, int item, int delta)
+    public void Note(ChunkPos chunk, int item, int delta, int wear = 0)
     {
+        if (delta < 0 && wear > 0)
+        {
+            if (!Lent.TryGetValue(chunk, out var lent)) Lent[chunk] = lent = [];
+            lent.Add(new Stack(item, 1, wear));
+        }
+        else if (delta > 0 && Lent.TryGetValue(chunk, out var back))
+        {
+            var found = back.FindIndex(s => s.Item == item && s.Wear == wear);
+            if (found >= 0) back.RemoveAt(found);
+        }
         if (!Ledger.TryGetValue(chunk, out var entry)) Ledger[chunk] = entry = [];
         entry[item] = entry.GetValueOrDefault(item) + delta;
         if (entry[item] == 0) entry.Remove(item);
-        if (entry.Count == 0) Ledger.Remove(chunk);
+        if (entry.Count > 0) return;
+        Ledger.Remove(chunk);
+        Lent.Remove(chunk);
     }
 
     /// <summary>Le chunk est désormais commun aux deux copies : rien à annuler.</summary>
-    public void Share(ChunkPos chunk) => Ledger.Remove(chunk);
+    public void Share(ChunkPos chunk)
+    {
+        Ledger.Remove(chunk);
+        Lent.Remove(chunk);
+    }
 
     /// <summary>La version d'un autre remplace la nôtre : on annule nos effets sur l'inventaire.</summary>
     public void Revert(ChunkPos chunk)
     {
         if (!Ledger.Remove(chunk, out var entry)) return;
+        Lent.Remove(chunk, out var lent);
         foreach (var (item, delta) in entry)
         {
             if (delta > 0)
@@ -155,36 +205,49 @@ public sealed class Bag
             }
             else
             {
-                var lost = Add(item, -delta);
-                Keep(item, lost);
+                // D'abord les outils usés, avec leur usure ; le reste revient neuf.
+                var worn = lent?.Where(s => s.Item == item).Take(-delta).ToList() ?? [];
+                foreach (var stack in worn) Keep(item, Add(item, 1, stack.Wear), stack.Wear);
+                var rest = -delta - worn.Count;
+                Keep(item, Add(item, rest));
             }
         }
     }
 
     public BagState Save() => new(
-        [.. Slots.Select((s, i) => (s, i)).Where(x => x.s is not null).Select(x => new SlotState(x.i, x.s!.Item, x.s.Count))],
+        [.. Slots.Select((s, i) => (s, i)).Where(x => x.s is not null).Select(x => new SlotState(x.i, x.s!.Item, x.s.Count, x.s.Wear))],
         new(Debt), new(Overflow),
-        [.. Ledger.Select(l => new LedgerState(l.Key.X, l.Key.Z, new(l.Value)))],
-        [.. Discovered]);
+        [.. Ledger.Select(l => new LedgerState(l.Key.X, l.Key.Z, new(l.Value),
+            Lent.TryGetValue(l.Key, out var lent) ? [.. lent.Select(s => new SlotState(0, s.Item, 1, s.Wear))] : null))],
+        [.. Discovered],
+        [.. Waiting.Select(s => new SlotState(0, s.Item, 1, s.Wear))]);
 
     public void Load(BagState? state)
     {
         if (state is null) return;
         foreach (var s in state.Slots)
             if ((uint)s.Index < Size && Items.IsKnown(s.Item) && s.Count > 0)
-                Slots[s.Index] = new Stack(s.Item, Math.Min(s.Count, Items.Get(s.Item).MaxStack));
+                Slots[s.Index] = new Stack(s.Item, Math.Min(s.Count, Items.Get(s.Item).MaxStack), Durability.Clamp(s.Item, s.Wear));
         foreach (var (item, count) in state.Debt) Debt[item] = count;
         foreach (var (item, count) in state.Overflow) Overflow[item] = count;
-        foreach (var l in state.Ledger) Ledger[new ChunkPos(l.X, l.Z)] = new(l.Items);
+        foreach (var l in state.Ledger)
+        {
+            var chunk = new ChunkPos(l.X, l.Z);
+            Ledger[chunk] = new(l.Items);
+            if (l.Worn is { } worn)
+                Lent[chunk] = [.. worn.Where(s => Items.IsKnown(s.Item)).Select(s => new Stack(s.Item, 1, Durability.Clamp(s.Item, s.Wear)))];
+        }
+        foreach (var s in state.Waiting ?? [])
+            if (Items.IsKnown(s.Item)) Keep(s.Item, 1, Durability.Clamp(s.Item, s.Wear));
         Discovered.UnionWith(state.Discovered);
         Reclaim();
     }
 }
 
-public sealed record SlotState(int Index, int Item, int Count);
+public sealed record SlotState(int Index, int Item, int Count, int Wear = 0);
 
-public sealed record LedgerState(int X, int Z, Dictionary<int, int> Items);
+public sealed record LedgerState(int X, int Z, Dictionary<int, int> Items, List<SlotState>? Worn = null);
 
 public sealed record BagState(
     List<SlotState> Slots, Dictionary<int, int> Debt, Dictionary<int, int> Overflow,
-    List<LedgerState> Ledger, List<int> Discovered);
+    List<LedgerState> Ledger, List<int> Discovered, List<SlotState>? Waiting = null);

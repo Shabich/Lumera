@@ -132,7 +132,7 @@ public sealed class NetTests : IDisposable
         _clients.Add(client);
         var given = new List<(int, int)>();
         string? said = null;
-        client.Received += (item, count) => given.Add((item, count));
+        client.Received += (item, count, _) => given.Add((item, count));
         client.Notice += text => said = text;
         client.Farm = new Livestock();
         client.Farm.Put(new FarmAnimal("a1", Species.Pelotin, 1, 300, 1, 0, 0, 0, 0, 10));
