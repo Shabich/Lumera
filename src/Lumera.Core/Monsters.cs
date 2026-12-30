@@ -140,7 +140,7 @@ public sealed partial class Wildlife
 
     private bool Mourned(Ship? ship, Nest nest) => _mourned.TryGetValue((ship, nest), out var since) && _clock() - since < ReturnMs;
 
-    private Interaction Fight(Creature c, int blow)
+    private Interaction Fight(Creature c, int blow, Presence? by)
     {
         var (looting, held) = (Math.Min(Enchants.MaxLevel, blow / LootingStep), blow % LootingStep);
         var name = Creatures.Get(c.Species).Name;
@@ -151,7 +151,9 @@ public sealed partial class Wildlife
         var tool = held is >= Items.PiocheBois and <= Items.HachePierre;
         var blade = Items.IsKnown(held) && Items.Get(held) is { Tool: ToolKind.Sword } sword ? sword.Tier : 0;
         c.Wounds += blade > 0 ? 4 + 2 * blade : tool ? 4 : armored ? 1 : 2;
-        if (c.Wounds < Health(c.Species) * 2) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);
+        var dies = c.Wounds >= Health(c.Species) * 2;
+        Struck(c, by, dies);
+        if (!dies) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);
         return Slay(c, name, looting);
     }
 

@@ -32,6 +32,7 @@ public enum Msg : byte
     Undone,      // hôte → invité : ce geste sur un bloc est refusé
     Chat,        // invité → hôte : un texte ; hôte → invité : numéro, nom et texte
     Fainted,     // invité → hôte : je me suis évanoui
+    Struck,      // hôte → invité : un coup a porté sur une créature (recul, ou mort)
 }
 
 public static class Protocol

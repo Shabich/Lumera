@@ -490,6 +490,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
 
     public void Update(World world, IReadOnlyList<Presence> players, bool night, double dt)
     {
+        _lastWorld = world;
         if (dt <= 0 || players.Count == 0) return;
         dt = Math.Min(dt, 0.1);
         foreach (var p in players)
@@ -507,7 +508,13 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
-            if (c.Aboard is { } ship) Sail(world, ship, c, players, night, dt);
+            // Sonnée par un coup, elle recule et ne fait rien d'autre (à bord, le navire la porte toujours).
+            if (c.Reeling > 0 && c.Aboard is null) Reel(world, c, dt);
+            else if (c.Aboard is { } ship)
+            {
+                if (c.Reeling > 0) Reel(world, c, dt);
+                Sail(world, ship, c, players, night, dt);
+            }
             else if (c.Carry > 0 && c.Species == Species.CerfLanterne) Trot(world, c, dt);
             else if (c.Anger > 0) Enraged(world, c, players, dt);
             else if (c.Called > 0) Answer(c, dt);
@@ -579,19 +586,19 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     }
 
     /// <summary>Un geste envers un animal : le nourrir avec du blé, ou ramasser son duvet.</summary>
-    public Interaction Interact(int creatureId, int held)
+    public Interaction Interact(int creatureId, int held, Presence? by = null)
     {
         // Partie avant la réponse : on rend ce qui a pu être offert.
         if (_creatures.FirstOrDefault(c => c.Id == creatureId) is not { } c)
             return new(false, 0, 0, null!, Enum.GetValues<Species>().Any(s => Takes(s, held)));
         var species = c.Species;
-        var result = Respond(c, held);
+        var result = Respond(c, held, by);
         return result with { Refund = !result.Consumed && Takes(species, held) };
     }
 
-    private Interaction Respond(Creature c, int held)
+    private Interaction Respond(Creature c, int held, Presence? by)
     {
-        if (held <= Strike(0)) return Fight(c, Strike(0) - held);
+        if (held <= Strike(0)) return Fight(c, Strike(0) - held, by);
         if (Homes.ContainsKey(c.Species)) return Meet(c, held);
         if (held == TameGesture)
         {
@@ -602,6 +609,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         {
             if (!IsShadow(c.Species)) return default;
             _creatures.Remove(c);
+            Struck(c, null, died: true);
             return new(false, (int)Block.Cristal, c.Species == Species.Colosse ? 8 : 2, "Le rôdeur est changé en pierre et se brise.");
         }
         if (c.Species == Species.Dragon)
@@ -641,7 +649,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             return new(false, Items.Poisson, 1, "Une carpe-lune dans le filet !");
         }
         if (c.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan) return new(false, 0, 0, "Un salut de la main.");
-        if (c.Species is Species.Rodeur or Species.Colosse) return Fight(c, held);
+        if (c.Species is Species.Rodeur or Species.Colosse) return Fight(c, held, by);
         if (c.Species == Species.Fouisseur)
         {
             if (held != Items.Graines) return new(false, 0, 0, "Il renifle : des graines ?");

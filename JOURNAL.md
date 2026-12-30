@@ -420,3 +420,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Minerais en filons, par strates (nouveaux mondes seulement). Pas vérifié en jouant.
 - Chat (Entrée) entre joueurs. Pas essayé à deux fenêtres.
 - Musiques composées (24 morceaux) et cris des créatures. Personne ne les a encore écoutés.
+- Créatures frappées : recul, cri, mort visible (2,3 s). Cinq espèces vues en photo ; pas essayé à deux machines.
