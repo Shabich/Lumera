@@ -14,6 +14,8 @@ public sealed class Veilleur
     public byte Stance;
     /// <summary>Les parures qu'on lui voit (voir <see cref="Lumera.Core.Worn"/>).</summary>
     public int Worn;
+    /// <summary>Le pied du lit où il est allongé ; null : debout.</summary>
+    public BlockPos? Bed;
 }
 
 /// <summary>Ce qu'un joueur monte, et où est son compagnon resté à pied. Chacun gère le sien.</summary>
@@ -81,6 +83,11 @@ public abstract class Session : IDisposable
     public abstract void Say(string text);
     /// <summary>Le joueur local s'est évanoui : les autres en sont prévenus.</summary>
     public abstract void ReportFaint();
+
+    /// <summary>Le lit où nous sommes allongés, vu de la partie ; l'hôte peut le refuser ou nous réveiller.</summary>
+    public BlockPos? SelfBed { get; protected set; }
+    /// <summary>Le joueur local se couche dans ce lit, ou se lève (null).</summary>
+    public abstract void Lie(BlockPos? bed);
     /// <summary>Notre version d'un chunk est désormais partagée avec l'autre copie.</summary>
     public event Action<ChunkPos>? ChunkShared;
 

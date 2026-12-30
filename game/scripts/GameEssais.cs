@@ -1200,26 +1200,53 @@ public sealed partial class Game
     private async Task TrialBed()
     {
         var at = Cell(0, 1, -2);
+        var head = Cell(0, 1, -3);
         Give(Block.Lit);
         await Aim(Cell(0, 0, -2), y: 1);
         await RightClick();
-        Check("le lit se pose", Now(at) == Block.Lit, $"case={Now(at)}");
+        Check("le lit se pose sur deux blocs", Now(at) == Beds.Foot(0) && Now(head) == Beds.Head(0), $"pied={Now(at)} tête={Now(head)}");
+        Check("il n'en coûte qu'un", Have((int)Block.Lit) == 0, Bagged());
         Array.Clear(_bag.Slots);
         Time = 0.35;
         await Aim(at, y: 0.2f);
         await RightClick();
-        Check("de jour, le lit devient le point de retour", _home == at && Math.Abs(Time - 0.35) < 0.02, $"retour={_home} heure={Time:F2}");
+        Check("de jour, le lit devient le point de retour sans coucher", _home == at && _bed is null && Math.Abs(Time - 0.35) < 0.02, $"retour={_home} heure={Time:F2}");
         Time = 0.8;
         await RightClick();
-        Check("la nuit, on dort jusqu'au matin", Math.Abs(Time - 0.27) < 0.02, $"heure={Time:F2} {Aimed()}");
+        await Pause(1);
+        Check("la nuit, on s'allonge", _bed == at && _sleeper is not null && !_hands.Visible, $"lit={_bed} {Aimed()}");
+        await Shot("lit-couche");
+        await Pause(3);
+        Check("seul, le matin vient et on se relève", _bed is null && Math.Abs(Time - 0.27) < 0.03, $"heure={Time:F2} lit={_bed}");
+        Time = 0.8;
+        await Aim(at, y: 0.2f);
+        await RightClick();
+        await Pause(0.3);
+        _vitals.Hurt(2);
+        await Pause(0.2);
+        Check("un coup relève", _bed is null && Time > 0.7, $"lit={_bed} heure={Time:F2}");
+        await RightClick();
+        await Pause(0.3);
+        await Hold(Act.Jump, 0.15);
+        Check("sauter relève", _bed is null, $"lit={_bed}");
+
         Place(_spot.X + 5, _spot.Y + 1, _spot.Z + 5);
+        Give(Block.Pierre, 12);
         _vitals.Hurt(100);
         await Pause(0.4);
         Check("évanoui, on revient au lit", Math.Abs(_body.X - at.X - 0.5) < 1.5 && Math.Abs(_body.Z - at.Z - 0.5) < 1.5, $"x={_body.X - _spot.X:F1} z={_body.Z - _spot.Z:F1}");
+        Check("sans l'option du monde, le sac reste", Have((int)Block.Pierre) == 12 && _dropped.All.Count == 0, Bagged());
         Give(Items.Rappel, 2);
         Place(_spot.X + 5, _spot.Y + 1, _spot.Z + 5);
         await RightClick();
         Check("la pierre de rappel ramène au lit", Math.Abs(_body.X - at.X - 0.5) < 1.5 && Have(Items.Rappel) == 1, $"x={_body.X - _spot.X:F1}");
+
+        Array.Clear(_bag.Slots);
+        await Aim(head, y: 0.2f);
+        await LeftClick(2.3);
+        Check("casser une moitié retire tout le lit", Now(at) == Block.Air && Now(head) == Block.Air, $"pied={Now(at)} tête={Now(head)}");
+        await Pause(1.5);
+        Check("un seul lit revient", Have((int)Block.Lit) + _dropped.All.Where(d => d.Stack.Item == (int)Block.Lit).Sum(d => d.Stack.Count) == 1, Bagged());
     }
 
     private async Task<SlotButton?> Recipe(string search, int result)

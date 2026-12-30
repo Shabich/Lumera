@@ -494,8 +494,6 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     public const int PetrifyGesture = -2;
     /// <summary>L'épreuve est réussie : la bête devient un compagnon.</summary>
     public const int TameGesture = -3;
-    /// <summary>Envoyé à la place d'un objet par un invité qui se couche.</summary>
-    public const int BedGesture = -4;
     public const long GrowUpMs = 10 * 60_000, DownMs = 8 * 60_000, BreedMs = 5 * 60_000, FedMs = 2 * 60_000;
 
     private readonly Func<long> _clock = clock ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());

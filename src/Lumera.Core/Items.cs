@@ -162,6 +162,7 @@ public static class Items
         >= (Block)Kit.FirstId => Kit.Mining(Blocks.Get(block)),
         _ when Abysses.Is(block) => Abysses.Mining(block),
         _ when Essentials.Is(block) => Essentials.Mining(block),
+        _ when Beds.IsPart(block) => (1.5, ToolKind.Axe, 0),
         Block.Pierre or Block.PierrePlume or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte or Block.CristalAzur => (2.5, ToolKind.Pickaxe, 1),
         Block.GresAmbre or Block.GresRose or Block.GresSombre => (2, ToolKind.Pickaxe, 1),
         Block.Cristal => (2.5, ToolKind.Pickaxe, 2),
@@ -217,6 +218,8 @@ public static class Items
             Block.Lueur => [],
             // Tourné d'un côté ou de l'autre, c'est le même objet.
             _ when Essentials.Is(block) => Essentials.Drops(block),
+            // Un lit fait deux blocs mais ne rend qu'un objet (l'autre moitié part avec lui).
+            _ when Beds.IsPart(block) => [((int)Block.Lit, 1)],
             // Un pont de lumière ne laisse rien ; un appareil rend le même objet, quel que soit son réglage.
             _ when Resonance.Is(block) => Resonance.Read(block).Kind == Echo.Pont ? [] : [((int)Blocks.Get(block).Item, 1)],
             _ when Blocks.IsChest(block) => [((int)Block.Coffre, 1)],

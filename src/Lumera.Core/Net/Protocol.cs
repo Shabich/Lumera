@@ -54,6 +54,8 @@ public enum Msg : byte
     Grabbed,     // hôte → invité : les voici
     Throw,       // invité → hôte : je jette cette pile dans cette direction
     Mined,       // hôte → invité : ton coup de pioche a bien cassé ce bloc (position, bloc, outil)
+    Lie,         // invité → hôte : je me couche dans ce lit, ou je me lève ; hôte → invités : numéro, et le lit
+    Spill,       // invité → hôte : je suis mort, voici mon sac à poser au sol
 }
 
 public static class Protocol
@@ -209,6 +211,14 @@ public static class Protocol
         }
         return list;
     }
+
+    public static void WriteBed(this BinaryWriter w, BlockPos? bed)
+    {
+        w.Write(bed is not null);
+        if (bed is { } at) w.Write(at);
+    }
+
+    public static BlockPos? ReadBed(this BinaryReader r) => r.ReadBoolean() ? r.ReadPos() : null;
 
     public static byte[] Build(Msg type, Action<BinaryWriter>? write = null)
     {

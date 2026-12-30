@@ -54,6 +54,7 @@ public sealed partial class Game
         Block.Sable or Block.SableAmbre => Sound.PasSable,
         Block.Tronc or Block.TroncVoute or Block.Planches or Block.Etabli or Block.Coffre or Block.CoffreOuest or Block.CoffreNord or Block.CoffreEst or
             (>= Block.Dalle and <= Block.Lit) => Sound.PasBois,
+        _ when Beds.IsPart(block) => Sound.PasBois,
         _ => Sound.PasHerbe,
     };
 

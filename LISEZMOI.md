@@ -98,7 +98,7 @@ On commence les mains vides. **Garde le clic gauche enfoncé** pour casser : le 
 ### Les objets par terre
 
 - Ce qu'on casse (et le butin des créatures) tombe en petit et flotte au sol. **Passe à côté** pour le ramasser.
-  Si le sac est plein, l'objet reste là. Il disparaît au bout de 115 minutes.
+  Si le sac est plein, l'objet reste là. Il disparaît au bout de 15 minutes.
 - **Jeter** : la touche A (clavier français) jette un objet de la main, **Ctrl + A** toute la pile. Dans le sac,
   elle jette l'objet sous la souris. On peut aussi **glisser** un objet hors de la fenêtre du sac, ou le prendre
   puis cliquer dehors (clic gauche : la pile ; clic droit : un seul).
@@ -123,7 +123,8 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 - Un **arrosoir** fait pousser environ trois fois plus vite (à peu près 2 minutes au lieu de 6).
 - Au **four** (8 pierres), 3 blés et 1 bois donnent une **galette**. Les **baies-lanternes** se mangent aussi.
 - Le clic droit mange quand tu as faim. Une chute ou la noyade font mal ; la faim seule ne tue pas.
-  Si tu t'évanouis, tu reviens au point d'arrivée avec ton sac.
+  Si tu t'évanouis, tu reviens à ton lit (ou au point d'arrivée) avec ton sac, sauf si le monde a été créé
+  avec **« Survie : le sac tombe à la mort »** (voir plus bas).
 
 ## Bâtir sa maison
 
@@ -132,13 +133,23 @@ temps : rien n'est dupliqué, et ce que tu avais posé t'est rendu.
 
 - Clic droit sur un coffre : clique un objet du sac pour le ranger, un objet du coffre pour le prendre.
   Un coffre plein ne peut pas être cassé.
-- Clic droit sur le lit : c'est là que tu reviendras si tu t'évanouis.
+- Le **lit** prend **deux cases** : la tête va du côté où tu regardes. En casser une moitié retire tout le lit
+  et ne rend qu'un lit. Les lits d'une seule case des anciens mondes marchent toujours.
+- Clic droit sur le lit : c'est là que tu reviendras si tu t'évanouis. **La nuit, tu t'y allonges** (tu te vois
+  alors de l'extérieur). Pour te lever : saute, avance ou accroupis-toi ; un coup reçu te relève aussi.
+  À plusieurs, le matin ne vient que quand **tout le monde dort en même temps** (« 1/2 joueurs dorment »),
+  chacun dans son lit.
 
 ## Tes mondes
 
 **Mes mondes** → **Nouveau monde** : un nom, une graine (facultative), survie ou créatif, puis le paysage et
 les créatures. En créatif : vol (double Espace ou F), ni faim ni dégâts, casse rapide, tous les objets avec E.
 Le détail des réglages est dans [CATALOGUE.md](CATALOGUE.md).
+
+**Survie : le sac tombe à la mort** (éteint par défaut, choisi une fois pour toutes à la création) : si tu
+t'évanouis, tout ce que tu portes, parures et armure comprises, reste par terre là où tu es tombé, pendant
+15 minutes. Comme pour tout objet au sol, le temps ne compte que tant que l'endroit est chargé. Les mondes déjà
+créés ne changent pas.
 
 ## Amis
 

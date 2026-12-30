@@ -54,6 +54,8 @@ public sealed partial class Hud : CanvasLayer
     /// <summary>La case du sac sous la souris, ou -1.</summary>
     public int HoveredSlot => _inventory.HoveredSlot;
     public bool PanelOpen => _inventory.Visible || AltarOpen || Chat.IsOpen || MapOpen;
+    /// <summary>Le sac, un coffre ou l'autel : ce que la touche du sac referme.</summary>
+    public bool BagOpen => _inventory.Visible || AltarOpen;
     public ChatPanel Chat { get; } = new(BarWidth);
 
     public Hud(BlockMaterials materials, Bag bag) => (_materials, _bag) = (materials, bag);

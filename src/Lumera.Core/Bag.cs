@@ -80,6 +80,17 @@ public sealed class Bag
         return stack with { Count = taken };
     }
 
+    /// <summary>
+    /// Vide toutes les cases (à la mort, dans un monde où le sac tombe) et renvoie ce qu'elles contenaient.
+    /// Ce qui attendait une place n'était pas sur nous : cela reste.
+    /// </summary>
+    public List<Stack> Empty()
+    {
+        var all = Slots.OfType<Stack>().ToList();
+        Array.Clear(Slots);
+        return all;
+    }
+
     /// <summary>Met de côté ce qui n'a pas de place : rien ne se perd.</summary>
     public void Keep(int item, int count, int wear = 0, int enchant = 0)
     {

@@ -100,6 +100,14 @@ public sealed class DroppedItems
                 new Vector3((float)(_dice.NextDouble() - 0.5) * 2.5f, 3, (float)(_dice.NextDouble() - 0.5) * 2.5f));
     }
 
+    /// <summary>Le sac d'un veilleur tombé : les piles s'éparpillent là où il était.</summary>
+    public void Scatter(IEnumerable<Stack> stacks, double x, double y, double z)
+    {
+        foreach (var stack in stacks)
+            Spawn(stack, x, y + 0.6, z,
+                new Vector3((float)(_dice.NextDouble() - 0.5) * 3, 3, (float)(_dice.NextDouble() - 0.5) * 3), ThrowDelay);
+    }
+
     /// <summary>L'objet est-il à portée de quelqu'un qui a les pieds là ?</summary>
     public static bool InReach(Drop d, double x, double y, double z, double slack = 0)
     {

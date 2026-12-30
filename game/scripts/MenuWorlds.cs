@@ -176,9 +176,9 @@ public sealed partial class Main
             };
             return button;
         }
-        static CheckButton Switch(Action<bool> set)
+        static CheckButton Switch(Action<bool> set, bool on = true)
         {
-            var button = new CheckButton { ButtonPressed = true, FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
+            var button = new CheckButton { ButtonPressed = on, FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
             button.Toggled += on => set(on);
             return button;
         }
@@ -189,6 +189,8 @@ public sealed partial class Main
         Row(land, "Villages, ruines, lieux rares", Switch(on => chosen = chosen with { Structures = on }));
         Row(land, "Îles volantes", Switch(on => chosen = chosen with { Islands = on }));
         Row(land, "Grottes", Switch(on => chosen = chosen with { Caves = on }));
+        // Seulement pour la survie : sans effet en créatif, où l'on ne meurt pas.
+        Row(land, "Survie : le sac tombe à la mort", Switch(on => chosen = chosen with { DropOnDeath = on }, false));
 
         var life = Column("Créatures");
         Row(life, "Quantité", Pick(["Aucune", "Peu", "Normal", "Beaucoup"], (int)chosen.Creatures, i => chosen = chosen with { Creatures = (Amount)i }));

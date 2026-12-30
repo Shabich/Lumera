@@ -133,6 +133,8 @@ public sealed class World
         if (block == Block.Air && GetBlock(p) is Block.Eau or Block.Lave) return SetBlock(p, Block.Air);
         if (block == Block.Air) return Break(p);
         var below = p.Y > 0 ? GetBlock(p.Offset(0, -1, 0)) : Block.Air;
+        // Une tête de lit ne se pose que contre son pied : sinon une moitié refusée en donnerait un de trop.
+        if (Beds.IsHead(block) && Beds.Partner(x => GetBlock(x), p, block) is null) return false;
         return Rules.Allowed(GetBlock(p), block, below) && SetBlock(p, block);
     }
 
