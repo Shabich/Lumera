@@ -108,3 +108,21 @@ Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels s
 - Carte-boussole (demande du 30/12) : poser un repère nommé, le choisir sur la carte, et la mini-carte indique la direction, comme un petit GPS.
 - Onglet « Monuments » dans la galerie : toutes les constructions, tailles, fréquence par biome, triées par biome (30/12).
 - Sanctuaires de Yshael, Oumé et Séïl avec leurs enchantements (30/12).
+
+## Demandes du 30/12 : à faire en autonomie (avec des assistants Sonnet, « le jeu est à toi »)
+
+Vague 1
+- Créatures frappées : recul comme le joueur, bruit ; à la mort elles restent visibles (animation de mort fluide).
+- Chat texte : touche Entrée, fond transparent, en bas à gauche, entre joueurs.
+- Minerais : bien enfouis dans le sol, en strates selon la profondeur ; le vérifier.
+- Musiques de fond plus construites ; meilleurs bruits des créatures.
+
+Vague 2
+- Nouvelles armes inventées (au-delà des épées de base).
+- Objets indispensables : seau, lit (dormir), autres accessoires et blocs manquants (des dizaines).
+
+Vague 3
+- Tester chaque créature une à une : interactions, attaques, projectiles.
+- Jouer le jeu moi-même : objets, blocs interactifs, corriger ce qui cloche.
+
+Toujours au plan : carte-boussole (repères nommés), et toute idée utile (initiatives permises).
