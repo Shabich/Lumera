@@ -1,6 +1,6 @@
 namespace Lumera.Core;
 
-public enum ToolKind { None, Pickaxe, Axe, Hoe, Water, Sword, Weapon, Ranged, Shield }
+public enum ToolKind { None, Pickaxe, Axe, Hoe, Water, Sword, Shovel, Shears, Weapon, Ranged, Shield }
 
 /// <summary>Un objet. Les blocs gardent leur numéro ; les autres objets commencent à 1000.</summary>
 public sealed record ItemInfo(
@@ -36,6 +36,15 @@ public static class Items
     /// <summary>L'offrande du plus haut niveau d'enchantement ; ses gardiens viendront plus tard.</summary>
     public const int ReliqueDorrun = 1045, ReliqueYshael = 1046, ReliqueOume = 1047, ReliqueSeil = 1048;
 
+    // Les objets indispensables : numéros 1150 à 1249.
+    public const int Seau = 1150, SeauEau = 1151, SeauLave = 1152, Boussole = 1153, Horloge = 1154, LongueVue = 1155,
+        Cisailles = 1156, CanneAPeche = 1157, PelleBois = 1158, PellePierre = 1159, PelleLunargent = 1160, Rosee = 1161,
+        Briquet = 1162, Pain = 1163, Confiture = 1164, Brochette = 1165, Soupe = 1166, CasqueCuir = 1167, PlastronCuir = 1168,
+        JambieresCuir = 1169, CasqueLunargent = 1170, PlastronLunargent = 1171, JambieresLunargent = 1172, CasqueEcaille = 1173,
+        PlastronEcaille = 1174, JambieresEcaille = 1175;
+    /// <summary>Les douze pigments se suivent, dans l'ordre des couleurs.</summary>
+    public const int Pigment = 1176;
+
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
     private static Dictionary<int, ItemInfo> Build()
@@ -43,13 +52,14 @@ public static class Items
         var items = Blocks.List
             .Where(b => b.Id == b.Item && b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
                 Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
-                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.AutelDorrun or Block.AutelYshael or Block.AutelOume or Block.AutelSeil or Block.Lueur or Block.LanternePendante or Block.RonceBraise or Block.Lave or Block.LanterneEteinte))
+                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.AutelDorrun or Block.AutelYshael or Block.AutelOume or Block.AutelSeil or Block.Lueur or Block.Sentier or Block.LanternePendante or Block.RonceBraise or Block.Lave or Block.LanterneEteinte))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch
             {
                 Block.Dalle => Tile.IconeDalle,
                 Block.EscalierNord => Tile.IconeEscalier,
                 Block.Table => Tile.IconeTable,
                 Block.Chaise => Tile.IconeChaise,
+                Block.Torche => Tile.TorcheIcone,
                 _ => b.Side,
             }))
             .ToList();
@@ -104,7 +114,35 @@ public static class Items
             new(CapeLunargent, "Cape de lunargent", "Peu commun. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 8 secondes ; les coups font 10 % moins mal.", Tile.CapeLunargent, 1),
             new(CapeCristal, "Cape de cristal", "Rare. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 15 secondes ; les coups font 15 % moins mal.", Tile.CapeCristal, 1),
             new(CapeCarmine, "Cape carmine", "Très rare. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 30 secondes ; les coups font 25 % moins mal.", Tile.CapeCarmine, 1),
+            new(Seau, "Seau", "Clic droit sur de l'eau ou de la lave : la ramasser.", Tile.Seau, 16),
+            new(SeauEau, "Seau d'eau", "Clic droit : verser l'eau. Elle arrose les cultures à quatre blocs.", Tile.SeauEau, 1),
+            new(SeauLave, "Seau de lave", "Clic droit : verser la lave. Au contact de l'eau, elle devient du basalte.", Tile.SeauLave, 1),
+            new(Boussole, "Boussole des rêves", "Tenue en main : la direction et la distance de ton lit (ou de l'arrivée).", Tile.Boussole, 1),
+            new(Horloge, "Sablier des lunes", "Tenu en main : l'heure, et le temps avant la nuit ou l'aube.", Tile.Horloge, 1),
+            new(LongueVue, "Longue-vue", "Garde le clic droit enfoncé : voir de loin.", Tile.LongueVue, 1),
+            new(Cisailles, "Cisailles", "Coupe le feuillage d'un coup ; tond les pelotins sans blé à refaire, avec plus de duvet.", Tile.Cisailles, 1, ToolKind.Shears, 2),
+            new(CanneAPeche, "Canne à pêche", "Clic droit sur l'eau pour lancer ; reclique quand ça mord.", Tile.CanneAPeche, 1),
+            new(PelleBois, "Pelle de bois clair", "Creuse la terre et le sable ; clic droit sur l'herbe : un sentier.", Tile.PelleBois, 1, ToolKind.Shovel, 1),
+            new(PellePierre, "Pelle de pierre", "Plus rapide dans la terre et le sable.", Tile.PellePierre, 1, ToolKind.Shovel, 2),
+            new(PelleLunargent, "Pelle de lunargent", "La plus rapide dans la terre et le sable.", Tile.PelleLunargent, 1, ToolKind.Shovel, 3),
+            new(Rosee, "Rosée de croissance", "Clic droit : mûrit une culture, fait lever une pousse, fleurit l'herbe.", Tile.Rosee),
+            new(Briquet, "Briquet à braise", "Clic droit sur un feu de camp : l'allumer ou l'éteindre.", Tile.Briquet, 1),
+            new(Pain, "Pain de lune", "Une miche dorée (clic droit).", Tile.Pain),
+            new(Confiture, "Confiture de baies", "Douce : elle nourrit et soigne un peu (clic droit).", Tile.Confiture),
+            new(Brochette, "Brochette du veilleur", "Viande et baies sur un bâton : un grand repas (clic droit).", Tile.Brochette),
+            new(Soupe, "Soupe des lacs", "Carpe et champignon : faim et vie (clic droit).", Tile.Soupe, 16),
+            new(CasqueCuir, "Capuche de cuir", "Commun. Dans ton sac : les coups font 4 % moins mal.", Tile.CasqueCuir, 1),
+            new(PlastronCuir, "Gilet de cuir", "Commun. Dans ton sac : les coups font 8 % moins mal.", Tile.PlastronCuir, 1),
+            new(JambieresCuir, "Jambières de cuir", "Commun. Dans ton sac : les coups font 6 % moins mal.", Tile.JambieresCuir, 1),
+            new(CasqueLunargent, "Heaume de lunargent", "Peu commun. Dans ton sac : les coups font 7 % moins mal.", Tile.CasqueLunargent, 1),
+            new(PlastronLunargent, "Cuirasse de lunargent", "Peu commun. Dans ton sac : les coups font 14 % moins mal.", Tile.PlastronLunargent, 1),
+            new(JambieresLunargent, "Grèves de lunargent", "Peu commun. Dans ton sac : les coups font 10 % moins mal.", Tile.JambieresLunargent, 1),
+            new(CasqueEcaille, "Heaume d'écaille", "Très rare. Dans ton sac : les coups font 10 % moins mal.", Tile.CasqueEcaille, 1),
+            new(PlastronEcaille, "Cuirasse d'écaille", "Très rare. Dans ton sac : les coups font 20 % moins mal.", Tile.PlastronEcaille, 1),
+            new(JambieresEcaille, "Grèves d'écaille", "Très rare. Dans ton sac : les coups font 14 % moins mal.", Tile.JambieresEcaille, 1),
         ]);
+        for (var c = 0; c < Essentials.Colors; c++)
+            items.Add(new(Pigment + c, $"Pigment {Essentials.ColorNames[c]}", "Sert à teindre l'enduit, la laine et le verre.", Tile.PigmentBlanc + c));
         items.AddRange(Arms.Items());
         return items.ToDictionary(i => i.Id);
     }
@@ -121,6 +159,7 @@ public static class Items
     private static (double Hardness, ToolKind Tool, int Required) Mining(Block block) => block switch
     {
         >= (Block)Kit.FirstId => Kit.Mining(Blocks.Get(block)),
+        _ when Essentials.Is(block) => Essentials.Mining(block),
         Block.Pierre or Block.PierrePlume or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte or Block.CristalAzur => (2.5, ToolKind.Pickaxe, 1),
         Block.GresAmbre or Block.GresRose or Block.GresSombre => (2, ToolKind.Pickaxe, 1),
         Block.Cristal => (2.5, ToolKind.Pickaxe, 2),
@@ -136,7 +175,7 @@ public static class Items
         >= Block.Coffre and <= Block.Lit => (1.5, ToolKind.Axe, 0),
         >= (Block)Resonance.FirstId and < (Block)Resonance.EndId => (0.4, ToolKind.None, 0),
         Block.Verre => (0.4, ToolKind.None, 0),
-        Block.Herbe or Block.Mousse or Block.Terre or Block.Sable or Block.SableAmbre or Block.HerbeBrume => (0.6, ToolKind.None, 0),
+        Block.Herbe or Block.Mousse or Block.Terre or Block.Sable or Block.SableAmbre or Block.HerbeBrume or Block.Vase => (0.6, ToolKind.Shovel, 0),
         Block.Feuillage or Block.FeuillageVoute or Block.FeuillageClair or Block.FeuillageDore => (0.3, ToolKind.None, 0),
         Block.Lanterne or Block.LanterneEteinte => (0.5, ToolKind.None, 0),
         _ => (0.05, ToolKind.None, 0),
@@ -149,6 +188,8 @@ public static class Items
         var tier = held is not null && held.Tool == tool && tool != ToolKind.None ? held.Tier : 0;
         // Sans l'outil nécessaire, c'est long et on ne récupère rien.
         var seconds = tier < required ? hardness * 3 : hardness / (1 + tier * 1.5);
+        // Les cisailles tranchent le feuillage d'un coup.
+        if (held?.Tool == ToolKind.Shears && Mesher.IsFoliage(block)) return 0.05;
         // « Creuse-montagne » : sur ce qui se creuse à la pioche.
         return tool == ToolKind.Pickaxe && tier > 0 ? seconds / Enchants.MiningSpeed(enchant) : seconds;
     }
@@ -173,6 +214,7 @@ public static class Items
             Block.PorteOuverte => [((int)Block.PorteFermee, 1)],
             Block.Lueur => [],
             // Tourné d'un côté ou de l'autre, c'est le même objet.
+            _ when Essentials.Is(block) => Essentials.Drops(block),
             // Un pont de lumière ne laisse rien ; un appareil rend le même objet, quel que soit son réglage.
             _ when Resonance.Is(block) => Resonance.Read(block).Kind == Echo.Pont ? [] : [((int)Blocks.Get(block).Item, 1)],
             _ when Blocks.IsChest(block) => [((int)Block.Coffre, 1)],

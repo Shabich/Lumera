@@ -157,6 +157,11 @@ public sealed class ClientSession : Session
                 var block = r.ReadBlock();
                 if (_world.ApplyRemote(p, block, r.ReadInt64())) OnBlock(p);
                 break;
+            case Msg.Sign:
+                var board = r.ReadPos();
+                var written = r.ReadString();
+                if (_world.SetSign(board, written, r.ReadInt64())) OnBlock(board);
+                break;
             case Msg.Undone:
                 Refused?.Invoke(r.ReadPos());
                 break;
@@ -338,6 +343,11 @@ public sealed class ClientSession : Session
     {
         if (Farm is { } farm) _link.Send(Protocol.Build(Msg.Farm, w => w.WriteFarm(farm.All)));
     }
+
+    public void WriteSign(BlockPos p, string text) =>
+        _link.Send(Protocol.Build(Msg.Sign, w => { w.Write(p); w.Write(text); }));
+
+    public void Tend(BlockPos p) => _link.Send(Protocol.Build(Msg.Tend, w => w.Write(p)));
 
     public void OpenChest(BlockPos p) => _link.Send(Protocol.Build(Msg.Open, w => w.Write(p)));
 

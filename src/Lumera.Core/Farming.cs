@@ -6,6 +6,11 @@ public sealed class Farming(Random random)
     private readonly HashSet<BlockPos> _crops = [];
 
     public static bool IsGrowing(Block b) => b is Block.Pousse or Block.BleJeune;
+    /// <summary>Ce qu'il faut surveiller : les cultures et les jeunes arbres.</summary>
+    public static bool Watched(Block b) => IsGrowing(b) || Essentials.IsSapling(b);
+
+    /// <summary>Les arbres sortis de terre depuis la dernière fois : leurs blocs sont à montrer et à envoyer.</summary>
+    public List<BlockPos> Trees { get; } = [];
 
     public void Watch(BlockPos p) => _crops.Add(p);
 
@@ -19,7 +24,7 @@ public sealed class Farming(Random random)
             for (var y = s * 16; y < s * 16 + 16; y++)
             for (var z = 0; z < 16; z++)
             for (var x = 0; x < 16; x++)
-                if (IsGrowing(chunk.Get(x, y, z)))
+                if (Watched(chunk.Get(x, y, z)))
                     _crops.Add(new BlockPos(chunk.Pos.X * 16 + x, y, chunk.Pos.Z * 16 + z));
         }
     }
@@ -34,13 +39,18 @@ public sealed class Farming(Random random)
         foreach (var p in _crops.ToArray())
         {
             if (world.Peek(p) is not { } block) continue; // chunk déchargé : on reverra plus tard
+            if (Essentials.IsSapling(block))
+            {
+                if (random.Next(Growth.SaplingChance) == 0) Trees.AddRange(Growth.Tree(world, p, random));
+                continue;
+            }
             if (!IsGrowing(block))
             {
                 _crops.Remove(p);
                 continue;
             }
             // Arrosée : environ 1 minute par étape. Sèche : environ 3 minutes.
-            var chance = world.Peek(p.Offset(0, -1, 0)) == Block.LabourHumide ? 12 : 36;
+            var chance = world.Peek(p.Offset(0, -1, 0)) == Block.LabourHumide || Irrigated(world, p.Offset(0, -1, 0)) ? 12 : 36;
             if (random.Next(chance) != 0) continue;
             var next = block == Block.Pousse ? Block.BleJeune : Block.BleMur;
             world.ApplyRemote(p, next, 0);
@@ -48,5 +58,14 @@ public sealed class Farming(Random random)
             grown.Add(p);
         }
         return grown;
+    }
+
+    /// <summary>De l'eau à quatre blocs ou moins garde la terre labourée humide : plus besoin d'arroser.</summary>
+    public static bool Irrigated(World world, BlockPos soil)
+    {
+        for (var dx = -4; dx <= 4; dx++)
+        for (var dz = -4; dz <= 4; dz++)
+            if (world.Peek(soil.Offset(dx, 0, dz)) == Block.Eau) return true;
+        return false;
     }
 }

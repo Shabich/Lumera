@@ -54,6 +54,12 @@ public sealed partial class Game
             already.Closing = false;
             return;
         }
+        // Un tonneau n'a pas de couvercle qui bascule.
+        if (_world.Peek(p) == Block.Tonneau)
+        {
+            _sounds.Play(Sound.Poser);
+            return;
+        }
         var root = new Node3D { Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f) };
         AddChild(root);
         // La caisse reste tournée comme le coffre posé : l'avant ne change pas de côté.

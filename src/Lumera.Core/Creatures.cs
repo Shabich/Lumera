@@ -680,11 +680,20 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
 
         if (held != Items.Ble)
         {
+            var shears = held == Items.Cisailles;
+            // Aux cisailles, on tond même un pelotin sauvage.
+            if (shears && known is null)
+            {
+                if (c.Young) return new(false, 0, 0, "Ce petit n'a pas encore de duvet.");
+                if (_clock() < c.NextGiftMs) return new(false, 0, 0, "Son duvet n'a pas encore repoussé.");
+                c.NextGiftMs = _clock() + DownMs;
+                return new(false, Items.Duvet, 2 + random.Next(2), "Tu tonds un duvet de lune.");
+            }
             if (known is null) return new(false, 0, 0, "Donne-lui du blé-lune pour l'apprivoiser.");
             if (c.Young) return new(false, 0, 0, "Ce petit n'a pas encore de duvet.");
             if (now < known.NextDownMs) return new(false, 0, 0, "Son duvet n'a pas encore repoussé.");
             Farm.Put(known with { NextDownMs = now + DownMs, UpdatedUtcMs = now });
-            return new(false, Items.Duvet, 1 + random.Next(2), "Tu récoltes un duvet de lune.");
+            return new(false, Items.Duvet, 1 + random.Next(2) + (shears ? 1 : 0), "Tu récoltes un duvet de lune.");
         }
 
         if (known is null)

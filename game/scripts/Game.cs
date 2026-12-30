@@ -15,11 +15,11 @@ public sealed partial class Game : Node3D
     private readonly BlockMaterials _materials;
     private readonly PlayerBody _body = new();
     private readonly Camera3D _camera = new() { Fov = 75, Far = 1500 };
-    public float Fov { set => _camera.Fov = value; }
+    public float Fov { set => _camera.Fov = _fov = value; }
     private bool _showFriends;
     /// <summary>Les touches choisies dans « Commandes ».</summary>
     public Bindings Keys { get; set; } = new();
-    private bool Pressed(Act act) => !_hud.Chat.IsOpen && Input.IsPhysicalKeyPressed((Key)Keys[act]);
+    private bool Pressed(Act act) => !_hud.Chat.IsOpen && !Writing && Input.IsPhysicalKeyPressed((Key)Keys[act]);
 
     /// <summary>Le réglage « Premiers pas ».</summary>
     public bool ShowGuide { get; set; } = true;
@@ -142,6 +142,7 @@ public sealed partial class Game : Node3D
         AddChild(_sounds);
         _hud.Select(_slot);
         StartChat();
+        StartEssentials();
         _ = Fx;
     }
 
@@ -380,7 +381,7 @@ public sealed partial class Game : Node3D
 
     private bool NearStation(Station station)
     {
-        bool Wanted(Block? b) => station == Station.Furnace ? Blocks.IsFurnace(b) : b == Block.Etabli;
+        bool Wanted(Block? b) => station == Station.Furnace ? Blocks.IsFurnace(b) || b == Block.FeuDeCampAllume : b == Block.Etabli;
         int x = (int)Math.Floor(_body.X), y = (int)Math.Floor(_body.Y), z = (int)Math.Floor(_body.Z);
         for (var dy = -2; dy <= 3; dy++)
         for (var dz = -4; dz <= 4; dz++)
@@ -401,6 +402,13 @@ public sealed partial class Game : Node3D
             _view.Refresh(p);
             (Session as HostSession)?.Grown(p);
         }
+        // Un arbre sorti de terre : chacun de ses blocs est à montrer et à envoyer.
+        foreach (var p in _farming.Trees)
+        {
+            _view.Refresh(p);
+            Session?.LocalEdit(p, _world.GetBlock(p));
+        }
+        _farming.Trees.Clear();
     }
 
     /// <summary>Les parures du sac agissent sur le corps et sur la vie (chacun chez soi, invités compris).</summary>
@@ -428,6 +436,11 @@ public sealed partial class Game : Node3D
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
         // À pied, seule la vraie course creuse l'appétit (pas quand on est essoufflé).
         var running = _body.Mount is null ? _body.Running : Pressed(Act.Run) && !_body.Flying;
+        if (Under(0.2) == Block.FeuDeCampAllume && _vitals.Gear.LavaWard < 1)
+        {
+            _vitals.Burn(delta * 2);
+            Ouch();
+        }
         if (Under(0.3) == Block.Lave && _vitals.Gear.LavaWard < 1)
         {
             _vitals.Burn(delta * 7);
@@ -497,7 +510,7 @@ public sealed partial class Game : Node3D
             UpdateMap(p.Chunk);
             SwingDoor(p);
             HearChime(p);
-            if (_world.Peek(p) is { } sown && Farming.IsGrowing(sown)) _farming.Watch(p);
+            if (_world.Peek(p) is { } sown && Farming.Watched(sown)) _farming.Watch(p);
             // Chez un ami, on ne voit que le bloc ouvert arriver : une pose ordinaire ne s'anime pas.
             if (_world.Peek(p) is { } now && Kit.SwingOf(now, _yaw) is { } opened && now != opened.Closed) SwingPanels(p, opened);
         };
@@ -702,13 +715,13 @@ public sealed partial class Game : Node3D
         {
             if (offered) TakeOne();
             client.Interact(creature.Id, held);
-            if (held == Items.Filet && creature.Species == Species.Carpe) WearHeld();
+            if (held == Items.Filet && creature.Species == Species.Carpe || held == Items.Cisailles && creature.Species == Species.Pelotin) WearHeld();
             return;
         }
         var netted = held == Items.Filet && creature.Species == Species.Carpe;
         var result = _wildlife.Interact(creature.Id, held, Myself);
         if (result.Consumed) TakeOne();
-        if (netted && result.Item == Items.Poisson) WearHeld();
+        if (netted && result.Item == Items.Poisson || held == Items.Cisailles && result.Item == Items.Duvet) WearHeld();
         Gather(result);
         (Session as HostSession)?.ShareFarm();
     }
@@ -808,7 +821,7 @@ public sealed partial class Game : Node3D
         UpdateShips(frozen, delta);
         UpdateMoving(delta);
         UpdateBlazes(delta);
-        if (!Paused && !_hud.PanelOpen) Control(delta);
+        if (!Paused && !_hud.PanelOpen && !Writing) Control(delta);
         else
         {
             StopMining();
@@ -816,6 +829,7 @@ public sealed partial class Game : Node3D
             if (!frozen) Drift(delta);
         }
         UpdateSession(delta);
+        UpdateEssentials(delta);
         UpdateCreatures(delta);
         UpdateCompanion(delta);
         UpdateMagic(frozen ? 0 : delta);
@@ -1030,7 +1044,9 @@ public sealed partial class Game : Node3D
             ? (Block?)top : null;
         // « Main heureuse » se décide avant que l'outil ne s'use.
         var times = Harvests(pos, block, held);
+        EmptyFrame(pos, block);
         if (!Edit(pos, Block.Air)) return;
+        if (block == Block.Echafaudage) Collapse(pos);
         _sounds.PlayAt(Sound.Casser, new Vector3(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f));
         Shatter(pos, block);
         // Une herbe ou une fleur ne fatigue pas l'outil.
@@ -1039,6 +1055,8 @@ public sealed partial class Game : Node3D
         if (!Creative)
         {
             foreach (var (item, count) in Items.Drops(block, held)) Harvest(pos, item, count * times);
+            // Le feuillage laisse parfois une jeune pousse.
+            if (Growth.Sapling(block, _chance) is var sapling and > 0) Harvest(pos, sapling, 1);
             if (plant is { } flower)
                 foreach (var (item, count) in Items.Drops(flower, held)) Harvest(pos, item, count);
         }
@@ -1066,7 +1084,7 @@ public sealed partial class Game : Node3D
         Session?.LocalEdit(pos, block);
         _view.Refresh(pos);
         UpdateMap(pos.Chunk);
-        if (Farming.IsGrowing(block)) _farming.Watch(pos);
+        if (Farming.Watched(block)) _farming.Watch(pos);
         return true;
     }
 
@@ -1139,6 +1157,12 @@ public sealed partial class Game : Node3D
             Grapple();
             return;
         }
+        if (Held == Items.LongueVue)
+        {
+            _zooming = true;
+            return;
+        }
+        if (Held != 0 && TargetCreature() is null && UseTool()) return;
         if (Held == Items.Rappel)
         {
             var home = _home ?? _world.Generator.FindSpawn();
@@ -1192,7 +1216,7 @@ public sealed partial class Game : Node3D
             Learn(hit.Block);
             return;
         }
-        if (Blocks.IsChest(target))
+        if (Blocks.IsChest(target) && !Essentials.IsFrame(target))
         {
             OpenChest(hit.Block);
             return;
@@ -1203,6 +1227,7 @@ public sealed partial class Game : Node3D
             Sleep();
             return;
         }
+        if (UseEssentialBlock(hit, target)) return;
 
         if (Resonance.Is(target) && Tune(hit.Block, target)) return;
 
@@ -1266,7 +1291,7 @@ public sealed partial class Game : Node3D
             if (block == Block.EscalierNord) block = StairFacing();
             // Sous un plafond, ou dans la moitié haute d'un mur : la dalle monte, l'escalier se renverse.
             var upper = pos.Y < hit.Block.Y || pos.Y == hit.Block.Y && AimHeight(hit) > 0.5;
-            block = Resonance.Oriented(Kit.Oriented(block, _yaw, upper), _yaw);
+            block = Resonance.Oriented(Essentials.Oriented(Kit.Oriented(block, _yaw, upper), _yaw, upper), _yaw);
             var top = pos.Offset(0, 1, 0);
             var door = block == Block.PorteFermee;
             if (door && (_world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
@@ -1277,6 +1302,8 @@ public sealed partial class Game : Node3D
             if (door) Edit(top, block);
             if (tall) Edit(top, (Block)((int)block + 4));
             Use(pos);
+            // Un panneau qu'on vient de planter : on y écrit tout de suite.
+            if (Essentials.IsSign(block)) WriteOn(pos);
         }
     }
 
@@ -1339,7 +1366,7 @@ public sealed partial class Game : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (Paused || _hud.Chat.IsOpen) return;
+        if (Paused || _hud.Chat.IsOpen || Writing) return;
         if (!_hud.PanelOpen && e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Enter or Key.KpEnter })
         {
             OpenChat();

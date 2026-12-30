@@ -211,17 +211,19 @@ public static class ChunkCodec
 {
     // La version 3 ajoute l'usure des outils rangés dans les coffres, la 4 leurs enchantements.
     // Un chunk sans rien de tout cela reste en version 2.
-    private const byte Version = 4, WornVersion = 3, PlainVersion = 2;
+    // La version 5 ajoute le texte des panneaux.
+    private const byte Version = 5, EnchantVersion = 4, WornVersion = 3, PlainVersion = 2;
 
     public static byte[] Encode(Chunk chunk)
     {
         var output = new MemoryStream();
-        var enchanted = chunk.Chests.Values.Any(slots => slots.Any(s => s is { Enchant: not 0 }));
+        var signed = chunk.Signs.Count > 0;
+        var enchanted = signed || chunk.Chests.Values.Any(slots => slots.Any(s => s is { Enchant: not 0 }));
         var worn = enchanted || chunk.Chests.Values.Any(slots => slots.Any(s => s?.Wear > 0));
         using (var w = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true))
         {
             w.Write(WorldStorage.ChunkMagic);
-            w.Write(enchanted ? Version : worn ? WornVersion : PlainVersion);
+            w.Write(signed ? Version : enchanted ? EnchantVersion : worn ? WornVersion : PlainVersion);
             w.Write(chunk.Pos.X);
             w.Write(chunk.Pos.Z);
             w.Write(chunk.ModifiedUtcMs);
@@ -242,6 +244,17 @@ public static class ChunkCodec
                     body.Write((byte)(stack?.Count ?? 0));
                     if (worn) body.Write((short)(stack?.Wear ?? 0));
                     if (enchanted) body.Write((ushort)(stack?.Enchant ?? 0));
+                }
+            }
+            if (signed)
+            {
+                body.Write(chunk.Signs.Count);
+                foreach (var ((x, y, z), text) in chunk.Signs.OrderBy(s => s.Key))
+                {
+                    body.Write((byte)x);
+                    body.Write((short)y);
+                    body.Write((byte)z);
+                    body.Write(text);
                 }
             }
         }
@@ -266,12 +279,26 @@ public static class ChunkCodec
             var sections = new Section[WorldConst.SectionCount];
             for (var i = 0; i < sections.Length; i++) sections[i] = Section.Read(body);
             var chunk = new Chunk(pos, sections) { ModifiedUtcMs = modified };
-            if (version >= 2) ReadChests(body, chunk, version >= WornVersion, version >= Version);
+            if (version >= 2) ReadChests(body, chunk, version >= WornVersion, version >= EnchantVersion);
+            if (version >= Version) ReadSigns(body, chunk);
             return chunk;
         }
         catch (EndOfStreamException e)
         {
             throw new InvalidDataException("Chunk tronqué.", e);
+        }
+    }
+
+    private static void ReadSigns(BinaryReader r, Chunk chunk)
+    {
+        var count = r.ReadInt32();
+        if (count is < 0 or > 4096) throw new InvalidDataException("Trop de panneaux.");
+        for (var i = 0; i < count; i++)
+        {
+            int x = r.ReadByte(), y = r.ReadInt16(), z = r.ReadByte();
+            var text = Signs.Clean(r.ReadString());
+            if (x > 15 || z > 15 || !Essentials.IsSign(chunk.Get(x, y, z))) throw new InvalidDataException("Panneau invalide.");
+            chunk.Signs[(x, y, z)] = text;
         }
     }
 

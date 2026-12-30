@@ -92,7 +92,11 @@ public sealed partial class TerrainGenerator
     private const int VillageCell = 256, VillageRadius = 27;
 
     /// <summary>Le village de cette case de 256×256, s'il y a là assez de jungle.</summary>
-    public Village? VillageIn(int vx, int vz)
+    public Village? VillageIn(int vx, int vz) =>
+        // Un village au sol ne se bâtit pas sur un golem ou des ossements.
+        VillageSite(vx, vz) is { } v && (v.People == People.Airan || !NearRare(v.X, v.Z, VillageRadius + 8)) ? v : null;
+
+    private Village? VillageSite(int vx, int vz)
     {
         if (!Options.Structures) return null;
         var r = Noise.Hash(Seed + 40, vx, 0, vz);

@@ -121,6 +121,18 @@ public enum Block : ushort
     AutelYshael = 202,
     AutelOume = 203,
     AutelSeil = 204,
+    // Les objets indispensables (Essentials.cs) occupent 210 à 467.
+    Torche = 210,
+    Echafaudage = 211,
+    Tonneau = 212,
+    Panneau = 213, PanneauEst = 214, PanneauSud = 215, PanneauOuest = 216,
+    Cadre = 217, CadreEst = 218, CadreSud = 219, CadreOuest = 220,
+    FeuDeCamp = 221,
+    FeuDeCampAllume = 222,
+    Sentier = 223,
+    // Six bouchées : le numéro monte à chaque part mangée.
+    Gateau = 224,
+    PousseArbre = 230, PousseArgent = 231, PousseSombre = 232,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -172,6 +184,14 @@ public enum Tile
     AutelDorrun,
     AutelYshael, AutelOume, AutelSeil,
     ReliqueYshael, ReliqueOume, ReliqueSeil,
+    // Les objets indispensables.
+    Seau, SeauEau, SeauLave, Boussole, Horloge, LongueVue, Cisailles, CanneAPeche, PelleBois, PellePierre, PelleLunargent, Rosee, Briquet, Pain, Confiture, Brochette, Soupe, CasqueCuir, PlastronCuir, JambieresCuir, CasqueLunargent, PlastronLunargent, JambieresLunargent, CasqueEcaille, PlastronEcaille, JambieresEcaille,
+    PigmentBlanc, PigmentGris, PigmentNoir, PigmentBraise, PigmentOrange, PigmentMiel, PigmentMousse, PigmentLagon, PigmentAzur, PigmentNuit, PigmentViolet, PigmentRose,
+    TorcheIcone, TorcheBois, TorcheFlamme, EchafaudageBois, TonneauCote, TonneauDessus, PanneauBois, CadreBois, FeuBois, FeuBraise, FeuFlamme, SentierDessus, GateauDessus, GateauCote, PousseArbre, PousseArgent, PousseSombre,
+    Tableau0, Tableau1, Tableau2, Tableau3, Tableau4, Tableau5,
+    EnduitBlanc, EnduitGris, EnduitNoir, EnduitBraise, EnduitOrange, EnduitMiel, EnduitMousse, EnduitLagon, EnduitAzur, EnduitNuit, EnduitViolet, EnduitRose,
+    LaineBlanc, LaineGris, LaineNoir, LaineBraise, LaineOrange, LaineMiel, LaineMousse, LaineLagon, LaineAzur, LaineNuit, LaineViolet, LaineRose,
+    VerreTeintBlanc, VerreTeintGris, VerreTeintNoir, VerreTeintBraise, VerreTeintOrange, VerreTeintMiel, VerreTeintMousse, VerreTeintLagon, VerreTeintAzur, VerreTeintNuit, VerreTeintViolet, VerreTeintRose,
     // L'arsenal (icônes dans ArmIcons.cs).
     ArcVeilleur, Fleche, Harpon, Dague, Masse, Pavois, Fronde, Galet, Sarbacane, Dard, Volant, BatonEclats, Eclat, PotBraise, Fouet, Faux,
 }
@@ -449,7 +469,9 @@ public static class Blocks
         return all;
     }
 
-    public static bool IsChest(Block? b) => b == Block.Coffre || b is >= Block.CoffreOuest and <= Block.CoffreEst;
+    /// <summary>Tout ce qui garde des objets : coffres, tonneaux, et les cadres (une seule case).</summary>
+    public static bool IsChest(Block? b) => b == Block.Coffre || b is >= Block.CoffreOuest and <= Block.CoffreEst
+        || b == Block.Tonneau || Essentials.IsFrame(b);
 
     public static bool IsFurnace(Block? b) => b == Block.Four || b is >= Block.FourOuest and <= Block.FourEst;
 
@@ -462,7 +484,7 @@ public static class Blocks
         new(id, name, role, Shape.Cube, true, true, true, top, side, bottom);
 
     /// <summary>Tous les blocs, ceux du jeu puis ceux du catalogue ; la table est creuse.</summary>
-    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Kit.Build()];
+    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Kit.Build()];
     private static readonly BlockInfo?[] Table = BuildTable();
 
     private static BlockInfo?[] BuildTable()

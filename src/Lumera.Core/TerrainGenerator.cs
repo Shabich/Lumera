@@ -24,6 +24,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
     {
         var height = NaturalHeight(x, z);
         if (_searching > 0) return height;
+        if (Options.Structures) height = RareLand(x, z, height);
         // Seuls les plans qui remodèlent le paysage comptent ici.
         foreach (var plan in Plans)
             if (plan.ShapesLand && ShrineIn(ShrineIndex(x), ShrineIndex(z), plan.God) is { } s && plan.Zone.Covers(x - s.X, z - s.Z))

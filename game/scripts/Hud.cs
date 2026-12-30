@@ -126,6 +126,10 @@ public sealed partial class Hud : CanvasLayer
         }
         _glide = Trait(Theming.Turquoise, ProgressBar.FillModeEnum.BeginToEnd);
         _stamina = Trait(new Color("9be36b"), ProgressBar.FillModeEnum.EndToBegin);
+        _instrument.AddThemeColorOverride("font_color", Theming.Gold);
+        _instrument.AddThemeColorOverride("font_outline_color", new Color("05060f"));
+        _instrument.AddThemeConstantOverride("outline_size", 6);
+        bottom.AddChild(_instrument);
         bottom.AddChild(Across(_glide, _stamina));
         bottom.AddChild(Across(_health, _food));
         var frame = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
@@ -295,6 +299,15 @@ public sealed partial class Hud : CanvasLayer
     }
 
     /// <summary>Ce qui reste d'endurance pour courir (1 : plein, la barre se cache).</summary>
+    private readonly Label _instrument = new() { HorizontalAlignment = HorizontalAlignment.Center, Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
+
+    /// <summary>La ligne de la boussole ou du sablier, au-dessus de la barre.</summary>
+    public void SetInstrument(string? text)
+    {
+        _instrument.Visible = text is not null;
+        if (text is not null && _instrument.Text != text) _instrument.Text = text;
+    }
+
     public void SetStamina(double left)
     {
         _stamina.Visible = left < 1;

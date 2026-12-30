@@ -89,6 +89,9 @@ public sealed class Chunk
     /// <summary>Contenu des coffres, rangé avec le chunk : la fusion garde coffre et contenu ensemble.</summary>
     public Dictionary<(int X, int Y, int Z), Stack?[]> Chests { get; } = [];
 
+    /// <summary>Le texte écrit sur chaque panneau.</summary>
+    public Dictionary<(int X, int Y, int Z), string> Signs { get; } = [];
+
     /// <summary>Date UTC (ms) de la dernière modification par un joueur ; 0 = terrain tel que généré.</summary>
     public long ModifiedUtcMs { get; set; }
 
@@ -118,6 +121,7 @@ public sealed class Chunk
         if ((uint)y >= WorldConst.Height) return;
         _sections[y >> 4].Set(x, y & 15, z, block);
         if (!Blocks.IsChest(block)) Chests.Remove((x, y, z));
+        if (Signs.Count > 0 && !Essentials.IsSign(block)) Signs.Remove((x, y, z));
     }
 
     private int[]? _ground;

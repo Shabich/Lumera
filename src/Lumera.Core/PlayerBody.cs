@@ -208,6 +208,8 @@ public sealed class PlayerBody
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
         // Seule la course à pied fatigue : ni en selle, ni en vol, ni en planant, ni à la nage.
         var afoot = Mount is null && !Flying && !inWater && !Gliding;
+        // Un sentier tassé se parcourt plus vite.
+        if (afoot && blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y - 0.2), (int)Math.Floor(Z))) == Block.Sentier) speed *= 1.3;
         var tiring = afoot && !Tireless && input.Sprint && length > 0.1;
         Running = afoot && input.Sprint && length > 0.1 && !(tiring && _winded);
         Breathe(tiring && !_winded, length > 0.1, dt);
@@ -233,6 +235,10 @@ public sealed class PlayerBody
         // Sur une liane : on monte, on descend, ou on glisse lentement.
         var liana = !flying && Mount is null && (Liana(0.2) || Liana(1.2));
         if (liana) VelocityY = input.Jump ? 4 : input.Down ? -4 : Math.Max(VelocityY, -1);
+        // Sur un échafaudage, on tient en place tant qu'on ne monte ni ne descend.
+        if (liana && !input.Jump && !input.Down && (Scaffold(0.2) || Scaffold(1.2))) VelocityY = 0;
+        bool Scaffold(double dy) =>
+            blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + dy), (int)Math.Floor(Z))) == Block.Echafaudage;
         bool Liana(double dy) =>
             blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + dy), (int)Math.Floor(Z))) is { } b &&
             (b == Block.Liane || Blocks.Get(b).Climbable);

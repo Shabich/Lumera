@@ -374,6 +374,28 @@ ce peuple, le niveau III une relique qu'on ne trouve pas encore.
 Seul le monument de Dorrun est terminé ; les trois autres sont pour l'instant de petites terrasses avec
 leur autel.
 
+## Les objets indispensables
+
+Tout se fabrique (à l'établi, au four ou à la main) et se retrouve dans le livre de recettes.
+
+- **Seau** : ramasse et verse l'eau ou la lave. L'eau versée sur la lave devient du basalte. L'eau ne coule pas :
+  elle reste où on la verse. Une mer ou un lac ne se vide pas. De l'eau à quatre blocs d'une culture l'arrose.
+- **Boussole des rêves** et **sablier des lunes** : tenus en main, ils indiquent ton lit et l'heure.
+- **Longue-vue** : garde le clic droit enfoncé.
+- **Canne à pêche** : clic droit sur l'eau, puis reclique quand « Ça mord ! » s'affiche.
+- **Cisailles** : coupent le feuillage d'un coup et tondent les pelotins (même sauvages), avec plus de duvet.
+- **Pelles** : creusent plus vite la terre et le sable ; clic droit sur l'herbe : un sentier, où l'on marche plus vite.
+- **Jeunes pousses** : le feuillage cassé en laisse parfois. Plantées, elles deviennent des arbres (environ cinq minutes).
+- **Rosée de croissance** (os fossile ou croc) : mûrit une culture, fait lever une pousse, fleurit l'herbe.
+- **Torche**, **feu de camp** (allumé au **briquet à braise**, il cuit comme un four), **échafaudage** (cassé en bas,
+  tout tombe), **tonneau de rangement**, **panneau** à écrire, **cadre** pour exposer un objet, **tableaux** (clic droit,
+  main vide : changer de toile).
+- **Nourriture** : pain de lune, confiture de baies, brochette, soupe des lacs, gâteau de lune à partager (six parts).
+- **Armures** (cuir, lunargent, écaille) : capuche ou heaume, cuirasse, jambières. Comme les capes, elles agissent
+  dès qu'elles sont dans le sac.
+- **Couleurs** : douze pigments (tirés de plantes et de roches) pour l'enduit, la laine, le verre, les dalles,
+  les escaliers et les tapis.
+
 ## Commandes
 
 | Touche | Action |

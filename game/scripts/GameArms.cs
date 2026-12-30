@@ -21,7 +21,7 @@ public sealed partial class Game
     private bool Out(int item, int player) =>
         Arms.Of(item) is { } arm && Arms.Returns(arm.Kind) && Shots.Any(s => s.Owner == player && s.Weapon == item);
 
-    private Vector3 Aim => -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
+    private Vector3 ArmAim => -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
 
     /// <summary>Clic droit avec une arme ; vrai s'il a servi à l'arme (sinon, le geste ordinaire).</summary>
     private bool ArmControl(double delta)
@@ -84,13 +84,14 @@ public sealed partial class Game
             return c == _walker.Body || c.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan || CompanionData.IsMount(c.Species);
         return Target() is { } hit && _world.Peek(hit.Block) is { } block &&
             (Blocks.IsChest(block) || block is Block.Lit or Block.Autel || Gods.FromAltar(block) is not null ||
-             Kit.SwingOf(block, _yaw) is not null || Rules.IsDoor(block) || Resonance.Is(block));
+             Kit.SwingOf(block, _yaw) is not null || Rules.IsDoor(block) || Resonance.Is(block) ||
+             Essentials.IsSign(block) || Essentials.IsFrame(block) || Essentials.IsCake(block) || Essentials.IsCampfire(block));
     }
 
     private void Shoot(Arm arm, double charge)
     {
         if (arm.Draw > 0 && charge < Arms.MinCharge) return;
-        var d = Aim;
+        var d = ArmAim;
         var aim = new NVector3(d.X, d.Y, d.Z);
         var enchant = _bag.Slots[_slot]?.Enchant ?? 0;
         if (Session is ClientSession guest) guest.Shoot(arm.Item, aim, (float)charge, enchant);
@@ -117,7 +118,7 @@ public sealed partial class Game
         if (_parried > 0) return;
         _parried = 0.7;
         _sounds.Play(Sound.Parade);
-        var front = Aim;
+        var front = ArmAim;
         Fx.Spray(_camera.GlobalPosition + front * 0.8f, -front, new Color("fff1c2"), 2.5f, 0.6f);
         WearHeld();
     }
