@@ -82,6 +82,13 @@
   .vide { color: var(--doux); padding: 32px 0; text-align: center; }
   #suite { height: 1px; }
 
+  .dessin { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .scene .dessin, .grand .dessin { image-rendering: auto; }
+  .biome { margin: 22px 0 10px; font-size: 15px; }
+  .biome:first-of-type { margin-top: 0; }
+  .biome small { font-weight: 400; margin-left: 8px; }
+  .carte .mesure { display: block; margin-top: 4px; font-size: 12px; white-space: normal; }
+  #fiche .mesures td:first-child { color: var(--doux); }
   .cube { width: 64px; height: 64px; position: relative; transform-style: preserve-3d; animation: tourne 12s linear -1.6s infinite paused; }
   .cube img { position: absolute; width: 64px; height: 64px; }
   .carte:hover .cube, #fiche .cube { animation-play-state: running; }
@@ -288,6 +295,8 @@ function forme(item, vignette = false) {
 const image = (src, name, transform = "") => el("img", { src, alt: name, loading: "lazy", decoding: "async", style: transform && `transform:${transform}` });
 
 function model(item, shape = item.shape) {
+  if (shape === "Monument")
+    return item.side ? Object.assign(image(item.side, item.name), { className: "dessin" }) : el("small", { textContent: "Pas de dessin" });
   if (shape === "Photo")
     return item.side ? Object.assign(image(item.side, item.name), { className: "photo" }) : el("small", { textContent: "Pas encore prise" });
   if (shape === "Sound") return el("audio", { src: item.side, controls: true, preload: "none" });
@@ -371,7 +380,7 @@ const go = (rubrique, filtre) => { $("cherche").value = ""; location.hash = addr
 
 function menu() {
   const { rubrique, filtre } = state();
-  const kinds = [...new Set(items.map(i => i.kind))];
+  const kinds = [...new Set([...items.map(i => i.kind), "Monuments"])];
   const link = (label, kind, count, current) =>
     el("a", { href: address(kind), className: current ? "ici" : "", onclick: () => $("cherche").value = "" },
       el("span", { textContent: label }), el("b", { textContent: nombre(count) }));
@@ -446,6 +455,68 @@ function overview() {
 
 // ---------- La grille ----------
 
+// ---------- Les monuments ----------
+
+let survey = { ready: false, message: "Préparation…" };
+const decimal = (n, digits = 2) => n.toLocaleString("fr-FR", { maximumFractionDigits: n >= 10 ? 0 : digits });
+const dimensions = item => `${item.width} × ${item.depth} × ${item.height} blocs`;
+
+// Le « taux d'apparition » mesuré dans un biome.
+function frequency(item, b) {
+  if (item.fromStart !== null) return "un seul par monde";
+  const per = b.count / b.areaKm2;
+  return per >= 0.1 ? `${decimal(per)} par km² de ce biome` : `1 pour ${decimal(1 / per)} km² de ce biome`;
+}
+
+// Les biomes dans l'ordre, et dans chacun du plus fréquent au plus rare.
+function shelves(list) {
+  if (!list.length) return [el("p", { className: "vide", textContent: survey.ready ? "Rien à afficher avec ce filtre." : survey.message })];
+  const order = ["Prés et forêts", "Jungle-Cathédrale", "Canyons", "Pics de brume", "Lacs miroirs", "Mer", "Sous terre", "Ciel (îles)"];
+  const head = el("p", {}, el("small", { textContent:
+    `Fréquences mesurées (pas estimées) : ${survey.seeds} mondes d'essai, ${nombre(survey.totalKm2)} km² comptés. 1 km² = 1000 × 1000 blocs. ` +
+    "Tailles : largeur (est-ouest) × profondeur × hauteur, fondations et puits compris." }));
+  const sections = order.flatMap(biome => {
+    const here = list.map(item => [item, item.biomes.find(b => b.biome === biome)]).filter(([, b]) => b)
+      .sort(([, a], [, b]) => b.count / b.areaKm2 - a.count / a.areaKm2);
+    if (!here.length) return [];
+    return [el("h3", { className: "biome" }, biome, el("small", { textContent: `${decimal(here[0][1].areaKm2)} km² comptés` })),
+      el("div", { className: "grille" }, ...here.map(([item, b]) => {
+        const box = card(item, list);
+        box.querySelector(".infos small").after(el("small", { className: "mesure", textContent: `${dimensions(item)} · ${frequency(item, b)}` }));
+        return box;
+      }))];
+  });
+  return [head, ...sections];
+}
+
+function measures(item) {
+  const row = (label, value) => el("tr", {}, el("td", { textContent: label }), el("td", { textContent: value }));
+  return el("div", {},
+    el("table", { className: "mesures" }, el("tbody", {},
+      row("Taille", dimensions(item) + (item.below > 0 ? `, dont ${item.below} sous le sol` : "")),
+      item.fromStart !== null ? row("Distance du départ", `environ ${nombre(item.fromStart)} blocs`) : null,
+      item.neighbour !== null ? row("Le plus proche voisin", `à ${nombre(item.neighbour)} blocs en moyenne`) : null,
+      ...item.biomes.map(b => row(b.biome, item.fromStart !== null
+        ? `${frequency(item, b)} (vérifié dans ${survey.seeds} mondes d'essai)`
+        : `${frequency(item, b)} (${nombre(b.count)} trouvés sur ${decimal(b.areaKm2)} km²)`)))),
+    el("p", {}, el("small", { textContent: item.sizes + (item.cut ? " Dessin en coupe : le plafond et le puits sont retirés." : "") })),
+    item.photo ? el("a", { href: item.photo, target: "_blank" }, el("img", { src: item.photo, alt: `Photo : ${item.name}`, style: "width:100%;image-rendering:auto" })) : null);
+}
+
+// Le comptage peut prendre un moment au premier lancement : on redemande jusqu'à ce qu'il soit prêt.
+async function loadMonuments() {
+  const data = await fetch("/api/monuments").then(r => r.json()).catch(() => null);
+  if (data?.ready) {
+    survey = data;
+    items = items.concat(data.items);
+    render();
+    return;
+  }
+  if (data) survey.message = data.message;
+  if (state().rubrique === "Monuments") render();
+  setTimeout(loadMonuments, 3000);
+}
+
 function card(item, list) {
   const box = el("div", { className: "carte" + (item === showing ? " choisie" : ""), tabIndex: 0 });
   box.dataset.id = item.id;
@@ -497,7 +568,7 @@ function render() {
     return button;
   }));
   menu();
-  $("contenu").replaceChildren(...(home ? overview() : grid(list)));
+  $("contenu").replaceChildren(...(home ? overview() : rubrique === "Monuments" ? shelves(list) : grid(list)));
 }
 
 // ---------- La fiche d'un asset ----------
@@ -549,7 +620,8 @@ function open(item, list) {
     Object.assign(note, notes[item.id]);
     if (draft.text === sent.text && draft.status === sent.status) drafts.delete(item.id);
     info.textContent = "Enregistré";
-    document.querySelector(`.carte[data-id="${CSS.escape(item.id)}"]`)?.repaint();
+    // Un monument présent dans plusieurs biomes a plusieurs cartes.
+    document.querySelectorAll(`.carte[data-id="${CSS.escape(item.id)}"]`).forEach(c => c.repaint());
     if (!state().rubrique && state().filtre === "tous" && !$("cherche").value) render();
   };
 
@@ -566,6 +638,7 @@ function open(item, list) {
     el("div", {}, el("h2", { textContent: item.name }), el("small", { textContent: `version ${item.version}` }),
       el("p", { textContent: item.role })),
     big);
+  if (item.shape === "Monument") panel.append(measures(item));
   if (older) panel.append(older);
   panel.append(choices, text, el("div", { className: "actions" }, publish, info));
   if (note.reply) panel.append(el("div", { className: "reply", textContent: note.reply }));
@@ -581,7 +654,7 @@ function open(item, list) {
 
   if (photo) big.append(model(item));
   else if (item.shape === "Creature") showCreature(item, big);
-  else if (item.shape === "Sound") big.append(model(item));
+  else if (item.shape === "Sound" || item.shape === "Monument") big.append(model(item));
   else big.append(el("div", { className: "loupe" }, model(item, item.shape === "Icon" ? item.full : item.shape)));
 }
 
@@ -620,6 +693,7 @@ window.onkeydown = e => {
 fetch("/api/items").then(r => r.json()).then(data => {
   ({ items, notes } = data);
   render();
+  loadMonuments();
 }).catch(() => { $("titre").textContent = "La galerie ne répond pas"; });
 </script>
 </html>

@@ -24,6 +24,16 @@ public sealed partial class TerrainGenerator
 
     private const int StoneCell = 26;
 
+    /// <summary>Le portique (Roll % 5 == 0) ou la borne de cette case de 26×26, ou null.</summary>
+    public (int X, int Z, ulong Roll)? LakeStoneIn(int cx, int cz)
+    {
+        var r = Noise.Hash(Seed + 74, cx, 0, cz);
+        if (r % 5 > 2) return null;
+        var x = cx * StoneCell + 6 + (int)((r >> 8) % 14);
+        var z = cz * StoneCell + 6 + (int)((r >> 14) % 14);
+        return IsLake(x, z) && HeightAt(x, z) < WorldConst.SeaLevel && !Built(x, z) ? (x, z, r) : null;
+    }
+
     /// <summary>Les vestiges qui sortent de l'eau : des portiques de pierre moussue et des bornes à lanterne.</summary>
     private void PlaceLakeStones(Chunk chunk, int ox, int oz)
     {
@@ -31,11 +41,7 @@ public sealed partial class TerrainGenerator
         for (var cz = Cell(oz - 6); cz <= Cell(oz + 21); cz++)
         for (var cx = Cell(ox - 6); cx <= Cell(ox + 21); cx++)
         {
-            var r = Noise.Hash(Seed + 74, cx, 0, cz);
-            if (r % 5 > 2) continue;
-            var x = cx * StoneCell + 6 + (int)((r >> 8) % 14);
-            var z = cz * StoneCell + 6 + (int)((r >> 14) % 14);
-            if (!IsLake(x, z) || HeightAt(x, z) >= WorldConst.SeaLevel || Built(x, z)) continue;
+            if (LakeStoneIn(cx, cz) is not var (x, z, r)) continue;
 
             void Set(int wx, int y, int wz, Block block)
             {

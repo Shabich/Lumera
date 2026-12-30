@@ -6,21 +6,23 @@ namespace Lumera.Core;
 /// <summary>Écriture minimale de fichiers PNG (pour la galerie).</summary>
 public static class Png
 {
-    public static byte[] Encode(Image32 image)
+    public static byte[] Encode(Image32 image) => Encode(Image32.Size, Image32.Size, image.Rgba);
+
+    /// <summary>Une image RVBA de n'importe quelle taille.</summary>
+    public static byte[] Encode(int width, int height, byte[] rgba)
     {
-        const int size = Image32.Size;
         var header = new byte[13];
-        BinaryPrimitives.WriteInt32BigEndian(header, size);
-        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), size);
+        BinaryPrimitives.WriteInt32BigEndian(header, width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
         header[8] = 8; // 8 bits par canal
         header[9] = 6; // RGBA
 
         var body = new MemoryStream();
         using (var z = new ZLibStream(body, CompressionLevel.Optimal, leaveOpen: true))
-            for (var y = 0; y < size; y++)
+            for (var y = 0; y < height; y++)
             {
                 z.WriteByte(0); // ligne sans filtre
-                z.Write(image.Rgba, y * size * 4, size * 4);
+                z.Write(rgba, y * width * 4, width * 4);
             }
 
         var png = new MemoryStream();
