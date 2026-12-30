@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.37.0 : des ombres.** Ombres du soleil réglables, jeu à plusieurs plus fluide, et les navires corrigés.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.38.0 : le sanctuaire de Dorrun.** Un monument à découvrir, des enchantements, des épées, l'usure des outils, et des menus refaits.
 
 ## Lancer le jeu
 
