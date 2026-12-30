@@ -160,6 +160,9 @@ public sealed class ShipTests
         var (dx, dz) = pose.Turn(1, 0);
         var aim = world.AimAtShip(spot.X + dx * 1.5, spot.Y, spot.Z + dz * 1.5, new((float)-dx, 0, (float)-dz), 5);
         Assert.Equal(Block.Coffre, aim!.Value.Block);
+        // La distance sert à ne rien toucher au-delà de la coque ; la caméra, elle, lit le bloc en ce point.
+        Assert.InRange(aim.Value.Distance, 0.5f, 1.5f);
+        Assert.Equal(Block.Coffre, world.PeekAt(spot.X, spot.Y, spot.Z));
     }
 
     [Fact]
@@ -184,6 +187,17 @@ public sealed class ShipTests
             for (var i = 0; i < 40; i++) wildlife.Interact(pirate.Id, Wildlife.Strike(0));
         for (var i = 0; i < 30; i++) wildlife.Update(world, [Beside(world, ship)], false, 0.1);
         Assert.DoesNotContain(wildlife.All, c => Wildlife.IsPirate(c.Species));
+    }
+
+    [Fact]
+    public void LesEcumeursDuNavireVoisinNeBloquentPasLeButin()
+    {
+        var world = new World(1, null) { SailTime = 50 };
+        var pirates = Fleet(world.Generator).Where(s => s.Kind == ShipKind.Pirate).Take(2).ToList();
+        var pose = pirates[0].PoseAt(world.SailTime);
+        Creature[] on = [new Creature { Id = 1, Species = Species.Ecumeur, X = pose.X, Y = Ship.Deck + 1, Z = pose.Z }];
+        Assert.True(world.PiratesAboard(pirates[0], on));
+        Assert.False(world.PiratesAboard(pirates[1], on));
     }
 
     [Fact]

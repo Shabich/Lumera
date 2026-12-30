@@ -308,6 +308,7 @@ public sealed class HostSession : Session
             w.Write(_identity.PublicKey);
             w.WriteBytes(_identity.Sign(Protocol.Proof("hote", theirNonce)));
             w.WriteMembers(Members.All);
+            w.Write(_world.SailTime);
         }));
         foreach (var other in Others.Values.Append(_self)) guest.Link.Send(JoinedMessage(other));
         Broadcast(JoinedMessage(player));

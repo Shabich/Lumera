@@ -37,6 +37,8 @@ public sealed class ShipNetTests
         }
         Until(() => client.Welcome is not null);
         client.Attach(guest);
+        // Sans attendre le premier message d'heure : sinon on tombe à l'eau en arrivant à bord.
+        Assert.Equal(5000, guest.SailTime);
         client.LocalMove(x, y - 1, z, 0);
         Until(() => guest.SailTime == 5000);
         Assert.Equal(ship.PoseAt(host.SailTime), guest.Generator.ShipsAround(ship.X, ship.Z, 0).Single().PoseAt(guest.SailTime));

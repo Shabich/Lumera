@@ -48,7 +48,7 @@ public sealed partial class Game
     }
 
     /// <summary>Le bloc de navire visé, ou null.</summary>
-    private (Ship Ship, Block Block)? ShipAhead(float reach = Reach)
+    private (Ship Ship, Block Block, float Distance)? ShipAhead(float reach = Reach)
     {
         var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
         return _world.AimAtShip(_body.X, _body.Y + PlayerBody.EyeHeight, _body.Z, new(d.X, d.Y, d.Z), reach);
@@ -57,7 +57,7 @@ public sealed partial class Game
     /// <summary>Clic droit à bord : seul le coffre s'ouvre, le reste du navire ne se modifie pas.</summary>
     private bool UseShip()
     {
-        if (ShipAhead() is not var (ship, block)) return false;
+        if (ShipAhead() is not var (ship, block, _)) return false;
         if (!Blocks.IsChest(block)) return true;
         // Un monde enregistré avant les navires mobiles n'a pas toujours ce coffre.
         if (_world.ChestAt(ship.Strongbox) is null) _hud.Announce("Ce coffre est vide depuis longtemps.");
@@ -107,7 +107,7 @@ public sealed partial class Game
 
     private void Recover(double delta)
     {
-        if (_booty.Count == 0 || _world.ShipNear(_body.X, _body.Y, _body.Z) is not { Kind: ShipKind.Pirate })
+        if (_booty.Count == 0 || _world.ShipNear(_body.X, _body.Y, _body.Z) is not { Kind: ShipKind.Pirate } ship)
         {
             _boarded = 0;
             return;
@@ -115,7 +115,7 @@ public sealed partial class Game
         // Les écumeurs mettent un instant à reparaître : un pont encore vide n'est pas un navire pris.
         if ((_boarded += delta) < 4) return;
         var wild = Session is ClientSession guest ? guest.Wild : _wildlife.All;
-        if (wild.Any(c => Wildlife.IsPirate(c.Species))) return;
+        if (_world.PiratesAboard(ship, wild)) return;
         foreach (var (item, count) in _booty) _bag.Keep(item, count);
         _booty.Clear();
         _bag.Reclaim();

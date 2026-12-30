@@ -2,7 +2,8 @@ using System.Numerics;
 
 namespace Lumera.Core;
 
-public readonly record struct RayHit(BlockPos Block, BlockPos Previous);
+/// <summary><paramref name="Distance"/> : chemin parcouru le long du regard avant d'entrer dans le bloc.</summary>
+public readonly record struct RayHit(BlockPos Block, BlockPos Previous, float Distance = 0);
 
 public static class Raycast
 {
@@ -22,7 +23,7 @@ public static class Raycast
         {
             var pos = new BlockPos(x, y, z);
             var b = blockAt(pos);
-            if (b is not (null or Block.Air or Block.Eau)) return new RayHit(pos, previous);
+            if (b is not (null or Block.Air or Block.Eau)) return new RayHit(pos, previous, t);
             previous = pos;
             if (tx <= ty && tx <= tz) { x += sx; t = tx; tx += Step(d.X); }
             else if (ty <= tz) { y += sy; t = ty; ty += Step(d.Y); }
