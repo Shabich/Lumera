@@ -116,6 +116,10 @@
   .scene .photo { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
   #fiche .grand.cliche { flex: none; height: auto; min-height: 0; padding: 8px; }
   .cliche img { max-width: 100%; max-height: 58vh; image-rendering: auto; }
+.avec-sac { position: relative }
+.avec-sac > .sac { position: absolute; right: 6px; bottom: 6px; background: #8b8b8b; border: 2px solid #373737; pointer-events: none }
+.icone-sac { display: flex; align-items: center; gap: 10px }
+.icone-sac .sac { background: #8b8b8b; border: 2px solid #373737 }
 </style>
 <nav id="menu"></nav>
 <div id="page">
@@ -329,6 +333,9 @@ function model(item, shape = item.shape) {
   return cube;
 }
 
+// L'icône du sac d'une pièce portée, telle qu'on la voit en jeu.
+const bagIcon = (item, side) => el("img", { src: item.sac, alt: `Icône du sac : ${item.name}`, title: "Icône du sac", className: "sac", width: side, height: side, loading: "lazy" });
+
 // Un animal n'est dessiné que lorsque sa carte arrive à l'écran.
 const watcher = new IntersectionObserver(entries => {
   for (const entry of entries) if (entry.isIntersecting) { watcher.unobserve(entry.target); entry.target.fill(); }
@@ -530,7 +537,10 @@ function card(item, list) {
     item.older?.length || item.before ? el("span", { className: "pastille", textContent: "↺ avant" }) : null];
   const row = el("div", { className: "pastilles" }, ...badges());
   box.repaint = () => row.replaceChildren(...badges().filter(Boolean));
-  box.append(thumbnail(item, box), el("div", { className: "infos" },
+  const scene = thumbnail(item, box);
+  // Le conteneur reçoit l'icône à côté du dessin : le survol, qui remplace le dessin, ne l'efface pas.
+  const top = item.sac ? el("div", { className: "avec-sac" }, scene, bagIcon(item, 40)) : scene;
+  box.append(top, el("div", { className: "infos" },
     el("h3", { textContent: item.name, title: item.name, style: item.couleur ? "white-space:normal" : "" }), el("small", { textContent: item.role, title: item.role }), row));
   box.onclick = e => { if (e.target.tagName !== "AUDIO") open(item, list); };
   box.onkeydown = e => { if (e.key === "Enter" && e.target === box) open(item, list); };
@@ -644,6 +654,7 @@ function open(item, list) {
       el("p", { textContent: item.role })),
     big);
   if (item.shape === "Monument") panel.append(measures(item));
+  if (item.sac) panel.append(el("div", { className: "icone-sac" }, bagIcon(item, 64), bagIcon(item, 44), el("small", { textContent: "Icône du sac (grande, puis taille d'une case)" })));
   if (older) panel.append(older);
   panel.append(choices, text, el("div", { className: "actions" }, publish, info));
   if (note.reply) panel.append(el("div", { className: "reply", textContent: note.reply }));

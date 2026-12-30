@@ -124,7 +124,7 @@ var catalogue = new Lazy<JsonElement>(() =>
     });
     // Ce qui se porte est montré en 3D sur un veilleur, les tenues complètes en tête de rubrique.
     var objects = Parures.Sets().Concat(Items.List.Where(i => i.Id >= 1000 && i.Id < Kit.FirstId).Select(i => Parures.Of(i.Id) is { } worn
-        ? Parures.Card($"objet:{i.Id}", i.Name, $"{i.Role} {Recipe(i.Id)}", worn) : (object)new
+        ? Parures.Card($"objet:{i.Id}", i.Name, $"{i.Role} {Recipe(i.Id)}", worn, $"/sac/{i.Id}.png") : (object)new
     {
         id = $"objet:{i.Id}", kind = Shelf(i), name = i.Name, role = $"{i.Role} {Recipe(i.Id)}", version = GameInfo.Version,
         shape = "Flat", top = $"/texture/{i.Icon}.png", side = $"/texture/{i.Icon}.png", bottom = $"/texture/{i.Icon}.png",
@@ -290,6 +290,12 @@ app.MapGet("/texture/{name}.png", (HttpContext context, string name) =>
 app.MapGet("/icon/{id:int}.png", (HttpContext context, int id) =>
     id is > 0 and <= ushort.MaxValue && Blocks.IsKnown((ushort)id)
         ? Cached(context, $"icone:{id}", "image/png", () => Png.Encode(Kit.Icon((Block)id)))
+        : Results.NotFound());
+
+// L'icône en volume d'une pièce portée, telle que le jeu la montre dans le sac.
+app.MapGet("/sac/{id:int}.png", (HttpContext context, int id) =>
+    ItemIcons.Has(id)
+        ? Cached(context, $"sac:{id}", "image/png", () => Png.Encode(ItemIcons.Side, ItemIcons.Side, ItemIcons.Rgba(id)))
         : Results.NotFound());
 
 app.MapGet("/sound/{name}.wav", (HttpContext context, string name) =>

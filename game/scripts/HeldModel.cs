@@ -27,6 +27,8 @@ public static class HeldModel
     /// <summary>Dans sa propre main : la taille et le décalage qui gardent chaque arme entière à l'écran.</summary>
     private static (float Scale, Vector3 Shift) Own(int item) => item switch
     {
+        // Les pièces portées, plus larges qu'un dessin, sont ramenées hors de la minicarte.
+        _ when ItemIcons.Has(item) => (1, new Vector3(-0.08f, 0, 0)),
         Arms.Arc => (1, new Vector3(-0.1f, 0.06f, 0)),
         Arms.Harpon => (0.95f, new Vector3(-0.04f, -0.09f, 0)),
         Arms.Faux => (0.92f, new Vector3(-0.07f, -0.06f, 0)),
@@ -115,6 +117,12 @@ public static class HeldModel
                     new Vector3(anchor.X, (low.Y + high.Y) / 2, anchor.Z));
             }
         }
+        // Une pièce d'armure ou une parure : on tient la pièce elle-même, comme sur son icône.
+        if (ItemIcons.Has(item))
+        {
+            var (worn, foot) = Piece(item, paint);
+            return (worn, Grip.Thing, 0.14f, foot, Vector3.Zero);
+        }
         if (item == Items.Arrosoir) return (Can(paint), Grip.Can, 0.14f, new Vector3(0.45f, 0.08f, 0.5f), new Vector3(0.5f, 0.4f, 0.5f));
         var tile = Items.Get(item).Icon;
         var grip = item == Arms.Arc ? Grip.Bow : item == Arms.Pavois ? Grip.Shield : Tools.Contains(item) ? Grip.Tool
@@ -124,6 +132,46 @@ public static class HeldModel
         // L'arc et le pavois se tiennent par le milieu.
         if (grip is Grip.Bow or Grip.Shield) held = Vector3.Zero;
         return (mesh, grip, grip switch { Grip.Tool => 0.23f, Grip.Bow => 0.23f, Grip.Shield => 0.22f, Grip.Plant => 0.19f, _ => 0.14f }, held, Vector3.Zero);
+    }
+
+    /// <summary>La pièce en volume, ramenée à la taille d'un objet tenu, sa face tournée vers +Z. Renvoie aussi son pied.</summary>
+    private static (Mesh, Vector3) Piece(int item, StandardMaterial3D paint)
+    {
+        var tris = Creatures.Piece(item);
+        var low = new System.Numerics.Vector3(float.MaxValue);
+        var high = new System.Numerics.Vector3(float.MinValue);
+        foreach (var t in tris)
+            foreach (var p in (System.Numerics.Vector3[])[t.A, t.B, t.C])
+                (low, high) = (System.Numerics.Vector3.Min(low, p), System.Numerics.Vector3.Max(high, p));
+        var size = high - low;
+        var scale = 0.66f / Math.Max(size.X, Math.Max(size.Y, size.Z));
+        var centre = (low + high) / 2;
+        // Tournée comme sur son icône : le côté qu'on y regarde vient vers +Z.
+        var yaw = ItemIcons.View(item).Yaw * Mathf.Pi / 180;
+        var right = new System.Numerics.Vector3(-MathF.Cos(yaw), 0, -MathF.Sin(yaw));
+        var front = new System.Numerics.Vector3(MathF.Sin(yaw), 0, -MathF.Cos(yaw));
+        Vector3 Place(System.Numerics.Vector3 p) => new Vector3(System.Numerics.Vector3.Dot(p - centre, right),
+            p.Y - centre.Y, System.Numerics.Vector3.Dot(p - centre, front)) * scale;
+
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        var eye = System.Numerics.Vector3.Normalize(front + System.Numerics.Vector3.UnitY * 0.4f);
+        foreach (var t in tris)
+        {
+            var rgb = ItemIcons.Shaded(t, eye);
+            // La peinture de la main attend des couleurs linéaires : sans conversion, la pièce pâlirait.
+            var color = new Color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f).SrgbToLinear();
+            Vector3 a = Place(t.A), b = Place(t.B), c = Place(t.C);
+            // Dessiné des deux côtés : on voit l'intérieur d'un gilet ouvert.
+            foreach (var p in (Vector3[])[a, b, c, a, c, b])
+            {
+                st.SetColor(color);
+                st.AddVertex(p);
+            }
+        }
+        var mesh = st.Commit();
+        mesh.SurfaceSetMaterial(0, paint);
+        return (mesh, new Vector3(0, -size.Y * scale / 2, 0));
     }
 
     /// <summary>L'icône devient un objet : chaque pixel est un petit cube. Renvoie aussi où le saisir.</summary>

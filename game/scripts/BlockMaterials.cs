@@ -12,10 +12,34 @@ public sealed class BlockMaterials
     /// <summary>Faux en qualité basse : les effets coûteux sont coupés.</summary>
     public bool Fine = true;
     private readonly System.Collections.Generic.Dictionary<int, ImageTexture> _shapes = [];
+    /// <summary>Les icônes en volume des pièces portées, toutes préparées au chargement.</summary>
+    private readonly System.Collections.Generic.Dictionary<int, ImageTexture> _pieces = [];
+
+    /// <summary>
+    /// Le lissage qui convient à une icône : les grandes images des pièces sont réduites en douceur,
+    /// les dessins en pixels restent nets.
+    /// </summary>
+    public static CanvasItem.TextureFilterEnum FilterFor(Texture2D? icon) =>
+        icon is not null && icon.GetWidth() > Image32.Size ? CanvasItem.TextureFilterEnum.LinearWithMipmaps : CanvasItem.TextureFilterEnum.Nearest;
+
+    private void DrawPieces()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        System.Threading.Tasks.Parallel.ForEach(ItemIcons.Items, item => ItemIcons.Rgba(item));
+        foreach (var item in ItemIcons.Items)
+        {
+            var image = Image.CreateFromData(ItemIcons.Side, ItemIcons.Side, false, Image.Format.Rgba8, ItemIcons.Rgba(item));
+            image.FixAlphaEdges();
+            image.GenerateMipmaps();
+            _pieces[item] = ImageTexture.CreateFromImage(image);
+        }
+        GD.Print($"Icônes en volume : {_pieces.Count} en {watch.Elapsed.TotalMilliseconds:F0} ms");
+    }
 
     /// <summary>L'image d'un objet dans le sac ; les blocs du catalogue sont vus en volume.</summary>
     public ImageTexture IconOf(int item)
     {
+        if (_pieces.TryGetValue(item, out var piece)) return piece;
         // Tout bloc qui a un volume est montré en volume ; les plantes et les objets restent à plat.
         if (Items.AsBlock(item) is not { } block || block == Block.Torche || Blocks.Get(block).Shape is Shape.Cross or Shape.None or Shape.Liquid)
             return _icons[(int)Items.Get(item).Icon];
@@ -39,6 +63,7 @@ public sealed class BlockMaterials
             if (Blocks.Get(block) is { Shape: Shape.Cross } info)
                 plants[(int)info.Side >> 5] |= 1 << ((int)info.Side & 31);
         Solid.SetShaderParameter("plantes", plants);
+        DrawPieces();
         Load(textureSize);
     }
 

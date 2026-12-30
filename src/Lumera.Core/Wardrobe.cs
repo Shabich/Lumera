@@ -32,6 +32,49 @@ public static partial class Creatures
         return worn.Code == 0 ? Get(Species.Veilleur, v) : Wardrobes.GetOrAdd((v, worn.Code), k => Watcher(k.Item1, Worn.From(k.Item2)));
     }
 
+    /// <summary>Une pièce seule, sans veilleur dedans : pour l'icône du sac et l'objet tenu en main.</summary>
+    public static IReadOnlyList<Tri> Piece(int item)
+    {
+        var m = new Model();
+        var g = Gear.Of([item]);
+        if (g.Helmet > 0)
+        {
+            WearHelmet(m, g.Helmet);
+            // L'intérieur sombre : sans lui, le casque vide ressemble à un tabouret.
+            m.Box(Limb.Head, At(0, 1.655f, 0.02f), At(0.375f, 0.18f, 0.31f), _ => 0x241820);
+        }
+        if (g.Chest > 0) WearChest(m, g.Chest, 0.46f, 1.3f, 0.3f);
+        if (g.Legs > 0)
+        {
+            WearLegs(m, g.Legs, 0.46f, belted: false);
+            // Le bassin, qui relie la ceinture aux deux jambes.
+            m.Box(Limb.Body, At(0, 0.765f, 0), At(0.45f, 0.155f, 0.23f), Stuff(g.Legs));
+            // Le cuir ne couvre que les cuisses : un pantalon sombre porte ses brides.
+            if (g.Legs == 1)
+                foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegFL, -1), (Limb.LegFR, 1)])
+                    m.Box(limb, At(side * 0.115f, 0.365f, 0), At(0.17f, 0.23f, 0.18f), Pelt.Solid(0x46291A, 0x341E12, 134));
+        }
+        if (g.Boots > 0)
+        {
+            WearBoots(m, g.Boots);
+            // Sans jambe dedans, on voit l'entrée de la botte.
+            var top = g.Boots switch { 1 => 0.282f, 2 => 0.3095f, 3 => 0.334f, _ => 0.372f };
+            foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegFL, -1), (Limb.LegFR, 1)])
+                m.Box(limb, At(side * 0.115f, top, -0.005f), At(0.15f, 0.008f, 0.165f), _ => 0x241820);
+        }
+        if (g.Cape > 0) WearCape(m, g.Cape, armored: false);
+        // Cordon raccourci : la pierre occupe presque toute l'image.
+        if (g.Talisman > 0) WearTalisman(m, g.Talisman, armored: false, cordTop: 1.27f);
+        // Les deux bottes s'écartent et se décalent d'un pas ; les jambières s'ouvrent un peu.
+        var (apart, step) = g.Boots > 0 ? (0.05f, -0.11f) : g.Legs > 0 ? (0.022f, 0f) : (0f, 0f);
+        if (apart == 0) return m.Tris;
+        return [.. m.Tris.Select(t =>
+        {
+            var move = t.Limb == Limb.LegFL ? At(-apart, 0, step) : t.Limb == Limb.LegFR ? At(apart, 0, -step) : Vector3.Zero;
+            return t with { A = t.A + move, B = t.B + move, C = t.C + move };
+        })];
+    }
+
     /// <summary>La cape qui vole et le vol plané ; null pour les gestes communs.</summary>
     private static LimbPose? WatcherPose(Limb limb, Anim anim, float f)
     {
@@ -411,12 +454,12 @@ public static partial class Creatures
 
     // ----- Le talisman -----
 
-    private static void WearTalisman(Model m, int rank, bool armored)
+    private static void WearTalisman(Model m, int rank, bool armored, float cordTop = 1.385f)
     {
         var z = armored ? -0.2f : -0.165f;
         var cord = rank switch { 1 => 0x5A3820, 2 => 0xD8E8FF, 3 => 0xD8A838, _ => 0xC8B058 };
         foreach (var side in (float[])[-1, 1])
-            m.Beam(Limb.Body, At(side * 0.1f, 1.385f, z + 0.012f), At(side * 0.012f, 1.19f, z), 0.016f, 0.016f, _ => cord);
+            m.Beam(Limb.Body, At(side * (cordTop > 1.3f ? 0.1f : 0.06f), cordTop, z + 0.012f), At(side * 0.012f, 1.19f, z), 0.016f, 0.016f, _ => cord);
         void Stone(float x, float y, float deep, float w, float h, int color, bool glow = false) =>
             m.Box(Limb.Body, At(x, y, z - deep), At(w, h, 0.022f), _ => new Paint(color, glow));
         const float Y = 1.14f;
