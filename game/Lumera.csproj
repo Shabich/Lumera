@@ -9,5 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\src\Lumera.Core\Lumera.Core.csproj" />
+    <ProjectReference Include="..\src\Lumera.Eos\Lumera.Eos.csproj" />
   </ItemGroup>
 </Project>

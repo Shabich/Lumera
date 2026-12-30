@@ -464,5 +464,9 @@ Dans les **mondes neufs**, la mer au large se creuse en grands bassins et en fos
 
 ## Pour développer
 - Il faut Godot 4.7 version **.NET** et le SDK .NET.
+- Jeu par Internet (Epic) : décompresser le SDK C# dans `lib/eos/` et remplir `config/epic.json` (les deux
+  restent hors de Git). Sans eux le jeu se construit et marche en réseau local. `dotnet run --project tools/EosTry`,
+  depuis la racine, essaie la connexion sans le jeu (ajouter `-- --oublier` ensuite, sinon le jeu devra demander
+  l'accès au trousseau).
 - `tools/lancer.sh` lance le jeu, `dotnet test` les tests, `tools/exporter.sh` fabrique les trois versions.
 - `tools/galerie.sh` ouvre la galerie sur http://127.0.0.1:5080 (visible seulement depuis cet ordinateur).

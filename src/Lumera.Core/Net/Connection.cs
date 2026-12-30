@@ -9,7 +9,7 @@ namespace Lumera.Core.Net;
 /// Chaque attente porte « ConfigureAwait(false) » : sans lui, la suite reviendrait sur le fil qui a ouvert la
 /// liaison (celui du jeu, une fois par image ; dans les essais, un fil parfois occupé pendant des secondes).
 /// </summary>
-public sealed class Connection : IDisposable
+public sealed class Connection : ILink
 {
     private readonly TcpClient _client;
     private readonly Channel<byte[]> _outgoing = Channel.CreateBounded<byte[]>(4096);

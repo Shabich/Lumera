@@ -1,4 +1,11 @@
 <Project>
+  <!-- INTERRUPTEUR UNIQUE du jeu par Internet dans les versions exportées (celles qu'on publie).
+       « true » : le SDK Epic, sa bibliothèque et les clés de config/epic.json sont mis DANS le jeu téléchargé
+       (jamais dans le dépôt). Décidé le 30/12/2026. « false » : les versions publiées restent sans Epic.
+       Sans lib/eos ou sans config/epic.json sur la machine qui construit, rien n'est ajouté. -->
+  <PropertyGroup>
+    <LumeraEpicInReleases>true</LumeraEpicInReleases>
+  </PropertyGroup>
   <!-- Les programmes publiés ne doivent contenir aucun chemin de l'ordinateur qui les construit. -->
   <PropertyGroup>
     <PathMap>$(MSBuildThisFileDirectory)=/lumera/</PathMap>

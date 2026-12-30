@@ -15,6 +15,12 @@ mkdir -p build/macos build/windows build/linux build/dist
 cp build/macos/Lumera.zip build/dist/Lumera-macOS.zip
 (cd build/windows && zip -qr ../dist/Lumera-Windows.zip .)
 (cd build/linux && zip -qr ../dist/Lumera-Linux.zip .)
+# le jeu par Internet : sa bibliothèque et ses clés doivent être dans chaque version (aucune valeur affichée)
+if [ -d lib/eos/SDK ] && [ -f config/epic.json ] && grep -q '<LumeraEpicInReleases>true<' Directory.Build.props; then
+  for z in build/dist/*.zip; do python3 -I tools/verifier_epic.py "$z" config/epic.json; done
+else
+  echo "ATTENTION : ces versions n'auront PAS le jeu par Internet (SDK, config/epic.json ou interrupteur absent)."
+fi
 # refuse de continuer si un fichier à publier contient le nom de l'utilisateur
 for z in build/dist/*.zip; do
   d=$(mktemp -d)

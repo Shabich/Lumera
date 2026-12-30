@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    La liaison avec Epic Online Services. Le SDK d'Epic n'est PAS dans Git : s'il est décompressé dans lib/eos/
+    il est compilé ici, sinon le projet compile quand même et le jeu indique qu'Internet n'est pas disponible.
+    Voir l'interrupteur LumeraEpicInReleases dans Directory.Build.props.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EosSdk>$(MSBuildThisFileDirectory)../../lib/eos/SDK</EosSdk>
+    <EosKeys>$(MSBuildThisFileDirectory)../../config/epic.json</EosKeys>
+    <WithEos>false</WithEos>
+    <WithEos Condition="Exists('$(EosSdk)/Source') And ('$(LumeraEpicInReleases)' == 'true' Or !$(Configuration.StartsWith('Export')))">true</WithEos>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Lumera.Core/Lumera.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(WithEos)' == 'true'">
+    <DefineConstants>$(DefineConstants);LUMERA_EOS</DefineConstants>
+    <!-- Le code d'Epic a ses propres habitudes : on ne le compte pas dans nos avertissements. -->
+    <Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS1591;CS0618;CS0649;CS0169;CS0414;CA1416</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(WithEos)' == 'true'">
+    <!-- Les dossiers par système ne servent pas : la bibliothèque est choisie au lancement (NativeLibrary). -->
+    <Compile Include="$(EosSdk)/Source/**/*.cs"
+             Exclude="$(EosSdk)/Source/Generated/Android/**;$(EosSdk)/Source/Generated/IOS/**;$(EosSdk)/Source/Generated/Mac/**;$(EosSdk)/Source/Generated/Linux/**;$(EosSdk)/Source/Generated/Windows/**"
+             LinkBase="Sdk" />
+  </ItemGroup>
+
+  <!-- Versions publiées, seulement si l'interrupteur est mis : la bibliothèque d'Epic (celle du système visé, donné par l'export de Godot)
+       et les clés. -->
+  <PropertyGroup>
+    <ShipEos>false</ShipEos>
+    <ShipEos Condition="'$(WithEos)' == 'true' And '$(LumeraEpicInReleases)' == 'true' And $(Configuration.StartsWith('Export'))">true</ShipEos>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ShipEos)' == 'true'">
+    <EosNative Include="$(EosSdk)/Bin/libEOSSDK-Mac-Shipping.dylib" Condition="'$(GodotTargetPlatform)' == '' Or '$(GodotTargetPlatform)' == 'macos'" />
+    <EosNative Include="$(EosSdk)/Bin/libEOSSDK-Linux-Shipping.so" Condition="'$(GodotTargetPlatform)' == '' Or '$(GodotTargetPlatform)' == 'linuxbsd'" />
+    <EosNative Include="$(EosSdk)/Bin/EOSSDK-Win64-Shipping.dll" Condition="'$(GodotTargetPlatform)' == '' Or '$(GodotTargetPlatform)' == 'windows'" />
+    <None Include="@(EosNative)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="$(EosKeys)" LogicalName="epic.json" Condition="Exists('$(EosKeys)')" />
+  </ItemGroup>
+</Project>
