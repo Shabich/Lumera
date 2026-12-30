@@ -264,7 +264,7 @@ public sealed partial class Main : Node
                 _joining = null;
                 // Par Internet, l'hôte coupe sans un mot qui n'est pas sur sa liste.
                 Fail(_onlineJoin && client.Welcome is null && refused.StartsWith("La liaison")
-                    ? "La partie de ton ami ne t'a pas laissé entrer : il doit d'abord ajouter ton code ami."
+                    ? "La partie de ton ami ne t'a pas laissé entrer : il faut qu'il ait accepté ta demande d'ami."
                     : refused);
             }
             else if (client.Welcome is { } welcome)
@@ -314,6 +314,7 @@ public sealed partial class Main : Node
         CloseRelay();
         _game?.QueueFree();
         _game = null;
+        _soughtNote = "";
     }
 
     private void CloseRelay()
@@ -624,7 +625,8 @@ public sealed partial class Main : Node
 
     private void ClearMenu()
     {
-        _onHome = _onOptions = false;
+        _onHome = _onOptions = _onFriends = false;
+        (_live, _fill) = (null, null);
         _rebinding = null;
         foreach (var child in _menu.GetChildren()) child.QueueFree();
     }

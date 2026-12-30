@@ -587,7 +587,7 @@ public sealed class HostSession : Session
         else if (!proven)
             reason = "Identité invalide.";
         else if (!member && guest.Outside)
-            reason = "Ton ami doit d'abord t'ajouter à sa liste, avec ton code ami.";
+            reason = "Il faut d'abord que ton ami t'ajoute : envoie-lui une demande, qu'il l'accepte.";
         else if (!member && !CryptographicOperations.FixedTimeEquals(
                      Encoding.UTF8.GetBytes(code.ToUpperInvariant()), Encoding.UTF8.GetBytes(Code)))
             reason = "Code d'invitation incorrect.";
