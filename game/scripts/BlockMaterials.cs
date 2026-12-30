@@ -17,7 +17,7 @@ public sealed class BlockMaterials
     public ImageTexture IconOf(int item)
     {
         // Tout bloc qui a un volume est montré en volume ; les plantes et les objets restent à plat.
-        if (Items.AsBlock(item) is not { } block || Blocks.Get(block).Shape is Shape.Cross or Shape.None or Shape.Liquid)
+        if (Items.AsBlock(item) is not { } block || block == Block.Torche || Blocks.Get(block).Shape is Shape.Cross or Shape.None or Shape.Liquid)
             return _icons[(int)Items.Get(item).Icon];
         if (!_shapes.TryGetValue(item, out var icon))
             _shapes[item] = icon = ImageTexture.CreateFromImage(ToImage(Kit.Icon(block)));
