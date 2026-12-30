@@ -41,6 +41,10 @@ public static class Recipes
         new(Items.Grappin, 1, [((int)Block.Liane, 6), ((int)Block.Lunargent, 1), (Items.Baton, 2)], Station.Workbench),
         new(Items.Flute, 1, [((int)Block.Roseau, 3), ((int)Block.Lunargent, 1)], Station.Workbench),
         new(Items.Bottes, 1, [((int)Block.PierrePlume, 4), (Items.Duvet, 2)], Station.Workbench),
+        // Le butin de chasse sert aussi : d'autres façons de fabriquer quelques objets.
+        new(Items.Cape, 1, [(Items.Cuir, 4), (Items.Plume, 6)], Station.Workbench),
+        new(Items.Grappin, 1, [(Items.Cuir, 3), (Items.Croc, 2), (Items.Baton, 2)], Station.Workbench),
+        new(Items.Filet, 1, [(Items.Cuir, 2), (Items.Ecailles, 4)], Station.Workbench),
         new(Items.PoissonGrille, 1, [(Items.Poisson, 1)], Station.Furnace),
         new(Items.ViandeCuite, 1, [(Items.ViandeCrue, 1)], Station.Furnace),
         new(Items.Rappel, 1, [((int)Block.Cristal, 4), ((int)Block.Lunargent, 1)], Station.Workbench),

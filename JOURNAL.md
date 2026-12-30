@@ -401,3 +401,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Coup du bras refait à la façon des jeux de blocs (coude en arrière ; coup de poing vers le centre à vide, coup de haut en bas avec un objet). Compilé, pas encore vu en mouvement.
 - Toutes les créatures sont tuables (sauf ton compagnon), avec des butins au hasard : viande, cuir, plumes, écailles, crocs. Testé par dotnet test, pas encore vu en jeu.
 - Trois épées (bois, pierre, lunargent) : fabriquées à l'établi, elles frappent plus fort. Option de test --armes=1.
+- Le cuir, les plumes, les crocs et les écailles servent : autres recettes pour la cape, le grappin et le filet.
