@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.42.0 : retrouver ses amis.** Chercher un ami par son pseudo et son numéro, et revenir au menu en quittant une partie.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.43.0 : entre amis.** La liste « Mes amis », les demandes à accepter, les invitations, et de nouveaux décors dans les mondes neufs.
 
 ## Lancer le jeu
 
