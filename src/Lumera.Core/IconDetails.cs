@@ -181,6 +181,60 @@ public static partial class Textures
             }
         }
 
+        // Le cordon d'un talisman.
+        void Cord(int light, int dark)
+        {
+            for (var i = 0; i < 9; i++) { s.Dot(6 + i, 1 + i, i % 2 == 0 ? light : dark); s.Dot(26 - i, 1 + i, i % 2 == 0 ? light : dark); }
+        }
+
+        // Une cape : son drap, son col, son ourlet, puis le motif de son rang.
+        void Cloak(int cloth, int hem, int trim, int rank)
+        {
+            (float, float)[] shape = rank switch
+            {
+                1 => [(11, 4), (21, 4), (24, 9), (27, 29), (16, 27), (5, 29), (8, 9)],
+                2 => [(10, 3), (22, 3), (26, 10), (30, 30), (23, 24), (16, 31), (9, 24), (2, 30), (6, 10)],
+                _ => [(8, 1), (13, 6), (19, 6), (24, 1), (25, 10), (31, 25), (26, 24), (24, 31), (19, 25), (16, 30), (13, 25), (8, 31), (6, 24), (1, 25), (7, 10)],
+            };
+            s.Polygon(shape, (x, y) => Tone(cloth, (x + (y > 14 ? (x < 16 ? y / 6 : -y / 6) : 0)) % 5 == 0 ? 0.72f : x < 11 ? 1.2f : 1));
+            s.Ball(16, 6.5f, 7, 3, Tone(cloth, 0.6f));
+            for (var x = 1; x < 32; x++)
+            for (var y = 31; y > 10; y--)
+                if (s.Filled(x, y) && !s.Filled(x, y + 1)) { s.Dot(x, y, hem, true); s.Dot(x, y - 1, hem, true); break; }
+            s.Ball(16, 9.5f, 2.6f, 2.6f, rank == 1 ? 0x4AA8FF : rank == 2 ? 0x58E8F8 : 0xFF8A3A, rank > 1);
+            if (rank == 1)
+                for (var y = 13; y < 25; y += 3) s.Dot(16, y, trim);
+            else if (rank == 2)
+                foreach (var (x, y) in ((float, float)[])[(12, 16), (20, 16), (16, 22)])
+                    s.Polygon([(x, y - 4), (x + 2.5f, y), (x, y + 4), (x - 2.5f, y)], (px, _) => px < x ? trim : hem, true);
+            else
+                for (var y = 14; y < 24; y += 4)
+                {
+                    s.Bar(16, y + 3, 11, y, 1.6f, hem, true);
+                    s.Bar(16, y + 3, 21, y, 1.6f, hem, true);
+                    s.Dot(16, y + 2, trim, true);
+                }
+        }
+
+        // Une paire de bottes, vues de côté, avec le revers et l'ornement de leur rang.
+        void Boots(int hide, int sole, int trim, int rank)
+        {
+            foreach (var (dx, shade) in ((int, float)[])[(10, 0.72f), (0, 1f)])
+            {
+                var top = rank == 1 ? 11 : 7;
+                s.Polygon([(5 + dx, top), (13 + dx, top), (13 + dx, 20), (20 + dx, 23), (20 + dx, 29), (5 + dx, 29)], (x, y) =>
+                    Tone(y > 25 ? sole : y < top + 3 ? trim : hide, shade * (x < 8 + dx ? 1.2f : 1)));
+                if (rank == 1)
+                    for (var y = 16; y < 23; y += 3) s.Bar(10 + dx, y, 13 + dx, y + 1, 1, Tone(trim, shade));
+                if (rank == 2) s.Ball(9 + dx, 16, 2.4f, 2.4f, Tone(0x2A8AE8, shade), true);
+                if (rank == 3)
+                {
+                    for (var k = 0; k < 3; k++) s.Bar(5 + dx, 14 + k * 4, 1 + dx, 8 + k * 4, 1.8f, Tone(0xFF8A3A, shade), true);
+                    s.Polygon([(9 + dx, 12), (12 + dx, 16), (9 + dx, 21), (6 + dx, 16)], (_, _) => Tone(0xFFE9A8, shade), true);
+                }
+            }
+        }
+
         void Board(float x0, float y0, float x1, float y1) =>
             s.Fill((x, y) => x >= x0 && x < x1 && y >= y0 && y < y1, (x, y) =>
                 Tone(WoodLight, y == (int)y0 ? 1.18f : y >= (int)y1 - 1 || x >= (int)x1 - 1 ? 0.7f : y % 4 == 3 ? 0.86f : Rnd(x / 3, y) % 6 == 0 ? 0.92f : 1f));
@@ -339,6 +393,36 @@ public static partial class Textures
                 });
                 s.Bar(16, 4, 16, 26, 1.6f, 0xFF8A3A, true);
                 for (var i = 0; i < 3; i++) { s.Bar(16, 12 + i * 5, 9, 8 + i * 5, 1, 0xFFB648, true); s.Bar(16, 12 + i * 5, 23, 8 + i * 5, 1, 0xFFB648, true); }
+                break;
+            case Tile.CapeLunargent: Cloak(0x8FB4E0, 0xD8E8FF, 0xF5FAFF, 1); break;
+            case Tile.CapeCristal: Cloak(0x6A3AA8, 0x58E8F8, 0xC8FFFF, 2); break;
+            case Tile.CapeCarmine: Cloak(0xB0202C, 0xFF8A3A, 0xFFE9A8, 3); break;
+            case Tile.BottesCuir: Boots(0x9A5E34, 0x6A422C, 0xD9B878, 1); break;
+            case Tile.BottesLunargent: Boots(0x8FB4E0, 0x3A5A90, 0xF5FAFF, 2); break;
+            case Tile.BottesCarmine: Boots(0xB0202C, 0x3A1420, 0xFFB648, 3); break;
+            case Tile.TalismanCuir:
+                Cord(0x8A5A3C, 0x5A3820);
+                s.Ball(16, 20, 9, 9, 0xA86C3C);
+                s.Ball(16, 20, 6.5f, 6.5f, 0x6A422C);
+                s.Polygon([(13, 15), (19, 16), (18, 21), (14, 26), (15, 21)], (x, _) => x < 16 ? 0xFFF8E8 : 0xC8B890);
+                break;
+            case Tile.TalismanLunargent:
+                Cord(0xF5FAFF, 0x8FB4E0);
+                s.Polygon([(16, 9), (27, 20), (16, 31), (5, 20)], (x, y) => Tone(0xC8D8F4, x + y < 34 ? 1.15f : x > 19 ? 0.7f : 0.9f));
+                s.Ball(16, 20, 5.5f, 5.5f, 0x2A8AE8, true);
+                s.Ball(14.5f, 18.5f, 2, 2, 0xD8F4FF, true);
+                foreach (var (x, y) in ((int, int)[])[(16, 11), (16, 29), (7, 20), (25, 20)]) s.Ball(x, y, 1.4f, 1.4f, 0x8FFFF0, true);
+                break;
+            case Tile.TalismanAmbre:
+                Cord(0xFFD658, 0xA87828);
+                for (var i = 0; i < 8; i++)
+                {
+                    var a = i / 8f * MathF.Tau;
+                    s.Ball(16 + MathF.Cos(a) * 9, 20 + MathF.Sin(a) * 9, 2.4f, 2.4f, i % 2 == 0 ? 0xFFD658 : 0x58E8F8, i % 2 == 1);
+                }
+                s.Ball(16, 20, 8, 8, 0xD87818);
+                s.Ball(16, 20, 5, 5, 0xFFA828, true);
+                s.Ball(14, 18, 2.2f, 2.2f, 0xFFF0B0, true);
                 break;
             case Tile.ViandeCrue: Cut(0xC8485A, 0xF0A0A8, 0x8C2C3C); break;
             case Tile.ViandeCuite:

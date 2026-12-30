@@ -161,6 +161,9 @@ public enum Tile
     // Le butin des créatures.
     ViandeCrue, ViandeCuite, Cuir, Plume, Ecailles, Croc,
     EpeeBois, EpeePierre, EpeeLunargent,
+    // Les parures des autres rangs (les trois premières sont Cape, BottesPlume et Talisman).
+    CapeLunargent, CapeCristal, CapeCarmine, BottesCuir, BottesLunargent, BottesCarmine,
+    TalismanCuir, TalismanLunargent, TalismanAmbre,
 }
 
 public sealed record BlockInfo(

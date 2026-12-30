@@ -40,7 +40,7 @@ public sealed class JungleTests(ITestOutputHelper output)
     public void LaCapeFaitPlaner()
     {
         Func<BlockPos, Block?> blocks = p => p.Y < 10 ? Block.Pierre : Block.Air;
-        var body = new PlayerBody { X = 0.5, Y = 60, Z = 0.5, Cape = true };
+        var body = new PlayerBody { X = 0.5, Y = 60, Z = 0.5, Cape = 1 };
         for (var i = 0; i < 1200 && !body.OnGround; i++)
         {
             body.Step(blocks, new MoveInput(0, 0, true, false, false), 1.0 / 60);

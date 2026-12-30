@@ -11,6 +11,8 @@ public sealed class Vitals
     public double Food { get; private set; } = Max;
     public double Air { get; private set; } = Breath;
     public bool Dead => Health <= 0;
+    /// <summary>Les parures qu'on porte : la cape amortit les coups, le talisman soigne.</summary>
+    public Gear Gear;
 
     public void Update(double dt, bool running, bool headUnderwater, bool sharedAir = false)
     {
@@ -18,10 +20,12 @@ public sealed class Vitals
         Food = Math.Max(0, Food - dt * Max / (running ? 600 : 1500));
         // L'orque partage son air : on tient huit fois plus longtemps.
         Air = headUnderwater ? Math.Max(0, Air - dt / (sharedAir ? 8 : 1)) : Math.Min(Breath, Air + dt * 4);
-        if (Venom > 0) { Venom -= dt; Health -= dt * 0.8; }
+        if (Venom > 0) { Venom -= dt; Hurt(dt * 0.8); }
         if (Air <= 0) Health -= dt * 2;
         else if (Food <= 0) Health = Math.Max(Math.Min(Health, 1), Health - dt * 0.25); // la faim seule ne tue pas
         else if (Food > 14 && Health < Max) Health = Math.Min(Max, Health + dt * 0.5);
+        // Le talisman soigne en plus, sauf le ventre vide ou sous l'eau sans air.
+        if (Air > 0 && Food > 0 && Health > 0 && Health < Max) Health = Math.Min(Max, Health + dt * Gear.Regen);
     }
 
     /// <summary>En créatif : ni faim, ni blessure, ni noyade.</summary>
@@ -30,7 +34,7 @@ public sealed class Vitals
     /// <summary>Choc à l'atterrissage, selon la vitesse de chute.</summary>
     public void Land(double speed)
     {
-        if (speed > 15) Health -= (speed - 15) * 0.9;
+        if (speed > 15) Hurt((speed - 15) * 0.9 * (1 - Gear.FallWard(Gear.Boots)));
     }
 
     /// <summary>Mange si on a assez faim.</summary>
@@ -55,8 +59,11 @@ public sealed class Vitals
         return true;
     }
 
-    /// <summary>Brûlure ou coup.</summary>
-    public void Hurt(double amount) => Health -= amount;
+    /// <summary>Brûlure ou coup, amorti par la cape.</summary>
+    public void Hurt(double amount) => Health -= amount * (1 - Gear.Armor);
+
+    /// <summary>La lave : le talisman en protège, puis la cape.</summary>
+    public void Burn(double amount) => Hurt(amount * (1 - Gear.LavaWard));
 
     /// <summary>Secondes de venin qui restent.</summary>
     public double Venom { get; private set; }
@@ -66,7 +73,7 @@ public sealed class Vitals
     {
         Food = Math.Max(0, Food - hunger);
         // Sans souffle, c'est la vie qui part.
-        if (choke > 0) Health -= choke;
+        if (choke > 0) Hurt(choke);
         Venom = Math.Max(Venom, venom);
     }
 

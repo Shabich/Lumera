@@ -138,7 +138,7 @@ public sealed partial class InventoryPanel : Control
     private readonly Label _bagTitle = Heading("Inventaire"), _bookTitle = Heading("Livre de recettes"), _hint = new();
     private readonly HBoxContainer _wearer = new();
     private readonly Portrait _portrait = new() { CustomMinimumSize = new Vector2(132, 170) };
-    private readonly List<(int Item, SlotButton Cell)> _worn = [];
+    private readonly List<(IReadOnlyList<int> Family, SlotButton Cell)> _worn = [];
     private readonly SlotButton[] _needs = new SlotButton[4];
     private readonly SlotButton _result = new() { Grey = true };
     private readonly LineEdit _search = new() { PlaceholderText = "Chercher…", ClearButtonEnabled = true };
@@ -274,11 +274,11 @@ public sealed partial class InventoryPanel : Control
         worn.AddThemeConstantOverride("separation", 4);
         _wearer.AddChild(worn);
         // Seulement pour voir : ces objets agissent dès qu'ils sont dans le sac.
-        foreach (var item in (int[])[Items.Cape, Items.Bottes, Items.Talisman])
+        foreach (var family in Gear.Families)
         {
             var cell = new SlotButton { Grey = true };
             worn.AddChild(cell);
-            _worn.Add((item, cell));
+            _worn.Add((family, cell));
         }
         var window = new PanelContainer();
         window.AddThemeStyleboxOverride("panel", PixelUi.GreySlot(new Color("101012")));
@@ -439,8 +439,10 @@ public sealed partial class InventoryPanel : Control
 
     private void RefreshWorn()
     {
-        foreach (var (item, cell) in _worn)
+        foreach (var (family, cell) in _worn)
         {
+            // La meilleure qu'on possède ; sinon, l'ombre de la plus simple.
+            var item = family.LastOrDefault(i => _bag.Count(i) > 0, family[0]);
             var owned = _bag.Count(item) > 0;
             var info = Items.Get(item);
             cell.Show(_materials.IconOf(item), 1,

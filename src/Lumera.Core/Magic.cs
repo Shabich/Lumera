@@ -48,7 +48,8 @@ public sealed class Magic
     }
 
     /// <summary>La sève revient avec le repos ; presque pas le ventre vide.</summary>
-    public void Update(double dt, double food) => Sap = Math.Min(MaxSap, Sap + dt * (food > 6 ? 0.5 : 0.08));
+    public void Update(double dt, double food, double bonus = 0) =>
+        Sap = Math.Min(MaxSap, Sap + dt * (food > 6 ? 0.5 : 0.08) * (1 + bonus));
 
     public void Eat() => Sap = Math.Min(MaxSap, Sap + 5);
     public void Drink() => Sap = Math.Min(MaxSap, Sap + 12);
