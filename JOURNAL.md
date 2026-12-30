@@ -415,3 +415,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Corrigé : on sort de l'eau en poussant contre la berge avec Espace (jusqu'à un bloc au-dessus de l'eau). Galerie : onglet Monuments.
 - Socle des sanctuaires de Yshael, Oumé et Séïl (autels, enchantements, placement) ; les monuments restent à bâtir. Monter la version à la prochaine publication.
 - Monument de Séïl bâti (six îles, déesse de 45 blocs, roue à voiles, accès par une liane géante). Vu en photo ; pas parcouru à la main.
+- Huit propositions de couleurs de la fée-dragon dans la galerie ; le jeu attend le choix.
