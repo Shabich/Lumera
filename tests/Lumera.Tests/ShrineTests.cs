@@ -123,6 +123,35 @@ public sealed class ShrineTests(ITestOutputHelper output)
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    public void LesMainsDuGeantSontPoseesSurSesGenouxEtPasAuSol(int seed)
+    {
+        var world = new World(seed);
+        var s = First(world.Generator);
+        var hands = 0;
+        var toes = 0;
+        for (var x = -30; x <= 30; x++)
+        for (var z = -16; z <= 52; z++)
+        for (var y = 1; y <= 90; y++)
+        {
+            var id = world.GetBlock(new BlockPos(s.X + x, s.Ground + y, s.Z + z));
+            if (!Blocks.Get(id).Name.Contains("oigt")) continue;
+            // Les orteils sur le socle ; les doigts à la hauteur des genoux, bien au-dessus du sol.
+            if (y == 11) toes++;
+            else
+            {
+                Assert.Equal(38, y);
+                hands++;
+                // Sous les premières phalanges, le genou.
+                if (z <= 14 && Math.Abs(x) >= 8) Assert.NotEqual(Block.Air, world.GetBlock(new BlockPos(s.X + x, s.Ground + y - 1, s.Z + z)));
+            }
+        }
+        Assert.InRange(hands, 30, 60);
+        Assert.True(toes >= 16, $"orteils : {toes}");
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
     [InlineData(7)]
     [InlineData(12)]
     public void LePaysageSeRaccordeSansFalaiseDecoupeeNiVideSousLeParvis(int seed)
