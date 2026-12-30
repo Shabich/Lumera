@@ -133,6 +133,9 @@ public enum Block : ushort
     // Six bouchées : le numéro monte à chaque part mangée.
     Gateau = 224,
     PousseArbre = 230, PousseArgent = 231, PousseSombre = 232,
+    // L'eau et la lave qui coulent (Fluids.cs) : sept niveaux d'eau (480 à 486), trois de lave (490 à 492), et les chutes.
+    EauCoulante = 480, EauChute = 487,
+    LaveCoulante = 490, LaveChute = 493,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -455,7 +458,7 @@ public static class Blocks
     /// <summary>Ce qui vit sous l'eau : la case reste une case d'eau pour le reste du jeu.</summary>
     public static bool IsAquatic(Block? b) => b is >= Block.Algue and <= Block.Coquillage;
 
-    public static bool IsWater(Block? b) => b == Block.Eau || IsAquatic(b);
+    public static bool IsWater(Block? b) => b == Block.Eau || IsAquatic(b) || Fluids.IsWaterFlow(b);
 
     public static bool IsStair(Block b) => b is >= Block.EscalierNord and <= Block.EscalierOuest;
 
@@ -484,7 +487,7 @@ public static class Blocks
         new(id, name, role, Shape.Cube, true, true, true, top, side, bottom);
 
     /// <summary>Tous les blocs, ceux du jeu puis ceux du catalogue ; la table est creuse.</summary>
-    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Kit.Build()];
+    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Fluids.Build(), .. Kit.Build()];
     private static readonly BlockInfo?[] Table = BuildTable();
 
     private static BlockInfo?[] BuildTable()

@@ -50,6 +50,28 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task LAmiVoitCoulerLeauDeLHote()
+    {
+        var (client, world) = await Join();
+        var flowed = 0;
+        client.Flowed += _ => flowed++;
+        var source = new BlockPos(2, 300, 2);
+        var below = source.Offset(0, -1, 0);
+        _hostWorld.SetBlock(below, Block.Pierre);
+        _host.LocalEdit(below, Block.Pierre);
+        Until(() => world.Peek(below) == Block.Pierre);
+        _hostWorld.SetBlock(source, Block.Eau);
+        for (var i = 0; i < 20; i++)
+            foreach (var p in _hostWorld.Fluids.Tick(0.3))
+                _host.ShareFlow(p);
+        var beside = source.Offset(1, 0, 0);
+        Until(() => Fluids.IsWaterFlow(world.Peek(beside)));
+        Assert.True(flowed > 0);
+        // L'invité ne calcule rien lui-même.
+        Assert.Equal(_hostWorld.GetBlock(beside), world.GetBlock(beside));
+    }
+
+    [Fact]
     public async Task LAmiRecoitLesReglagesDuMondeEtGenereLeMemePaysage()
     {
         var folder = Directory.CreateTempSubdirectory("lumera-reglages-reseau").FullName;

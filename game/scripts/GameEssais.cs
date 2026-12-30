@@ -24,7 +24,7 @@ public sealed partial class Game
         _trialShots = capture.EndsWith(".png") ? capture[..^4] : capture;
         var all = new (string Name, Func<Task> Run)[]
         {
-            ("seau", TrialBucket), ("pelle", TrialShovel), ("cisailles", TrialShears), ("peche", TrialRod),
+            ("seau", TrialBucket), ("eau", TrialWater), ("pelle", TrialShovel), ("cisailles", TrialShears), ("peche", TrialRod),
             ("feu", TrialCampfire), ("rosee", TrialDew), ("vue", TrialSpyglass), ("instruments", TrialInstruments),
             ("torche", TrialTorch), ("echafaudage", TrialScaffold), ("tonneau", TrialBarrel), ("panneau", TrialSign),
             ("cadre", TrialFrame), ("tableau", TrialPainting), ("gateau", TrialCake), ("pousse", TrialSapling),
@@ -320,6 +320,9 @@ public sealed partial class Game
 
     private async Task TrialBucket()
     {
+        // Un fond sous les bassins : sans lui l'eau s'écoulerait dans le vide.
+        for (var x = -6; x <= 4; x++)
+        for (var z = -7; z <= -1; z++) Set(Cell(x, -1, z), Block.Planches);
         var pool = Cell(0, 0, -3);
         Set(pool, Block.Eau);
         Give(Items.Seau);
@@ -357,6 +360,122 @@ public sealed partial class Game
         await Aim(pool, y: 0.9f);
         await RightClick();
         Check("une pile de seaux n'en remplit qu'un", Have(Items.Seau) == 2 && Have(Items.SeauEau) == 1, Bagged());
+    }
+
+    /// <summary>La pire et la moyenne des durées d'image pendant ce temps, en millisecondes.</summary>
+    private async Task<(double Mean, double Worst)> Frames(double seconds)
+    {
+        var start = Godot.Time.GetTicksUsec();
+        var last = start;
+        double worst = 0;
+        var count = 0;
+        while (Godot.Time.GetTicksUsec() - start < seconds * 1e6)
+        {
+            await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+            var now = Godot.Time.GetTicksUsec();
+            worst = Math.Max(worst, (now - last) / 1000.0);
+            last = now;
+            count++;
+        }
+        return ((last - start) / 1000.0 / Math.Max(1, count), worst);
+    }
+
+    private int Wet(Func<Block, bool> wanted)
+    {
+        var n = 0;
+        for (var x = -TrialRadius; x <= TrialRadius; x++)
+        for (var z = -TrialRadius; z <= TrialRadius; z++)
+        for (var y = 1; y <= 9; y++)
+            if (wanted(Now(Cell(x, y, z)))) n++;
+        return n;
+    }
+
+    private async Task TrialWater()
+    {
+        // Un plancher et un rebord : rien ne tombe dans le vide.
+        for (var x = -TrialRadius; x <= TrialRadius; x++)
+        for (var z = -TrialRadius; z <= TrialRadius; z++)
+            if (Math.Abs(x) == TrialRadius || Math.Abs(z) == TrialRadius) Set(Cell(x, 1, z), Block.Pierre);
+        Place(_spot.X, _spot.Y + 3, _spot.Z + 1);
+        _body.Flying = true;
+        (_yaw, _pitch) = (0, -0.8f);
+        Give(Items.SeauEau);
+        await Aim(Cell(0, 0, -2), y: 1);
+        await RightClick();
+        await Pause(3);
+        var source = Cell(0, 1, -2);
+        Check("l'eau du seau s'étale en descendant", Now(source) == Block.Eau && Fluids.IsWaterFlow(Now(Cell(3, 1, -2))) &&
+            Fluids.Height(Now(Cell(1, 1, -2))) > Fluids.Height(Now(Cell(3, 1, -2))), $"{Now(source)} {Now(Cell(1, 1, -2))} {Now(Cell(3, 1, -2))}");
+        await Shot("eau-etalee");
+
+        // Le courant emporte qui se tient dedans.
+        Place(_spot.X + 2, _spot.Y + 1, _spot.Z - 2);
+        var from = _body.X;
+        await Pause(1.5);
+        Check("le courant pousse doucement", _body.X > from + 0.3, $"{from:F2} → {_body.X:F2}");
+        await Shot("eau-dedans");
+
+        Place(_spot.X, _spot.Y + 3, _spot.Z + 1);
+        _body.Flying = true;
+        Give(Items.Seau);
+        await Aim(source, y: 0.9f);
+        await RightClick();
+        await Pause(6);
+        Check("la source ramassée, l'eau se retire", Wet(b => Blocks.IsWater(b)) == 0 && Held == Items.SeauEau, $"reste={Wet(b => Blocks.IsWater(b))} main={ItemName(Held)}");
+
+        Give(Items.SeauLave);
+        await Aim(Cell(-2, 0, -2), y: 1);
+        await RightClick();
+        await Pause(8);
+        Check("la lave coule moins loin", Fluids.IsLavaFlow(Now(Cell(1, 1, -2))) && !Fluids.IsLava(Now(Cell(2, 1, -2))),
+            $"{Now(Cell(1, 1, -2))} {Now(Cell(2, 1, -2))}");
+        await Shot("lave-etalee");
+        Set(Cell(3, 1, -2), Block.Eau);
+        await Pause(4);
+        Check("l'eau qui rejoint la lave fait de la roche", Wet(b => b is Block.Pierre or Block.Basalte) > 8 * TrialRadius, $"roche={Wet(b => b is Block.Pierre or Block.Basalte)}");
+        await Shot("eau-lave");
+
+        // Une réserve « d'origine » derrière un mur : rien ne bouge tant que le mur tient.
+        await Reset();
+        for (var x = -TrialRadius; x <= TrialRadius; x++)
+        for (var z = -TrialRadius; z <= TrialRadius; z++)
+            if (Math.Abs(x) == TrialRadius || Math.Abs(z) == TrialRadius) Set(Cell(x, 1, z), Block.Pierre);
+        _world.Fluids.Enabled = false;
+        for (var x = -4; x <= 4; x++)
+        for (var y = 1; y <= 2; y++)
+        {
+            for (var z = -8; z <= -5; z++) Set(Cell(x, y, z), Math.Abs(x) == 4 || z == -8 ? Block.Pierre : Block.Eau);
+            Set(Cell(x, y, -4), Block.Pierre);
+        }
+        _world.Fluids.Enabled = true;
+        Set(Cell(0, 1, -1), Block.Planches);
+        await Pause(1);
+        Check("l'eau d'origine ne bouge pas", _world.Fluids.Pending == 0 && Now(Cell(0, 1, -3)) == Block.Air);
+        Give(Items.PiocheLunargent);
+        await Mine(Cell(0, 1, -4), 6);
+        await Pause(3);
+        Check("le mur percé, l'eau entre", Fluids.IsWaterFlow(Now(Cell(0, 1, -4))) && Fluids.IsWaterFlow(Now(Cell(0, 1, -2))),
+            $"{Now(Cell(0, 1, -4))} {Now(Cell(0, 1, -2))}");
+        Place(_spot.X, _spot.Y + 4, _spot.Z + 4);
+        _body.Flying = true;
+        (_yaw, _pitch) = (0, -0.55f);
+        await Shot("eau-breche");
+
+        // La fluidité : beaucoup d'eau d'un coup.
+        await Reset();
+        Place(_spot.X, _spot.Y + 7, _spot.Z + 8);
+        _body.Flying = true;
+        (_yaw, _pitch) = (0, -0.6f);
+        await Pause(2);
+        var calm = await Frames(5);
+        _worstFlowMs = 0;
+        for (var x = -6; x <= 6; x += 6)
+        for (var z = -6; z <= 6; z += 6) Set(Cell(x, 6, z), Block.Eau);
+        var busy = await Frames(5);
+        GD.Print($"ESSAI MESURE image au calme {calm.Mean:F2} ms (pire {calm.Worst:F1}), pendant l'inondation {busy.Mean:F2} ms (pire {busy.Worst:F1}), " +
+                 $"calcul de l'eau au pire {_worstFlowMs:F2} ms, cases mouillées {Wet(b => Blocks.IsWater(b))}");
+        Check("l'inondation ne fige pas le jeu", _worstFlowMs < 8 && busy.Mean < calm.Mean * 1.5 + 2, $"{busy.Mean:F2} contre {calm.Mean:F2} ms");
+        await Shot("eau-chutes");
     }
 
     private async Task TrialShovel()

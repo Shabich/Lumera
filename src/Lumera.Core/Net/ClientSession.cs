@@ -157,6 +157,11 @@ public sealed class ClientSession : Session
                 var block = r.ReadBlock();
                 if (_world.ApplyRemote(p, block, r.ReadInt64())) OnBlock(p);
                 break;
+            case Msg.Flow:
+                var wet = r.ReadPos();
+                var liquid = r.ReadBlock();
+                if (_world.ApplyRemote(wet, liquid, r.ReadInt64())) OnFlow(wet);
+                break;
             case Msg.Sign:
                 var board = r.ReadPos();
                 var written = r.ReadString();

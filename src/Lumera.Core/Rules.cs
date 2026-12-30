@@ -22,6 +22,8 @@ public static class Rules
     public static bool Allowed(Block current, Block wanted, Block below)
     {
         if (current == wanted) return false;
+        // On bâtit dans un liquide qui coule comme dans le vide.
+        if (Fluids.IsFlow(current) && wanted != Block.Air) current = Block.Air;
         // L'eau et la lave ne se cassent pas, mais le seau les ramasse.
         if (wanted == Block.Air) return Blocks.Get(current).Breakable || current is Block.Eau or Block.Lave;
         // Une pousse demande un bon sol.

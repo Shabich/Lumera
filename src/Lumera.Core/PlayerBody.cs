@@ -175,7 +175,8 @@ public sealed class PlayerBody
         }
 
         var here = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z)));
-        var inWater = here == Block.Lave || Blocks.IsWater(here);
+        // Une eau peu profonde ne porte pas.
+        var inWater = Y + 0.6 - Math.Floor(Y + 0.6) < Fluids.Height(here);
         var flying = Flying || Saddles.Flies(Mount);
         if (_hook is { } to)
         {
@@ -254,6 +255,13 @@ public sealed class PlayerBody
         }
 
         var grounded = OnGround && !flying;
+        // Le courant entraîne doucement.
+        if (!flying && Mount is null)
+        {
+            var current = Fluids.Current(blockAt, new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.1), (int)Math.Floor(Z)));
+            if (current.X != 0) Walk(blockAt, 0, current.X * 1.2 * dt, grounded);
+            if (current.Y != 0) Walk(blockAt, 2, current.Y * 1.2 * dt, grounded);
+        }
         var wall = Walk(blockAt, 0, input.X * scale * dt, grounded);
         wall |= Walk(blockAt, 2, input.Z * scale * dt, grounded);
         // Pousser contre une paroi la fait grimper au drake, même à la verticale.

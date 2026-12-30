@@ -50,7 +50,7 @@ public static class Items
     private static Dictionary<int, ItemInfo> Build()
     {
         var items = Blocks.List
-            .Where(b => b.Id == b.Item && b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
+            .Where(b => b.Id == b.Item && !Fluids.IsFlow(b.Id) && b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
                 Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
                 Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.AutelDorrun or Block.AutelYshael or Block.AutelOume or Block.AutelSeil or Block.Lueur or Block.Sentier or Block.LanternePendante or Block.RonceBraise or Block.Lave or Block.LanterneEteinte))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch

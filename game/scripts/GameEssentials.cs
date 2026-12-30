@@ -79,7 +79,7 @@ public sealed partial class Game
             if (Aim(Reach, true) is not { } hit || _world.Peek(hit.Block) is not { } liquid || liquid is not (Block.Eau or Block.Lave)) return;
             // Une mer ou un lac ne se vide pas : entourée d'eau, la case se remplit aussitôt.
             var endless = liquid == Block.Eau && ((BlockPos[])[hit.Block.Offset(1, 0, 0), hit.Block.Offset(-1, 0, 0), hit.Block.Offset(0, 0, 1), hit.Block.Offset(0, 0, -1)])
-                .Count(p => Blocks.IsWater(_world.Peek(p))) >= 2;
+                .Count(p => Fluids.IsWaterSource(_world.Peek(p))) >= 2;
             if (!endless && !Edit(hit.Block, Block.Air)) return;
             _sounds.Play(Sound.Eau);
             Swap(hit.Block.Chunk, liquid == Block.Eau ? Items.SeauEau : Items.SeauLave);
@@ -91,10 +91,12 @@ public sealed partial class Game
         if ((uint)at.Y >= WorldConst.Height || _world.Peek(at) is not { } there) return;
         var water = Held == Items.SeauEau;
         var pour = water ? Block.Eau : Block.Lave;
-        // L'eau et la lave qui se touchent font de la roche.
-        bool Touches(Block other) => there == other || ((BlockPos[])[at.Offset(1, 0, 0), at.Offset(-1, 0, 0), at.Offset(0, 0, 1), at.Offset(0, 0, -1), at.Offset(0, -1, 0), at.Offset(0, 1, 0)])
-            .Any(p => (uint)p.Y < WorldConst.Height && _world.Peek(p) == other);
-        if (Touches(water ? Block.Lave : Block.Eau))
+        // Versés l'un dans l'autre (ou la lave contre l'eau), ils se figent tout de suite ; le reste du temps,
+        // c'est l'écoulement qui s'en charge.
+        var meets = water ? Fluids.IsLava(there) : Blocks.IsWater(there) ||
+            ((BlockPos[])[at.Offset(1, 0, 0), at.Offset(-1, 0, 0), at.Offset(0, 0, 1), at.Offset(0, 0, -1), at.Offset(0, -1, 0), at.Offset(0, 1, 0)])
+            .Any(p => (uint)p.Y < WorldConst.Height && Blocks.IsWater(_world.Peek(p)));
+        if (meets)
         {
             pour = Block.Basalte;
             _hud.Announce("L'eau et la lave se figent en basalte.");

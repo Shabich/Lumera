@@ -441,7 +441,7 @@ public sealed partial class Game : Node3D
             _vitals.Burn(delta * 2);
             Ouch();
         }
-        if (Under(0.3) == Block.Lave && _vitals.Gear.LavaWard < 1)
+        if (Fluids.IsLava(Under(0.3)) && _vitals.Gear.LavaWard < 1)
         {
             _vitals.Burn(delta * 7);
             Ouch();
@@ -477,7 +477,7 @@ public sealed partial class Game : Node3D
             }
         Recover(delta);
         Volleys(delta);
-        _vitals.Update(delta, running, Blocks.IsWater(_world.Peek(eye)), Saddles.Swims(_body.Mount));
+        _vitals.Update(delta, running, Fluids.Covers(_world.Peek(eye), _body.Y + PlayerBody.EyeHeight), Saddles.Swims(_body.Mount));
         if (_vitals.Dead)
         {
             var spawn = _home ?? _world.Generator.FindSpawn();
@@ -513,6 +513,7 @@ public sealed partial class Game : Node3D
             if (_world.Peek(p) is { } now && Kit.SwingOf(now, _yaw) is { } opened && now != opened.Closed) SwingPanels(p, opened);
         };
         session.ChunkReplaced += OnMerged;
+        JoinFluids(session);
         session.ChunkShared += _bag.Share;
         session.Received += Receive;
         if (session is HostSession hosting) hosting.Slept += () => Time = 0.27;
@@ -827,6 +828,7 @@ public sealed partial class Game : Node3D
             if (!frozen) Drift(delta);
         }
         UpdateSession(delta);
+        UpdateFluids(delta);
         UpdateEssentials(delta);
         UpdateCreatures(delta);
         UpdateCompanion(delta);
