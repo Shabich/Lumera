@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Sockets;
 
 namespace Lumera.Core.Net;
@@ -91,13 +92,18 @@ public sealed class ClientSession : Session
     }
 
     private DateTime _heard = DateTime.UtcNow;
+    private const double MessageBudgetMs = 3;
 
     public override void Poll(double timeOfDay)
     {
         if (Ended is not null) return;
         // Tant que le monde n'est pas créé, on s'arrête après la bienvenue : la suite attend dans la file.
-        for (var i = 0; i < 200 && (Welcome is null || _world is not null) && _link.TryReceive(out var message); i++)
+        var started = Stopwatch.GetTimestamp();
+        for (var i = 0; i < 200 && (Welcome is null || _world is not null); i++)
         {
+            // Beaucoup de chunks d'un coup : le reste attend l'image suivante, dans le même ordre.
+            if (i > 0 && Stopwatch.GetElapsedTime(started).TotalMilliseconds > MessageBudgetMs) break;
+            if (!_link.TryReceive(out var message)) break;
             _heard = DateTime.UtcNow;
             try { Handle(message); }
             catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException or System.Text.Json.JsonException)
@@ -153,7 +159,7 @@ public sealed class ClientSession : Session
                 var chunk = ChunkCodec.Decode(r.ReadBytes(message.Length - 1));
                 if (!Protocol.PlausibleDate(chunk.ModifiedUtcMs)) throw new InvalidDataException("Date invalide.");
                 // Copie de secours avant que la fusion ne remplace quelque chose qu'on avait construit.
-                if (!_backedUp && _world.ModifiedIndex().ContainsKey(chunk.Pos))
+                if (!_backedUp && _world.IsKept(chunk.Pos))
                 {
                     _world.Backup();
                     _backedUp = true;

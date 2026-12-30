@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -24,9 +25,21 @@ public sealed class HostSession : Session
         public DateTime Since = DateTime.UtcNow, Window = DateTime.UtcNow, Heard = DateTime.UtcNow;
         public int Count;
         public bool Gone;
+        /// <summary>Chunks à lui envoyer, le plus proche à la fin ; recalculé de temps en temps.</summary>
+        public readonly List<ChunkPos> Behind = [];
+        public ChunkPos ScanAt;
+        public long ScanTick;
+        /// <summary>Un chunk non chargé qu'un fil secondaire est en train de préparer.</summary>
+        public Task<(long Date, byte[] Message)>? Loading;
+        public ChunkPos LoadingPos;
+        public long LoadingDate;
     }
 
     private const int SyncRadius = 10;
+    /// <summary>Temps maximum par image pour lire les demandes, puis pour préparer les chunks.</summary>
+    private const double MessageBudgetMs = 3, SyncBudgetMs = 2;
+    private int _turn;
+    private bool _scanned;
     private const double Reach = 9;
 
     private readonly World _world;
@@ -118,10 +131,21 @@ public sealed class HostSession : Session
             }
         }
 
-        foreach (var guest in _guests.ToArray())
+        var reading = Stopwatch.GetTimestamp();
+        var syncing = 0.0;
+        var sent = 0;
+        _scanned = false;
+        var guests = _guests.ToArray();
+        _turn++;
+        for (var n = 0; n < guests.Length; n++)
         {
-            for (var i = 0; i < 100 && !guest.Gone && guest.Link.TryReceive(out var message); i++)
+            // Chacun son tour en premier : quand le temps manque, ce n'est pas toujours le même qui attend.
+            var guest = guests[(n + _turn) % guests.Length];
+            for (var i = 0; i < 100 && !guest.Gone; i++)
             {
+                // Au moins un message par ami et par image ; les autres attendent dans la file.
+                if (i > 0 && Stopwatch.GetElapsedTime(reading).TotalMilliseconds > MessageBudgetMs) break;
+                if (!guest.Link.TryReceive(out var message)) break;
                 guest.Heard = DateTime.UtcNow;
                 try { Handle(guest, message, timeOfDay); }
                 catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException) { Drop(guest); }
@@ -131,7 +155,12 @@ public sealed class HostSession : Session
             var silent = guest.Player is null ? DateTime.UtcNow - guest.Since > TimeSpan.FromSeconds(10)
                 : DateTime.UtcNow - guest.Heard > Protocol.Silence;
             if (!guest.Gone && (guest.Link.Closed || silent)) Drop(guest);
-            if (!guest.Gone && guest.Player is not null) Sync(guest);
+            if (!guest.Gone && guest.Player is not null)
+            {
+                var started = Stopwatch.GetTimestamp();
+                Sync(guest, syncing, ref sent);
+                syncing += Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            }
         }
 
         if (DateTime.UtcNow - _lastTime > TimeSpan.FromSeconds(2))
@@ -494,7 +523,7 @@ public sealed class HostSession : Session
     }
 
     /// <summary>Fusion en arrière-plan, par petits lots, les chunks les plus proches d'abord.</summary>
-    private void Sync(Guest guest)
+    private void Sync(Guest guest, double spent, ref int sent)
     {
         if (!guest.ManifestDone || guest.Link.Waiting > 4) return;
         var v = guest.Player!;
@@ -512,14 +541,75 @@ public sealed class HostSession : Session
             }));
         }
 
-        var batch = _dates
-            .Where(d => d.Value > guest.Has.GetValueOrDefault(d.Key))
-            .OrderBy(d => Distance(d.Key))
-            .Take(2)
-            .ToList();
-        foreach (var (pos, _) in batch)
+        if (guest.Loading is { } task)
         {
-            var chunk = _world.GetOrCreate(pos);
+            if (!task.IsCompleted) return;
+            guest.Loading = null;
+            var pos = guest.LoadingPos;
+            if (task.IsFaulted)
+            {
+                // Fichier abîmé : on ne le redemande pas sans fin.
+                _dates.Remove(pos);
+                OnNotice($"Chunk {pos} illisible : {task.Exception!.InnerException?.Message}");
+            }
+            else
+            {
+                var (date, message) = task.Result;
+                // Chargé ou changé entre-temps, ou date à corriger : on repasse par le chemin ordinaire.
+                if (_world.TryGet(pos, out _) || _dates.GetValueOrDefault(pos) != guest.LoadingDate)
+                    guest.Behind.Add(pos);
+                else if (!Protocol.PlausibleDate(date))
+                {
+                    _world.GetOrCreate(pos);
+                    guest.Behind.Add(pos);
+                }
+                else
+                {
+                    guest.Link.Send(message);
+                    guest.Has[pos] = _dates[pos] = date;
+                    sent++;
+                }
+            }
+        }
+
+        // Parcourir tous les chunks modifiés à chaque image coûterait cher : la liste est gardée.
+        var since = Environment.TickCount64 - guest.ScanTick;
+        // Un seul recalcul par image, même avec sept amis.
+        if (!_scanned && since >= 250 && (guest.Behind.Count == 0 || at != guest.ScanAt || since >= 1000))
+        {
+            _scanned = true;
+            (guest.ScanAt, guest.ScanTick) = (at, Environment.TickCount64);
+            guest.Behind.Clear();
+            foreach (var (pos, date) in _dates)
+                if (date > guest.Has.GetValueOrDefault(pos))
+                    guest.Behind.Add(pos);
+            guest.Behind.Sort((a, b) => Distance(b).CompareTo(Distance(a)));
+        }
+
+        var started = Stopwatch.GetTimestamp();
+        for (var count = 0; count < 2 && guest.Behind.Count > 0;)
+        {
+            var pos = guest.Behind[^1];
+            var date = _dates.GetValueOrDefault(pos);
+            if (date <= guest.Has.GetValueOrDefault(pos))
+            {
+                guest.Behind.RemoveAt(guest.Behind.Count - 1);
+                continue;
+            }
+            if (!_world.TryGet(pos, out var chunk))
+            {
+                // Lire et compresser à côté : le jeu de l'hôte ne s'arrête pas.
+                guest.Behind.RemoveAt(guest.Behind.Count - 1);
+                (guest.LoadingPos, guest.LoadingDate) = (pos, date);
+                guest.Loading = Task.Run(() =>
+                {
+                    var loaded = _world.Create(pos);
+                    return (loaded.ModifiedUtcMs, ChunkMessage(loaded));
+                });
+                return;
+            }
+            if (sent > 0 && spent + Stopwatch.GetElapsedTime(started).TotalMilliseconds > SyncBudgetMs) return;
+            guest.Behind.RemoveAt(guest.Behind.Count - 1);
             // Une date dans le futur (horloge déréglée ce jour-là) ferait refuser le chunk à chaque fois.
             var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             if (chunk.ModifiedUtcMs > now && !Protocol.PlausibleDate(chunk.ModifiedUtcMs))
@@ -527,10 +617,17 @@ public sealed class HostSession : Session
                 chunk.ModifiedUtcMs = now;
                 _world.Replace(chunk);
             }
-            var data = ChunkCodec.Encode(chunk);
-            guest.Link.Send(Protocol.Build(Msg.Chunk, w => w.Write(data)));
+            guest.Link.Send(ChunkMessage(chunk));
             guest.Has[pos] = _dates[pos] = chunk.ModifiedUtcMs;
+            count++;
+            sent++;
         }
+    }
+
+    private static byte[] ChunkMessage(Chunk chunk)
+    {
+        var data = ChunkCodec.Encode(chunk);
+        return Protocol.Build(Msg.Chunk, w => w.Write(data));
     }
 
     public override void LocalMove(double x, double y, double z, float yaw)
