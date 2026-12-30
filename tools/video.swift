@@ -5,7 +5,7 @@ import ImageIO
 
 let args = Array(CommandLine.arguments.dropFirst())
 guard args.count >= 3 else { fatalError("usage : sortie.mp4 scene1 scene2 …") }
-let (width, height, fps, fade) = (1280, 720, Int32(30), 18)
+let (width, height, fps, fade) = (1920, 1080, Int32(30), 18)
 let scenes: [[URL]] = args.dropFirst().map { folder in
     try! FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: folder), includingPropertiesForKeys: nil)
         .filter { $0.pathExtension == "jpg" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
@@ -18,7 +18,7 @@ let writer = try! AVAssetWriter(outputURL: output, fileType: .mp4)
 writer.shouldOptimizeForNetworkUse = true
 let input = AVAssetWriterInput(mediaType: .video, outputSettings: [
     AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
-    AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 2_600_000,
+    AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 9_000_000,
                                       AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel]])
 input.expectsMediaDataInRealTime = false
 let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [

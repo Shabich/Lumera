@@ -252,7 +252,7 @@ public sealed partial class AutoCapture : Node
         {
             // Fenêtre cachée (autre bureau) : sans ceci, on filmerait toujours la même image.
             RenderingServer.ForceDraw();
-            GetViewport().GetTexture().GetImage().SaveJpg($"{folder}/{_filmed++:D4}.jpg", 0.92f);
+            GetViewport().GetTexture().GetImage().SaveJpg($"{folder}/{_filmed++:D4}.jpg", 0.97f);
             _game.Travel(delta * 2.2, delta * 0.025);
             return;
         }

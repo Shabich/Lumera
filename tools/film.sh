@@ -11,7 +11,7 @@ set --
 while IFS='|' read -r at yaw pitch time radius; do
   n=$((n+1)); mkdir "$TMP/$n"
   while ps ax -o command | grep -E 'Godot.*--path' | grep -v -e '--capture' -e '--essais' -e grep >/dev/null; do sleep 30; done
-  "$GODOT" --path game --windowed --resolution 1280x720 --fixed-fps 30 -- --capture="$TMP/$n.png" --film="$TMP/$n" --images=135 \
+  "$GODOT" --path game --windowed --resolution 1920x1080 --fixed-fps 30 -- --capture="$TMP/$n.png" --film="$TMP/$n" --images=135 \
     --world="film-tmp-$n-$$" --seed=1 --photo=1 --at="$at" --yaw="$yaw" --pitch="$pitch" --time="$time" --radius="$radius" --wait=12 \
     </dev/null >"$TMP/$n.log" 2>&1 || true
   rm -rf "$HOME/Library/Application Support/Lumera/worlds/film-tmp-$n-$$"
@@ -28,6 +28,7 @@ done <<'LIST'
 LIST
 swiftc -O tools/video.swift -o "$TMP/video" 2>/dev/null
 "$TMP/video" docs/fond.mp4 "$@"
+rm -f docs/fond.mp4.sb-*
 # Les images sont gardées si on le demande, pour les vérifier.
 [ -n "$GARDER" ] && { echo "$TMP"; exit 0; }
 rm -rf "$TMP"
