@@ -151,18 +151,28 @@ internal static partial class YshaelDrawing
         var (rx, rz) = (-fz, fx);
         void P(int across, int up, int ahead, Block b) => set(x + rx * across + fx * ahead, y + up, z + rz * across + fz * ahead, b);
         var back = (front + 2) & 3;
-        P(0, 0, 0, K(Vallees, "Socle de colonne"));
-        P(0, 0, -1, K(Vallees, "Grandes dalles"));
-        // Le corps : l'arrière-train en pente, le poitrail blanc.
+        // Le côté du monde où se trouve « across = -1 » : les oreilles pointent vers l'extérieur.
+        var left = front is North or South ? (rx > 0 ? West : East) : (rz > 0 ? North : South);
+        var right = (left + 2) & 3;
+        for (var a = -1; a <= 1; a++)
+        {
+            P(a, 0, 0, K(Vallees, "Grandes dalles"));
+            P(a, 0, -1, K(Vallees, "Grandes dalles"));
+        }
+        // Les cuisses rondes de chaque côté du poitrail blanc, et les pattes.
         P(0, 1, 0, K(Ciel, "Pierre polie"));
-        P(0, 1, -1, K(Canyon, "Escalier (pierre polie)", front));
-        // La tête, le museau et les oreilles.
-        P(-1, 2, 0, K(Canyon, "Pierre polie"));
-        P(1, 2, 0, K(Canyon, "Pierre polie"));
+        P(0, 1, -1, K(Canyon, "Pierre polie"));
+        P(-1, 1, -1, K(Canyon, "Escalier (pierre polie)", left));
+        P(1, 1, -1, K(Canyon, "Escalier (pierre polie)", right));
+        P(-1, 1, 0, K(Ciel, "Dalle (pierre polie)"));
+        P(1, 1, 0, K(Ciel, "Dalle (pierre polie)"));
+        // La tête, plus large que le cou, le museau et les oreilles.
         P(0, 2, 0, K(Canyon, "Pierre polie"));
+        P(-1, 2, 0, K(Canyon, "Escalier (pierre polie)", left + 4));
+        P(1, 2, 0, K(Canyon, "Escalier (pierre polie)", right + 4));
         P(0, 2, 1, K(Ciel, "Dalle (pierre polie)"));
-        P(-1, 3, 0, K(Canyon, "Escalier (pierre polie)", front is North or South ? (rx > 0 ? East : West) : (rz > 0 ? South : North)));
-        P(1, 3, 0, K(Canyon, "Escalier (pierre polie)", front is North or South ? (rx > 0 ? West : East) : (rz > 0 ? North : South)));
+        P(-1, 3, 0, K(Canyon, "Escalier (pierre polie)", left));
+        P(1, 3, 0, K(Canyon, "Escalier (pierre polie)", right));
         // La queue dressée.
         P(0, 1, -2, K(Canyon, "Escalier (pierre polie)", back));
         P(0, 2, -2, K(Ciel, "Dalle (pierre polie)"));

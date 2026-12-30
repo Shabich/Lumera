@@ -32,9 +32,9 @@ internal static partial class YshaelDrawing
         var h = y % Tier;
         if (h == 1) return K(Vallees, "Lambris");
         if (h == 7) return K(Canyon, "Frise");
-        // Des montants sombres entre des panneaux de bois clair.
-        var post = (x * 7 + z * 11 + 800) % 17 < 4;
-        return post ? Block.TroncVoute : h == 4 && Roll(x, y, z, 30) < 8 ? K(Canyon, "Pierre gravée") : K(Pres, "Planches");
+        // Neuf montants de cèdre, dans l'axe des contreforts, entre des panneaux de bois clair.
+        if (Ridge(x, z) > 0.8) return K(Vallees, "Rondin");
+        return h == 4 && Roll(x, y, z, 30) < 8 ? K(Canyon, "Pierre gravée") : K(Pres, "Planches");
     }
 
     private static void Hollow(Pen p)
@@ -101,6 +101,8 @@ internal static partial class YshaelDrawing
             if (k is 5 or 7) Window(p, y, South);
             foreach (var (x, z) in ((int, int)[])[(-2, -1), (2, 1), (-2, 1), (2, -1)])
                 p.Lamp(x, y + Tier, z * (r - 3), y + 5);
+            foreach (var (x, z) in ((int, int)[])[(-1, -1), (1, 1), (-1, 1), (1, -1)])
+                p.Lamp(x * (r - 2), y + Tier, z * 2, y + 4);
         }
         TeaRoom(p, 2 * Tier);
         Library(p, 3 * Tier);
@@ -239,6 +241,15 @@ internal static partial class YshaelDrawing
             p.Set(s * 8, y + 1, 8, K(Pres, "Jardinière", s > 0 ? West : East));
         }
         SmallFox(p.Set, 0, y + 1, -10, South);
+        // Des paravents ajourés isolent l'alcôve du renard, et ses étagères à bols.
+        foreach (var s in (int[])[-1, 1])
+        {
+            for (var a = 4; a <= 6; a++)
+            for (var h = 1; h <= 3; h++)
+                p.Set(s * a, y + h, -8, K(Vallees, "Treillis"));
+            p.Set(s * 2, y + 1, -10, K(Vallees, "Bibliothèque"));
+            p.Set(s * 2, y + 2, -10, K(Canyon, "Urne"));
+        }
     }
 
     private static void Library(Pen p, int y)
@@ -340,9 +351,9 @@ internal static partial class YshaelDrawing
         {
             p.Set(x, y + 1, z, K(Vallees, "Banc", x > 0 ? East : West));
             p.Set(x, y + 4, z, Block.Cristal);
-            p.Set(x, y + 5, z, K(Fonds, "Colonnette"));
-            p.Set(x, y + 6, z, K(Fonds, "Colonnette"));
-            p.Set(x, y + 7, z, K(Fonds, "Colonnette"));
+            p.Set(x, y + 5, z, K(Vallees, "Treillis"));
+            p.Set(x, y + 6, z, K(Vallees, "Treillis"));
+            p.Set(x, y + 7, z, K(Vallees, "Treillis"));
         }
     }
 
@@ -423,7 +434,7 @@ internal static partial class YshaelDrawing
             var end = (int)Outer(y) + 8;
             (int X, int Z) At(int d, int a) => (dx * d + (dz != 0 ? a : 0), dz * d + (dx != 0 ? a : 0));
             // La branche qui porte le tout.
-            p.Limb((dx * (Outer(y) - 3), y - 11, dz * (Outer(y) - 3)), (dx * (end - 1), y - 2.2, dz * (end - 1)), 3, 1.7, (x, y, z) => Bark(x, y, z));
+            p.Limb((dx * (Outer(y) - 3), y - 11, dz * (Outer(y) - 3)), (dx * (end - 1), y - 2.2, dz * (end - 1)), 3, 1.7, Limb);
             var from = (int)Inner(y + 1) - 1;
             Passage(p, y, way, from, (int)Outer(y) + 2);
             for (var d = (int)Outer(y) + 1; d <= end - 3; d++)

@@ -190,7 +190,7 @@ internal static partial class YshaelDrawing
                     : k is 2 or 4 ? K(Canyon, "Étoffe") : k == 3 ? Block.AmbreBraise : K(Canyon, "Étoffe brodée"));
             }
         }
-        p.Set(x, top - 7, z, K(Fonds, "Colonnette"));
+        p.Set(x, top - 7, z, K(Vallees, "Treillis"));
         p.Set(x, top - 8, z, K(Canyon, "Lanterne suspendue"));
     }
 
@@ -202,8 +202,8 @@ internal static partial class YshaelDrawing
             // Le nœud au bout de la branche, puis la chaîne.
             p.Set(x, y + 1, z, Block.TroncSombre);
             p.Set(x, y, z, Block.TroncSombre);
-            p.Set(x, y - 1, z, K(Fonds, "Colonnette"));
-            p.Set(x, y - 2, z, K(Fonds, "Colonnette"));
+            p.Set(x, y - 1, z, K(Vallees, "Treillis"));
+            p.Set(x, y - 2, z, K(Vallees, "Treillis"));
             GreatLantern(p, x, y - 3, z);
         }
     }

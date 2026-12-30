@@ -82,7 +82,7 @@ internal static partial class YshaelDrawing
         /// <summary>Une lanterne qui pend au bout d'une chaîne, depuis un plafond.</summary>
         public void Lamp(int x, int ceiling, int z, int y)
         {
-            for (var k = y + 1; k < ceiling; k++) Set(x, k, z, K(Fonds, "Colonnette"));
+            for (var k = y + 1; k < ceiling; k++) Set(x, k, z, K(Vallees, "Treillis"));
             Set(x, y, z, K(Canyon, "Lanterne suspendue"));
         }
     }
