@@ -23,7 +23,6 @@ while IFS='|' read -r at yaw time radius plan; do
   set -- "$@" "$TMP/$n"
 done <<'LIST'
 1360.5,250,-1007.5|0|0.33|14|FeeDragon:FeeDragon+FeeDragon+ColibriPrisme:1.9:1.1:12:3:9:14
-1600.5,262,1648.5|4.712|0.33|12|LionAile:FeeDragon+AigleTonnerre+AigleTonnerre:-1.8:-0.8:8:2:9:36
 3383.5,278,3383.5|5.498|0.33|12|AigleTonnerre:Dragon+FeeDragon+PapillonVitrail:0.3:1.4:12:3:9:40
 440.5,262,599.5|2.749|0.33|14|RaieNuages:RaieNuages+RaieNuages+FeeDragon:2.5:1.7:12:3.5:8:14
 216.5,226,456.5|3.534|0.33|14|FeeDragon:Dragon+LionAile+RaieNuages:-2.6:-1.7:14:3:10:14
