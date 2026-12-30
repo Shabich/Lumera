@@ -61,7 +61,7 @@ public sealed partial class TerrainGenerator
                 {
                     var ground = new int[256];
                     for (var i = 0; i < 256; i++) ground[i] = HeightAt(ox + (i & 15), oz + (i >> 4));
-                    PlaceShrine(chunk, ox, oz, ground);
+                    PlaceShrine(PlanOf(God.Dorrun), s, chunk, ox, oz, ground);
                 });
 
         if (Options.Structures && In(WorldTree.X, WorldTree.Z))
