@@ -90,8 +90,8 @@ public sealed partial class AutoCapture : Node
         _game.Time = _options.Time;
         _game.Paused = false;
         Input.MouseMode = Input.MouseModeEnum.Captured;
-        // La plante d'essai ne peut être posée qu'une fois le monde affiché.
-        SetProcess(_options.Plant > 0);
+        // La plante d'essai et l'autel d'essai attendent que le monde soit affiché.
+        SetProcess(_options.Plant > 0 || _options.Shrine);
     }
 
     public override void _Process(double delta)
@@ -100,8 +100,12 @@ public sealed partial class AutoCapture : Node
         if (_options.Capture.Length == 0)
         {
             if (_elapsed <= 1 || !_game.WorldReady) return;
-            _game.TestPlant(_options.Plant, _options.Grove);
-            GD.Print("Plante d'essai posée.");
+            if (_options.Plant > 0)
+            {
+                _game.TestPlant(_options.Plant, _options.Grove);
+                GD.Print("Plante d'essai posée.");
+            }
+            if (_options.Shrine) _game.TestShrine();
             SetProcess(false);
             return;
         }
