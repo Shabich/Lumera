@@ -179,7 +179,7 @@ public static class SnapPlant
     /// <summary>Le col derrière la tête : des sépales pointus qui s'ouvrent autour de la charnière.</summary>
     private static void Collar(Model m, Vector3 hinge, float size)
     {
-        m.Box(Limb.Body, hinge + At(0, 0, 0.02f) * size, At(0.34f, 0.3f, 0.24f) * size,
+        m.Box(Limb.Body, hinge + At(0, 0, 0.09f) * size, At(0.34f, 0.3f, 0.24f) * size,
             px => Grain(px.X, px.Y, 31, 4) == 0 ? StemDark : Stem);
         for (var i = 0; i < 7; i++)
         {
