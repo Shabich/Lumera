@@ -39,8 +39,8 @@ public sealed partial class Game
             {
                 Job.Cuisine => ("Orune cantinière", "Ici, une assiette se compte par marmites."),
                 Job.Tissage => ("Orune jardinier", "Un peu de blé, et je te rends des semis pour un champ."),
-                Job.Memoire => ("Ancien orune", "Apporte la montagne, je t'apprendrai à la graver."),
-                _ => ("Orune maçon", "Beaucoup de pierre, petit veilleur. Beaucoup !"),
+                Job.Memoire => ("Ancien orune", "Apporte la montagne. Dorrun dort dans la sienne, sous une colonne d'ambre."),
+                _ => ("Orune maçon", "Beaucoup de pierre ! Dorrun, lui, fut taillé d'un seul bloc."),
             }
             : village.People == People.Neli
             ? job switch
@@ -67,6 +67,8 @@ public sealed partial class Game
         _chest = null;
         _hud.ShowChest(null);
         _hud.ShowOffers($"Échanges · {title}", offers, people);
+        // Un service rendu à un Orune : il montre où dort son dieu.
+        _hud.Traded = who.Species == Species.Orune ? TellShrine : null;
         _hud.TogglePanel();
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }

@@ -21,7 +21,7 @@ public sealed partial class TerrainGenerator
         var x = cx * RuinCell + 24 + (int)((r >> 7) % 80);
         var z = cz * RuinCell + 24 + (int)((r >> 17) % 80);
         var h = HeightAt(x, z);
-        if (InVillage(x, z) || Lake(x, z) > 0.4) return null;
+        if (InVillage(x, z) || NearShrine(x, z, 40) || ShrineView(x, z, 30) || Lake(x, z) > 0.4) return null;
         if (h <= WorldConst.SeaLevel - 12) return new(RuinKind.CiteEngloutie, x, h, z, r);
         if (h <= WorldConst.SeaLevel + 2 || h > 235 || Canyon(x, z) > 0.4 || Mist(x, z) > 0.4) return null;
         // Pas de temple ni de tête de géant à cheval sur une pente.

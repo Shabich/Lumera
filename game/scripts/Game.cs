@@ -138,6 +138,7 @@ public sealed partial class Game : Node3D
         }
         _companion = CompanionData.Load(CompanionFile);
         LoadMagic();
+        StartShrines(state?.Shrines);
         AddChild(_sounds);
         _hud.Select(_slot);
         _ = Fx;
@@ -147,6 +148,7 @@ public sealed partial class Game : Node3D
 
     public void ToggleInventory()
     {
+        _hud.Traded = null;
         _chest = null;
         _hud.ShowChest(null);
         _hud.ShowOffers(null, null);
@@ -283,6 +285,7 @@ public sealed partial class Game : Node3D
     {
         if (_world.ChestAt(p) is not { } slots) return;
         _chest = p;
+        _hud.Traded = null;
         (Session as ClientSession)?.OpenChest(p);
         _hud.ShowChest(slots);
         SwingChest(p);
@@ -354,6 +357,7 @@ public sealed partial class Game : Node3D
         foreach (var village in VillageMarks()) yield return village;
         foreach (var ship in ShipMarks()) yield return ship;
         foreach (var secret in SecretMarks()) yield return secret;
+        foreach (var shrine in ShrineMarks()) yield return shrine;
         if (Session is null) yield break;
         foreach (var other in Session.Others.Values) yield return (other.X, other.Z, new Color("38e8d0"));
     }
@@ -818,6 +822,7 @@ public sealed partial class Game : Node3D
         DrawMaps(delta);
 
         PlaceCamera();
+        _beacons.Update(_camera.Position);
         _view.AnimatePlants(frozen ? 0 : delta, _camera.Position, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z));
         Jolt(delta);
         UpdateWeather(delta);
@@ -1488,7 +1493,7 @@ public sealed partial class Game : Node3D
             if (background) _world.SaveLater();
             else _world.Save();
             var state = new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
-                _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime, SaveBooty());
+                _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime, SaveBooty(), SaveShrines());
             var storage = _world.Storage;
             var map = MapFile is { } file && _map.Changed ? _map.SaveLater(file) : null;
             void Write()

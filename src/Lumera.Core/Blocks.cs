@@ -166,6 +166,7 @@ public enum Tile
     CapeLunargent, CapeCristal, CapeCarmine, BottesCuir, BottesLunargent, BottesCarmine,
     TalismanCuir, TalismanLunargent, TalismanAmbre,
     ReliqueDorrun,
+    AutelDorrun,
 }
 
 public sealed record BlockInfo(
@@ -253,7 +254,12 @@ public static class Blocks
         new(Block.Autel, "Autel des veilleurs", "Clic droit : il enseigne un don. Incassable.",
             Shape.Boxes, true, false, false, Tile.Autel, Tile.Autel, Tile.Autel),
         new(Block.AutelDorrun, "Autel de Dorrun", "Clic droit : le Dormeur de pierre enchante contre une offrande. Incassable.",
-            Shape.Boxes, true, false, false, Tile.Autel, Tile.Autel, Tile.Autel),
+            Shape.Boxes, true, false, false, Tile.AutelDorrun, Tile.AutelDorrun, Tile.AutelDorrun)
+        {
+            Shapes = DorrunAltarBoxes,
+            Extra = [Kit.TileOf(Kit.Families[2], Mat.Cristal), Kit.TileOf(Kit.Families[8], Mat.GrandesDalles)],
+            Light = 12,
+        },
         new(Block.Lueur, "Flamme de clarté", "Née du don de Clarté ; éclaire la nuit.",
             Shape.Boxes, false, false, true, Tile.Lueur, Tile.Lueur, Tile.Lueur),
         Cube(Block.TroncVoute, "Bois de voûte", "Arbres colossaux de la jungle ; arme la cape de veilleur.",
@@ -336,6 +342,16 @@ public static class Blocks
          new(0.18f, 0.52f, 0.72f, 0.82f, 1, 0.82f)];
     private static readonly Box[] BedBoxes = [new(0, 0.15f, 0, 1, 0.5f, 1)];
 
+    // L'autel de Dorrun : des degrés de granit, un bloc trapu, une large table et quatre cristaux aux angles.
+    private static readonly Box[] DorrunAltarBoxes =
+    [
+        new(0, 0, 0, 1, 0.14f, 1, 2), new(0.08f, 0.14f, 0.08f, 0.92f, 0.26f, 0.92f, 2), new(0.2f, 0.26f, 0.2f, 0.8f, 0.66f, 0.8f),
+        new(0.04f, 0.66f, 0.04f, 0.96f, 0.86f, 0.96f),
+        new(0.06f, 0.86f, 0.06f, 0.2f, 1.18f, 0.2f, 1), new(0.8f, 0.86f, 0.06f, 0.94f, 1.18f, 0.2f, 1),
+        new(0.06f, 0.86f, 0.8f, 0.2f, 1.18f, 0.94f, 1), new(0.8f, 0.86f, 0.8f, 0.94f, 1.18f, 0.94f, 1),
+        new(0.4f, 0.86f, 0.4f, 0.6f, 1.32f, 0.6f, 1),
+    ];
+
     private static readonly Box[] AltarBoxes =
         [new(0.1f, 0, 0.1f, 0.9f, 0.3f, 0.9f), new(0.3f, 0.3f, 0.3f, 0.7f, 0.8f, 0.7f), new(0.15f, 0.8f, 0.15f, 0.85f, 1, 0.85f)];
     private static readonly Box[] GlowBoxes = [new(0.35f, 0.35f, 0.35f, 0.65f, 0.65f, 0.65f)];
@@ -355,7 +371,7 @@ public static class Blocks
         Block.Table => TableBoxes,
         Block.Chaise => ChairBoxes,
         Block.Lit => BedBoxes,
-        Block.Autel or Block.AutelDorrun => AltarBoxes,
+        Block.Autel => AltarBoxes,
         Block.Lueur => GlowBoxes,
         Block.LanternePerdue => GlowBoxes,
         Block.Nenuphar => LilyBoxes,

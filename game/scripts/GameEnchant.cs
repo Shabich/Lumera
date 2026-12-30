@@ -27,6 +27,16 @@ public sealed partial class Game
     private bool CloseAltar() => _hud.CloseAltar();
 
     /// <summary>Test : une pioche en main, de quoi faire les offrandes, et l'autel ouvert.</summary>
+    public void GiveOfferings()
+    {
+        _bag.Add((int)Kit.Find(Kit.Families.Length - 2, "Pierre ciselée").First, 48);
+        _bag.Add((int)Block.Lunargent, 12);
+        _bag.Add((int)Block.Cristal, 8);
+        _bag.Add(Items.Croc, 7);
+        _bag.Helped.Add(People.Orune);
+        _hud.Refresh();
+    }
+
     public void TestShrine()
     {
         _bag.Slots[0] = new Stack(Items.PiocheLunargent, 1, 500);
