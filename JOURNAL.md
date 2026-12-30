@@ -461,3 +461,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Vu en photo ; pas parcouru à pied. Monter la version à la prochaine publication (nouveaux blocs et nouveau relief).
 - Après l'essai à deux joueurs : rouvrir un monde qu'un ami tient propose de le rejoindre ; pseudo choisi au premier lancement et modifiable dans Mon apparence. Pas réessayé à deux.
 - Version 0.43.0 : panneau Mes amis, demandes à accepter, invitations, décors des nouveaux mondes. Pas essayée avec le vrai service ni à deux.
+- Mise à jour : barre de progression, plus de limite à 5 minutes, reprise après coupure. Écran pas encore vu.

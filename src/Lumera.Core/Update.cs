@@ -81,13 +81,68 @@ public static class Updates
         return best;
     }
 
-    /// <summary>Télécharge et vérifie l'archive. Elle n'est gardée que si elle correspond à la signature.</summary>
-    public static async Task Download(HttpClient http, AvailableUpdate update, string file)
+    /// <summary>
+    /// Télécharge et vérifie l'archive. Elle n'est gardée que si elle correspond à la signature.
+    /// Le fichier s'écrit au fur et à mesure : après une coupure, on reprend là où l'on en était.
+    /// </summary>
+    public static async Task Download(HttpClient http, AvailableUpdate update, string file,
+        Action<long, long>? progress = null, CancellationToken stop = default, TimeSpan? stall = null, int tries = 5)
     {
-        var data = await Get(http, update.Url);
-        if (!Convert.ToHexString(SHA256.HashData(data)).Equals(update.Sha256, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Le fichier téléchargé ne correspond pas à la signature.");
+        var uri = new Uri(update.Url);
+        if (!Trusted(uri)) throw new InvalidDataException("Adresse de mise à jour refusée.");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        await File.WriteAllBytesAsync(file, data);
+        // Le morceau porte l'empreinte attendue : on ne recolle jamais deux versions différentes.
+        var part = $"{file}.{update.Sha256[..Math.Min(12, update.Sha256.Length)]}.part";
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                if (uri.IsFile) File.Copy(uri.LocalPath, part, overwrite: true);
+                else await Fetch(http, uri, part, progress, stall ?? TimeSpan.FromSeconds(60), stop);
+                break;
+            }
+            catch (Exception e) when (e is HttpRequestException or IOException or OperationCanceledException && !stop.IsCancellationRequested)
+            {
+                if (attempt >= tries) throw new IOException("La connexion a été coupée trop de fois. Réessaie : le téléchargement reprendra où il en est.", e);
+                await Task.Delay(TimeSpan.FromSeconds(attempt), stop);
+            }
+        }
+        if (!Sha256(part).Equals(update.Sha256, StringComparison.OrdinalIgnoreCase))
+        {
+            File.Delete(part);
+            throw new InvalidDataException("Le fichier téléchargé ne correspond pas à la signature.");
+        }
+        File.Move(part, file, overwrite: true);
+    }
+
+    private static async Task Fetch(HttpClient http, Uri uri, string part, Action<long, long>? progress, TimeSpan stall,
+        CancellationToken stop)
+    {
+        var have = File.Exists(part) ? new FileInfo(part).Length : 0;
+        // Pas de limite sur la durée totale, seulement sur les silences.
+        using var silence = CancellationTokenSource.CreateLinkedTokenSource(stop);
+        silence.CancelAfter(stall);
+        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        if (have > 0) request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(have, null);
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, silence.Token);
+        // Le morceau est déjà complet (ou trop long) : la vérification tranchera.
+        if (response.StatusCode == System.Net.HttpStatusCode.RequestedRangeNotSatisfiable) return;
+        response.EnsureSuccessStatusCode();
+        // Le serveur a ignoré la reprise : on repart du début.
+        if (response.StatusCode != System.Net.HttpStatusCode.PartialContent) have = 0;
+        var total = response.Content.Headers.ContentLength is { } rest ? have + rest : 0;
+        await using var source = await response.Content.ReadAsStreamAsync(silence.Token);
+        await using var target = new FileStream(part, have > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write);
+        var buffer = new byte[81920];
+        while (true)
+        {
+            silence.CancelAfter(stall);
+            var read = await source.ReadAsync(buffer, silence.Token);
+            if (read == 0) break;
+            await target.WriteAsync(buffer.AsMemory(0, read), silence.Token);
+            have += read;
+            progress?.Invoke(have, total);
+        }
+        if (total > 0 && have < total) throw new IOException("Téléchargement interrompu.");
     }
 }

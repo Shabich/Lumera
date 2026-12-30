@@ -35,6 +35,11 @@ public sealed partial class Main : Node
     private readonly System.Net.Http.HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(5) };
     private Task<AvailableUpdate?>? _checking;
     private Task<string>? _installing;
+    private CancellationTokenSource? _stopInstall;
+    private long _received, _expected, _resumed;
+    private ulong _receivingSince;
+    private ProgressBar? _installBar;
+    private Label? _installText;
     private AvailableUpdate? _update;
     private bool _autoUpdate;
 
@@ -196,13 +201,20 @@ public sealed partial class Main : Node
             return;
         }
         var work = Path.Combine(DataFolder, "maj");
+        _stopInstall = new CancellationTokenSource();
+        var stop = _stopInstall.Token;
+        (_received, _expected, _resumed, _receivingSince) = (0, 0, -1, 0);
         _installing = Task.Run(async () =>
         {
             var archive = Path.Combine(work, Updates.AssetName);
-            await Updates.Download(_http, update, archive);
+            await Updates.Download(_http, update, archive, (done, total) =>
+            {
+                Interlocked.Exchange(ref _expected, total);
+                Interlocked.Exchange(ref _received, done);
+            }, stop);
             return Installer.Unpack(archive, work);
         });
-        if (_game is null) ShowWaiting($"Téléchargement de la version {update.Version}…", null);
+        if (_game is null) ShowDownload(update.Version);
     }
 
     private void UpdateStep()
@@ -220,9 +232,16 @@ public sealed partial class Main : Node
             if (_autoUpdate) InstallUpdate();
             else if (_onHome) ShowMenu();
         }
+        if (_installing is { IsCompleted: false }) ShowProgress();
         if (_installing is { IsCompleted: true } install)
         {
             _installing = null;
+            if (_stopInstall is { IsCancellationRequested: true })
+            {
+                _ = install.Exception;
+                ShowMenu();
+                return;
+            }
             if (!install.IsCompletedSuccessfully)
             {
                 ShowMenu($"Mise à jour impossible : {install.Exception?.InnerException?.Message}");

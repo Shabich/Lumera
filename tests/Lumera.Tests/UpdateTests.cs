@@ -50,6 +50,46 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task UnTelechargementCoupeRepritEtMontreSaProgression()
+    {
+        var content = new byte[300_000];
+        Random.Shared.NextBytes(content);
+        using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        var ranges = new List<string>();
+        // Un serveur qui coupe au milieu la première fois, puis accepte la reprise.
+        var server = Task.Run(async () =>
+        {
+            for (var turn = 0; turn < 2; turn++)
+            {
+                using var client = await listener.AcceptTcpClientAsync();
+                await using var stream = client.GetStream();
+                var reader = new StreamReader(stream);
+                var from = 0;
+                while (await reader.ReadLineAsync() is { Length: > 0 } line)
+                    if (line.StartsWith("Range: bytes="))
+                    {
+                        ranges.Add(line);
+                        from = int.Parse(line["Range: bytes=".Length..].TrimEnd('-'));
+                    }
+                var head = from > 0 ? "206 Partial Content" : "200 OK";
+                await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
+                    $"HTTP/1.1 {head}\r\nContent-Length: {content.Length - from}\r\nConnection: close\r\n\r\n"));
+                await stream.WriteAsync(content.AsMemory(from, turn == 0 ? 100_000 : content.Length - from));
+            }
+        });
+        var update = new AvailableUpdate("9.9.9", $"http://127.0.0.1:{port}/jeu.zip", Convert.ToHexString(SHA256.HashData(content)));
+        var file = Path.Combine(_dir, "coupe", "jeu.zip");
+        var seen = new List<(long Done, long Total)>();
+        await Updates.Download(_http, update, file, (done, total) => seen.Add((done, total)));
+        await server;
+        Assert.Equal(content, await File.ReadAllBytesAsync(file));
+        Assert.Single(ranges);
+        Assert.Equal((content.Length, content.Length), seen[^1]);
+    }
+
+    [Fact]
     public async Task LesVersionsDouteusesSontIgnorees()
     {
         using var stranger = ECDsa.Create(ECCurve.NamedCurves.nistP256);
