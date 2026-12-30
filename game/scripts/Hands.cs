@@ -84,26 +84,25 @@ public sealed partial class Hands : Node3D
         _paint.AlbedoColor = light;
 
         var bob = new Vector3(Mathf.Cos((float)_walk) * 0.009f, -Mathf.Abs(Mathf.Sin((float)_walk)) * 0.011f, 0) * _pace;
-        var place = new Vector3(0.23f, -0.19f - (1 - (float)_raise) * 0.22f, -0.32f) + bob;
+        var place = new Vector3(0.23f, -0.17f - (1 - (float)_raise) * 0.22f, -0.32f) + bob;
         // Le coup : le coude reste en arrière et c'est le bout du bras qui balaie, vite au départ.
         var swing = (float)_swing;
         var quick = Mathf.Sqrt(swing);
         var reach = Mathf.Sin(quick * Mathf.Pi);
-        var lift = Mathf.Sin(quick * Mathf.Tau);
         var push = Mathf.Sin(swing * Mathf.Pi);
         var late = Mathf.Sin(swing * swing * Mathf.Pi);
         Vector3 turn;
         if (_item is null)
         {
             // Main vide : un coup de poing vers le milieu de l'écran.
-            place += new Vector3(-0.13f * reach, 0.085f * lift, -0.11f * push);
+            place += new Vector3(-0.13f * reach, 0.06f * reach, -0.11f * push);
             turn = new Vector3(Mathf.DegToRad(-8) * push, Mathf.DegToRad(48) * reach, Mathf.DegToRad(-20) * late);
         }
         else
         {
             // Un objet en main : on l'abat de haut en bas.
-            place += new Vector3(-0.12f * reach, 0.07f * lift, -0.06f * push);
-            turn = new Vector3(Mathf.DegToRad(-68) * reach, Mathf.DegToRad(-18) * late, Mathf.DegToRad(-18) * reach);
+            place += new Vector3(-0.12f * reach, 0.05f * reach, -0.06f * push);
+            turn = new Vector3(Mathf.DegToRad(-40) * reach, Mathf.DegToRad(-18) * late, Mathf.DegToRad(-18) * reach);
         }
         var elbow = new Vector3(0, 0, 0.14f) * _arm.Scale.X;
         place += elbow - Basis.FromEuler(turn) * elbow;
@@ -130,7 +129,7 @@ public sealed partial class Hands : Node3D
         if (item <= 0) return;
         _item = HeldModel.Build(item, _materials, _paint);
         // Au creux du poing.
-        _item.Position = new Vector3(-0.01f, 0.012f, -0.047f);
+        _item.Position = new Vector3(-0.01f, 0.028f, -0.045f);
         _holder.AddChild(_item);
     }
 
@@ -175,7 +174,7 @@ public sealed partial class Hands : Node3D
         // L'avant-bras part du coin de l'écran et pointe vers le centre.
         return new MeshInstance3D
         {
-            Mesh = mesh, RotationDegrees = new Vector3(14, 12, 0),
+            Mesh = mesh, RotationDegrees = new Vector3(36, 10, 0),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
     }
