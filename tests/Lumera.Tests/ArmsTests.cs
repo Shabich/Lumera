@@ -104,6 +104,16 @@ public class ArmsTests
     }
 
     [Fact]
+    public void A_harpoon_thrown_into_the_void_comes_back_quickly()
+    {
+        var world = Floor();
+        var life = new Wildlife(new Random(1));
+        Assert.True(life.Fire(Me(), Arms.Harpon, new Vector3(0, 0.5f, -1), 1));
+        Run(life, world, 3, Me());
+        Assert.Empty(life.Shots);
+    }
+
+    [Fact]
     public void A_dart_puts_to_sleep_and_a_blow_wakes()
     {
         var world = Floor();
