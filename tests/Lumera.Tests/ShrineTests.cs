@@ -53,23 +53,138 @@ public sealed class ShrineTests(ITestOutputHelper output)
             return world.GetBlock(p);
         }
         Assert.Equal(Block.AutelDorrun, At(s.Altar.X, s.Altar.Y, s.Altar.Z));
-        // De l'allée jusqu'à l'estrade : un sol, et de la place pour passer, sans marche à sauter.
-        for (var z = s.Z + 50; z >= s.Z - 44; z--)
+        // Dans la nef, il fait sombre : le jour ne traverse pas la montagne. Sur l'autel, il tombe du puits.
+        Assert.True(world.Generator.ShadeHeightAt(s.X + 3, s.Z - 45) >= s.Ground + 25);
+        Assert.True(world.Generator.ShadeHeightAt(s.Altar.X, s.Altar.Z) <= s.Ground + 3);
+        // Le puits monte jusqu'à la verrière.
+        for (var y = s.Altar.Y + 1; y <= s.Ground + 40; y++)
+            Assert.False(Blocks.IsSolid(At(s.Altar.X, y, s.Altar.Z)), $"puits bouché à {y - s.Ground}");
+    }
+
+    private static bool Walkable(Block b) => !Blocks.IsSolid(b);
+
+    /// <summary>Une marche d'escalier ou une dalle : on la monte sans sauter.</summary>
+    private static bool Step(Block b) => Blocks.IsSolid(b) && Blocks.Get(b).Shape == Shape.Boxes;
+
+    /// <summary>Tout ce qu'on atteint à pied depuis le départ, sans sauter.</summary>
+    private static HashSet<BlockPos> Reach(World world, Shrine s, BlockPos from)
+    {
+        var seen = new HashSet<BlockPos> { from };
+        var todo = new Queue<BlockPos>([from]);
+        while (todo.TryDequeue(out var p))
+            foreach (var (dx, dz) in ((int, int)[])[(1, 0), (-1, 0), (0, 1), (0, -1)])
+            foreach (var dy in (int[])[1, 0, -1])
+            {
+                var n = p.Offset(dx, dy, dz);
+                if (Math.Abs(n.X - s.X) > 40 || n.Z - s.Z is < -75 or > 100 || seen.Contains(n)) continue;
+                var below = world.GetBlock(n.Offset(0, -1, 0));
+                if (!Blocks.IsSolid(below) && below != Block.Eau) continue;
+                if (!Walkable(world.GetBlock(n)) && !Step(world.GetBlock(n))) continue;
+                if (!Walkable(world.GetBlock(n.Offset(0, 1, 0)))) continue;
+                if (dy == 1 && !Step(below) && !Step(world.GetBlock(p))) continue;
+                seen.Add(n);
+                todo.Enqueue(n);
+            }
+        return seen;
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(7)]
+    public void OnVaAPiedDeLAlleeALAutelAuxGaleriesEtALaCrypte(int seed)
+    {
+        var world = new World(seed);
+        var s = First(world.Generator);
+        var z = s.Z + 90;
+        var from = new BlockPos(s.X + 1, world.Generator.HeightAt(s.X + 1, z) + 1, z);
+        var reached = Reach(world, s, from);
+        bool Near(int x, int y, int rz) => reached.Any(p => Math.Abs(p.X - s.X - x) <= 1 && p.Y - s.Ground == y && Math.Abs(p.Z - s.Z - rz) <= 1);
+        Assert.True(Near(0, 3, s.Altar.Z - s.Z + 1), "l'autel est inaccessible");
+        Assert.True(Near(13, 12, -52), "la galerie est inaccessible");
+        Assert.True(Near(-13, 12, -52), "l'autre galerie est inaccessible");
+        Assert.True(Near(-24, 1, -21), "la bibliothèque est inaccessible");
+        Assert.True(Near(-22, -7, -23), "la crypte est inaccessible");
+        Assert.True(Near(22, 1, -25), "la forge est inaccessible");
+        foreach (var (x, y, cz, _) in DorrunChests(world, s))
+            Assert.NotNull(world.ChestAt(new BlockPos(x, y, cz)));
+    }
+
+    private static IEnumerable<(int X, int Y, int Z, Block B)> DorrunChests(World world, Shrine s)
+    {
+        foreach (var (x, y, z) in ((int, int, int)[])[(-30, -7, -30), (-19, -7, -30), (-33, 1, -30), (32, 1, -30)])
         {
-            Assert.True(Blocks.IsSolid(At(s.X + 1, s.Ground, z)), $"pas de sol en z {z - s.Z}");
-            for (var y = 1; y <= 3; y++)
-                Assert.False(Blocks.IsSolid(At(s.X + 1, s.Ground + y, z)), $"bouché en z {z - s.Z}, y {y} : {At(s.X + 1, s.Ground + y, z)}");
+            var p = new BlockPos(s.X + x, s.Ground + y, s.Z + z);
+            Assert.Equal(Block.Coffre, world.GetBlock(p));
+            yield return (p.X, p.Y, p.Z, Block.Coffre);
         }
-        // Dans la salle, il fait sombre : le jour ne traverse pas la montagne.
-        Assert.True(world.Generator.ShadeHeightAt(s.Altar.X, s.Altar.Z) >= s.Ground + 25);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(7)]
+    [InlineData(12)]
+    public void LePaysageSeRaccordeSansFalaiseDecoupeeNiVideSousLeParvis(int seed)
+    {
+        var g = new TerrainGenerator(seed, 2);
+        var bare = new TerrainGenerator(seed, 2, new WorldOptions { Structures = false });
+        var s = First(g);
+        output.WriteLine($"graine {seed} : {s}");
+        // Au bord de la zone remodelée, le terrain est redevenu (presque) naturel.
+        var worst = 0;
+        for (var z = -124; z <= 138; z++)
+        foreach (var x in (int[])[-104, 104])
+            worst = Math.Max(worst, Math.Abs(g.HeightAt(s.X + x, s.Z + z) - bare.HeightAt(s.X + x, s.Z + z)));
+        for (var x = -104; x <= 104; x++)
+        foreach (var z in (int[])[-124, 138])
+            worst = Math.Max(worst, Math.Abs(g.HeightAt(s.X + x, s.Z + z) - bare.HeightAt(s.X + x, s.Z + z)));
+        Assert.True(worst <= 1, $"marche de {worst} au bord de la zone");
+        // Hors de la montagne, aucune paroi nouvelle de plus de dix blocs.
+        var step = 0;
+        for (var z = 14; z <= 130; z++)
+        for (var x = -100; x < 100; x++)
+        {
+            var here = g.HeightAt(s.X + x, s.Z + z) - g.HeightAt(s.X + x + 1, s.Z + z);
+            var was = bare.HeightAt(s.X + x, s.Z + z) - bare.HeightAt(s.X + x + 1, s.Z + z);
+            if (Math.Abs(here) - Math.Abs(was) > step)
+            {
+                step = Math.Abs(here) - Math.Abs(was);
+                output.WriteLine($"paroi {step} en {x},{z} : {g.HeightAt(s.X + x, s.Z + z) - s.Ground} / {g.HeightAt(s.X + x + 1, s.Z + z) - s.Ground}, avant {bare.HeightAt(s.X + x, s.Z + z) - s.Ground}");
+            }
+        }
+        Assert.True(step <= 10, $"paroi de {step}");
+        // Sous le parvis, du plein.
+        for (var cz = (s.Z - 8) >> 4; cz <= (s.Z + 60) >> 4; cz++)
+        for (var cx = (s.X - 40) >> 4; cx <= (s.X + 40) >> 4; cx++)
+        {
+            var chunk = g.Generate(new ChunkPos(cx, cz));
+            for (var z = 0; z < 16; z++)
+            for (var x = 0; x < 16; x++)
+            {
+                int lx = cx * 16 + x - s.X, lz = cz * 16 + z - s.Z;
+                if (Math.Abs(lx) > 22 || lz is < 0 or > 52) continue;
+                // Plus bas, les grottes du monde peuvent passer.
+                for (var y = s.Ground - 5; y <= s.Ground; y++)
+                    Assert.True(chunk.Get(x, y, z) != Block.Air, $"vide sous le parvis en {lx},{y - s.Ground},{lz}");
+            }
+        }
     }
 
     [Fact]
     public void RienNeFlotteEtLaGenerationResteRapide()
     {
+        var search = Stopwatch.StartNew();
         var g = new TerrainGenerator(1, 2);
         var s = First(g);
+        output.WriteLine($"recherche des sanctuaires voisins : {search.ElapsedMilliseconds} ms");
         _ = g.Generate(new ChunkPos(s.X >> 4, s.Z >> 4));
+        var bare = new TerrainGenerator(1, 2, new WorldOptions { Structures = false });
+        var reference = Stopwatch.StartNew();
+        for (var cz = (s.Z - 74) >> 4; cz <= (s.Z + 52) >> 4; cz++)
+        for (var cx = (s.X - 60) >> 4; cx <= (s.X + 60) >> 4; cx++)
+            _ = bare.Generate(new ChunkPos(cx, cz));
+        output.WriteLine($"les mêmes chunks sans constructions : {reference.ElapsedMilliseconds} ms");
         var spent = Stopwatch.StartNew();
         var chunks = 0;
         for (var cz = (s.Z - 74) >> 4; cz <= (s.Z + 52) >> 4; cz++)

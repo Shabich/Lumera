@@ -6,34 +6,40 @@ namespace Lumera.Core;
 /// Repère : x vers l'est, y vers le haut (0 = le dallage), z vers le sud, du côté de la façade.
 /// Uniquement des additions, des produits et des racines : le même dessin sur toutes les machines.
 /// </summary>
-internal sealed class DorrunPlan
+internal sealed partial class DorrunPlan
 {
-    public const int MinX = -60, MaxX = 60, MinZ = -74, MaxZ = 52, MaxY = 114;
-    public const int AltarX = 0, AltarY = 3, AltarZ = -49;
+    public const int MinX = -60, MaxX = 60, MinZ = -74, MaxZ = 52, MinY = -9, MaxY = 114;
+    public const int AltarX = 0, AltarY = 3, AltarZ = -64;
     public const int SummitY = 105, SummitZ = -38;
     /// <summary>« Ne rien toucher » : le terrain reste tel quel.</summary>
     public const ushort Keep = ushort.MaxValue;
 
     private const int Width = MaxX - MinX + 1, Depth = MaxZ - MinZ + 1;
     private const long Seed = 0x444F5252;
+    /// <summary>La colonne du puits de lumière : le jour descend jusqu'à l'autel.</summary>
+    private const byte Shaft = byte.MaxValue;
 
     private static readonly Lazy<DorrunPlan> Lazy = new(() => new DorrunPlan());
     public static DorrunPlan Instance => Lazy.Value;
 
-    private readonly ushort[] _cells = new ushort[Width * Depth * (MaxY + 1)];
+    private readonly ushort[] _cells = new ushort[Width * Depth * (MaxY - MinY + 1)];
     /// <summary>Ce qui appartient au géant : la mousse s'y pose autrement que sur la montagne.</summary>
-    private readonly bool[] _giant = new bool[Width * Depth * (MaxY + 1)];
+    private readonly bool[] _giant = new bool[Width * Depth * (MaxY - MinY + 1)];
+    /// <summary>Par colonne : jusqu'à quelle hauteur le jour n'entre pas (0 : à ciel ouvert).</summary>
+    private readonly byte[] _roof = new byte[Width * Depth];
     private bool _carvingGiant;
 
     public static bool Covers(int x, int z) => x is >= MinX and <= MaxX && z is >= MinZ and <= MaxZ;
 
-    /// <summary>Jusqu'à quelle hauteur la lumière du jour n'entre pas, ou 0.</summary>
-    public static int Roofed(int x, int z)
+    private static int Column2(int x, int z) => (z - MinZ) * Width + x - MinX;
+
+    private void Cover(int x, int z, int height)
     {
-        var a = Math.Abs(x);
-        if (a <= 19 && z is >= -55 and <= -18) return 28;
-        return a <= 5 && z is >= -17 and <= 2 ? 18 : 0;
+        if (Covers(x, z) && _roof[Column2(x, z)] != Shaft) _roof[Column2(x, z)] = (byte)Math.Max(_roof[Column2(x, z)], height);
     }
+
+    /// <summary>Vrai sur les neuf colonnes du puits de lumière.</summary>
+    public bool IsShaft(int x, int z) => _roof[Column2(x, z)] == Shaft;
 
     public ushort this[int x, int y, int z] => _cells[Index(x, y, z)];
 
@@ -42,12 +48,16 @@ internal sealed class DorrunPlan
     /// ailleurs, le dallage, même là où le parvis a entaillé une colline.
     /// </summary>
     public int Shade(int x, int z, int terrain, int ground) =>
-        Roofed(x, z) is var roof and > 0 ? Math.Max(terrain, ground + roof)
-        : this[x, 0, z] != Keep ? Math.Min(terrain, ground) : terrain;
+        _roof[Column2(x, z)] switch
+        {
+            Shaft => ground + 3,
+            > 0 and var roof => Math.Max(terrain, ground + roof),
+            _ => z >= -16 && this[x, 0, z] != Keep ? Math.Min(terrain, ground) : terrain,
+        };
 
-    private static int Index(int x, int y, int z) => (y * Depth + z - MinZ) * Width + x - MinX;
+    private static int Index(int x, int y, int z) => ((y - MinY) * Depth + z - MinZ) * Width + x - MinX;
 
-    private static bool Inside(int x, int y, int z) => Covers(x, z) && y is >= 0 and <= MaxY;
+    private static bool Inside(int x, int y, int z) => Covers(x, z) && y is >= MinY and <= MaxY;
 
     private void Set(int x, int y, int z, Block b)
     {
@@ -62,7 +72,7 @@ internal sealed class DorrunPlan
 
     // ----- Matières -----
 
-    private const int Pres = 0, Canyon = 2, Brume = 3, Fonds = 5, Ciel = 7, Vallees = 8;
+    private const int Pres = 0, Jungle = 1, Canyon = 2, Brume = 3, Fonds = 5, Ciel = 7, Vallees = 8;
 
     private static Block K(int family, string piece, int way = 0)
     {
@@ -144,7 +154,6 @@ internal sealed class DorrunPlan
     private DorrunPlan()
     {
         Array.Fill(_cells, Keep);
-        Mountain();
         Forecourt();
         Niche();
         Arch();
@@ -160,59 +169,21 @@ internal sealed class DorrunPlan
         _carvingGiant = false;
         NightLights();
         Entrance();
-        Hall();
+        Interior();
         Approach();
         Weather();
-        Pines();
+        Bevel();
         Summit();
-    }
-
-    // ----- La montagne -----
-
-    /// <summary>La demi-largeur de la grande niche à cette hauteur : droite, puis en plein cintre.</summary>
-    private static double NicheHalf(int y) => y <= 44 ? 37 : y >= 80 ? 0 : 37 * Math.Sqrt(1 - Sq((y - 44) / 36.0));
-
-    private static int Crest(int x, int z)
-    {
-        var u = Math.Abs(x) / 61.0;
-        var h = 84 * (1 - u * u * u);
-        // L'arrière redescend en pente ronde.
-        if (z < -38) h *= Math.Sqrt(Math.Max(0, 1 - Sq((-38 - z) / 37.0)));
-        // Deux épaules rocheuses, en avant de chaque côté, encadrent le parvis.
-        var spur = 0.0;
-        var out_ = Sq((Math.Abs(x) - 51) / 10.0) + Sq((z + 2) / 17.0);
-        if (out_ < 1) spur = 46 * Math.Sqrt(1 - out_);
-        // La façade : une falaise, un peu en retrait vers le haut.
-        var front = -7 + Math.Max(0, Math.Abs(x) - 38) * 2 / 3;
-        if (z > front) h = 0;
-        else if (z > front - 9) h *= 1 - 0.34 * Sq((z - front + 9) / 9.0);
-        h = Math.Max(h, spur);
-        // Trois pics déchiquetés dominent l'arche : de loin, c'est bien une montagne.
-        foreach (var (px, pz, tall, wide) in ((int, int, int, int)[])[(-29, -36, 104, 25), (27, -44, 96, 24), (-4, -52, 90, 26), (41, -30, 80, 16), (-45, -40, 76, 18)])
-        {
-            var d = Math.Sqrt(Sq(x - px) + Sq(z - pz)) / wide;
-            if (d < 1 && z < -8) h = Math.Max(h, tall * (1 - d * d * 0.55 - d * 0.2));
-        }
-        if (h <= 0) return 0;
-        var rough = (Noise.Value2(Seed + 10, x, z, 15) - 32768) / 3600 + (Noise.Value2(Seed + 11, x, z, 6) - 32768) / 9000;
-        return Math.Clamp((int)h + rough, 0, 106);
-    }
-
-    private void Mountain()
-    {
-        for (var z = MinZ; z <= MaxZ; z++)
-        for (var x = MinX; x <= MaxX; x++)
-        {
-            var top = Crest(x, z);
-            for (var y = 0; y <= top; y++) Set(x, y, z, Rock(x, y, z));
-        }
     }
 
     // ----- Le parvis -----
 
+    /// <summary>La demi-largeur de la grande niche à cette hauteur : droite, puis en plein cintre.</summary>
+    private static double NicheHalf(int y) => y <= 44 ? 37 : y >= 80 ? 0 : 37 * Math.Sqrt(1 - Sq((y - 44) / 36.0));
+
     private void Forecourt()
     {
-        for (var z = -17; z <= MaxZ; z++)
+        for (var z = -16; z <= MaxZ; z++)
         for (var x = -37; x <= 37; x++)
         {
             var a = Math.Abs(x);
@@ -233,8 +204,6 @@ internal sealed class DorrunPlan
             for (var y = 1; y <= 78; y++)
             {
                 if (y <= 2 && edge && z > 8) continue;
-                // La montagne garde ses flancs : on ne dégage que ce qui est à l'air.
-                if (y <= Crest(x, z) && a > 34) continue;
                 Set(x, y, z, Block.Air);
             }
         }
@@ -582,6 +551,9 @@ internal sealed class DorrunPlan
         Box(-7, 7, 18, 18, 7, 9, K(Vallees, "Grandes dalles"));
         foreach (var x in (int[])[-7, -5, 5, 7]) Set(x, 19, 8, K(Vallees, "Borne"));
         Set(0, 19, 8, K(Canyon, "Grappe de cristaux"));
+        for (var z = -18; z <= 2; z++)
+        for (var x = -5; x <= 5; x++)
+            Cover(x, z, 18);
         // Le passage, à travers la robe, le trône et la montagne.
         for (var z = -19; z <= 8; z++)
         for (var x = -5; x <= 5; x++)
@@ -602,124 +574,6 @@ internal sealed class DorrunPlan
             Set(s * 4, 1, z, K(Vallees, "Socle de colonne"));
             Set(s * 4, 2, z, K(Canyon, "Brasero"));
         }
-    }
-
-    private static int Vault(int x) => 13 + (int)(10 * Math.Sqrt(Math.Max(0, 1 - Sq(x / 17.5))));
-
-    private void Hall()
-    {
-        // La coque, puis le vide.
-        for (var z = -55; z <= -19; z++)
-        for (var x = -19; x <= 19; x++)
-        {
-            var a = Math.Abs(x);
-            var inside = a <= 16 && z >= -52;
-            var mouth = z == -19 && a <= 4;
-            for (var y = 1; y <= Vault(Math.Min(a, 16)) + 3; y++)
-            {
-                if (inside && y <= Vault(x)) Set(x, y, z, Block.Air);
-                else if (mouth && y <= DoorTop(x)) Set(x, y, z, Block.Air);
-                else
-                {
-                    var vein = Noise.Value3(Seed + 20, x, y, z, 3);
-                    Set(x, y, z, y is 1 or 2 ? K(Vallees, "Grandes dalles")
-                        : y == 3 || y == 10 ? K(Canyon, "Frise")
-                        // Les filons du dieu de la mine affleurent dans les murs.
-                        : vein > 56000 && y < 10 ? (x * 7 + z > 0 ? Block.AmbreBraise : Block.Lunargent)
-                        : y > 15 ? K(Brume, "Briques") : K(Vallees, "Briques"));
-                }
-            }
-            // Le sol : une allée d'ambre, une grande rosace au milieu.
-            var ring = x * x + (z + 34) * (z + 34);
-            var floor = ring is >= 36 and <= 49 ? K(Canyon, "Mosaïque") : ring is >= 81 and <= 90 ? K(Canyon, "Briques")
-                : a <= 2 ? (x == 0 && z % 4 == 0 ? Block.Glyphe : K(Canyon, "Carrelage")) : a == 3 ? K(Canyon, "Frise")
-                : (x + z + 100) % 2 == 0 ? K(Vallees, "Carrelage") : K(Brume, "Grandes dalles");
-            Set(x, 0, z, floor);
-        }
-
-        foreach (var z in (int[])[-23, -30, -37, -44])
-        {
-            // Les arcs de la voûte, et leurs lanternes.
-            for (var x = -16; x <= 16; x++)
-            for (var dz = -1; dz <= 0; dz++)
-            for (var y = Vault(x) - 1; y <= Vault(x); y++)
-                Set(x, y, z + dz, y == Vault(x) - 1 ? K(Canyon, "Grandes dalles") : K(Vallees, "Grandes dalles"));
-            foreach (var x in (int[])[-5, 5])
-            {
-                for (var y = Vault(x) - 5; y <= Vault(x) - 2; y++) Set(x, y, z, K(Brume, "Muret (briques)"));
-                Set(x, Vault(x) - 6, z, K(Canyon, "Lanterne suspendue"));
-            }
-            foreach (var s in (int[])[-1, 1])
-            {
-                // De gros piliers de géants, à deux cases de côté.
-                Box(Math.Min(s * 9, s * 12), Math.Max(s * 9, s * 12), 1, 1, z - 2, z + 1, K(Canyon, "Briques"));
-                Box(Math.Min(s * 10, s * 11), Math.Max(s * 10, s * 11), 2, Vault(11) - 1, z - 1, z, (x, y, _) =>
-                    y is 2 or 13 ? K(Canyon, "Frise") : y == 7 ? K(Canyon, "Pierre gravée") : K(Vallees, "Pierre polie"));
-                Box(Math.Min(s * 9, s * 12), Math.Max(s * 9, s * 12), 14, 14, z - 2, z + 1, K(Canyon, "Pierre ciselée"));
-                Set(s * 9, 2, z + 1, K(Canyon, "Brasero"));
-                Set(s * 9, 9, z, K(Canyon, "Applique", s > 0 ? 1 : 3));
-            }
-        }
-
-        // Entre les piliers, de petits géants assis dans les murs.
-        foreach (var z in (int[])[-27, -34, -41])
-        foreach (var s in (int[])[-1, 1])
-        {
-            void Stone(int a, int y, int dz, Block b) => Set(s * a, y, z + dz, b);
-            for (var dz = -2; dz <= 2; dz++)
-            {
-                for (var y = 4; y <= 11; y++) Stone(17, y, dz, y == 11 ? K(Canyon, "Frise") : K(Fonds, "Briques"));
-                Stone(17, 12, dz, Math.Abs(dz) == 2 ? K(Fonds, "Briques") : K(Canyon, "Frise"));
-                Stone(16, 3, dz, K(Canyon, "Grandes dalles"));
-            }
-            for (var dz = -1; dz <= 1; dz++)
-            {
-                Stone(16, 4, dz, K(Brume, "Briques"));
-                Stone(16, 6, dz, K(Brume, "Briques"));
-                Stone(16, 7, dz, K(Brume, "Grandes dalles"));
-            }
-            Stone(16, 5, -1, K(Vallees, "Pierre polie"));
-            Stone(16, 5, 1, K(Vallees, "Pierre polie"));
-            Stone(16, 5, 0, K(Ciel, "Pierre polie"));
-            Stone(16, 6, 0, K(Ciel, "Pierre polie"));
-            Stone(16, 8, 0, K(Vallees, "Pierre polie"));
-            Stone(16, 9, 0, K(Canyon, "Grappe de cristaux"));
-            Stone(16, 4, -2, K(Canyon, "Bougies"));
-            Stone(16, 4, 2, K(Canyon, "Bougies"));
-        }
-
-        // L'estrade : deux marches basses, puis l'autel.
-        for (var x = -9; x <= 9; x++)
-        {
-            Set(x, 1, -45, K(Vallees, "Dalle (pierre polie)"));
-            for (var z = -52; z <= -46; z++) Set(x, 1, z, K(Vallees, "Grandes dalles"));
-            if (Math.Abs(x) > 7) continue;
-            Set(x, 2, -47, K(Vallees, "Dalle (pierre polie)"));
-            for (var z = -52; z <= -48; z++) Set(x, 2, z, Math.Abs(x) == 7 ? K(Canyon, "Frise") : K(Canyon, "Carrelage"));
-        }
-        Set(AltarX, AltarY, AltarZ, Block.AutelDorrun);
-        foreach (var s in (int[])[-1, 1])
-        {
-            Set(s * 5, 3, -49, K(Vallees, "Socle de colonne"));
-            Set(s * 5, 4, -49, K(Canyon, "Brasero"));
-            Set(s * 7, 3, -51, K(Canyon, "Grappe de cristaux"));
-            Set(s * 8, 2, -50, K(Canyon, "Urne"));
-            Set(s * 3, 3, -51, K(Canyon, "Stèle gravée"));
-            for (var y = 4; y <= 14; y++) Set(s * 13, y, -52, K(Canyon, "Bannière"));
-        }
-        // Le grand disque du dieu, au fond : des anneaux d'ambre autour d'un cœur de cristal.
-        for (var y = 4; y <= 22; y++)
-        for (var x = -10; x <= 10; x++)
-        {
-            var d = Math.Sqrt(x * x + (y - 13) * (y - 13));
-            if (d > 10) continue;
-            Set(x, y, -53, d >= 9 ? K(Canyon, "Frise") : d >= 7.5 ? K(Ciel, "Pierre polie")
-                : d >= 6 ? K(Canyon, "Pierre gravée") : d >= 3.5 ? K(Canyon, "Mosaïque") : d >= 2 ? Block.AmbreBraise : Block.Lanterne);
-            var (bx, by) = (Math.Abs(x), Math.Abs(y - 13));
-            if (d is >= 3.5 and < 9 && (bx == 0 || by == 0 || bx == by)) Set(x, y, -52, K(Canyon, "Panneau sculpté"));
-        }
-        // Une stèle d'obsidienne détache l'autel du grand disque.
-        Box(-2, 2, 3, 6, -52, -52, (x, y, _) => Math.Abs(x) == 2 || y == 6 ? K(Canyon, "Frise") : K(Fonds, "Grandes dalles"));
     }
 
     // ----- L'allée -----
@@ -749,7 +603,7 @@ internal sealed class DorrunPlan
         }
     }
 
-    /// <summary>Le temps a passé : l'herbe sur la montagne, la mousse sur les genoux du dormeur.</summary>
+    /// <summary>Le temps a passé : la mousse sur les genoux du dormeur.</summary>
     private void Weather()
     {
         for (var y = MaxY - 1; y >= 1; y--)
@@ -758,50 +612,38 @@ internal sealed class DorrunPlan
         {
             var i = Index(x, y, z);
             var b = _cells[i];
-            if (b == Keep || b == (ushort)Block.Air) continue;
+            if (!_giant[i] || b == Keep || b == (ushort)Block.Air) continue;
             var above = _cells[Index(x, y + 1, z)];
             if (above != Keep && above != (ushort)Block.Air) continue;
             var patch = Noise.Value3(Seed + 30, x, y, z, 6);
-            if (_giant[i])
-            {
-                var hand = y <= 11 && z >= 18 && Math.Abs(x) >= 5;
-                if (!hand && Blocks.IsOpaque((Block)b) && patch > 45000 && b != (ushort)Block.AmbreBraise)
-                    Set(x, y, z, patch > 52000 ? Block.Mousse : Block.PierreMoussue);
-                continue;
-            }
-            if (!IsRock((Block)b)) continue;
-            // Les sommets blanchissent, les replats verdissent.
-            if (y > 74 + patch / 6000) Set(x, y, z, K(Ciel, "Pierre brute"));
-            else if (patch > 22000) Set(x, y, z, y > 45 ? Block.Mousse : Block.Herbe);
+            var hand = y <= 11 && z >= 18 && Math.Abs(x) >= 5;
+            if (!hand && Blocks.IsOpaque((Block)b) && patch > 45000 && b != (ushort)Block.AmbreBraise)
+                Set(x, y, z, patch > 52000 ? Block.Mousse : Block.PierreMoussue);
         }
     }
 
-    private static bool IsRock(Block b) =>
-        b is Block.Pierre or Block.Ardoise || b == K(Brume, "Pierre brute") || b == K(Vallees, "Pierre brute");
-
-    /// <summary>Des pins accrochés aux replats : ils donnent l'échelle.</summary>
-    private void Pines()
+    /// <summary>Les arêtes des mains sont adoucies : des pans inclinés à la place des gradins.</summary>
+    private void Bevel()
     {
-        for (var cz = MinZ + 3; cz <= MaxZ - 3; cz += 5)
-        for (var cx = MinX + 3; cx <= MaxX - 3; cx += 5)
+        bool Stone(int x, int y, int z) => Inside(x, y, z) && _giant[Index(x, y, z)];
+        bool Free(int x, int y, int z) => !Inside(x, y, z) || _cells[Index(x, y, z)] is Keep or (ushort)Block.Air;
+        var changes = new List<(int X, int Y, int Z, Block B)>();
+        ReadOnlySpan<(int X, int Z, int High)> sides = [(0, 1, 0), (1, 0, 3), (0, -1, 2), (-1, 0, 1)];
+        for (var y = 2; y <= 11; y++)
+        for (var z = 18; z <= MaxZ - 1; z++)
+        for (var x = -30; x <= 30; x++)
         {
-            var r = Noise.Hash(Seed + 31, cx, 0, cz);
-            int x = cx + (int)(r % 3) - 1, z = cz + (int)((r >> 4) % 3) - 1;
-            if ((r >> 8) % 100 >= 55 || Math.Abs(x) < 46 && z > -16) continue;
-            var top = MaxY - 14;
-            while (top > 0 && Get(x, top, z) == Block.Air) top--;
-            if (top is < 2 or > 66 || Get(x, top, z) is not (Block.Herbe or Block.Mousse)) continue;
-            var tall = 4 + (int)((r >> 16) % 5);
-            for (var k = 1; k <= tall; k++) Set(x, top + k, z, Block.TroncSombre);
-            for (var k = 2; k <= tall + 1; k++)
-            {
-                var half = k > tall ? 0 : k % 2 == 0 ? Math.Min(2, (tall + 1 - k) / 2 + 1) : 1;
-                for (var dz = -half; dz <= half; dz++)
-                for (var dx = -half; dx <= half; dx++)
-                    if (Math.Abs(dx) + Math.Abs(dz) <= half + (half > 1 ? 1 : 0) && Get(x + dx, top + k, z + dz) == Block.Air)
-                        Set(x + dx, top + k, z + dz, Block.AiguillesPin);
-            }
+            if (Math.Abs(x) < 5 || !Stone(x, y, z) || !Free(x, y + 1, z) || !Stone(x, y - 1, z)) continue;
+            if (!Blocks.IsOpaque(Get(x, y, z)) || Get(x, y, z) is Block.AmbreBraise) continue;
+            // Vide d'un côté, plein de l'autre : la marche devient une pente.
+            foreach (var (dx, dz, high) in sides)
+                if (Free(x + dx, y, z + dz) && Stone(x - dx, y, z - dz))
+                {
+                    changes.Add((x, y, z, K(Vallees, "Escalier (pierre polie)", high)));
+                    break;
+                }
         }
+        foreach (var (x, y, z, b) in changes) Set(x, y, z, b);
     }
 
     /// <summary>Le grand cristal d'ambre du sommet, d'où monte la colonne de lumière.</summary>

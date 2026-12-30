@@ -19,8 +19,10 @@ public class ReliefTests
     [Fact]
     public void LeNouveauReliefVarieDavantageSansToucherAuxFonds()
     {
-        var before = Heights(new TerrainGenerator(1));
-        var after = Heights(new TerrainGenerator(1, 2));
+        // Sans constructions : la montagne d'un sanctuaire n'est pas le relief du monde.
+        var bare = new WorldOptions { Structures = false };
+        var before = Heights(new TerrainGenerator(1, 1, bare));
+        var after = Heights(new TerrainGenerator(1, 2, bare));
         Assert.True(Local(after) > Local(before) * 1.3, $"{Local(before)} -> {Local(after)}");
         Assert.All(before.Zip(after).Where(p => p.First < WorldConst.SeaLevel - 8), p => Assert.Equal(p.First, p.Second));
     }

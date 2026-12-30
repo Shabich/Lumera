@@ -11,7 +11,7 @@ public sealed partial class TerrainGenerator
     /// </summary>
     public bool Built(int x, int z)
     {
-        if (InVillage(x, z) || NearRuin(x, z) || NearShrine(x, z, 14) || ShrineView(x, z)) return true;
+        if (InVillage(x, z) || NearRuin(x, z) || ShrineKeepsClear(x, z) || ShrineView(x, z)) return true;
 
         static int Cell(int a, int size) => (int)Math.Floor(a / (double)size);
         if (NearDeep(x, z, 14)) return true;
