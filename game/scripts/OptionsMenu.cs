@@ -25,7 +25,7 @@ public sealed partial class Main
             AddChoice(tabs, other.ToString(), other == tab, () => ShowOptions(other));
 
         // Même hauteur pour tous les onglets : la fenêtre ne saute pas d'un onglet à l'autre.
-        var page = new VBoxContainer { CustomMinimumSize = new Vector2(0, 390) };
+        var page = new VBoxContainer { CustomMinimumSize = new Vector2(0, 430) };
         page.AddThemeConstantOverride("separation", tab == Tab.Commandes ? 8 : 12);
         box.AddChild(page);
         switch (tab)
@@ -54,6 +54,8 @@ public sealed partial class Main
         Choice(page, "Textures", [.. new[] { (1, "Unies"), (16, "16×16"), (32, "32×32") }
             .Select(t => (t.Item2, _settings.TextureSize == t.Item1,
                 (Func<Settings>)(() => _settings with { TextureSize = t.Item1 })))]);
+        Choice(page, "Ombres", [.. new[] { (ShadowRange.Non, "Non"), (ShadowRange.Proches, "Proches"), (ShadowRange.Loin, "Loin") }
+            .Select(o => (o.Item2, _settings.Shadows == o.Item1, (Func<Settings>)(() => _settings with { Shadows = o.Item1 })))]);
         Choice(page, "Netteté", [
             ("Auto", _settings.Sharpness == 0, () => _settings with { Sharpness = 0 }),
             ("Maximale", _settings.Sharpness == 100, () => _settings with { Sharpness = 100 }),

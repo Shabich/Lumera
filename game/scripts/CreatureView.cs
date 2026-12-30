@@ -68,6 +68,7 @@ public sealed partial class CreatureView : Node3D
             {
                 Text = name,
                 Position = new Vector3(0, 2.15f, 0),
+                CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
                 Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
                 FontSize = 48,
                 PixelSize = 0.005f,

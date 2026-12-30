@@ -1357,6 +1357,7 @@ public sealed partial class Game : Node3D
         var angle = (Time - 0.25) * Math.Tau;
         var sunward = new Vector3((float)Math.Cos(angle), (float)Math.Abs(Math.Sin(angle)) + 0.12f, 0.42f).Normalized();
         _materials.Set("soleil", sunward);
+        UpdateShadows(angle);
         // Un léger halo autour de ce qui luit.
         _environment.GlowEnabled = _materials.Fine;
         _materials.Set("lumiere", light);

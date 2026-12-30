@@ -4,10 +4,13 @@ namespace Lumera.Core;
 
 public enum Quality { Bas, Moyen, Eleve }
 
+/// <summary>Les ombres du soleil et de la lune : aucune, autour de soi, ou jusqu'au loin.</summary>
+public enum ShadowRange { Non, Proches, Loin }
+
 /// <summary>Les réglages de cet ordinateur.</summary>
 public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, int TextureSize = 32, bool Minimap = true, int Effects = 80, int Music = 60, int Look = 0,
     int Mouse = 100, int Fov = 75, bool Fullscreen = false, string Name = Settings.DefaultName, bool Guide = true, Dictionary<string, long>? Keys = null,
-    int Sharpness = 0)
+    int Sharpness = 0, ShadowRange Shadows = ShadowRange.Proches)
 {
     /// <summary>En netteté automatique, on ne dessine pas plus de points que ceux d'un écran 2560×1440.</summary>
     private const double AutoPixels = 2560 * 1440;
@@ -26,9 +29,9 @@ public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, i
     /// <summary>Les trois réglages tout faits ; chacun reste modifiable ensuite.</summary>
     public Settings With(Quality quality) => quality switch
     {
-        Quality.Bas => this with { Quality = quality, Radius = 5, TextureSize = 16 },
-        Quality.Moyen => this with { Quality = quality, Radius = 8, TextureSize = 32 },
-        _ => this with { Quality = quality, Radius = 12, TextureSize = 32 },
+        Quality.Bas => this with { Quality = quality, Radius = 5, TextureSize = 16, Shadows = ShadowRange.Non },
+        Quality.Moyen => this with { Quality = quality, Radius = 8, TextureSize = 32, Shadows = ShadowRange.Proches },
+        _ => this with { Quality = quality, Radius = 12, TextureSize = 32, Shadows = ShadowRange.Loin },
     };
 
     public static Settings Load(string path)
@@ -40,6 +43,7 @@ public sealed record Settings(Quality Quality = Quality.Moyen, int Radius = 8, i
                 {
                     Quality = Enum.IsDefined(s.Quality) ? s.Quality : Quality.Moyen,
                     Radius = Math.Clamp(s.Radius, MinRadius, MaxRadius),
+                    Shadows = Enum.IsDefined(s.Shadows) ? s.Shadows : ShadowRange.Proches,
                     TextureSize = s.TextureSize is 1 or 16 ? s.TextureSize : 32,
                     Effects = Math.Clamp(s.Effects, 0, 100),
                     Music = Math.Clamp(s.Music, 0, 100),
