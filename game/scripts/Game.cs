@@ -116,6 +116,7 @@ public sealed partial class Game : Node3D
         // On reprend à l'heure où l'on est parti.
         if (state?.Time is { } hour && double.IsFinite(hour)) Time = ((hour % 1) + 1) % 1;
         if (state?.Sail is { } sail && double.IsFinite(sail)) _world.SailTime = sail;
+        LoadBooty(state?.Booty);
         if (state?.Home is [var hx, var hy, var hz]) _home = new BlockPos(hx, hy, hz);
         if (Arrival is { } arrival)
         {
@@ -422,7 +423,7 @@ public sealed partial class Game : Node3D
                     Plunder();
                 }
             }
-        Recover();
+        Recover(delta);
         Volleys(delta);
         _vitals.Update(delta, running, Blocks.IsWater(_world.Peek(eye)), Saddles.Swims(_body.Mount));
         if (_vitals.Dead)
@@ -473,7 +474,8 @@ public sealed partial class Game : Node3D
         UpdateMap(pos);
         if (_world.TryGet(pos, out var merged)) _farming.Scan(merged);
         // Un chunk ne change pas sous un joueur sans le replacer en lieu sûr.
-        if (ChunkPos.Of((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) == pos)
+        // À bord, c'est le navire qui nous tient : la colonne sous nos pieds n'est que de l'eau.
+        if (_ships.Aboard is null && ChunkPos.Of((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) == pos)
             _body.MoveToSafety(_world.Peek, _body.OnGround);
         int x = pos.X * 16 + 8, z = pos.Z * 16 + 8;
         _merge.Play(new Vector3(x, _world.Generator.HeightAt(x, z) + 6, z));
@@ -1190,6 +1192,12 @@ public sealed partial class Game : Node3D
         _actionCooldown = 0.6;
         var eye = new NVector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
         var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
+        // La liane ne traverse pas la coque (et ne s'accroche pas à un navire qui bouge).
+        if (ShipAhead(GrappleReach) is not null)
+        {
+            _hud.Announce("La liane ne tient pas sur un navire.");
+            return;
+        }
         if (Raycast.Cast(_world.Peek, eye, new NVector3(d.X, d.Y, d.Z), GrappleReach) is not { } hit)
         {
             _hud.Announce("Trop loin : la liane n'accroche rien.");
@@ -1401,7 +1409,7 @@ public sealed partial class Game : Node3D
         {
             _world.Save();
             var state = new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
-                _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime);
+                _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime, SaveBooty());
             var storage = _world.Storage;
             var map = MapFile is { } file && _map.Changed ? _map.SaveLater(file) : null;
             void Write()

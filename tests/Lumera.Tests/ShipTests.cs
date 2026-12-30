@@ -197,4 +197,96 @@ public sealed class ShipTests
             Assert.All(offers, o => Assert.True(Items.IsKnown(o.Result) && o.Needs.All(n => Items.IsKnown(n.Item))));
         }
     }
+
+    private static (World World, Ship Ship) Aboard(bool loaded = true)
+    {
+        var world = new World(1, null) { SailTime = 37 };
+        var ship = Fleet(world.Generator).First(s => s.Kind == ShipKind.Marchand);
+        if (loaded) Load(world, ship);
+        return (world, ship);
+    }
+
+    private static PlayerBody OnDeck(World world, Ship ship, double u, double v)
+    {
+        var body = new PlayerBody();
+        (body.X, body.Z) = ship.PoseAt(world.SailTime).World(u, v);
+        body.Y = Ship.Deck + 1;
+        return body;
+    }
+
+    private static void Sail(World world, ShipDeck deck, PlayerBody body, int frames)
+    {
+        for (var i = 0; i < frames; i++)
+        {
+            world.SailTime += 1.0 / 60;
+            deck.Step(world, body, default, 1.0 / 60);
+        }
+    }
+
+    [Fact]
+    public void AuRechargementLeNavireNeFilePasPendantQueLeMondeArrive()
+    {
+        var (world, ship) = Aboard(loaded: false);
+        var deck = new ShipDeck();
+        var body = OnDeck(world, ship, 3.5, 2.5);
+        body.Cradle();
+        // Cinq secondes sans aucun chunk, puis le monde arrive.
+        Sail(world, deck, body, 300);
+        Load(world, ship);
+        Sail(world, deck, body, 120);
+        var (u, v) = ship.PoseAt(world.SailTime).Local(body.X, body.Z);
+        Assert.Equal(3.5, u, 1);
+        Assert.Equal(2.5, v, 1);
+        Assert.Equal(Ship.Deck + 1, body.Y, 2);
+    }
+
+    [Fact]
+    public void UnReculContreLeChateauNeHissePasSurLeToit()
+    {
+        var (world, ship) = Aboard();
+        var deck = new ShipDeck();
+        // Contre la cloison avant de la cabine arrière, à côté de la porte.
+        var body = OnDeck(world, ship, -ship.Half + 6.5, 2.5);
+        Sail(world, deck, body, 60);
+        for (var i = 0; i < 120; i++)
+        {
+            var (dx, dz) = ship.PoseAt(world.SailTime).Turn(-1, 0);
+            body.Shove(world.PeekAfloat, dx * 0.05, dz * 0.05);
+            Sail(world, deck, body, 1);
+            Assert.Equal(Ship.Deck + 1, body.Y, 2);
+        }
+        var (u, _) = ship.PoseAt(world.SailTime).Local(body.X, body.Z);
+        Assert.Equal(-ship.Half + 6.3, u, 1);
+    }
+
+    [Fact]
+    public void UneMontureVolanteQuiQuitteLePontNEstPlusEmportee()
+    {
+        var (world, ship) = Aboard();
+        var deck = new ShipDeck();
+        var body = OnDeck(world, ship, 3.5, 2.5);
+        Sail(world, deck, body, 60);
+        body.Mount = Species.FeeDragon;
+        for (var i = 0; i < 30; i++)
+        {
+            world.SailTime += 1.0 / 60;
+            deck.Step(world, body, new MoveInput(0, 0, true, false, false), 1.0 / 60);
+        }
+        Assert.Null(deck.Aboard);
+    }
+
+    [Fact]
+    public void LeCompagnonPoseSurLePontVoyageAvecLeNavire()
+    {
+        var (world, ship) = Aboard();
+        var walker = new CompanionWalker(new Random(1));
+        var (x, z) = ship.PoseAt(world.SailTime).World(3.5, 2.5);
+        walker.Leave(Species.Drake, x, Ship.Deck + 1, z, 0);
+        var since = world.SailTime;
+        world.SailTime += 30;
+        Assert.True(world.CarryAboard(walker.Body, since));
+        var (u, v) = ship.PoseAt(world.SailTime).Local(walker.Body.X, walker.Body.Z);
+        Assert.Equal(3.5, u, 6);
+        Assert.Equal(2.5, v, 6);
+    }
 }

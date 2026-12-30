@@ -76,6 +76,15 @@ public sealed class PlayerBody
     /// <summary>Poussé ou aspiré, sans traverser les murs.</summary>
     public void Shove(Func<BlockPos, Block?> blockAt, double dx, double dz)
     {
+        if (Carried is not null) Carried(dx, dz);
+        else Slide(blockAt, dx, dz);
+    }
+
+    /// <summary>À bord d'un navire : les poussées se calculent dans son repère (posé par <see cref="ShipDeck"/>).</summary>
+    internal Action<double, double>? Carried;
+
+    internal void Slide(Func<BlockPos, Block?> blockAt, double dx, double dz)
+    {
         Move(blockAt, 0, dx);
         Move(blockAt, 2, dz);
     }

@@ -207,13 +207,18 @@ public sealed partial class Game
         if (grown.Strength > saved.Strength) _hud.Announce($"Ton lien avec {grown.Name} grandit : il est {grown.StrengthName}.");
     }
 
+    private double _carriedAt;
+
     private void UpdateCompanion(double delta)
     {
         // Libéré ou renommé depuis le menu.
         if (_companion is null || _walker.Body.Species != _companion.Species)
             _walker.Hide();
         if (!Paused) GrowBond(delta);
-        if (!Paused && _walker.Update(_world, _body.X, _body.Y, _body.Z, delta) is { } message) _hud.Announce(message);
+        // Posé sur un pont, il voyage avec le navire et attend là (le monde sous lui n'est que de l'eau).
+        if (_walker.Present && !_walker.Coming && _world.CarryAboard(_walker.Body, _carriedAt)) _walker.Body.Anim = Anim.Repos;
+        else if (!Paused && _walker.Update(_world, _body.X, _body.Y, _body.Z, delta) is { } message) _hud.Announce(message);
+        _carriedAt = _world.SailTime;
 
         var riding = _body.Mount;
         Show(ref _mountView, riding, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z), _yaw,
