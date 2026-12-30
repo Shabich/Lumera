@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.38.0 : le sanctuaire de Dorrun.** Un monument à découvrir, des enchantements, des épées, l'usure des outils, et des menus refaits.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.39.0 : les quatre sanctuaires.** Trois nouveaux monuments, douze armes, des dizaines d'objets, le chat, des musiques et des combats plus vivants.
 
 ## Lancer le jeu
 
