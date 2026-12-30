@@ -188,7 +188,7 @@ function colors(tris) {
 }
 
 // Un animal fait de cubes, membre par membre.
-function creature(data, W, H) {
+function creature(data, W, H, item = {}, close = false) {
   const ratio = window.devicePixelRatio || 1;
   const canvas = el("canvas", { width: W * ratio, height: H * ratio, style: `width:${W}px;height:${H}px` });
   const pen = canvas.getContext("2d");
@@ -210,7 +210,7 @@ function creature(data, W, H) {
     }
     return [x, y + pose.lift, z];
   };
-  let anim = "Repos", frame = 0, angle = 2.3, zoom = 1, held = null, running = 0;
+  let anim = "Repos", frame = 0, angle = item.angle ?? 2.3, zoom = 1, held = null, running = 0;
   // Le cadrage tient compte de la pose de départ de l'animation choisie, cou et queue dépliés compris.
   const fits = {};
   const fit = () => fits[anim] ??= (() => {
@@ -226,6 +226,11 @@ function creature(data, W, H) {
     // Vu légèrement de haut, ce qui est devant descend : on garde de la place dessous et on centre.
     const below = wide * 0.28, all = tall + below * 2;
     const size = Math.min((W / 2 - 6) / wide, (H - 14) / all);
+    // Une vignette de parure s'approche de la pièce, entre les deux hauteurs demandées.
+    if (close && item.focus) {
+      const [low, high] = item.focus, near = (H - 6) / (high - low);
+      return [near, 3 - low * near];
+    }
     return [size, (H - all * size) / 2 + below * size];
   })();
   const tints = data.tints ??= Object.fromEntries(Object.entries(data.meshes).map(([limb, tris]) => [limb, colors(tris)]));
@@ -283,7 +288,7 @@ function creature(data, W, H) {
 // La forme n'est demandée qu'une fois. La vignette (une seule pose) suffit tant que rien ne bouge.
 const formes = new Map();
 function forme(item, vignette = false) {
-  const url = item.url ?? `/api/creature/${item.species}?v=${item.variant}${item.couleur ? `&couleur=${item.couleur}` : ""}${vignette ? "&vignette=1" : ""}`;
+  const url = item.url ?? `/api/creature/${item.species}?v=${item.variant}${item.couleur ? `&couleur=${item.couleur}` : ""}${item.porte ? `&porte=${item.porte}` : ""}${vignette ? "&vignette=1" : ""}`;
   if (!formes.has(url))
     formes.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(error => { formes.delete(url); throw error; }));
@@ -336,13 +341,13 @@ function thumbnail(item, card) {
   const animate = async () => {
     const data = await forme(item);
     if (!hovered) return;
-    live ??= creature(data, 180, 130);
+    live ??= creature(data, 180, 130, item, true);
     scene.replaceChildren(live.canvas);
     live.play();
   };
   scene.fill = async () => {
     try {
-      still = creature(await forme(item, true), 180, 130);
+      still = creature(await forme(item, true), 180, 130, item, true);
       if (!scene.firstChild) scene.append(still.canvas);
     } catch { scene.replaceChildren(el("small", { textContent: "Forme indisponible" })); }
   };
@@ -666,7 +671,7 @@ async function showCreature(item, big, before = false) {
   try { data = await forme(before ? { url: item.before } : item); }
   catch { big.replaceChildren(el("small", { textContent: "Forme indisponible" })); return; }
   if (showing !== item || !big.isConnected) return;
-  const view = animal = creature(data, big.clientWidth - 16, big.clientHeight - 96);
+  const view = animal = creature(data, big.clientWidth - 16, big.clientHeight - 96, item);
   const choice = el("select", { title: "Animation" }, ...Object.keys(data.anims).map(a => el("option", { value: a, textContent: a })));
   choice.value = "Repos";
   choice.onchange = () => view.show(choice.value);

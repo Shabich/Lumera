@@ -10,6 +10,7 @@ public sealed partial class CreatureView : Node3D
     private readonly Node3D _body = new();
     /// <summary>Porte le corps : c'est lui qui recule quand on est frappé.</summary>
     private readonly Node3D _recoil = new();
+    private readonly Node3D _leaning = new();
     private double _struck = 1;
     private Vector3 _away;
     private readonly Dictionary<Limb, Node3D> _limbs = [];
@@ -40,16 +41,24 @@ public sealed partial class CreatureView : Node3D
 
     /// <summary>L'apparence parmi celles de l'espèce.</summary>
     private readonly int _variant;
+    /// <summary>Les parures portées (voir <see cref="Lumera.Core.Worn"/>) ; 0 : aucune.</summary>
+    private readonly int _worn;
 
-    public CreatureView(Species species, string? name = null, int id = 0, int? variant = null)
+    /// <summary>En planant ou en nageant, le corps se couche vers l'avant.</summary>
+    public bool Gliding, Swimming;
+    private float _lean;
+
+    public CreatureView(Species species, string? name = null, int id = 0, int? variant = null, int worn = 0)
     {
+        _worn = species == Species.Veilleur ? worn : 0;
         var wanted = variant ?? id;
         _variant = species == Species.Veilleur && Lumera.Core.Skin.From(wanted) is not null ? wanted : Math.Abs(wanted % Creatures.Variants(species));
-        _model = Creatures.Get(species, _variant);
+        _model = _worn == 0 ? Creatures.Get(species, _variant) : Creatures.Dressed(_variant, Lumera.Core.Worn.From(_worn));
         // Chacun démarre à un moment différent de son animation.
         _time = id * 1.37;
         AddChild(_recoil);
-        _recoil.AddChild(_body);
+        _recoil.AddChild(_leaning);
+        _leaning.AddChild(_body);
         // Dans l'ordre des membres, un porteur est toujours créé avant ce qu'il porte.
         foreach (var (limb, pivot) in _model.Pivots.OrderBy(p => p.Key))
         {
@@ -63,7 +72,7 @@ public sealed partial class CreatureView : Node3D
         var thread = species == Species.Veilleur ? id % threads.Length : -1;
         foreach (var (limb, node) in _limbs)
         foreach (var glow in (bool[])[false, true])
-            if (Mesh(species, _variant, limb, glow, thread < 0 ? null : threads[thread]) is { } mesh)
+            if (Mesh(species, _variant, _worn, limb, glow, thread < 0 ? null : threads[thread]) is { } mesh)
                 node.AddChild(new MeshInstance3D { Mesh = mesh });
         if (name is not null)
             AddChild(new Label3D
@@ -148,6 +157,11 @@ public sealed partial class CreatureView : Node3D
         _anim = anim;
         var blend = _since > 0.4 ? 1 : (float)Math.Min(1, delta * 10);
         _body.Position = _body.Position.Lerp(new Vector3(0, Creatures.Lift(_model.Species, anim, _time), 0), blend);
+        // Planant ou nageant, le corps pivote autour du bassin.
+        _lean = Mathf.MoveToward(_lean, Gliding ? 1.15f : Swimming ? 1.3f : 0, (float)delta * 4);
+        var turn = new Basis(Vector3.Right, -_lean);
+        var hips = new Vector3(0, 0.9f, 0);
+        _leaning.Transform = new Transform3D(turn, hips - turn * hips);
         foreach (var (limb, node) in _limbs)
         {
             var pose = Creatures.Pose(_model.Species, limb, anim, _time);
@@ -186,13 +200,13 @@ public sealed partial class CreatureView : Node3D
     };
 
     // Les pavés d'un membre sont fondus en une seule forme, partagée entre tous les animaux de l'espèce.
-    private static readonly Dictionary<(Species, int, Limb, bool, int?), ArrayMesh?> Meshes = [];
+    private static readonly Dictionary<(Species, int, int, Limb, bool, int?), ArrayMesh?> Meshes = [];
 
-    private static ArrayMesh? Mesh(Species species, int variant, Limb limb, bool glow, int? thread)
+    private static ArrayMesh? Mesh(Species species, int variant, int worn, Limb limb, bool glow, int? thread)
     {
-        if (Meshes.TryGetValue((species, variant, limb, glow, thread), out var known)) return known;
-        var model = Creatures.Get(species, variant);
-        return Meshes[(species, variant, limb, glow, thread)] =
+        if (Meshes.TryGetValue((species, variant, worn, limb, glow, thread), out var known)) return known;
+        var model = worn == 0 ? Creatures.Get(species, variant) : Creatures.Dressed(variant, Lumera.Core.Worn.From(worn));
+        return Meshes[(species, variant, worn, limb, glow, thread)] =
             Merge(model.Triangles.Where(t => t.Limb == limb), Vec(model.Pivots[limb]), glow, thread);
     }
 
@@ -208,7 +222,7 @@ public sealed partial class CreatureView : Node3D
             Vector3 a = Vec(tri.A), b = Vec(tri.B), c = Vec(tri.C);
             // Ombre fixe selon l'orientation, comme pour les blocs ; ce qui luit reste uni.
             var shade = glow ? 1f : Shading.Shade(System.Numerics.Vector3.Cross(tri.B - tri.A, tri.C - tri.A));
-            var color = Rgb(tri.Glow && thread is { } t ? t : tri.Color);
+            var color = Rgb(tri.Glow && tri.Color == 0x38E8D0 && thread is { } t ? t : tri.Color);
             var shaded = new Color(Math.Min(1, color.R * shade), Math.Min(1, color.G * shade), Math.Min(1, color.B * shade));
             foreach (var point in (ReadOnlySpan<Vector3>)[a, b, c])
             {

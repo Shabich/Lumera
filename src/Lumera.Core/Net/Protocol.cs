@@ -40,6 +40,7 @@ public enum Msg : byte
     Stance,      // dans les deux sens : numéro et posture (rien, arme bandée, pavois levé)
     Waypoint,    // invité → hôte : un repère partagé ; hôte → invités : nom de l'ami et repère
     Flow,        // hôte → invité : comme Block, pour l'eau ou la lave qui coule
+    Wear,        // dans les deux sens : numéro et parures portées
 }
 
 public static class Protocol

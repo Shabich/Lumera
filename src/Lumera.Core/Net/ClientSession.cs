@@ -303,6 +303,11 @@ public sealed class ClientSession : Session
                 var pose = r.ReadByte();
                 if (Others.TryGetValue(who, out var posed) && pose <= 2) posed.Stance = pose;
                 break;
+            case Msg.Wear:
+                var wearer = r.ReadInt32();
+                var worn = r.ReadInt32();
+                if (Others.TryGetValue(wearer, out var dressed)) dressed.Worn = Worn.From(worn).Code;
+                break;
             case Msg.Time:
                 var time = r.ReadDouble();
                 if (double.IsFinite(time)) HostTime = Math.Abs(time % 1);
@@ -324,6 +329,9 @@ public sealed class ClientSession : Session
 
     public override void SetStance(byte stance) =>
         _link.Send(Protocol.Build(Msg.Stance, w => { w.Write(_id); w.Write(stance); }));
+
+    protected override void SendWorn(int worn) =>
+        _link.Send(Protocol.Build(Msg.Wear, w => { w.Write(_id); w.Write(worn); }));
 
     /// <summary>Les coups racontés par l'hôte, à montrer (le jeu vide la liste).</summary>
     public readonly List<Blow> Blows = [];

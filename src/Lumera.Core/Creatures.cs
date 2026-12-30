@@ -296,6 +296,7 @@ public static partial class Creatures
         if (Attacking(s, anim) && Attack(s, limb, (float)t) is { } strike) return strike;
         if (anim == Anim.Riposte) anim = Anim.Curieux; // la même posture d'attaque
         var f = (float)t;
+        if (s == Species.Veilleur && WatcherPose(limb, anim, f) is { } worn) return worn;
         if (Extra(s)?.Moves?.Invoke(limb, anim, f) is { } move) return move;
         if (Jointed(s) && DragonSpine(s, limb, anim, f) is { } spine) return spine;
         if (Walks(s) && DragonLegs(s, limb, anim, f) is { } step) return step;

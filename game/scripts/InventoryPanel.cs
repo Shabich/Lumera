@@ -291,6 +291,7 @@ public sealed partial class InventoryPanel : Control
         }
         var window = new PanelContainer();
         window.AddThemeStyleboxOverride("panel", PixelUi.GreySlot(new Color("101012")));
+        _portrait.Turnable();
         window.AddChild(_portrait);
         _wearer.AddChild(window);
 
@@ -369,7 +370,6 @@ public sealed partial class InventoryPanel : Control
         if (open)
         {
             _search.Text = "";
-            _portrait.Show(Look);
             _bagTitle.Visible = _chest is not null;
         }
         Refresh();
@@ -444,6 +444,7 @@ public sealed partial class InventoryPanel : Control
     public void Refresh()
     {
         if (!Visible) { _cursor.Visible = false; return; }
+        _portrait.Show(Look, Worn.Of(Gear.Of(_bag.Slots)).Code);
         for (var i = 0; i < _slots.Length; i++) Fill(_slots[i], _materials, i == _picked ? null : _bag.Slots[i], i == _picked);
         var held = _picked >= 0 ? _bag.Slots[_picked] : null;
         _cursor.Visible = held is not null;

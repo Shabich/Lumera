@@ -12,7 +12,7 @@ public static partial class Creatures
 
     /// <summary>Jambes bottées et bras à mains, communs aux trois peuples.</summary>
     private static void Limbs(Model m, float hip, float shoulderY, float shoulderX, Func<Pixel, Paint> trousers, int boot, int sole,
-        int strap, Func<Pixel, Paint> sleeve, int hand, int cuff, bool glowCuff)
+        int strap, Func<Pixel, Paint> sleeve, int hand, int cuff, bool glowCuff, bool shod = true)
     {
         foreach (var (limb, side) in ((Limb, float)[])[(Limb.LegFL, -1), (Limb.LegFR, 1)])
         {
@@ -20,6 +20,7 @@ public static partial class Creatures
             m.Pivots[limb] = At(x, hip, 0);
             m.Box(limb, At(x, (hip + 0.2f) / 2, 0), At(0.17f, hip - 0.18f, 0.18f), trousers);
             // La botte : tige à revers, lacet, bout arrondi et semelle.
+            if (!shod) continue;
             m.Box(limb, At(x, 0.13f, -0.005f), At(0.195f, 0.2f, 0.205f), px =>
                 px.Y >= px.Rows - 2 ? strap : px.Face == Face.Near && (px.X + px.Y) % 3 == 0 ? strap : Pelt.Grain(px.X, px.Y, 41, 6) == 0 ? sole : boot);
             m.Box(limb, At(x, 0.075f, -0.14f), At(0.18f, 0.09f, 0.09f), Pelt.Solid(boot, sole, 42));
@@ -111,7 +112,7 @@ public static partial class Creatures
         s.Style, s.Beard, s.Extra, AccentTints[s.Accent]);
 
     /// <summary>La coiffure : une calotte, puis ce qui la distingue.</summary>
-    private static void Hairdo(Model m, Look l)
+    private static void Hairdo(Model m, Look l, bool covered = false)
     {
         Func<Pixel, Paint> hair = px => Pelt.Grain(px.X + (int)px.Face * 7, px.Y / 3, 48, 4) == 0 ? l.HairLight : l.Hair;
         void Fringe()
@@ -122,12 +123,18 @@ public static partial class Creatures
         // Cheveux ras : une fine calotte.
         if (l.Style == 6)
         {
+            if (covered) return;
             m.Box(Limb.Head, At(0, 1.775f, 0.01f), At(0.39f, 0.035f, 0.36f), hair);
             m.Box(Limb.Head, At(0, 1.66f, 0.172f), At(0.385f, 0.22f, 0.02f), hair);
             return;
         }
-        m.Box(Limb.Head, At(0, 1.79f, 0.015f), At(0.41f, 0.08f, 0.39f), hair);
-        m.Box(Limb.Head, At(0, 1.62f, 0.19f), At(0.39f, 0.34f, 0.07f), hair);
+        // Sous un casque, seules les longueurs dépassent.
+        if (covered && l.Style is not (1 or 3 or 4 or 7)) return;
+        if (!covered)
+        {
+            m.Box(Limb.Head, At(0, 1.79f, 0.015f), At(0.41f, 0.08f, 0.39f), hair);
+            m.Box(Limb.Head, At(0, 1.62f, 0.19f), At(0.39f, 0.34f, 0.07f), hair);
+        }
         if (l.Style == 5)
         {
             // Des boucles en petites touffes rondes.
@@ -143,9 +150,9 @@ public static partial class Creatures
                     m.Box(Limb.Head, At(side * 0.21f, 1.74f - i * 0.09f, 0.08f + i * 0.04f), At(0.09f, 0.09f, 0.1f), hair);
             return;
         }
-        Fringe();
+        if (!covered) Fringe();
         foreach (var side in (float[])[-1, 1])
-            m.Tuft(Limb.Head, At(side * 0.19f, 1.77f, -0.08f), At(side * 0.23f, l.Woman ? 1.42f : 1.56f, -0.11f), Vector3.UnitZ, 0.13f, l.Hair, l.HairLight);
+            if (!covered) m.Tuft(Limb.Head, At(side * 0.19f, 1.77f, -0.08f), At(side * 0.23f, l.Woman ? 1.42f : 1.56f, -0.11f), Vector3.UnitZ, 0.13f, l.Hair, l.HairLight);
         switch (l.Style)
         {
             case 1: // Longs jusqu'au milieu du dos.
@@ -170,8 +177,12 @@ public static partial class Creatures
                 m.Tuft(Limb.Head, At(0, 0.93f, 0.23f), At(0, 0.82f, 0.25f), Vector3.UnitX, 0.09f, l.Hair, l.HairLight);
                 break;
             case 4: // Queue de cheval haute.
-                m.Box(Limb.Head, At(0, 1.77f, 0.24f), At(0.1f, 0.07f, 0.07f), _ => l.Accent);
-                m.Beam(Limb.Head, At(0, 1.77f, 0.25f), At(0, 1.62f, 0.37f), 0.15f, 0.13f, hair);
+                if (!covered)
+                {
+                    m.Box(Limb.Head, At(0, 1.77f, 0.24f), At(0.1f, 0.07f, 0.07f), _ => l.Accent);
+                    m.Beam(Limb.Head, At(0, 1.77f, 0.25f), At(0, 1.62f, 0.37f), 0.15f, 0.13f, hair);
+                }
+                else m.Beam(Limb.Head, At(0, 1.55f, 0.24f), At(0, 1.62f, 0.36f), 0.13f, 0.11f, hair);
                 m.Beam(Limb.Head, At(0, 1.64f, 0.36f), At(0, 1.34f, 0.36f), 0.13f, 0.11f, hair);
                 m.Tuft(Limb.Head, At(0, 1.36f, 0.36f), At(0, 1.18f, 0.34f), Vector3.UnitX, 0.13f, l.Hair, l.HairLight);
                 break;
@@ -187,7 +198,7 @@ public static partial class Creatures
     }
 
     /// <summary>La barbe et les petits accessoires de tête.</summary>
-    private static void Finery(Model m, Look l)
+    private static void Finery(Model m, Look l, Worn worn = default)
     {
         Func<Pixel, Paint> hair = px => Pelt.Grain(px.X + (int)px.Face * 7, px.Y, 52, 4) == 0 ? l.HairLight : l.Hair;
         Func<Pixel, Paint> cloth = Cloth(l.Cloak, l.Fold, l.CloakLight, 53);
@@ -199,7 +210,9 @@ public static partial class Creatures
             foreach (var side in (float[])[-1, 1])
                 m.Box(Limb.Head, At(side * 0.178f, 1.52f, -0.1f), At(0.03f, 0.17f, 0.13f), hair);
         }
-        switch (l.Extra)
+        // Le casque prend la place des coiffes ; le gorgerin et la cape, celle de l'écharpe.
+        var extra = worn.Helmet > 0 && l.Extra is 2 or 3 or 4 or 5 || (worn.Chest > 1 || worn.Cape > 0) && l.Extra == 1 ? 0 : l.Extra;
+        switch (extra)
         {
             case 1: // Écharpe qui flotte.
                 m.Box(Limb.Body, At(0, 1.39f, 0), At(0.3f, 0.09f, 0.3f), Pelt.Solid(l.Accent, Pelt.Tone(l.Accent, 0.8f), 54));
@@ -239,7 +252,7 @@ public static partial class Creatures
         }
     }
 
-    private static CreatureModel Watcher(int variant = 0)
+    private static CreatureModel Watcher(int variant = 0, Worn worn = default)
     {
         var l = Lumera.Core.Skin.From(variant) is { } chosen ? Tailor(chosen) : Looks[variant % Looks.Length];
         const int Trousers = 0x1E2140, Boot = 0x4A3348, Sole = 0x241A28, Leather = 0x8A5A3C, LeatherDark = 0x6A422C,
@@ -252,8 +265,8 @@ public static partial class Creatures
         var leather = Pelt.Solid(Leather, LeatherDark, 45);
 
         m.Pivots[Limb.Body] = At(0, 1.02f, 0);
-        m.Box(Limb.Body, At(0, 0.78f, 0), At(0.42f, 0.22f, 0.26f), px => px.Y < 2 ? new(Thread, true) : tunic(px));
-        if (l.Woman)
+        m.Box(Limb.Body, At(0, 0.78f, 0), At(0.42f, 0.22f, 0.26f), px => px.Y < 2 && worn.Legs == 0 ? new(Thread, true) : tunic(px));
+        if (l.Woman && worn.Legs == 0)
         {
             // La jupe évasée, à l'ourlet brodé.
             m.Box(Limb.Body, At(0, 0.68f, 0), At(0.48f, 0.2f, 0.32f), px => px.Y < 2 ? Metal : cloak(px));
@@ -271,16 +284,17 @@ public static partial class Creatures
             return tunic(px);
         });
         // Ceinture, boucle et sacoche.
-        m.Box(Limb.Body, At(0, 0.86f, 0), At(0.47f, 0.08f, 0.285f), leather);
-        m.Box(Limb.Body, At(0, 0.86f, -0.15f), At(0.1f, 0.09f, 0.025f), px => px.X is 1 && px.Y is 1 ? LeatherDark : Metal);
+        if (worn.Chest == 0) m.Box(Limb.Body, At(0, 0.86f, 0), At(0.47f, 0.08f, 0.285f), leather);
+        if (worn.Chest == 0) m.Box(Limb.Body, At(0, 0.86f, -0.15f), At(0.1f, 0.09f, 0.025f), px => px.X is 1 && px.Y is 1 ? LeatherDark : Metal);
         m.Box(Limb.Body, At(0.22f, 0.74f, -0.1f), At(0.13f, 0.17f, 0.11f), px => px.Y >= px.Rows - 2 ? LeatherDark : px.Face == Face.Near && px.X == 2 && px.Y == 2 ? Metal : Leather);
-        m.Beam(Limb.Body, At(-0.2f, 1.36f, -0.142f), At(0.18f, 0.88f, -0.15f), 0.055f, 0.02f, leather);
+        if (worn.Chest == 0) m.Beam(Limb.Body, At(-0.2f, 1.36f, -0.142f), At(0.18f, 0.88f, -0.15f), 0.055f, 0.02f, leather);
         // Les épaules, la capuche rabattue et la cape bordée de fil lumineux.
         var broad = l.Woman ? 0.21f : 0.23f;
         foreach (var side in (float[])[-1, 1])
-            m.Box(Limb.Body, At(side * broad, 1.34f, 0), At(0.17f, 0.11f, 0.31f), px => px.Y == 0 ? Metal : cloak(px));
-        m.Beam(Limb.Body, At(-0.2f, 1.33f, 0.18f), At(0.2f, 1.33f, 0.18f), 0.13f, 0.13f, cloak);
-        m.Sheet(Limb.Body, At(0, 0, 0.19f), Vector3.UnitX, Vector3.Normalize(At(0, 1, -0.11f)),
+            if (worn.Chest == 0) m.Box(Limb.Body, At(side * broad, 1.34f, 0), At(0.17f, 0.11f, 0.31f), px => px.Y == 0 ? Metal : cloak(px));
+        // Une cape portée remplace celle de la tenue.
+        if (worn.Cape == 0) m.Beam(Limb.Body, At(-0.2f, 1.33f, 0.18f), At(0.2f, 1.33f, 0.18f), 0.13f, 0.13f, cloak);
+        if (worn.Cape == 0) m.Sheet(Limb.Body, At(0, 0, 0.19f), Vector3.UnitX, Vector3.Normalize(At(0, 1, -0.11f)),
             [new(-0.23f, 1.36f), new(0.23f, 1.36f), new(0.36f, 0.42f), new(0.22f, 0.5f), new(0.1f, 0.4f), new(0, 0.5f), new(-0.1f, 0.4f), new(-0.22f, 0.5f), new(-0.36f, 0.42f)],
             (p, edge) =>
             {
@@ -298,12 +312,21 @@ public static partial class Creatures
             var high = px.Y >= px.Rows - 3 || px.Face == Face.Far || px.Face == Face.Top || (px.Face is Face.Left or Face.Right && px.X > px.Columns / 2);
             return high ? Pelt.Grain(px.X + (int)px.Face * 7, px.Y / 3, 47, 4) == 0 ? HairLight : Hair : Skin;
         });
-        Hairdo(m, l);
+        Hairdo(m, l, worn.Helmet > 0);
         foreach (var side in (float[])[-1, 1])
             m.Box(Limb.Head, At(side * 0.2f, 1.59f, 0), At(0.035f, 0.09f, 0.07f), _ => Skin);
-        Finery(m, l);
+        Finery(m, l, worn);
 
-        Limbs(m, 0.7f, 1.3f, l.Woman ? 0.27f : 0.3f, Cloth(Trousers, 0x161830, Cloak, 49), Boot, Sole, Leather, tunic, Skin, Thread, true);
+        var shoulder = l.Woman ? 0.27f : 0.3f;
+        var width = l.Woman ? 0.41f : 0.46f;
+        Limbs(m, 0.7f, 1.3f, shoulder, Cloth(Trousers, 0x161830, Cloak, 49), Boot, Sole, Leather, tunic, Skin, Thread, true, worn.Boots == 0);
+        // Ce qu'on porte par-dessus.
+        if (worn.Helmet > 0) WearHelmet(m, worn.Helmet);
+        if (worn.Chest > 0) WearChest(m, worn.Chest, width, 1.3f, shoulder);
+        if (worn.Legs > 0) WearLegs(m, worn.Legs, width, worn.Chest > 0);
+        if (worn.Boots > 0) WearBoots(m, worn.Boots);
+        if (worn.Cape > 0) WearCape(m, worn.Cape, worn.Chest > 0);
+        if (worn.Talisman > 0) WearTalisman(m, worn.Talisman, worn.Chest > 0);
         return new(Species.Veilleur, "Veilleur", "Toi et tes amis, vus par les autres. " + l.Name + ".", 4.3f, 6.8f, m.Pivots) { Triangles = m.Tris };
     }
 

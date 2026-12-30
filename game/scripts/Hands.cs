@@ -13,7 +13,9 @@ public sealed partial class Hands : Node3D
         VertexColorUseAsAlbedo = true,
     };
     private readonly Node3D _holder = new();
-    private readonly MeshInstance3D _arm;
+    private MeshInstance3D _arm;
+    /// <summary>Rang du plastron porté : la manche le montre.</summary>
+    private int _chest;
     private Node3D? _item;
     /// <summary>L'objet tenu est enchanté : un reflet passe dessus.</summary>
     public bool Enchanted;
@@ -42,6 +44,19 @@ public sealed partial class Hands : Node3D
     /// <summary>Appelé à chaque bouchée ou gorgée.</summary>
     public Action? Chew;
     public bool Eating => _eat < 1;
+
+    /// <summary>Change la manche quand on change de plastron.</summary>
+    public void Wear(int chest)
+    {
+        if (chest == _chest) return;
+        _chest = chest;
+        var old = _arm;
+        _arm = Arm();
+        _arm.Transform = old.Transform;
+        _arm.Visible = old.Visible;
+        AddChild(_arm);
+        old.QueueFree();
+    }
 
     public Hands(BlockMaterials materials)
     {
@@ -233,6 +248,22 @@ public sealed partial class Hands : Node3D
         Part(new Vector3(0.066f, 0.066f, 0.1f), -0.05f, new Color("e3a57c"));   // la main
         Part(new Vector3(0.072f, 0.072f, 0.022f), 0.008f, new Color("5ff5dc")); // le bracelet
         Part(new Vector3(0.082f, 0.082f, 0.22f), 0.128f, new Color("2f4a63"));  // la manche
+        // Le plastron : brassard de cuir, de lunargent ou d'écaille par-dessus la manche.
+        if (_chest > 0)
+        {
+            var (main, edge) = _chest switch
+            {
+                1 => (new Color("8a5834"), new Color("d9b060")),
+                2 => (new Color("8ea8cc"), new Color("eef6ff")),
+                _ => (new Color("a42434"), new Color("e0ac48")),
+            };
+            Part(new Vector3(0.096f, 0.096f, 0.15f), 0.11f, main);
+            foreach (var at in (float[])[0.035f, 0.185f]) Part(new Vector3(0.102f, 0.102f, 0.016f), at, edge);
+            // Une arête, une couture ou des écailles sur le dessus.
+            for (var i = 0; i < (_chest == 2 ? 1 : 4); i++)
+                Part(new Vector3(_chest == 1 ? 0.012f : 0.024f, 0.104f, _chest == 2 ? 0.14f : 0.018f), _chest == 2 ? 0.11f : 0.064f + i * 0.031f,
+                    _chest == 3 && i % 2 == 0 ? new Color("ff8a3a") : edge);
+        }
         var mesh = st.Commit();
         mesh.SurfaceSetMaterial(0, _paint);
         return new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
