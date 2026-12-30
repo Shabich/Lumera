@@ -410,3 +410,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Capes, bottes et talismans en quatre qualités, tous fabricables (seul le meilleur de chaque sorte compte). Icônes vues en photo ; les effets pas encore essayés en jouant. Monter la version à la prochaine publication.
 - Capes : planer de 4 à 30 s selon la rareté. Bottes : moins de dégâts. Talisman : il éclaire. Enchantements de Dorrun (Endurance, Creuse-montagne) à l'autel. Pas encore essayés en jouant.
 - Courir fatigue : 8 s sans bottes, de 14 à 45 s avec, puis ça se recharge. Testé par dotnet test, pas encore en jouant.
+- Sanctuaire de Dorrun dans le monde (environ un tous les 2 400 blocs), colonne de lumière, autel. Vu en photo ; la marche, la carte après un échange et le plein écran restent à essayer.
