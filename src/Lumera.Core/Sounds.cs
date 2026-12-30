@@ -21,6 +21,7 @@ public enum Sound
     VoixGolemMontagne, VoixGuivreCavernes, VoixHarpieOrage, VoixLeviathanNuages, VoixHydreRoseaux,
     VoixSongecreux, VoixChuchoteur, VoixPantin, VoixMangeReves, VoixBrameNuit, VoixMainRampante,
     VoixEcumeur, VoixCapitaineEcumeur,
+    VoixMeduseCathedrale, VoixNautileSpirale, VoixDragonVarech, VoixBenitier, VoixNudibranche, VoixBernardCitadelle, VoixOursinAstre, VoixCalmarEncre, VoixAnguilleFoudre, VoixScaphandrier, VoixVerCheminee,
     // Les sensations : coup reçu, coup donné, bloc qu'on frappe, repas, boisson.
     Aie, Impact, Toc, Croque, Gorgee,
     // La plante-mâchoire qui referme ses gueules.

@@ -1,7 +1,7 @@
 namespace Lumera.Core;
 
 /// <summary>Le pays d'une créature du bestiaire.</summary>
-public enum Land { Meadow, Jungle, Canyon, Mist, Lake, Sea, Sky, Cave }
+public enum Land { Meadow, Jungle, Canyon, Mist, Lake, Sea, Sky, Cave, Abyss }
 
 /// <summary>Sa façon de se déplacer : à pied, à la surface d'un lac, entre deux eaux, au fond, ou en l'air.</summary>
 public enum Motion { Walk, Float, Swim, Seabed, Fly }
@@ -59,6 +59,18 @@ public sealed partial class Wildlife
         [Species.DauphinComete] = new(Land.Sea, Motion.Swim, 3, Height: 1),
         [Species.PoissonAbysses] = new(Land.Sea, Motion.Swim, 2, Height: -1),
         [Species.HomardForteresse] = new(Land.Sea, Motion.Seabed, Rare: true),
+        // Les abysses : appelées par leur contrée (voir AbyssLife), jamais par le tirage ordinaire.
+        [Species.MeduseCathedrale] = new(Land.Abyss, Motion.Swim, Rare: true),
+        [Species.NautileSpirale] = new(Land.Abyss, Motion.Swim, 3),
+        [Species.DragonVarech] = new(Land.Abyss, Motion.Swim, 3),
+        [Species.Benitier] = new(Land.Abyss, Motion.Seabed, 2),
+        [Species.Nudibranche] = new(Land.Abyss, Motion.Seabed, 3),
+        [Species.BernardCitadelle] = new(Land.Abyss, Motion.Seabed),
+        [Species.OursinAstre] = new(Land.Abyss, Motion.Seabed, 3),
+        [Species.CalmarEncre] = new(Land.Abyss, Motion.Swim),
+        [Species.AnguilleFoudre] = new(Land.Abyss, Motion.Swim),
+        [Species.Scaphandrier] = new(Land.Abyss, Motion.Seabed),
+        [Species.VerCheminee] = new(Land.Abyss, Motion.Seabed, 3),
         [Species.RaieNuages] = new(Land.Sky, Motion.Fly, Height: 30),
         [Species.ColibriPrisme] = new(Land.Sky, Motion.Fly, 3, Height: 6),
         [Species.LionAile] = new(Land.Sky, Motion.Fly, Height: 20),

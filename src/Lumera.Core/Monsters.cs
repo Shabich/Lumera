@@ -68,6 +68,14 @@ public sealed partial class Wildlife
         // La mer : seulement si tu es dans l'eau.
         [Species.MureneRuban] = new(11, 1.6, 3, 4, Items.Poisson, 1) { Tactic = Tactic.HitAndRun },
         [Species.PoissonAbysses] = new(12, 7, 0.5, 3, (int)Block.Lunargent, 1) { Tactic = Tactic.Shoot, Shot = 0x4AA8FF, Choke = 1.2 },
+        // Les abysses.
+        [Species.OursinAstre] = new(9, 6, 1.2, 6, Abysses.Epine, 3) { Tactic = Tactic.Shoot, Shot = 0xF060C0, Armored = true },
+        [Species.CalmarEncre] = new(13, 8, 1.0, 7, Abysses.Encre, 3) { Tactic = Tactic.Shoot, Shot = 0x180C28, Slow = 0.55 },
+        [Species.AnguilleFoudre] = new(12, 1.8, 3.0, 6, Items.Ecailles, 3) { Tactic = Tactic.Charge, Push = 7, Slow = 0.6 },
+        [Species.Scaphandrier] = new(11, 1.9, 3.2, 14, (int)Block.Lunargent, 2) { Pace = 0.6, Push = 4, Armored = true },
+        [Species.VerCheminee] = new(9, 8, 1.6, 8, Abysses.Coeur, 1) { Tactic = Tactic.Shoot, Shot = 0xFF8828 },
+        // Le bénitier ne bouge pas : il pince qui le touche.
+        [Species.Benitier] = new(2.6, 1.7, 2.5, 10, Abysses.Perle, 2) { Slow = 0.25, Armored = true },
     };
 
     /// <summary>Ceux qui sortent à la nuit tombée, partout en surface.</summary>

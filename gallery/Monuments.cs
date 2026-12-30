@@ -56,6 +56,13 @@ public static class MonumentSurvey
         [MonumentKind.NavireMarchand] = ("Navire marchand", "Un deux-mâts qui fait sa ronde en mer, avec son équipage.", "navire-marchand"),
         [MonumentKind.BarquePeche] = ("Barque de pêche", "Une petite barque à un mât.", "barque-de-peche"),
         [MonumentKind.NaviresPirate] = ("Navire des écumeurs", "Voiles en lambeaux et coffre au butin dans la cabine.", "navire-pirate"),
+        [MonumentKind.StationAbysses] = ("Station des fonds et son phare", "Un dôme de verre au fond de la mer, sa tour d'accès, son quai et ses galeries d'air vers les stations voisines.", null),
+        [MonumentKind.RefugeBulles] = ("Refuge à bulles", "Une petite cloche d'air ; on y entre en traversant le voile.", null),
+        [MonumentKind.Galion] = ("Épave : galion brisé", "Coupé en deux, sa cargaison et ses coffres répandus.", null),
+        [MonumentKind.Barque] = ("Épave : barque retournée", "La quille en l'air, sa prise à côté.", null),
+        [MonumentKind.GrandMat] = ("Épave : le grand mât", "Son mât crève encore la surface.", null),
+        [MonumentKind.VoilierDuCiel] = ("Épave : voilier du ciel", "Un navire aïran tombé des nuages, nageoires de toile et ballon crevé.", null),
+        [MonumentKind.Nef] = ("Épave : nef couchée", "Une grande marchande sur le flanc, cales ouvertes.", null),
         [MonumentKind.Portique] = ("Portique des lacs", "Deux piliers, un linteau et une lanterne qui sortent de l'eau.", null),
         [MonumentKind.Borne] = ("Borne à lanterne", "Un fût de pierre et sa lanterne, dans les lacs.", null),
     };

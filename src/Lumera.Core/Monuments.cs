@@ -6,6 +6,7 @@ public enum MonumentKind
     VillageKitsa, VillageNeli, VillageOrune, VillageAiran, SanctuaireDorrun, ArbreMonde, Cimetiere, GolemMontagne,
     Temple, Colosse, CiteEngloutie, Observatoire, NidDragons, Mine, Bibliotheque, SanctuaireCristal, NidGuivre,
     Autel, NavireMarchand, BarquePeche, NaviresPirate, Portique, Borne, SanctuaireYshael, SanctuaireOume, SanctuaireSeil,
+    StationAbysses, RefugeBulles, Galion, Barque, GrandMat, VoilierDuCiel, Nef,
 }
 
 /// <summary>Le paysage à la surface.</summary>
@@ -138,6 +139,30 @@ public sealed partial class TerrainGenerator
                 };
                 yield return new(kind, ship.X, WorldConst.SeaLevel, ship.Z, 0, null, ship);
             }
+
+        if (HasAbysses)
+        {
+            // Une construction des fonds se rebâtit telle qu'elle est dans le monde, sans la mer autour.
+            foreach (var (cx, cz) in Cells(StationCell))
+                if (StationIn(cx, cz) is { } s && In(s.X, s.Z))
+                    yield return new(MonumentKind.StationAbysses, s.X, s.Floor, s.Z, 20, PlaceAirWorks);
+            foreach (var (cx, cz) in Cells(RefugeCell))
+                if (RefugeIn(cx, cz) is { } f && In(f.X, f.Z))
+                    yield return new(MonumentKind.RefugeBulles, f.X, f.Floor, f.Z, 6, PlaceAirWorks);
+            foreach (var (cx, cz) in Cells(WreckCell))
+                if (WreckIn(cx, cz) is { } w && In(w.X, w.Z))
+                {
+                    var kind = w.Kind switch
+                    {
+                        WreckKind.Galion => MonumentKind.Galion,
+                        WreckKind.Barque => MonumentKind.Barque,
+                        WreckKind.GrandMat => MonumentKind.GrandMat,
+                        WreckKind.Ciel => MonumentKind.VoilierDuCiel,
+                        _ => MonumentKind.Nef,
+                    };
+                    yield return new(kind, w.X, w.Floor, w.Z, Wreck.Reach, PlaceWrecks);
+                }
+        }
 
         if (Options.Structures)
             foreach (var (cx, cz) in Cells(StoneCell))
