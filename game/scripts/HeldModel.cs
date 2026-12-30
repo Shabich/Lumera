@@ -9,7 +9,7 @@ namespace Lumera.Game;
 /// </summary>
 public static class HeldModel
 {
-    private enum Grip { Block, Tool, Plant, Thing, Can, Bow, Shield }
+    private enum Grip { Block, Panel, Tool, Plant, Thing, Can, Bow, Shield }
 
     private static readonly System.Collections.Generic.Dictionary<(int, Material), (Mesh Mesh, Grip Grip, float Size, Vector3 Anchor, Vector3 Middle)> Known = [];
 
@@ -34,7 +34,6 @@ public static class HeldModel
         Arms.Dague => (0.72f, Vector3.Zero),
         Arms.Pavois => (0.95f, new Vector3(-0.14f, 0.13f, 0)),
         Arms.Sarbacane or Arms.BatonEclats or Arms.Fouet => (0.9f, new Vector3(-0.03f, -0.04f, 0)),
-        Arms.Fronde or Arms.Volant or Arms.PotBraise => (0.6f, new Vector3(-0.03f, 0, 0)),
         _ => (1, Vector3.Zero),
     };
 
@@ -60,8 +59,12 @@ public static class HeldModel
             // Sa propre main : l'objet est centré, posé comme dans les jeux de blocs (Hands le place à droite).
             var (turned, moved, scale) = grip switch
             {
-                Grip.Block => (Turn(Vector3.Up, 45), Vector3.Zero, 0.4f * size / 0.105f),
-                Grip.Can => (Turn(Vector3.Up, 148), Vector3.Zero, 0.4f),
+                // La main est au bord bas de l'écran : on remonte ce qui n'a pas de manche, pour le voir entier.
+                Grip.Block => (Turn(Vector3.Up, 45), new Vector3(0, 0.14f, 0), 0.36f * size / 0.105f),
+                Grip.Panel => (Turn(Vector3.Up, -34), new Vector3(0, 0.17f, 0), 0.34f * size / 0.105f),
+                Grip.Can => (Turn(Vector3.Up, 148), new Vector3(-0.04f, 0.17f, 0), 0.34f),
+                // Les objets plats restent petits, dans le coin : ils ne doivent pas cacher le paysage.
+                Grip.Thing or Grip.Plant => (Turn(Vector3.Up, -32) * Turn(Vector3.Back, 8), new Vector3(-0.02f, 0.17f, 0), 0.32f),
                 Grip.Bow => (Stand(Vector3.Up, new Vector3(-0.8f, 0, -0.6f)), new Vector3(0, 0.07f, 0), 0.6f),
                 Grip.Shield => (Turn(Vector3.Up, -18), new Vector3(0.03f, -0.02f, 0), 0.56f),
                 // Ramené un peu vers l'intérieur, pour que la lame reste entière à l'écran.
@@ -75,7 +78,7 @@ public static class HeldModel
             // La main d'un ami : saisi par le bas, à l'échelle de son personnage.
             var (turned, moved) = grip switch
             {
-                Grip.Block => (Basis.Identity, new Vector3(0, -0.01f, -0.04f)),
+                Grip.Block or Grip.Panel => (Basis.Identity, new Vector3(0, -0.01f, -0.04f)),
                 Grip.Tool => (Turn(Vector3.Right, -90) * Turn(Vector3.Up, -90) * Turn(Vector3.Back, 45), Vector3.Zero),
                 Grip.Can => (Turn(Vector3.Up, 80), new Vector3(0, -0.01f, -0.04f)),
                 // Bras baissé, l'arc est couché vers l'avant ; bras tendu, il se dresse.
@@ -105,7 +108,9 @@ public static class HeldModel
                 var size = high - low;
                 // Le pied du volume au point de saisie ; les petites formes ne sont pas grossies à l'excès.
                 var anchor = new Vector3((low.X + high.X) / 2, low.Y, (low.Z + high.Z) / 2);
-                return (WorldView.ToMesh(data, materials.Solid), Grip.Block,
+                // Une plaque (cadre, tableau, panneau, volets…) : à montrer de face, pas par la tranche.
+                var flat = size.Z < 0.25f && size.X > 0.4f;
+                return (WorldView.ToMesh(data, materials.Solid), flat ? Grip.Panel : Grip.Block,
                     0.105f / Math.Max(0.6f, Math.Max(size.X, Math.Max(size.Y, size.Z))), anchor,
                     new Vector3(anchor.X, (low.Y + high.Y) / 2, anchor.Z));
             }
