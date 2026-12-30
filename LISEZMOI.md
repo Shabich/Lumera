@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.43.0 : entre amis.** La liste « Mes amis », les demandes à accepter, les invitations, et de nouveaux décors dans les mondes neufs.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.44.0 : le colibri.** Les objets tombent au sol et se jettent, les mises à jour montrent leur progression et deviennent légères, et le jeu a son icône.
 
 ## Lancer le jeu
 
@@ -98,7 +98,7 @@ On commence les mains vides. **Garde le clic gauche enfoncé** pour casser : le 
 ### Les objets par terre
 
 - Ce qu'on casse (et le butin des créatures) tombe en petit et flotte au sol. **Passe à côté** pour le ramasser.
-  Si le sac est plein, l'objet reste là. Il disparaît au bout de 5 minutes.
+  Si le sac est plein, l'objet reste là. Il disparaît au bout de 115 minutes.
 - **Jeter** : la touche A (clavier français) jette un objet de la main, **Ctrl + A** toute la pile. Dans le sac,
   elle jette l'objet sous la souris. On peut aussi **glisser** un objet hors de la fenêtre du sac, ou le prendre
   puis cliquer dehors (clic gauche : la pile ; clic droit : un seul).

@@ -127,3 +127,13 @@ Vague 3
 
 Toujours au plan : carte-boussole (repères nommés), et toute idée utile (initiatives permises).
 - Biome des fonds marins (demande du 30/12) : tunnels d'air, créatures du fond, épaves de bateaux… « soit super créatif ». Précision : épaves partout ; le biome seulement dans les abysses (eau très profonde), avec plus d'espèces abyssales.
+
+## Demandes à faire (30/12, soir)
+
+- [ ] Lit d'au moins 2 blocs de long ; on s'allonge dedans pour dormir ; à plusieurs, le jour ne se lève que quand tout le monde dort.
+- [ ] Option à la création du monde : en survie, à la mort, les affaires tombent au sol.
+- [x] Objets au sol : ils restent 15 minutes puis disparaissent (les affaires perdues à la mort viendront avec l'option ci-dessus).
+- [ ] Tortue géante : corriger son volume (elle peut rester coincée dans un arbre) et pouvoir monter dessus.
+- [ ] Créatures plus résistantes, avec des points de vie cohérents selon l'espèce.
+- [ ] Barre d'expérience : minerais minés, monstres tués, succès. Gardée dans le profil du joueur, quel que soit le monde.
+- [ ] Essais en jeu à corriger (déjà en 0.43.0) : bâton d'éclats sans munition ; porte qu'on ne peut pas refermer en visant le haut.

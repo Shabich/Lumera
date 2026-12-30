@@ -278,6 +278,8 @@ public sealed partial class Game
     private string Aimed() => Target() is { } h ? $"vise {Now(h.Block)} en {h.Block.X - _spot.X},{h.Block.Y - _spot.Y},{h.Block.Z - _spot.Z}" : "ne vise rien";
     private string Bagged() => string.Join(", ", _bag.Slots.Where(s => s is not null).Select(s => $"{ItemName(s!.Item)} ×{s.Count}"));
 
+    private ulong _broken;
+
     private async Task Mine(BlockPos p, double seconds)
     {
         await Aim(p);
@@ -285,6 +287,7 @@ public sealed partial class Game
         var until = Godot.Time.GetTicksMsec() + (ulong)(seconds * 1000);
         var was = Now(p);
         while (Godot.Time.GetTicksMsec() < until && Now(p) == was) await Pause(0.02);
+        _broken = Godot.Time.GetTicksMsec();
         SendButton(MouseButton.Left, false);
         await Pause(0.2);
         if (Now(p) != was) await Collect();
@@ -381,7 +384,8 @@ public sealed partial class Game
     {
         var start = Godot.Time.GetTicksMsec();
         await Mine(p, 12);
-        return (Godot.Time.GetTicksMsec() - start) / 1000.0;
+        // Le temps de casser seulement : aller ramasser ensuite ne compte pas.
+        return (_broken - start) / 1000.0;
     }
 
     private Creature Beast(Species species, int x, int z)
@@ -591,6 +595,8 @@ public sealed partial class Game
         Check("la pelle creuse la terre plus vite", fast < slow * 0.7, $"pelle={fast:F2}s sans={slow:F2}s");
         Set(soil.Offset(0, 1, 0), Block.Air);
         Array.Clear(_bag.Slots);
+        // Sans rien dessous, la terre tomberait dans le vide sous le plancher d'essai.
+        Set(soil.Offset(0, -1, 0), Block.Pierre);
         await Mine(soil, 5);
         Check("un sentier cassé rend de la terre", Now(soil) == Block.Air && Have(Block.Terre) == 1, Bagged());
     }

@@ -30,7 +30,7 @@ public sealed class DroppedItems
 {
     /// <summary>Jamais plus : au-delà, le plus ancien disparaît.</summary>
     public const int Max = 256;
-    public const double LifeSeconds = 300, BreakDelay = 0.5, ThrowDelay = 2;
+    public const double LifeSeconds = 900, BreakDelay = 0.5, ThrowDelay = 2;
     /// <summary>Distance de ramassage, à plat.</summary>
     public const double PickupRadius = 1.5;
     private const double Half = 0.125, Gravity = 18, MergeRadius = 1;
