@@ -63,7 +63,7 @@ public sealed record Succession(int Epoch, string WorldId, Peer Host, IReadOnlyL
 /// <summary>Ce qu'une partie ouverte annonce d'elle avant même qu'on se présente.</summary>
 public readonly record struct Claim(int Players, int Epoch, string Key, long World)
 {
-    /// <summary>L'empreinte d'un monde : on reconnaît le sien sans publier son identifiant.</summary>
+    /// <summary>L'empreinte d'un monde ou d'une identité : on les reconnaît sans les publier.</summary>
     public static long Tag(string worldId) =>
         BitConverter.ToInt64(SHA256.HashData(Encoding.UTF8.GetBytes("lumera:monde:" + worldId)));
 

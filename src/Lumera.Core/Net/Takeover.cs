@@ -252,7 +252,9 @@ public sealed class RivalWatch(NetPaths net)
             if ((Msg)r.ReadByte() != Msg.Challenge) return null;
             r.ReadExact(64);
             int epoch = r.ReadInt32(), players = r.ReadByte();
-            return (peer, new Claim(players, epoch, peer.Key, r.ReadInt64()));
+            var world = r.ReadInt64();
+            // Une autre partie (parfois la nôtre) peut répondre à une ancienne adresse : ce n'est pas lui.
+            return r.ReadInt64() == Claim.Tag(peer.Key) ? (peer, new Claim(players, epoch, peer.Key, world)) : null;
         }
         catch (Exception e) when (e is SocketException or IOException or OperationCanceledException or InvalidDataException
                                       or ArgumentException) { return null; }

@@ -300,6 +300,7 @@ public sealed class HostSession : Session
             w.Write(Epoch);
             w.Write((byte)(LiveGuests + 1));
             w.Write(Claim.Tag(WorldId));
+            w.Write(Claim.Tag(_identity.PublicKey));
         }));
     }
 

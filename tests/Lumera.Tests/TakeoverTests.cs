@@ -437,6 +437,28 @@ public sealed class TakeoverTests : IDisposable
     }
 
     [Fact]
+    public void UneVieilleAdresseQuiNousRamenneANousMemesNeCompteePas()
+    {
+        // Tous sur la même machine : l'ancienne adresse de l'hôte devient celle du successeur.
+        var a = Host();
+        var b = New("Brume");
+        var successor = new Player
+        {
+            Name = "Cime", World = b.World,
+            Net = new NetPaths(IPAddress.Loopback, a.Host!.Port) { Turn = b.Net.Turn, Watch = b.Net.Watch },
+        };
+        _players.Remove(b);
+        Attach(successor);
+        _players.Add(successor);
+        Enter(successor, ClientSession.ConnectAsync("127.0.0.1", a.Host.Port, Code, "Cime", successor.Identity).Result);
+        a.Kill();
+        Until(() => successor.Host is not null);
+        For(2);
+        Assert.NotNull(successor.Host);
+        Assert.DoesNotContain(successor.Notices, n => n.Contains("se rejoignent"));
+    }
+
+    [Fact]
     public void UnInviteQuiQuitteNEstPasCherche()
     {
         var a = Host();
