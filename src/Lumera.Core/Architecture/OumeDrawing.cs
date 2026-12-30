@@ -325,7 +325,7 @@ internal sealed partial class OumeDrawing
             if (d > 16.8) return y == -6 && d > 18 ? K(Lacs, "Frise") : Stone(x, y, z);
             if (y == -10) return d < 8.4 && (int)(d + 0.5) % 3 == 0 ? K(Lacs, "Mosaïque") : d < 10 ? K(Lacs, "Carrelage") : K(Lacs, "Parquet");
             // Le plafond de vitrail sous le miroir d'eau reste tel quel.
-            if (y == -2) return d is > 4.3 and <= 9 ? (Block)_c[x, y, z] : K(Lacs, "Lambris");
+            if (y == -2) return d is > 4.3 and <= 9 ? (Block)_c[x, y, z] : (x % 4 == 0 || z % 4 == 0 ? K(Ciel, "Pierre polie") : K(Lacs, "Pierre polie"));
             return Block.Air;
         });
         // La muraille intérieure de la rotonde et les cloisons des quatre salles.
