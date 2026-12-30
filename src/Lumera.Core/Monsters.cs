@@ -153,6 +153,8 @@ public sealed partial class Wildlife
         c.Wounds += blade > 0 ? 4 + 2 * blade : tool ? 4 : armored ? 1 : 2;
         var dies = c.Wounds >= Health(c.Species) * 2;
         Struck(c, by, dies);
+        // Les chasseurs de nuit, paisibles de jour, se défendent quand on les frappe.
+        if (!dies && monster && menace!.NightOnly) c.Anger = Grudge;
         if (!dies) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);
         return Slay(c, name, looting);
     }

@@ -15,6 +15,9 @@ public sealed partial class Game
         public required Vector3 To;
         public float Sign, Half, Top, Speed, Floor, Ceiling;
         public double Age, Motes;
+        /// <summary>Morte à bord : le corps voyage avec le navire, à cette place du pont.</summary>
+        public Ship? Aboard;
+        public double U, V;
     }
 
     private readonly List<Dead> _dead = [];
@@ -79,6 +82,17 @@ public sealed partial class Game
         }
     }
 
+    /// <summary>Test : un coup à chacune des bêtes mises en scène, pour qu'elle attaque.</summary>
+    public void TestShooters()
+    {
+        foreach (var c in _doomed)
+        {
+            // Face au joueur.
+            c.Yaw = 0;
+            _wildlife.Interact(c.Id, Wildlife.Strike(0), Myself);
+        }
+    }
+
     /// <summary>Test : les frappe jusqu'à les vaincre ; la dernière ne reçoit qu'un coup.</summary>
     public void TestDeaths(string names)
     {
@@ -117,6 +131,10 @@ public sealed partial class Game
             Sign = local.X > 0.05f ? -1 : local.X < -0.05f ? 1 : blow.Id % 2 == 0 ? 1 : -1,
         });
         view.Scale = Vector3.One * size;
+        if (_world.ShipNear(at.X, at.Y, at.Z) is not { } ship) return;
+        var body = _dead[^1];
+        body.Aboard = ship;
+        (body.U, body.V) = ship.PoseAt(_world.SailTime).Local(at.X, at.Z);
     }
 
     private void UpdateCorpses(double delta)
@@ -137,6 +155,11 @@ public sealed partial class Game
             var p = dead.View.Position;
             var slide = (float)Math.Min(1, delta * 12);
             (p.X, p.Z) = (Mathf.Lerp(p.X, dead.To.X, slide), Mathf.Lerp(p.Z, dead.To.Z, slide));
+            if (dead.Aboard is { } ship)
+            {
+                var (x, z) = ship.PoseAt(_world.SailTime).World(dead.U, dead.V);
+                (p.X, p.Z) = ((float)x, (float)z);
+            }
             if (dead.Fall == Fall.Drop && p.Y > dead.Floor)
             {
                 dead.Speed += (float)delta * 16;

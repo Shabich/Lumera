@@ -78,11 +78,20 @@ public sealed partial class Wildlife
         c.Anger -= dt;
         var foe = players.OrderBy(p => Distance2(c, p)).First();
         var way = WayOf(c.Species);
-        if (Ripostes.TryGetValue(c.Species, out var menace) && world.Generator.Options.Mode != GameMode.Creatif)
+        if (world.Generator.Options.Mode != GameMode.Creatif)
         {
-            Chase(world, c, menace, way, foe, dt);
-            if (c.Anim == Anim.Curieux) c.Anim = Anim.Riposte;
-            return;
+            if (Ripostes.TryGetValue(c.Species, out var menace))
+            {
+                Chase(world, c, menace, way, foe, dt);
+                if (c.Anim == Anim.Curieux) c.Anim = Anim.Riposte;
+                return;
+            }
+            // Un chasseur de nuit frappé de jour : son attaque est déjà sa pose « Curieux ».
+            if (Monsters.TryGetValue(c.Species, out menace))
+            {
+                Chase(world, c, menace, way, foe, dt);
+                return;
+            }
         }
         c.Yaw = (float)Math.Atan2(-(c.X - foe.X), -(c.Z - foe.Z));
         c.Anim = way == Motion.Fly ? Anim.Vol : Anim.Fuite;
@@ -154,6 +163,10 @@ public sealed partial class Wildlife
             case Motion.Seabed:
                 var bed = world.Generator.HeightAt((int)Math.Floor(c.X + dx), (int)Math.Floor(c.Z + dz));
                 if (Math.Abs(bed + 1 - c.Y) <= 1.5 && Water(world, c.X + dx, bed + 1.5, c.Z + dz)) (c.X, c.Y, c.Z) = (c.X + dx, bed + 1, c.Z + dz);
+                break;
+            case Motion.Float:
+                // À la surface de l'eau, sans jamais monter en l'air ni gagner la berge.
+                if (Water(world, c.X + dx, WorldConst.SeaLevel, c.Z + dz)) (c.X, c.Z) = (c.X + dx, c.Z + dz);
                 break;
             default:
                 var clear = way == Motion.Swim ? Water(world, c.X + dx, c.Y + climb, c.Z + dz) : world.Peek(Cell(c.X + dx, c.Y + climb, c.Z + dz)) == Block.Air;

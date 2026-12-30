@@ -1,0 +1,82 @@
+namespace Lumera.Core;
+
+/// <summary>Ce que devient un projectile : il file encore, il touche, ou il s'écrase (mur ou fin de course).</summary>
+public enum ShotFate { Flying, Hit, Gone }
+
+/// <summary>
+/// La boule lancée par un tireur : elle vole tout droit vers l'endroit visé au départ.
+/// Un mur l'arrête, et un pas de côté suffit à l'éviter.
+/// </summary>
+public sealed class Shot
+{
+    public const double Speed = 14, Touch = 0.7;
+    /// <summary>Secondes entre deux tirs ; un tir qui touche fait les dégâts de tout cet intervalle.</summary>
+    public const double Volley = 1.1;
+
+    public double X { get; private set; }
+    public double Y { get; private set; }
+    public double Z { get; private set; }
+    private readonly double _dx, _dy, _dz;
+    private double _left;
+
+    private Shot(double x, double y, double z, double dx, double dy, double dz, double range) =>
+        (X, Y, Z, _dx, _dy, _dz, _left) = (x, y, z, dx, dy, dz, range);
+
+    /// <summary>Tire du point de départ vers la poitrine visée ; la course continue un peu au-delà.</summary>
+    public static Shot Aim((double X, double Y, double Z) from, (double X, double Y, double Z) to)
+    {
+        double dx = to.X - from.X, dy = to.Y - from.Y, dz = to.Z - from.Z;
+        var far = Math.Max(0.01, Math.Sqrt(dx * dx + dy * dy + dz * dz));
+        return new(from.X, from.Y, from.Z, dx / far, dy / far, dz / far, far + 5);
+    }
+
+    /// <summary>Avance la boule. (px, py, pz) : les pieds de celui qu'elle peut toucher, là où il est maintenant.</summary>
+    public ShotFate Fly(Func<BlockPos, Block?> blockAt, double px, double py, double pz, double dt)
+    {
+        for (var way = Speed * dt; way > 0; way -= 0.25)
+        {
+            var step = Math.Min(0.25, way);
+            (X, Y, Z) = (X + _dx * step, Y + _dy * step, Z + _dz * step);
+            double ux = X - px, uz = Z - pz, uy = Y - Math.Clamp(Y, py + 0.2, py + 1.6);
+            if (ux * ux + uy * uy + uz * uz < Touch * Touch) return ShotFate.Hit;
+            if (blockAt(new((int)Math.Floor(X), (int)Math.Floor(Y), (int)Math.Floor(Z))) is { } b && Blocks.IsSolid(b))
+                return ShotFate.Gone;
+            if ((_left -= step) <= 0) return ShotFate.Gone;
+        }
+        return ShotFate.Flying;
+    }
+}
+
+public sealed partial class Wildlife
+{
+    /// <summary>L'attaque à distance en cours de cette créature ; null si elle ne tire pas.</summary>
+    public static Menace? Shooting(Creature c)
+    {
+        var menace = c.Anim switch
+        {
+            Anim.Curieux => Monsters.GetValueOrDefault(c.Species),
+            Anim.Riposte => Ripostes.GetValueOrDefault(c.Species),
+            _ => null,
+        };
+        return menace is { Tactic: Tactic.Shoot } ? menace : null;
+    }
+
+    /// <summary>D'où part son tir : devant elle, à la hauteur de sa tête (haut pour un dragon, bas pour une salamandre).</summary>
+    public static (double X, double Y, double Z) Muzzle(Creature c)
+    {
+        var (half, _, top) = Hitbox(c.Species);
+        return (c.X - Math.Sin(c.Yaw) * half, c.Y + top * 0.65, c.Z - Math.Cos(c.Yaw) * half);
+    }
+
+    /// <summary>Vrai si aucun bloc plein ne sépare la créature de la poitrine de sa victime.</summary>
+    public static bool Sees(Func<BlockPos, Block?> blockAt, Creature c, double x, double y, double z)
+    {
+        double dx = x - c.X, dy = y + 1.2 - (c.Y + 0.8), dz = z - c.Z;
+        var far = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        for (var t = 0.2; t < far - 0.2; t += 0.2)
+            if (blockAt(new((int)Math.Floor(c.X + dx * t / far), (int)Math.Floor(c.Y + 0.8 + dy * t / far), (int)Math.Floor(c.Z + dz * t / far))) is { } b &&
+                Blocks.IsOpaque(b))
+                return false;
+        return true;
+    }
+}

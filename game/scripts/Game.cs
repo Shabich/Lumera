@@ -460,11 +460,12 @@ public sealed partial class Game : Node3D
         }
         // Les monstres qui nous touchent blessent ; chacun le calcule chez soi.
         foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
-            if (!Creative && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out var menace))
+            // Les tireurs ne blessent qu'avec leurs boules (voir Volleys) ; les autres pas à travers un mur.
+            if (!Creative && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out var menace) && menace.Tactic != Tactic.Shoot &&
+                Wildlife.Sees(_world.PeekAfloat, animal, _body.X, _body.Y, _body.Z))
             {
                 Wildlife.Afflict(animal, menace, _vitals, _body, _world.PeekAfloat, delta);
-                // Les tirs se font sentir quand la boule arrive (voir Volleys).
-                if (menace.Tactic != Tactic.Shoot) Ouch(new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z));
+                Ouch(new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z));
                 if (menace.Steals && _plunder <= 0)
                 {
                     _plunder = 6;
