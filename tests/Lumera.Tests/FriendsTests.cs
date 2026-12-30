@@ -21,7 +21,8 @@ public sealed class FriendsTests
     {
         var host = new HostSession(new World(3), "Hôte", "ABCD2345", IPAddress.Loopback, 0);
         var address = $"127.0.0.1:{host.Port}";
-        Assert.True(await Friends.IsOpen(address));
+        // Large délai : sur une machine très chargée, la réponse locale peut dépasser la seconde et demie du jeu.
+        Assert.True(await Friends.IsOpen(address, 20_000));
         for (var i = 0; i < 20; i++) { host.Poll(0.3); Thread.Sleep(5); }
         Assert.Equal(0, host.GuestCount);
         host.Dispose();

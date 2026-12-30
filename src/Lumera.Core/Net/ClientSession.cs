@@ -36,7 +36,7 @@ public sealed class ClientSession : Session
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-            await client.ConnectAsync(host, port, timeout.Token);
+            await client.ConnectAsync(host, port, timeout.Token).ConfigureAwait(false);
         }
         catch
         {
