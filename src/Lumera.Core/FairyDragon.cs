@@ -8,13 +8,16 @@ namespace Lumera.Core;
 /// </summary>
 public static partial class Creatures
 {
-    private static CreatureModel FairyDragon()
+    private static CreatureModel FairyDragon() => FairyDragon(FairyPalette.Original);
+
+    /// <summary>La même fée-dragon, peinte avec une autre palette : seules les couleurs changent.</summary>
+    private static CreatureModel FairyDragon(FairyPalette c)
     {
-        const int Teal = 0x1E8C8C, Lagoon = 0x35AE9E, Deep = 0x1A5A80, Night = 0x123C5C, Ink = 0x0C2438,
-            Belly = 0xD6F0B4, Cream = 0xF0FAD0, Seam = 0x8CC490,
-            Gold = 0xFFD658, Orange = 0xFF9A30, Flame = 0xF46A34, Coral = 0xE84660, Ember = 0xA8264A,
-            Spot = 0xFFF0A0, Horn = 0x5C3A58, HornRing = 0x7E5470, HornTip = 0xD8B4A8, Claw = 0xF2DEC0,
-            Iris = 0x8CFF4A, Pupil = 0x0A1A10, White = 0xFFFFFF;
+        int Teal = c.Main, Lagoon = c.Light, Deep = c.Deep, Night = c.Night, Ink = c.Ink,
+            Belly = c.Belly, Cream = c.Cream, Seam = c.Seam,
+            Gold = c.Bright, Orange = c.Warm, Flame = c.Blaze, Coral = c.Accent, Ember = c.Edge,
+            Spot = c.Spot, Horn = c.Horn, HornRing = c.HornRing, HornTip = c.HornTip, Claw = c.Claw,
+            Iris = c.Iris, Pupil = c.Pupil, White = 0xFFFFFF;
         var m = new Model();
         static Vector3 P(float x, float y, float z) => new(x, y, z);
         var pelt = new Pelt(Teal, Lagoon, Deep, Night, Belly, Cream, Seam, Coral, Spot, Gold);
@@ -42,7 +45,7 @@ public static partial class Creatures
                 if (x is 6 or 7 && y is 3 or 4)
                 {
                     if (x == 7 && y == 4) return new(White, true);
-                    return x == 7 ? (Paint)Pupil : new(y == 3 ? 0x3FC43A : Iris, true);
+                    return x == 7 ? (Paint)Pupil : new(y == 3 ? c.IrisShade : Iris, true);
                 }
                 if (y == 5 && x is >= 4 and <= 8) return Ink;
                 if ((y == 2 && x is 6 or 7) || (x is 5 or 8 && y is 3 or 4)) return Night;
@@ -70,7 +73,7 @@ public static partial class Creatures
             }
         });
         m.Beam(Limb.Skull, P(0, 1.665f, -0.92f), P(0, 1.655f, -1.31f), 0.145f, 0.062f,
-            px => px.Face == Face.Top ? 0x8A2C48 : px.Face == Face.Bottom ? (px.X % 3 == 2 ? Seam : Belly)
+            px => px.Face == Face.Top ? c.Mouth : px.Face == Face.Bottom ? (px.X % 3 == 2 ? Seam : Belly)
                 : Lagoon);
         foreach (var side in (float[])[-1, 1])
         {
@@ -95,9 +98,9 @@ public static partial class Creatures
                     if (eye < 0.028f) return Ember;
                     if (eye < 0.062f) return new(Spot, true);
                     if (MathF.Abs(MathF.IEEERemainder(angle - 0.18f, 0.55f)) * from.Length() < 0.019f) return Ember;
-                    if (edge < 0.035f) return 0xFF6A6E;
+                    if (edge < 0.035f) return c.FrillEdge;
                     var r = from.Length();
-                    return r < 0.15f ? 0xFFF08A : r < 0.3f ? Gold : Orange;
+                    return r < 0.15f ? c.FrillHeart : r < 0.3f ? Gold : Orange;
                 });
         }
 
