@@ -90,3 +90,5 @@
 Décidé par le propriétaire du projet, après explication du risque : les clés Epic sont incluses **dans le jeu
 téléchargeable** (nécessaire pour jouer par Internet), jamais dans le code du dépôt. Si elles sont détournées :
 supprimer le client sur le portail Epic, en créer un autre et publier une nouvelle version.
+
+- Dépôt protégé (demandé) : `main` ne peut être ni effacée ni réécrite ; les autres passent par une demande à approuver ; les étiquettes `v*` et les fichiers des versions publiées ne changent plus. Pour corriger une version publiée, on en publie une nouvelle.
