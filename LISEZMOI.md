@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.44.0 : le colibri.** Les objets tombent au sol et se jettent, les mises à jour montrent leur progression et deviennent légères, et le jeu a son icône.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.45.0 : la tortue et les rêves.** On dort dans un lit, on chevauche la tortue-montagne, on gagne de l'expérience, et le sac peut tomber à la mort.
 
 ## Lancer le jeu
 
