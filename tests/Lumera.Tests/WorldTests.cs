@@ -156,6 +156,8 @@ public sealed class SaveTests : IDisposable
         world.Place(p, Block.Planches);
         world.Unload(p.Chunk);
         Assert.Equal(Block.Planches, world.GetBlock(p));
+        // L'écriture se fait en arrière-plan : on l'attend avant d'effacer le dossier d'essai.
+        world.Storage!.Flush();
     }
 
     [Fact]
