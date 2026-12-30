@@ -9,7 +9,9 @@
 :root{--nuit:#0d1024;--carte:#171b36;--or:#ffd27a;--texte:#e9ebff;--doux:#a9aed6}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--nuit);color:var(--texte);font:17px/1.55 system-ui,sans-serif}
-header{min-height:88vh;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:40px 20px 56px;background:linear-gradient(180deg,rgba(13,16,36,0) 35%,rgba(13,16,36,.75) 70%,var(--nuit)),url(img/arbre-monde.jpg) center/cover}
+header{min-height:88vh;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:40px 20px 56px;position:relative;isolation:isolate;overflow:hidden}
+.fond{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;background:url(img/arbre-monde.jpg) center/cover}
+header::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(13,16,36,0) 35%,rgba(13,16,36,.75) 70%,var(--nuit))}
 h1{font-size:clamp(56px,12vw,128px);letter-spacing:.14em;color:var(--or);text-shadow:0 4px 0 #6b4a1c,0 0 40px rgba(0,0,0,.6)}
 header p{font-size:clamp(18px,2.5vw,23px);max-width:640px;margin-bottom:28px;text-shadow:0 2px 8px #000}
 .boutons{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
@@ -38,6 +40,7 @@ footer{text-align:center;color:var(--doux);padding:40px 20px;font-size:14px}
 </head>
 <body>
 <header>
+<video class="fond" autoplay muted loop playsinline preload="metadata" poster="img/arbre-monde.jpg" aria-hidden="true"><source src="fond.mp4" type="video/mp4"></video>
 <h1>LUMERA</h1>
 <p>Un monde de blocs et de lumière à explorer, bâtir et défendre entre amis, jusqu’à huit joueurs.</p>
 <div class="boutons"><a class="btn" data-os="mac" data-file="Lumera-macOS.zip" href="https://github.com/Shabich/Lumera/releases/download/v0.40.0/Lumera-macOS.zip"><strong>macOS</strong><span>Télécharger · 166 Mo</span></a><a class="btn" data-os="win" data-file="Lumera-Windows.zip" href="https://github.com/Shabich/Lumera/releases/download/v0.40.0/Lumera-Windows.zip"><strong>Windows</strong><span>Télécharger · 83 Mo</span></a><a class="btn" data-os="linux" data-file="Lumera-Linux.zip" href="https://github.com/Shabich/Lumera/releases/download/v0.40.0/Lumera-Linux.zip"><strong>Linux</strong><span>Télécharger · 75 Mo</span></a></div>
@@ -85,6 +88,8 @@ footer{text-align:center;color:var(--doux);padding:40px 20px;font-size:14px}
 </section>
 <footer>Lumera est en développement : des bogues sont possibles. <a href="https://github.com/Shabich/Lumera">Code source sur GitHub</a></footer>
 <script>
+// Pas de mouvement pour qui l'a désactivé sur son appareil : l'image fixe reste.
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) { const v = document.querySelector(".fond"); v.removeAttribute("autoplay"); v.pause(); }
 // Met en avant le système du visiteur.
 const ua = navigator.userAgent;
 const moi = /Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : /Linux/.test(ua) && !/Android/.test(ua) ? "linux" : null;

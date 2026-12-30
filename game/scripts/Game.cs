@@ -810,6 +810,13 @@ public sealed partial class Game : Node3D
         (_body.X, _body.Y, _body.Z, _body.Flying) = (p[0], p[1], p[2], true);
     }
 
+    /// <summary>Film : la caméra avance droit devant et tourne un peu.</summary>
+    public void Travel(double blocks, double turn)
+    {
+        (_body.X, _body.Z) = (_body.X - Math.Sin(_yaw) * blocks, _body.Z - Math.Cos(_yaw) * blocks);
+        _yaw += (float)turn;
+    }
+
     public void StepBack(double blocks) => (_body.X, _body.Z) = (_body.X + blocks / 2, _body.Z + blocks);
 
     /// <summary>Test : joue l'effet de fusion devant le joueur.</summary>

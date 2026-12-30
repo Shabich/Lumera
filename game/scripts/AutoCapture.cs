@@ -14,6 +14,10 @@ public sealed partial class AutoCapture : Node
         string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
         string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest, bool Friends, bool Map, bool Settings, string? Zoo, bool Alive, bool Farm, string? Ride, string? Whistle, bool Profile, string? Trial, string? Magic, bool Altar, int Jungle, int Canyon, string? At, int Village, bool Talk, bool Rain, int Mist, string? Model, int Lake, string? Farewell, int Island, string? People, int Kit, bool Moving, int Held, int Friend, bool Photo, bool Controls, bool Invite, bool Sea, bool Whale, bool Facings, bool Echos, bool Worlds, bool NewWorld, bool Creative, bool Skin, double Run, int FullScreen)
     {
+        /// <summary>Dossier des images d'un film, et leur nombre.</summary>
+        public string? Film { get; init; }
+        public int FilmFrames { get; init; }
+
         /// <summary>--navire=N : devant le navire le plus proche du départ (1 : sur son pont).</summary>
         public int Ship { get; init; }
         /// <summary>--reperes=1 : des repères d'exemple (face au suivi), 2 : la carte ouverte, 3 : arrivé près, 4 : la saisie d'un nom.</summary>
@@ -85,12 +89,13 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Shrine = map.ContainsKey("sanctuaire") ? Number("sanctuaire", 0) : null, ShrinePitch = map.ContainsKey("pitch") ? (float)Number("pitch", 0) : null, ShrineView = map.GetValueOrDefault("vue"), God = Lumera.Core.Gods.Named(map.GetValueOrDefault("dieu") ?? "")?.God ?? Lumera.Core.God.Dorrun, Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Offering = map.ContainsKey("autel"), Offerings = map.ContainsKey("offrandes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1), Chat = (int)Number("chat", 0), Waypoints = (int)Number("reperes", 0), Deaths = map.GetValueOrDefault("mort"), Shooters = map.GetValueOrDefault("attaque"), Age = Number("age", 1.2), Essentials = (int)Number("essentiels", 0), Arm = map.ContainsKey("arme") ? (int)Number("arme", 0) : null, Pose = (int)Number("pose", 0), FriendArm = map.ContainsKey("amiarme") ? (int)Number("amiarme", 0) : null, Fire = map.ContainsKey("tir"), Arsenal = map.ContainsKey("arsenal"), Trials = map.GetValueOrDefault("essais"), Wardrobe = map.ContainsKey("parure") ? (int)Number("parure", 0) : null, Angle = (float)Number("angle", 0), Gait = map.GetValueOrDefault("allure", "repos"), Figure = (int)Number("peau", 0), Abysses = map.GetValueOrDefault("abysses"), Wearables = map.GetValueOrDefault("inventory") == "2" };
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Shrine = map.ContainsKey("sanctuaire") ? Number("sanctuaire", 0) : null, ShrinePitch = map.ContainsKey("pitch") ? (float)Number("pitch", 0) : null, ShrineView = map.GetValueOrDefault("vue"), God = Lumera.Core.Gods.Named(map.GetValueOrDefault("dieu") ?? "")?.God ?? Lumera.Core.God.Dorrun, Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Offering = map.ContainsKey("autel"), Offerings = map.ContainsKey("offrandes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1), Chat = (int)Number("chat", 0), Waypoints = (int)Number("reperes", 0), Deaths = map.GetValueOrDefault("mort"), Shooters = map.GetValueOrDefault("attaque"), Age = Number("age", 1.2), Essentials = (int)Number("essentiels", 0), Arm = map.ContainsKey("arme") ? (int)Number("arme", 0) : null, Pose = (int)Number("pose", 0), FriendArm = map.ContainsKey("amiarme") ? (int)Number("amiarme", 0) : null, Fire = map.ContainsKey("tir"), Arsenal = map.ContainsKey("arsenal"), Trials = map.GetValueOrDefault("essais"), Wardrobe = map.ContainsKey("parure") ? (int)Number("parure", 0) : null, Angle = (float)Number("angle", 0), Gait = map.GetValueOrDefault("allure", "repos"), Figure = (int)Number("peau", 0), Abysses = map.GetValueOrDefault("abysses"), Wearables = map.GetValueOrDefault("inventory") == "2", Film = map.GetValueOrDefault("film"), FilmFrames = (int)Number("images", 120) };
     }
 
     private readonly Game _game;
     private readonly Options _options;
     private readonly List<double> _frames = [];
+    private int _filmed;
     private double _elapsed, _ready = -1;
     private bool _played, _talked, _struck, _fired;
 
@@ -209,7 +214,7 @@ public sealed partial class AutoCapture : Node
                     _game.TestShooters();
                 }
             }
-            else if (_elapsed > 90) Fail("le monde n'est pas affiché après 90 s");
+            else if (_elapsed > (_options.Film is null ? 90 : 900)) Fail("le monde n'est pas affiché après 90 s");
             return;
         }
         if (_elapsed - _ready < 1) return;
@@ -241,6 +246,16 @@ public sealed partial class AutoCapture : Node
         if (_options.Run > 0) _game.TestRun(_options.Run * delta);
         _frames.Add(delta);
         if (_elapsed - _ready < _options.Wait) return;
+
+        // --film=dossier : une image par pas, pendant que la caméra avance doucement (lancer avec --fixed-fps 30).
+        if (_options.Film is { } folder && _filmed < _options.FilmFrames)
+        {
+            // Fenêtre cachée (autre bureau) : sans ceci, on filmerait toujours la même image.
+            RenderingServer.ForceDraw();
+            GetViewport().GetTexture().GetImage().SaveJpg($"{folder}/{_filmed++:D4}.jpg", 0.92f);
+            _game.Travel(delta * 2.2, delta * 0.025);
+            return;
+        }
 
         // Fenêtre cachée : sans ceci, on enregistrerait une image ancienne.
         RenderingServer.ForceDraw();
