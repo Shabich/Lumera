@@ -415,6 +415,8 @@ public sealed partial class Game : Node3D
         if (_body.Mount is null && _body.Bitten(_world.Peek, out var plant))
         {
             _vitals.Hurt(delta * 3);
+            // Les gueules claquent au rythme des coups ressentis.
+            if (_view.Snap(plant)) _sounds.PlayAt(Sound.Claquement, Center(plant) + Vector3.Up);
             Ouch(Center(plant));
             if (_bite <= 0)
             {
@@ -797,6 +799,7 @@ public sealed partial class Game : Node3D
         DrawMaps(delta);
 
         PlaceCamera();
+        _view.AnimatePlants(frozen ? 0 : delta, _camera.Position, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z));
         Jolt(delta);
         UpdateWeather(delta);
         // La main suit la marche, et s'éclaire comme le paysage.

@@ -17,6 +17,8 @@ public sealed class MeshData
     /// <summary>Part de la lumière du ciel à chaque sommet (1 = dehors, presque 0 au fond des grottes).</summary>
     public readonly List<float> Sky = [];
     public readonly List<int> Indices = [];
+    /// <summary>Les cases où pousse une plante-mâchoire : elle est affichée à part, en volume et animée.</summary>
+    public readonly List<Vector3> Plants = [];
     public bool IsEmpty => Indices.Count == 0;
 }
 
@@ -118,6 +120,11 @@ public static partial class Mesher
             var info = Blocks.Get(block);
             var at = new Vector3(x, y, z);
             var own = (s.Light?.At(x, y, z) ?? 0) / (float)LightField.Max;
+            if (block == Block.PlanteMachoire)
+            {
+                solid.Plants.Add(at);
+                continue;
+            }
             if (info.Shape == Shape.Cross)
             {
                 Cross(solid, at, (int)info.Side, block, x, y, z);
@@ -356,7 +363,6 @@ public static partial class Mesher
             Block.GrandeFeuille => (1.7f, 1.4f),
             Block.Fougere => (1.45f, 1.1f),
             Block.Anemone => (1.25f, 1.2f),
-            Block.PlanteMachoire => (1.6f, 1.5f),
             Block.Clochette => (1.15f, 1.35f),
             Block.CorailRose or Block.CorailBleu or Block.CorailBraise => (1.35f, 1.2f),
             _ => (1f, 1f),
