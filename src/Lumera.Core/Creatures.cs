@@ -1143,22 +1143,100 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         var walks = c.Species == Species.FeeDragon ? c.Anger <= 0 && c.Anim != Anim.Vol : WayOf(c.Species) == Motion.Walk;
         if (!walks) return;
         var next = c.Y - Gravity * dt;
+        var girth = Girth(c.Species);
         for (var y = (int)Math.Floor(c.Y - 0.01); y >= (int)Math.Floor(next); y--)
         {
             if (world.Peek(Cell(c.X, y, c.Z)) is not { } below) return;
-            if (!Blocks.IsSolid(below) && !Blocks.IsWater(below) && !Fluids.IsLava(below)) continue;
+            // Une large bête tient sur ce qui porte n'importe lequel de ses flancs.
+            if (!Blocks.IsSolid(below) && !Blocks.IsWater(below) && !Fluids.IsLava(below) &&
+                !(girth > 0 && Held(world, c.X, y, c.Z, girth))) continue;
             c.Y = Math.Min(c.Y, Math.Max(next, y + 1));
             return;
         }
         c.Y = next;
     }
 
+    /// <summary>Au-delà de cette demi-largeur, une bête compte ses flancs ; les autres restent un point.</summary>
+    private const float Slim = 0.55f, Widest = 3;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Species, float> Girths = new();
+
+    /// <summary>La demi-largeur d'une large bête (mesurée sur son corps et ses pattes), 0 si elle est fine.</summary>
+    public static float Girth(Species s) => Girths.GetOrAdd(s, species =>
+    {
+        var half = 0f;
+        foreach (var t in Creatures.Get(species).Triangles)
+            if (t.Limb is Limb.Body or (>= Limb.LegFL and <= Limb.LegBR))
+                half = MathF.Max(half, MathF.Max(MathF.Abs(t.A.X), MathF.Max(MathF.Abs(t.B.X), MathF.Abs(t.C.X))));
+        return half <= Slim ? 0 : MathF.Min(half * 0.9f, Widest);
+    });
+
+    /// <summary>Les colonnes que couvre un rond de ce rayon.</summary>
+    private static IEnumerable<(int X, int Z)> Footprint(double x, double z, double radius)
+    {
+        for (var bx = (int)Math.Floor(x - radius); bx <= (int)Math.Floor(x + radius); bx++)
+        for (var bz = (int)Math.Floor(z - radius); bz <= (int)Math.Floor(z + radius); bz++)
+        {
+            double nx = x - Math.Clamp(x, bx, bx + 1), nz = z - Math.Clamp(z, bz, bz + 1);
+            if (nx * nx + nz * nz < radius * radius) yield return (bx, bz);
+        }
+    }
+
+    private static bool Held(World world, double x, int y, double z, double radius)
+    {
+        foreach (var (bx, bz) in Footprint(x, z, radius))
+            if (world.Peek(new BlockPos(bx, y, bz)) is { } b && Blocks.IsSolid(b)) return true;
+        return false;
+    }
+
+    /// <summary>La place pour le corps dans cette colonne (l'eau ne gêne pas un flanc).</summary>
+    private static bool Room(World world, int x, int y, int z) =>
+        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && !Fluids.IsLava(a) &&
+        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && !Fluids.IsLava(b);
+
+    /// <summary>
+    /// Le pas d'une large bête : tout son rond doit tenir, et elle se pose sur la plus haute des marches qu'il
+    /// couvre. Déjà prise dans un mur (poussée, apparue là), elle peut bouger tant qu'elle ne s'y enfonce pas plus.
+    /// </summary>
+    private static bool Stride(World world, Creature c, double dx, double dz, int climb, double girth)
+    {
+        double x = c.X + dx, z = c.Z + dz;
+        var y = (int)Math.Floor(c.Y + 0.01);
+        // Les colosses enjambent davantage.
+        if (climb > 0) climb = Math.Max(climb, (int)girth);
+        var up = 0;
+        foreach (var (bx, bz) in Footprint(x, z, girth))
+        {
+            var rise = 0;
+            while (rise <= climb && !Room(world, bx, y + rise, bz)) rise++;
+            if (rise <= climb) up = Math.Max(up, rise);
+        }
+        var level = y + up;
+        if (up == 0)
+        {
+            var drop = 0;
+            while (!Held(world, x, level - 1, z, girth))
+            {
+                if (world.Peek(Cell(x, level - 1, z)) is not { } below || Fluids.IsLava(below) || Blocks.IsWater(below) || ++drop > 3)
+                    return false;
+                level--;
+            }
+        }
+        // Le milieu du corps n'entre ni dans l'eau ni dans un mur.
+        if (!Free(world, (int)Math.Floor(x), level, (int)Math.Floor(z))) return false;
+        var before = Footprint(c.X, c.Z, girth).Count(p => !Room(world, p.X, y, p.Z));
+        if (Footprint(x, z, girth).Count(p => !Room(world, p.X, level, p.Z)) > before) return false;
+        (c.X, c.Y, c.Z) = (x, level, z);
+        return true;
+    }
+
     /// <summary>Avance d'un pas : monte d'un bloc, descend de trois au plus, évite l'eau.</summary>
-    internal static bool Step(World world, Creature c, double dx, double dz, int climb = 1)
+    public static bool Step(World world, Creature c, double dx, double dz, int climb = 1)
     {
         // On regarde un peu plus loin que le pas, pour ne pas entrer la tête dans un mur.
         var length = Math.Sqrt(dx * dx + dz * dz);
         if (length <= 0) return true;
+        if (Girth(c.Species) is > 0 and var girth) return Stride(world, c, dx, dz, climb, girth);
         int ax = (int)Math.Floor(c.X + dx + dx / length * 0.4), az = (int)Math.Floor(c.Z + dz + dz / length * 0.4);
         var y = (int)Math.Floor(c.Y + 0.01);
         if (!Free(world, ax, y, az))
