@@ -8,7 +8,7 @@ public sealed partial class Wildlife
     {
         // Les dragons et les grandes bêtes magiques.
         [Species.Dragon] = Back(14, 4) with { Tactic = Tactic.Shoot, Venom = 3, Shot = 0xFF7830 },          // souffle de feu
-        [Species.FeeDragon] = Back(9, 1.5) with { Tactic = Tactic.Shoot, Slow = 0.6, Shot = 0xFFF0A0 },     // poussière qui éblouit
+        [Species.FeeDragon] = Back(9, 1.5) with { Tactic = Tactic.Shoot, Slow = 0.6, Shot = 0xD0F6FF },     // poussière qui éblouit, à sa couleur (voir ShotColor)
         [Species.Drake] = Back(1.8, 3) with { Tactic = Tactic.Leap },
         [Species.Basilic] = Back(8, 1) with { Tactic = Tactic.Shoot, Slow = 0, Shot = 0xFFD840 },           // regard qui fige
         [Species.Phenix] = Back(10, 2) with { Tactic = Tactic.Shoot, Venom = 4, Shot = 0xFFB030 },          // braises qui brûlent
@@ -43,6 +43,10 @@ public sealed partial class Wildlife
     /// Tout se frappe, sauf les compagnons : le sien à pied (son numéro est négatif)
     /// et la bête qui porte quelqu'un.
     /// </summary>
+    /// <summary>La couleur de ce qu'elle crache : la poussière d'une fée-dragon suit sa robe.</summary>
+    public static int ShotColor(Creature c, Menace menace) => c.Species == Species.FeeDragon
+        ? FairyPalette.All[Creatures.LookOf(c.Species, c.Id)].Colors.Spot : menace.Shot;
+
     public static bool CanBeStruck(Creature c) => c.Id >= 0 && c.Carry <= 0;
 
     private const double Grudge = 18, Fright = 6;

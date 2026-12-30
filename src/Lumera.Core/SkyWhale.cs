@@ -10,6 +10,10 @@ public static partial class Creatures
         const int Back = 0x2E4A86, Side = 0x4A74B8, Belly = 0xD8E8F8, Glow = 0x8FFFF0, Violet = 0xB58CFF, Ink = 0x10142A,
             Moss = 0x5CB878, Leaf = 0x3E9A6E, Bloom = 0xF2A6E8, Bark = 0x7A5A48, Stone = 0xD8D4E4;
         var m = new Model();
+        // Ce qu'on ne traverse pas : les mêmes formes que le dessin, sans le jardin.
+        var solids = new List<WhaleDeck.Solid>();
+        void Firm(Limb limb, float half, float y0, float y1, float z0, float z1) => solids.Add(new(limb,
+            new(0, (y0 + y1) / 2, (z0 + z1) / 2), Quaternion.Identity, new(half, (y1 - y0) / 2, (z1 - z0) / 2)));
         // On dessine au quart, puis on agrandit : huit pixels de texture par bloc.
         const float K = 0.25f;
         static Vector3 V(float x, float y, float z) => new Vector3(x, y, z) * K;
@@ -37,6 +41,8 @@ public static partial class Creatures
             Block(limb, -s.Half + 1.5f, s.Half - 1.5f, s.Bottom, s.Top, s.Z0, s.Z1, Skin(salt, true));
             Block(limb, -s.Half + 0.6f, s.Half - 0.6f, s.Bottom + h * 0.1f, s.Top - h * 0.14f, s.Z0 + 0.05f, s.Z1 - 0.05f, Skin(salt + 1, true));
             Block(limb, -s.Half, s.Half, s.Bottom + h * 0.2f, s.Top - h * 0.32f, s.Z0 + 0.1f, s.Z1 - 0.1f, Skin(salt + 2, true));
+            Firm(limb, s.Half - 0.6f, s.Bottom, s.Top, s.Z0, s.Z1);
+            Firm(limb, s.Half, s.Bottom + h * 0.2f, s.Top - h * 0.32f, s.Z0, s.Z1);
         }
 
         m.Pivots[Limb.Body] = V(0, 5, 0);
@@ -44,6 +50,8 @@ public static partial class Creatures
         // Le museau, la mâchoire claire et la ligne de la bouche.
         Block(Limb.Body, -3.5f, 3.5f, 2.6f, 6, -25.6f, -24, Skin(83, false));
         Block(Limb.Body, -5.2f, 5.2f, 0.9f, 2.6f, -24.6f, -17, px => px.Face is Face.Top ? Ink : px.Y % 5 < 2 ? Pelt.Tone(Belly, 0.8f) : Belly);
+        Firm(Limb.Body, 3.5f, 2.6f, 6, -25.6f, -24);
+        Firm(Limb.Body, 5.2f, 0.9f, 2.6f, -24.6f, -17);
         Block(Limb.Body, -5.25f, 5.25f, 2.55f, 2.95f, -24.65f, -15, _ => Ink);
         foreach (var side in (float[])[-1, 1])
         {
@@ -102,7 +110,12 @@ public static partial class Creatures
             {
                 // Les deux derniers tronçons sont plus courts, pour un bout arrondi.
                 float At(int k) => k == steps.Length ? 1 : k == steps.Length - 1 ? 0.92f : k * 0.82f / (steps.Length - 2);
-                m.Beam(limb, Vector3.Lerp(from, to, At(i)), Vector3.Lerp(from, to, At(i + 1)), steps[i].Wide * K, steps[i].Thick * K, Fin(salt + i));
+                Vector3 a = Vector3.Lerp(from, to, At(i)), b = Vector3.Lerp(from, to, At(i + 1));
+                m.Beam(limb, a, b, steps[i].Wide * K, steps[i].Thick * K, Fin(salt + i));
+                // Le même tour que « Beam ».
+                var d = Vector3.Normalize(b - a);
+                solids.Add(new(limb, (a + b) / 2 / K, Quaternion.CreateFromYawPitchRoll(MathF.Atan2(d.X, d.Z), -MathF.Asin(d.Y), 0),
+                    new(steps[i].Wide / 2, steps[i].Thick / 2, (b - a).Length() / K / 2)));
             }
         }
 
@@ -124,6 +137,6 @@ public static partial class Creatures
         }
         m.Scale(1 / K);
         return new(Species.Baleine, "Baleine céleste",
-            "Immense, elle passe lentement entre les îles flottantes. On peut se poser sur son dos et s'y promener.", 1.6f, 2.2f, m.Pivots) { Triangles = m.Tris };
+            "Immense, elle passe lentement entre les îles flottantes. On peut se poser sur son dos et s'y promener.", 1.6f, 2.2f, m.Pivots) { Triangles = m.Tris, Solids = solids };
     }
 }

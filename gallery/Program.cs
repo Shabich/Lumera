@@ -160,24 +160,18 @@ var catalogue = new Lazy<JsonElement>(() =>
     static string Hex(int color) => $"#{color:x6}";
     string[] Bosses = ["GolemMontagne", "GuivreCavernes", "HarpieOrage", "LeviathanNuages", "HydreRoseaux"];
     // La variante 0 garde l'identifiant de l'espèce : les notes déjà écrites restent en place.
-    // Les couleurs proposées pour la fée-dragon : seulement dans la galerie, juste après l'actuelle.
-    var fairyColors = FairyPalette.Proposals.Select((p, i) => (object)new
-    {
-        id = $"creature:{Species.FeeDragon}:couleur-{i + 1}", kind = "Créatures pacifiques",
-        name = $"Fée-dragon — proposition {i + 1} : {p.Name}", role = p.Role, version = GameInfo.Version,
-        shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(),
-        species = Species.FeeDragon.ToString(), variant = 0, couleur = i + 1, before = (string?)null,
-    }).ToArray();
     var creatures = Creatures.Models.SelectMany(m => Enumerable.Range(0, Creatures.Variants(m.Species)).Select(v => (object)new
     {
         id = v == 0 ? $"creature:{m.Species}" : $"creature:{m.Species}:{v}",
         // Deux rubriques : ceux qui attaquent en survie (les boss compris), et les autres.
         kind = Wildlife.IsMonster(m.Species) || Bosses.Contains(m.Species.ToString()) ? "Monstres" : "Créatures pacifiques",
-        name = Creatures.Variants(m.Species) == 1 ? m.Name : $"{m.Name} {v + 1}", role = Creatures.Get(m.Species, v).Role, version = GameInfo.Version,
+        name = Creatures.Variants(m.Species) == 1 ? m.Name
+            : m.Species == Species.FeeDragon ? $"{m.Name} : {FairyPalette.All[v].Name}" : $"{m.Name} {v + 1}",
+        role = m.Species == Species.FeeDragon ? $"{m.Role} {FairyPalette.All[v].Role}" : Creatures.Get(m.Species, v).Role, version = GameInfo.Version,
         shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(), species = m.Species.ToString(), variant = v,
         // La forme d'avant tes commentaires, gardée sur cet ordinateur pour comparer.
         before = v == 0 && File.Exists(Path.Combine(root, "gallery", "anciennes", $"{m.Species}.json")) ? $"/anciennes/{m.Species}.json" : null,
-    }).Concat(m.Species == Species.FeeDragon ? fairyColors : []));
+    }));
     var sounds = Enum.GetValues<Sound>().Select(sound => new
     {
         id = $"son:{sound}", kind = "Sons", name = Sounds.Name(sound),
@@ -243,20 +237,17 @@ app.MapGet("/anciennes/{name}.json", (string name) =>
 });
 
 // « vignette » : une seule pose au repos, pour les cartes ; les animations viennent au survol.
-app.MapGet("/api/creature/{name}", (HttpContext context, string name, int? v, int? couleur, int? vignette, int? porte) =>
+app.MapGet("/api/creature/{name}", (HttpContext context, string name, int? v, int? vignette, int? porte) =>
 {
     if (!Enum.TryParse<Species>(name, out var species) || !Enum.IsDefined(species)) return Results.NotFound();
     var variant = v ?? 0;
     if (variant < 0 || variant >= Creatures.Variants(species)) return Results.NotFound();
-    // « couleur » : une des palettes proposées pour la fée-dragon (0 : celle du jeu).
-    var color = couleur ?? 0;
-    if (color != 0 && (species != Species.FeeDragon || color < 0 || color > FairyPalette.Proposals.Count)) return Results.NotFound();
     var still = vignette == 1;
     // « porte » : les parures d'un veilleur.
     var worn = species == Species.Veilleur ? Worn.From(porte ?? 0) : default;
-    return Cached(context, $"creature:{species}:{variant}:{color}:{still}:{worn.Code}", "application/json", () =>
+    return Cached(context, $"creature:{species}:{variant}:{still}:{worn.Code}", "application/json", () =>
     {
-    var m = color != 0 ? Creatures.FairyProposal(color - 1) : worn.Code != 0 ? Creatures.Dressed(variant, worn) : Creatures.Get(species, variant);
+    var m = worn.Code != 0 ? Creatures.Dressed(variant, worn) : Creatures.Get(species, variant);
     return JsonSerializer.SerializeToUtf8Bytes(new
     {
         parents = m.Pivots.Keys.Where(l => Creatures.Parent(l) is not null).ToDictionary(l => l.ToString(), l => Creatures.Parent(l).ToString()),

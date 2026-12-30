@@ -91,6 +91,7 @@ public sealed partial class Game : Node3D
 
     public override void _Ready()
     {
+        _deck.Time = c => _animals.TryGetValue(c.Id, out var seen) ? seen.Time : 0;
         _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle, Enchanted = () => _sounds.Play(Sound.Don) };
         _view.ChunkLoaded += _farming.Scan;
         if (MapFile is { } file) _map = WorldMap.Load(file);
@@ -905,7 +906,7 @@ public sealed partial class Game : Node3D
         if (_trial is not null || _ride is not null) return;
         _deck.Carry(_body, Wild);
         _ships.Step(_world, _body, new MoveInput(0, 0, false, false, false), delta);
-        _deck.Settle(_body, Wild);
+        _deck.Settle(_body, Wild, _world.Peek);
         Breathe();
         CatchFall(_world.PeekAfloat);
         Live(delta);
@@ -939,7 +940,7 @@ public sealed partial class Game : Node3D
             Pressed(Act.Jump),
             Pressed(Act.Run),
             Pressed(Act.Descend)), delta);
-        _deck.Settle(_body, Wild);
+        _deck.Settle(_body, Wild, _world.Peek);
         Breathe();
         CatchFall(_world.PeekAfloat);
         Live(delta);

@@ -37,7 +37,7 @@ public partial class Game
             if (best > (menace.Reach + 2) * (menace.Reach + 2)) continue;
             var (fx, fy, fz) = Wildlife.Muzzle(animal);
             var shot = MonsterShot.Aim((fx, fy, fz), (x, y + 1.1, z));
-            var color = new Color(((uint)menace.Shot << 8) | 0xFF);
+            var color = new Color(((uint)Wildlife.ShotColor(animal, menace) << 8) | 0xFF);
             var view = new MeshInstance3D
             {
                 Mesh = new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 },

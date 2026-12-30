@@ -3,12 +3,12 @@ using System.Numerics;
 namespace Lumera.Core;
 
 /// <summary>
-/// La fée-dragon : une vouivre fine au long cou, à la collerette orange et aux grandes ailes à ocelles.
+/// La fée-dragon : une vouivre fine au long cou, à la collerette en éventail et aux grandes ailes à ocelles.
 /// Des volumes droits, des textures en pixels, des voiles découpées.
 /// </summary>
 public static partial class Creatures
 {
-    private static CreatureModel FairyDragon() => FairyDragon(FairyPalette.Original);
+    private static CreatureModel FairyDragon() => FairyDragon(FairyPalette.All[0].Colors);
 
     /// <summary>La même fée-dragon, peinte avec une autre palette : seules les couleurs changent.</summary>
     private static CreatureModel FairyDragon(FairyPalette c)
