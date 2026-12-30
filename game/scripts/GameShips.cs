@@ -48,10 +48,10 @@ public sealed partial class Game
     }
 
     /// <summary>Le bloc de navire visé, ou null.</summary>
-    private (Ship Ship, Block Block)? ShipAhead()
+    private (Ship Ship, Block Block)? ShipAhead(float reach = Reach)
     {
         var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
-        return _world.AimAtShip(_body.X, _body.Y + PlayerBody.EyeHeight, _body.Z, new(d.X, d.Y, d.Z), Reach);
+        return _world.AimAtShip(_body.X, _body.Y + PlayerBody.EyeHeight, _body.Z, new(d.X, d.Y, d.Z), reach);
     }
 
     /// <summary>Clic droit à bord : seul le coffre s'ouvre, le reste du navire ne se modifie pas.</summary>
@@ -95,9 +95,25 @@ public sealed partial class Game
         _hud.Refresh();
     }
 
-    private void Recover()
+    private double _boarded;
+
+    private List<int[]>? SaveBooty() => _booty.Count == 0 ? null : [.. _booty.Select(b => new[] { b.Item, b.Count })];
+
+    private void LoadBooty(List<int[]>? saved)
     {
-        if (_booty.Count == 0 || _world.ShipNear(_body.X, _body.Y, _body.Z) is not { Kind: ShipKind.Pirate }) return;
+        foreach (var entry in saved ?? [])
+            if (entry is [var item, var count] && Items.IsKnown(item) && count > 0) _booty.Add((item, count));
+    }
+
+    private void Recover(double delta)
+    {
+        if (_booty.Count == 0 || _world.ShipNear(_body.X, _body.Y, _body.Z) is not { Kind: ShipKind.Pirate })
+        {
+            _boarded = 0;
+            return;
+        }
+        // Les écumeurs mettent un instant à reparaître : un pont encore vide n'est pas un navire pris.
+        if ((_boarded += delta) < 4) return;
         var wild = Session is ClientSession guest ? guest.Wild : _wildlife.All;
         if (wild.Any(c => Wildlife.IsPirate(c.Species))) return;
         foreach (var (item, count) in _booty) _bag.Keep(item, count);

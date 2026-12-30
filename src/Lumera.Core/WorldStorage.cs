@@ -9,7 +9,7 @@ public sealed record WorldMeta(int Format, long Seed, string GameVersion, string
 
 public sealed record PlayerState(
     double X, double Y, double Z, float Yaw, float Pitch, BagState? Bag = null, VitalsState? Vitals = null,
-    int[]? Home = null, double? Time = null, double? Sail = null);
+    int[]? Home = null, double? Time = null, double? Sail = null, List<int[]>? Booty = null);
 
 /// <summary>Dossier d'un monde : world.json, player.json et un fichier par chunk modifié.</summary>
 public sealed class WorldStorage
