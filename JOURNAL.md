@@ -445,3 +445,5 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Jamais essayé : deux ordinateurs, le relais, l'exclusion réelle d'un salon, Windows et Linux.
 
 - Vues : 130 photos rangées par biome et par lieu.
+- Fluidité mesurée en plein écran (0.40.0, distance 12) : village, jungle, abysses et course à 145 images/s en moyenne, pire 1 % de 124 à 143.
+- Page de téléchargement du jeu écrite dans docs/ (pas encore mise en ligne : GitHub Pages à activer).

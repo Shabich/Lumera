@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lumera — un monde de blocs et de lumière, à partager entre amis</title>
+<meta name="description" content="Jeu de blocs coopératif pour macOS, Windows et Linux. Gratuit.">
+<style>
+:root{--nuit:#0d1024;--carte:#171b36;--or:#ffd27a;--texte:#e9ebff;--doux:#a9aed6}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--nuit);color:var(--texte);font:17px/1.55 system-ui,sans-serif}
+header{min-height:88vh;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:40px 20px 56px;background:linear-gradient(180deg,rgba(13,16,36,0) 35%,rgba(13,16,36,.75) 70%,var(--nuit)),url(img/arbre-monde.jpg) center/cover}
+h1{font-size:clamp(56px,12vw,128px);letter-spacing:.14em;color:var(--or);text-shadow:0 4px 0 #6b4a1c,0 0 40px rgba(0,0,0,.6)}
+header p{font-size:clamp(18px,2.5vw,23px);max-width:640px;margin-bottom:28px;text-shadow:0 2px 8px #000}
+.boutons{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.btn{display:flex;flex-direction:column;min-width:210px;padding:14px 26px;border-radius:12px;background:var(--carte);border:2px solid #3a4178;color:var(--texte);text-decoration:none;transition:transform .15s,border-color .15s}
+.btn:hover,.btn:focus-visible{transform:translateY(-3px);border-color:var(--or)}
+.btn strong{font-size:21px} .btn span{font-size:14px;color:var(--doux)}
+.btn.moi{background:var(--or);border-color:var(--or);color:#2b1c05} .btn.moi span{color:#5c4212}
+#version{margin-top:18px;font-size:14px;color:var(--doux)}
+a{color:var(--or)}
+section{max-width:1100px;margin:0 auto;padding:56px 20px}
+h2{color:var(--or);font-size:32px;margin-bottom:24px}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+figure{background:var(--carte);border-radius:14px;overflow:hidden}
+figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+figcaption{padding:14px 16px;color:var(--doux)} figcaption b{display:block;color:var(--texte)}
+.colonnes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.boite{background:var(--carte);border-radius:14px;padding:20px} .boite h3{margin-bottom:8px}
+footer{text-align:center;color:var(--doux);padding:40px 20px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<h1>LUMERA</h1>
+<p>Un monde de blocs et de lumière à explorer, bâtir et défendre entre amis, jusqu’à huit joueurs.</p>
+<div class="boutons"><a class="btn" data-os="mac" data-file="Lumera-macOS.zip" href="https://github.com/Shabich/Lumera/releases/download/v0.40.0/Lumera-macOS.zip"><strong>macOS</strong><span>Télécharger · 166 Mo</span></a><a class="btn" data-os="win" data-file="Lumera-Windows.zip" href="https://github.com/Shabich/Lumera/releases/download/v0.40.0/Lumera-Windows.zip"><strong>Windows</strong><span>Télécharger · 83 Mo</span></a><a class="btn" data-os="linux" data-file="Lumera-Linux.zip" href="https://github.com/Shabich/Lumera/releases/download/v0.40.0/Lumera-Linux.zip"><strong>Linux</strong><span>Télécharger · 75 Mo</span></a></div>
+<div id="version">Version 0.40.0, en cours de développement · gratuit · <a href="https://github.com/Shabich/Lumera/releases">toutes les versions</a></div>
+</header>
+<section>
+<h2>Le monde</h2>
+<div class="grille"><figure><img loading="lazy" src="img/baleine-celeste.jpg" alt="Les baleines célestes"><figcaption><b>Les baleines célestes</b> Une île qui nage dans le ciel, et qu’on peut aborder.</figcaption></figure><figure><img loading="lazy" src="img/pics-de-brume.jpg" alt="Les pics de brume"><figcaption><b>Les pics de brume</b> Des aiguilles de pierre au-dessus des nuages.</figcaption></figure><figure><img loading="lazy" src="img/canyons.jpg" alt="Les canyons"><figcaption><b>Les canyons</b> Des strates de couleurs et une rivière tout au fond.</figcaption></figure><figure><img loading="lazy" src="img/corail-vue.jpg" alt="Les abysses"><figcaption><b>Les abysses</b> Récifs, forêts de varech, épaves et galeries d’air.</figcaption></figure><figure><img loading="lazy" src="img/profondeurs.jpg" alt="Les profondeurs"><figcaption><b>Les profondeurs</b> Champignons géants, lave et cauchemars.</figcaption></figure><figure><img loading="lazy" src="img/navire-marchand.jpg" alt="La mer"><figcaption><b>La mer</b> Marchands, pêcheurs… et pirates.</figcaption></figure><figure><img loading="lazy" src="img/village-orune.jpg" alt="Les villages"><figcaption><b>Les villages</b> Quatre peuples, chacun avec son architecture et son dieu.</figcaption></figure><figure><img loading="lazy" src="img/crepuscule.jpg" alt="Les forêts"><figcaption><b>Les forêts</b> Des arbres immenses et un soir rose.</figcaption></figure></div>
+</section>
+<section>
+<h2>Installer</h2>
+<div class="colonnes">
+<div class="boite"><h3>macOS</h3>Décompresse, place <code>Lumera.app</code> dans Applications et ouvre-la. La première fois, macOS la bloque : <em>Réglages Système → Confidentialité et sécurité → Ouvrir quand même</em>.</div>
+<div class="boite"><h3>Windows</h3>Décompresse, garde tous les fichiers ensemble et lance <code>Lumera.exe</code>. Si SmartScreen s’affiche : <em>Informations complémentaires → Exécuter quand même</em>.</div>
+<div class="boite"><h3>Linux</h3>Décompresse, puis <code>chmod +x Lumera.x86_64 &amp;&amp; ./Lumera.x86_64</code>.</div>
+</div>
+</section>
+<section>
+<h2>Jouer ensemble</h2>
+<p>Ayez tous la même version. Échangez vos <b>codes amis</b> dans le jeu, puis invitez-vous depuis l’écran des amis. Aucun compte à créer.</p>
+</section>
+<footer>Lumera est en développement : des bogues sont possibles. <a href="https://github.com/Shabich/Lumera">Code source sur GitHub</a></footer>
+<script>
+// Met en avant le système du visiteur.
+const ua = navigator.userAgent;
+const moi = /Mac OS X/.test(ua) && !/iPhone|iPad/.test(ua) ? "mac" : /Windows/.test(ua) ? "win" : /Linux/.test(ua) && !/Android/.test(ua) ? "linux" : null;
+if (moi) document.querySelector(`[data-os="${moi}"]`).classList.add("moi");
+// Pointe toujours vers la dernière version publiée ; sans réponse, les liens ci-dessus restent valables.
+fetch("https://api.github.com/repos/Shabich/Lumera/releases?per_page=10")
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(liste => {
+    const v = liste.find(r => !r.draft && r.assets.some(a => a.name.endsWith(".zip")));
+    if (!v) return;
+    document.querySelectorAll("[data-file]").forEach(b => {
+      const a = v.assets.find(a => a.name === b.dataset.file);
+      if (!a) return;
+      b.href = a.browser_download_url;
+      b.querySelector("span").textContent = `Télécharger · ${Math.round(a.size / 1e6)} Mo`;
+    });
+    document.getElementById("version").firstChild.textContent = `Version ${v.tag_name.slice(1)}, en cours de développement · gratuit · `;
+  })
+  .catch(() => {});
+</script>
+</body>
+</html>
