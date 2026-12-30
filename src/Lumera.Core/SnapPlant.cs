@@ -181,13 +181,15 @@ public static class SnapPlant
     {
         m.Box(Limb.Body, hinge + At(0, 0, 0.09f) * size, At(0.34f, 0.3f, 0.24f) * size,
             px => Grain(px.X, px.Y, 31, 4) == 0 ? StemDark : Stem);
+        // Le fond de la gorge, pour ne pas voir le ciel à travers la gueule ouverte.
+        m.Box(Limb.Body, hinge + At(0, 0, -0.03f) * size, At(0.4f, 0.26f, 0.06f) * size, _ => Throat);
         for (var i = 0; i < 7; i++)
         {
             var angle = i * MathF.Tau / 7 + 0.2f;
-            var way = At(MathF.Cos(angle), MathF.Sin(angle), -0.35f);
+            var way = At(MathF.Cos(angle), MathF.Sin(angle), 0.45f);
             var side = Vector3.Normalize(At(-MathF.Sin(angle), MathF.Cos(angle), 0));
             var len = (i % 2 == 0 ? 0.46f : 0.34f) * size;
-            m.Sheet(Limb.Body, hinge + At(way.X, way.Y, 0.3f) * 0.11f * size, Vector3.Normalize(way), side,
+            m.Sheet(Limb.Body, hinge + At(way.X, way.Y, 0.9f) * 0.11f * size, Vector3.Normalize(way), side,
                 [new(0, -0.09f * size), new(len * 0.45f, -0.08f * size), new(len, 0), new(len * 0.45f, 0.08f * size), new(0, 0.09f * size)],
                 (p, edge) => MathF.Abs(p.Y) < 0.025f ? Vein : edge < 0.03f || p.X > len * 0.75f ? Freckle : p.Y > 0 ? LeafLight : Leaf);
         }

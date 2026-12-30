@@ -69,9 +69,10 @@ public sealed partial class SnapPlantView : Node3D
                 continue;
             }
             // Les tiges sont parcourues dans l'ordre : le premier tronçon règle la visée de toute la tige.
+            // Chaque tête se tourne entièrement vers la proie ; passée dans son dos, elle fait le tour.
             if (part.Parent < 0)
             {
-                var goal = _attention <= 0 ? 0 : Mathf.Clamp(Mathf.AngleDifference(part.Turn, angle), -2.2f, 2.2f);
+                var goal = _attention <= 0 ? 0 : Mathf.AngleDifference(part.Turn, angle);
                 var ease = 1 - Mathf.Exp(-(float)delta * 3);
                 _aim[part.Chain] = Mathf.Lerp(_aim[part.Chain], goal, ease);
             }
