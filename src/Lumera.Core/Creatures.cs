@@ -647,7 +647,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         {
             if (!IsShadow(c.Species)) return default;
             _creatures.Remove(c);
-            Struck(c, null, died: true);
+            Struck(c, by, died: true);
             return new(false, (int)Block.Cristal, c.Species == Species.Colosse ? 8 : 2, "Le rôdeur est changé en pierre et se brise.");
         }
         if (c.Species == Species.Dragon)

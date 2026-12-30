@@ -108,6 +108,7 @@ public sealed partial class Main
         AddMedium(grid, "Mon compagnon", () => ShowCompanion());
         AddMedium(grid, "Mes amis", () => ShowFriends());
         AddMedium(grid, "Commandes", () => ShowControls());
+        AddMedium(box, "Mes succès", ShowAchievements);
 
         AddMedium(box, "Options", () => ShowOptions());
         if (_game.Session is ClientSession) AddMedium(box, "Quitter la partie", Leave);
@@ -166,7 +167,11 @@ public sealed partial class Main
         var play = AddMedium(column, last is null ? "Jouer" : $"Continuer : {last.Name}", () => Play(last?.Folder ?? "monde"));
         play.ClipText = true;
         PixelUi.MakeGreen(play);
-        AddMedium(column, "Mes mondes", () => ShowWorlds());
+        var mine = new HBoxContainer();
+        mine.AddThemeConstantOverride("separation", 10);
+        column.AddChild(mine);
+        AddMedium(mine, "Mes mondes", () => ShowWorlds()).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        AddMedium(mine, "Mes succès", ShowAchievements).SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         AddMedium(column, "Jouer avec des amis", () => ShowFriends());
         AddMedium(column, "Mettre une étoile sur GitHub ★", () => OS.ShellOpen("https://github.com/Shabich/Lumera"));
 

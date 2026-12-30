@@ -58,6 +58,7 @@ public sealed partial class Main : Node
         _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
 
         var args = AutoCapture.Parse(OS.GetCmdlineUserArgs());
+        LoadProfile(args is not null);
         if (args?.Trials is not null)
         {
             // Rien du joueur n'est lu ni écrit par les essais, et ils se font en silence.
@@ -91,6 +92,7 @@ public sealed partial class Main : Node
             if (args.Skin) ShowSkin();
             if (args.Invite) ShowJoin();
             if (args.Profile) ShowCompanion();
+            if (Argument("succes") == "2") ShowAchievements();
             if (args.Friends)
             {
                 SelfTestArchive(args.Capture);
@@ -114,6 +116,7 @@ public sealed partial class Main : Node
                 AddChild(new AutoCapture(game, args));
                 // --pause=1 : photographier l'écran de pause par-dessus le monde.
                 if (Argument("pause") is not null) ShowMenu();
+                if (Argument("succes") == "2") ShowAchievements();
             }
         }
     }
@@ -467,6 +470,7 @@ public sealed partial class Main : Node
         game.ShowGuide = _settings.Guide;
         game.Appearance = _settings.Look;
         game.PlayerName = _playerName;
+        game.Profile = _profile;
         game.Keys = Bindings.Load(_settings.Keys);
         game.MouseSpeed = _settings.Mouse / 100f;
     }

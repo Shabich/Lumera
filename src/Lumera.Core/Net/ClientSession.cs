@@ -260,6 +260,11 @@ public sealed class ClientSession : Session
                 var got = r.ReadStack();
                 Grabbed?.Invoke(got, r.ReadOrigin());
                 break;
+            case Msg.Mined:
+                var dug = r.ReadPos();
+                var ore = r.ReadBlock();
+                Mined?.Invoke(dug, ore, r.ReadInt32());
+                break;
             case Msg.Ping:
                 var question = r.ReadInt32();
                 _link.Send(Protocol.Build(Msg.Pong, w => w.Write(question)));
@@ -458,6 +463,9 @@ public sealed class ClientSession : Session
     public IReadOnlyList<Drop> Drops { get; private set; } = [];
     /// <summary>L'hôte nous donne ce qu'on a ramassé (et le chunk du bloc qui l'avait donné).</summary>
     public event Action<Stack, ChunkPos?>? Grabbed;
+
+    /// <summary>L'hôte confirme qu'on a cassé ce bloc, avec cet outil.</summary>
+    public event Action<BlockPos, Block, int>? Mined;
 
     public void Grab(int drop, int room) => _link.Send(Protocol.Build(Msg.Grab, w => { w.Write(drop); w.Write(room); }));
 

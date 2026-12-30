@@ -53,6 +53,7 @@ public enum Msg : byte
     Grab,        // invité → hôte : je ramasse cet objet (numéro, combien tiennent dans mon sac)
     Grabbed,     // hôte → invité : les voici
     Throw,       // invité → hôte : je jette cette pile dans cette direction
+    Mined,       // hôte → invité : ton coup de pioche a bien cassé ce bloc (position, bloc, outil)
 }
 
 public static class Protocol

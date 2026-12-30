@@ -160,10 +160,22 @@ Le bandeau **Mes amis**, à droite de l'accueil et du menu pause, montre qui est
 - **Avancé** : ton **code ami** (12 lettres et chiffres, une autre façon d'envoyer une demande), les joueurs de
   tes mondes, rejoindre avec une adresse et un code, ton identité.
 
+## Niveaux et succès
+
+- Une **barre d'expérience** au-dessus de la barre d'objets montre ton **niveau**.
+- Tu gagnes des points en **minant des minerais** (pierre-plume, ambre, lunargent, cristal), en **battant des
+  créatures** et en obtenant des **succès**. Les habitants paisibles et les petits ne rapportent rien.
+- **Mes succès** (accueil ou pause) : 28 succès, chacun payé une seule fois, dont deux pour le temps passé à jouer.
+- Ton niveau est **à toi** : il te suit dans tous tes mondes et chez tes amis. Il est gardé dans `profil.json`,
+  dans le dossier du jeu, sur ton ordinateur. À plusieurs, chacun gagne ses propres points (celui qui porte le
+  dernier coup).
+- Il ne change rien au jeu : c'est pour le plaisir de voir le chemin parcouru.
+- Le **créatif** ne compte pas, et un minerai **reposé puis recassé** ne rapporte rien.
+
 ## Changer d'ordinateur
 
 Dans **Mes amis** → **Avancé** → **Mon identité** : choisis un mot de passe, **Exporter mon identité**. Sur l'autre ordinateur :
-même mot de passe, **Importer une identité**. Ce fichier contient ta clé et tes mondes : ne le partage
+même mot de passe, **Importer une identité**. Ce fichier contient ta clé, tes mondes et ton niveau : ne le partage
 jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 
 ## Carte, lumières, options

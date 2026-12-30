@@ -165,6 +165,29 @@ public sealed class DropTests
     }
 
     [Fact]
+    public async Task LHoteConfirmeLesMineraisDeLInvite()
+    {
+        var world = Floor();
+        var block = new BlockPos(1, 300, 0);
+        world.SetBlock(block, Block.AmbreBraise);
+        using var server = new HostSession(world, "Aube", "ABCD2345", IPAddress.Loopback, 0) { Drops = new DroppedItems(new Random(1)) };
+        server.LocalMove(20, 300, 20, 0);
+        var friends = new List<Friend>();
+        using var brume = await Enter(server, friends, "Brume");
+        var mined = new List<(BlockPos, Block, int)>();
+        brume.Session.Mined += (p, b, tool) => mined.Add((p, b, tool));
+        Until(server, friends, () => brume.World.GetBlock(block) == Block.AmbreBraise);
+
+        // Rejoué, le même coup ne compte pas deux fois.
+        brume.Session.Harvest(block, Items.PiocheBois, false);
+        brume.Session.Harvest(block, Items.PiocheBois, false);
+        Until(server, friends, () => mined.Count > 0 && brume.World.GetBlock(block) == Block.Air);
+        brume.Session.LocalMove(0.5, 301, 0.5, 0);
+        Until(server, friends, () => server.Others.Values.Any(o => o.Y == 301));
+        Assert.Equal((block, Block.AmbreBraise, Items.PiocheBois), Assert.Single(mined));
+    }
+
+    [Fact]
     public async Task APlusieursUnObjetNeVaQueDansUnSac()
     {
         var world = Floor();

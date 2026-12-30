@@ -92,7 +92,7 @@ public sealed partial class Game : Node3D
     public override void _Ready()
     {
         _deck.Time = c => _animals.TryGetValue(c.Id, out var seen) ? seen.Time : 0;
-        _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle, Enchanted = () => _sounds.Play(Sound.Don) };
+        _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle, Enchanted = () => { _sounds.Play(Sound.Don); Did("enchant"); } };
         _view.ChunkLoaded += _farming.Scan;
         if (MapFile is { } file) _map = WorldMap.Load(file);
         _view.ChunkLoaded += _map.Update;
@@ -563,6 +563,7 @@ public sealed partial class Game : Node3D
         {
             joined.Refused += Undo;
             joined.Grabbed += OnGrabbed;
+            joined.Mined += Mined;
             joined.Withdrawn += (p, s) => NoteDeed(p.Chunk, s.Item, s.Count, s.Wear, s.Enchant);
         }
         session.Overruled += p =>
@@ -948,6 +949,7 @@ public sealed partial class Game : Node3D
         _hud.Creative = Creative;
         _hud.SetGuide(ShowGuide && !Creative ? Guide.Next(_bag.Discovered, _companion is not null) : null);
         DrawMaps(delta);
+        UpdateProgress(delta);
 
         PlaceCamera();
         _beacons.Update(_camera.Position);
@@ -1211,6 +1213,7 @@ public sealed partial class Game : Node3D
         {
             Session?.LocalEdit(pos, Block.Air);
             _dropped.Spill(pos, block, plant, framed, held, times);
+            Mined(pos, block, held);
         }
         _view.Refresh(pos);
         UpdateMap(pos.Chunk);
@@ -1718,6 +1721,7 @@ public sealed partial class Game : Node3D
         catch (AggregateException e) { GD.PushError($"Sauvegarde impossible : {e.InnerException?.Message}"); }
         _writing = Task.CompletedTask;
         _sinceSave = 0;
+        SaveProfile();
         try
         {
             if (background) _world.SaveLater();

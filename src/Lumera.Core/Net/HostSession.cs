@@ -907,7 +907,12 @@ public sealed class HostSession : Session
         }
         var changed = near && _world.Place(p, wanted);
         if (changed && spill && before is not (Block.Eau or Block.Lave))
+        {
             Drops!.Spill(p, before, plant, framed, Items.IsKnown(tool) ? tool : 0, lucky ? 2 : 1);
+            // Chacun tient son propre profil : l'invité apprend que ce minerai est bien à lui.
+            if (PlayerProfile.OreXp(before) > 0)
+                guest.Link.Send(Protocol.Build(Msg.Mined, w => { w.Write(p); w.Write((ushort)before); w.Write(tool); }));
+        }
         else if (framed is not null)
             _world.Deposit(p, framed.Item, framed.Count, framed.Wear, framed.Enchant);
         if (changed)

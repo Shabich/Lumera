@@ -143,6 +143,8 @@ public sealed partial class Hud : CanvasLayer
         bottom.AddChild(_instrument);
         bottom.AddChild(Across(_glide, _stamina));
         bottom.AddChild(Across(_health, _food));
+        _xp.CustomMinimumSize = new Vector2(BarWidth, XpBar.Tall);
+        bottom.AddChild(_xp);
         var frame = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         frame.AddThemeStyleboxOverride("panel", Theming.Slot(new Color("3b4478"), new Color(0.05f, 0.06f, 0.13f, 0.7f), 5));
         bottom.AddChild(frame);
@@ -166,6 +168,7 @@ public sealed partial class Hud : CanvasLayer
         _trialBox.AddChild(_balance);
         _balance.AddChild(_marker);
         root.AddChild(_trialBox);
+        AddAwards(root);
 
         // Par-dessus tout le reste.
         _inventory = new InventoryPanel(_materials, _bag, Near)
@@ -310,7 +313,7 @@ public sealed partial class Hud : CanvasLayer
         set
         {
             _inventory.Creative = value;
-            _health.Visible = _food.Visible = !value;
+            _health.Visible = _food.Visible = _xp.Visible = !value;
         }
     }
 

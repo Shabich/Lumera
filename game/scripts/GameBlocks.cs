@@ -264,6 +264,7 @@ public sealed partial class Game
     {
         var night = Math.Sin((Time - 0.25) * Math.Tau) < -0.1;
         var alone = Session is null || Session is Lumera.Core.Net.HostSession { GuestCount: 0 };
+        if (night) Did("sleep");
         if (night && alone)
         {
             Time = 0.27;

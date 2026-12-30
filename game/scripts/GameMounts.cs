@@ -122,7 +122,7 @@ public sealed partial class Game
         if (Session is ClientSession client) client.Interact(shadow.Id, Wildlife.PetrifyGesture);
         else
         {
-            var result = _wildlife.Interact(shadow.Id, Wildlife.PetrifyGesture);
+            var result = _wildlife.Interact(shadow.Id, Wildlife.PetrifyGesture, Myself);
             if (result.Count > 0) Receive(result.Item, result.Count);
             if (result.Message is { } text) _hud.Announce(text);
         }

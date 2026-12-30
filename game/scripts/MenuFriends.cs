@@ -194,6 +194,7 @@ public sealed partial class Main
         {
             IdentityArchive.Import(DataFolder, file, _password);
             _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
+            LoadProfile(false);
             RestartOnline();
             return "Identité importée. L'ancienne est gardée de côté.";
         }));

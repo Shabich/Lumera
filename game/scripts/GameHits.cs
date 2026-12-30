@@ -42,6 +42,8 @@ public sealed partial class Game
         }
         foreach (var blow in blows)
         {
+            // Notre dernier coup : il compte pour notre profil.
+            if (blow.Died && blow.By == me) Vanquished(blow.Species, blow.Young);
             var at = new Vector3(blow.X, blow.Y, blow.Z);
             var away = new Vector3(blow.Dx, 0, blow.Dz);
             var half = Wildlife.Hitbox(blow.Species).Half;
