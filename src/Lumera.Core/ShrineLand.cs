@@ -9,7 +9,7 @@ namespace Lumera.Core;
 public sealed partial class TerrainGenerator
 {
     /// <summary>Au-delà, le terrain n'est plus touché.</summary>
-    private const int LandX = 104, LandNorth = -124, LandSouth = 138;
+    private const int LandX = 112, LandNorth = -132, LandSouth = 138;
     private const int PathFrom = DorrunPlan.MaxZ, PathHalf = 3;
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<Shrine, int[]> _paths = new();
@@ -70,15 +70,22 @@ public sealed partial class TerrainGenerator
         // La niche et la façade restent libres.
         if (z >= -16 && a <= 43) return 0;
         var h = 0.0;
-        var u = a / 68.0;
+        var u = a / 82.0;
         if (u < 1) h = 84 * (1 - u * u * u);
-        if (z < -40) h *= Math.Sqrt(Math.Max(0, 1 - Sq2((-40 - z) / 56.0)));
+        if (z < -40) h *= Math.Sqrt(Math.Max(0, 1 - Sq2((-40 - z) / 68.0)));
         // Devant, une falaise par paliers de chaque côté de l'arche.
         var front = -9 + Math.Max(0, a - 50) * 6 / 5;
         h *= Ease((front + 6 - z) / 18.0);
         // Les deux épaules qui encadrent le parvis, arrondies jusqu'au sol.
-        var out_ = Sq2((a - 58) / 18.0) + Sq2((z + 8) / 30.0);
-        if (out_ < 1) h = Math.Max(h, 56 * (1 - out_) * Ease((a - 43) / 6.0 + 0.35));
+        // Leur contour est tordu et leurs flancs ont des vires, où la forêt s'accroche.
+        double bendA = a + (Noise.Value2(Seed + 316, s.X + x, s.Z + z, 13) - 32768) / 3200.0,
+            bendZ = z + (Noise.Value2(Seed + 317, s.X + x, s.Z + z, 13) - 32768) / 2600.0;
+        var out_ = Sq2((bendA - 60) / 28.0) + Sq2((bendZ + 10) / 40.0);
+        if (out_ < 1)
+        {
+            var spur = 50 * (1 - out_) * Ease((a - 43) / 11.0 + 0.3);
+            h = Math.Max(h, spur * 0.6 + Math.Floor(spur / 8) * 8 * 0.4);
+        }
         foreach (var (px, pz, tall, wide) in ((int, int, int, int)[])[(-29, -36, 104, 25), (27, -46, 96, 24), (-4, -52, 90, 26), (44, -30, 80, 18), (-48, -42, 76, 20), (-60, -70, 46, 22), (58, -62, 52, 22)])
         {
             var d = Math.Sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) / wide;

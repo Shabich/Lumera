@@ -136,7 +136,7 @@ internal sealed partial class DorrunPlan
     /// <summary>Une chaîne qui descend de la voûte, et sa lanterne.</summary>
     private void Lantern(int x, int ceiling, int z, int y)
     {
-        for (var k = y + 1; k < ceiling; k++) Set(x, k, z, K(Brume, "Colonnette"));
+        for (var k = y + 1; k < ceiling; k++) Set(x, k, z, K(Fonds, "Colonnette"));
         Set(x, y, z, K(Canyon, "Lanterne suspendue"));
     }
 
@@ -174,7 +174,13 @@ internal sealed partial class DorrunPlan
         }
         for (var y = 5; y <= 7; y++)
         for (var a = -1; a <= 1; a++)
+        {
             P(a, y, 0, y == 5 ? K(Canyon, "Frise") : K(Brume, "Briques"));
+            P(a, y, -1, K(Brume, "Grandes dalles"));
+        }
+        for (var a = -1; a <= 1; a++)
+        for (var y = 8; y <= 9; y++)
+            P(a, y, -1, y == 9 ? K(Canyon, "Pierre polie") : K(Vallees, "Pierre polie"));
         foreach (var a in (int[])[-2, 2])
         {
             P(a, 7, 0, K(Vallees, "Pierre polie"));
@@ -192,10 +198,10 @@ internal sealed partial class DorrunPlan
         P(0, 8, 1, K(Vallees, "Dalle (pierre polie)"));
         P(0, 10, 0, K(Canyon, "Grappe de cristaux"));
         // Le pic.
-        for (var y = 3; y <= 9; y++) P(side * 3, y, 1, K(Pres, "Poteau"));
-        for (var a = 2; a <= 4; a++) P(side * a, 10, 1, K(Brume, "Pierre polie"));
-        P(side * 5, 9, 1, K(Brume, "Pierre polie"));
-        P(side * 1, 9, 1, K(Brume, "Dalle (pierre polie)", 1));
+        for (var y = 3; y <= 9; y++) P(side * 3, y, 1, K(Fonds, "Colonnette"));
+        for (var a = 2; a <= 4; a++) P(side * a, 10, 1, K(Fonds, "Pierre polie"));
+        P(side * 5, 9, 1, K(Fonds, "Pierre polie"));
+        P(side * 1, 9, 1, K(Fonds, "Dalle (pierre polie)", 1));
     }
 
     // ----- Le vestibule -----
@@ -235,7 +241,7 @@ internal sealed partial class DorrunPlan
         {
             Brazier(s * 5, 1, -29);
             // Les gardiens de la nef.
-            OruneStatue(s * 10, -28, South, s);
+            OruneStatue(s * 10, -28, South, -s);
         }
     }
 
@@ -448,14 +454,18 @@ internal sealed partial class DorrunPlan
         for (var y = 1; y <= 7; y++)
         {
             var vein = Roll(far, y, z + dz, 40);
-            Set(far + s, y, z + dz, vein < 18 ? Block.Lunargent : vein < 34 ? Block.AmbreBraise : Rock(far, y, z + dz));
-            if (y <= 3 && vein % 3 == 0 && dz != 0) Set(far, y, z + dz, vein % 2 == 0 ? K(Vallees, "Rocher", vein & 3) : Rock(far, y, z + dz));
+            Set(far + s, y, z + dz, vein < 18 ? Block.Lunargent : vein < 34 ? Block.AmbreBraise : Raw(far, y, z + dz));
+            if (y <= 3 && vein % 3 == 0 && dz != 0) Set(far, y, z + dz, vein % 2 == 0 ? K(Vallees, "Rocher", vein & 3) : Raw(far, y, z + dz));
         }
         Set(far, 1, z - 3, K(Pres, "Tonneau"));
         Set(far - s, 1, z - 3, K(Pres, "Caisse"));
         Set(far - s * 2, 1, z + 3, K(Pres, "Caisse"));
         Set(far - s * 2, 2, z + 3, K(Canyon, "Bougies"));
     }
+
+    /// <summary>La roche à vif des parois intérieures, sans les bandes sombres du dehors.</summary>
+    private static Block Raw(int x, int y, int z) =>
+        Roll(x, y, z, 45) switch { < 60 => Block.Pierre, < 85 => K(Vallees, "Pierre brute"), _ => K(Brume, "Pierre brute") };
 
     /// <summary>La montagne rentre : roche brute, mousse, racines et grands cristaux.</summary>
     private void CrystalBreach(int far, int z, int s)
@@ -468,7 +478,7 @@ internal sealed partial class DorrunPlan
             var reach = 3.4 - k + Noise.Value3(Seed + 41, x, y, z + dz, 3) / 26000.0 + Math.Abs(dz) * 0.5 + Math.Abs(y - 4) * 0.18 - 2;
             if (reach <= 0 || Math.Abs(dz) <= 1 && y is >= 1 and <= 2 && k > 2) continue;
             var r = Roll(x, y, z + dz, 42);
-            Set(x, y, z + dz, r < 18 ? Block.PierreMoussue : r < 26 ? Block.Mousse : Rock(x, y, z + dz));
+            Set(x, y, z + dz, r < 18 ? Block.PierreMoussue : r < 26 ? Block.Mousse : Raw(x, y, z + dz));
         }
         for (var k = 1; k <= 6; k++)
         for (var dz = -3; dz <= 3; dz++)
@@ -484,7 +494,7 @@ internal sealed partial class DorrunPlan
         {
             var x = far - s * k;
             var r = Roll(x, 8, z + dz, 44);
-            if (r >= 30) continue;
+            if (r >= 22 || Math.Abs(dz) <= 1 && k != 5) continue;
             for (var y = 8; y > 8 - 1 - r % 4; y--)
                 if (Get(x, y, z + dz) == Block.Air) Set(x, y, z + dz, r % 2 == 0 ? Block.Liane : Block.Racines);
         }
@@ -560,7 +570,7 @@ internal sealed partial class DorrunPlan
             Set(s * 5, 2, -61, K(Canyon, "Bougies"));
             Column(s * 6, -67, 2, 14);
             Set(s * 6, 15, -67, K(Canyon, "Grappe de cristaux"));
-            OruneStatue(s * 8, -61, South, s);
+            OruneStatue(s * 8, -61, South, -s);
         }
         // Le grand disque du dieu, au fond : des anneaux d'ambre autour d'un cœur de lumière.
         for (var y = 4; y <= 20; y++)

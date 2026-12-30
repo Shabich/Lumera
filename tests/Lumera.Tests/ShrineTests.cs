@@ -133,11 +133,11 @@ public sealed class ShrineTests(ITestOutputHelper output)
         output.WriteLine($"graine {seed} : {s}");
         // Au bord de la zone remodelée, le terrain est redevenu (presque) naturel.
         var worst = 0;
-        for (var z = -124; z <= 138; z++)
-        foreach (var x in (int[])[-104, 104])
+        for (var z = -132; z <= 138; z++)
+        foreach (var x in (int[])[-112, 112])
             worst = Math.Max(worst, Math.Abs(g.HeightAt(s.X + x, s.Z + z) - bare.HeightAt(s.X + x, s.Z + z)));
-        for (var x = -104; x <= 104; x++)
-        foreach (var z in (int[])[-124, 138])
+        for (var x = -112; x <= 112; x++)
+        foreach (var z in (int[])[-132, 138])
             worst = Math.Max(worst, Math.Abs(g.HeightAt(s.X + x, s.Z + z) - bare.HeightAt(s.X + x, s.Z + z)));
         Assert.True(worst <= 1, $"marche de {worst} au bord de la zone");
         // Hors de la montagne, aucune paroi nouvelle de plus de dix blocs.
