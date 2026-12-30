@@ -93,7 +93,7 @@ var catalogue = new Lazy<JsonElement>(() =>
         b.Id == b.Item && b.Id is not (Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest) &&
         (!Resonance.Is(b.Id) || b.Id == Block.PontDeLumiere || Resonance.Read(b.Id).Kind != Echo.Pont)).Select(b => new
     {
-        id = $"bloc:{b.Id}", kind = Resonance.Is(b.Id) ? "Résonance" : "Blocs", name = b.Name, role = b.Role, version = GameInfo.Version,
+        id = $"bloc:{b.Id}", kind = Resonance.Is(b.Id) ? "Résonance" : BlockShelf(b), name = b.Name, role = b.Role, version = GameInfo.Version,
         // Les appareils d'écho ont des volumes à deux textures : on montre leur icône et leur forme.
         shape = Resonance.Is(b.Id) ? "Icon" : b.Shape.ToString(), full = b.Shape.ToString(), icon = $"/icon/{(int)b.Id}.png",
         // Coffre et four : la face avant est différente des flancs.
@@ -138,6 +138,23 @@ var catalogue = new Lazy<JsonElement>(() =>
         ? "Recette : " + string.Join(", ", r.Needs.Select(n => $"{n.Count} {Items.Get(n.Item).Name}")) +
           (r.Station switch { Station.Workbench => " (à l'établi).", Station.Furnace => " (au four).", _ => "." })
         : "";
+    // Les blocs rangés par famille, pour les retrouver d'un coup d'œil.
+    static string BlockShelf(BlockInfo b)
+    {
+        var n = b.Id.ToString();
+        bool Has(params string[] parts) => parts.Any(n.Contains);
+        if ((int)b.Id is >= 300 and < 468) return "Blocs teints";
+        if (Has("Autel")) return "Autels";
+        if (Has("Corail", "Algue", "HerbeMarine", "EtoileDeMer", "Coquillage", "Recif", "Nenuphar", "Roseau")) return "Mer et lacs";
+        if (Has("Lanterne", "Lueur", "Torche", "FeuDeCamp") && !Has("HerbeLueur", "MousseLueur", "ChapeauLueur")) return "Lumières";
+        if (Has("Tronc", "Feuillage", "Liane", "Aiguilles", "RacineAncienne", "MousseLueur", "ChapeauLueur") || n == "Mousse") return "Arbres et feuillages";
+        if (b.Shape == Shape.Cross || Has("Pousse", "Ble")) return "Plantes et champignons";
+        if (Has("Lunargent", "AmbreBraise", "Cristal", "PierrePlume", "OsFossile", "CoeurDuMonde")) return "Minerais et trésors";
+        if (Has("Etabli", "Four", "Coffre", "Table", "Chaise", "Lit", "Porte", "Tonneau", "Panneau", "Cadre", "Echafaudage", "Gateau") ||
+            (int)b.Id == 240) return "Meubles et machines";
+        if (Has("Planches", "Dalle", "Escalier", "Verre", "PierreSculptee", "Glyphe", "PierreMoussue")) return "Matériaux de construction";
+        return "Sols et roches";
+    }
     static string Hex(int color) => $"#{color:x6}";
     string[] Bosses = ["GolemMontagne", "GuivreCavernes", "HarpieOrage", "LeviathanNuages", "HydreRoseaux"];
     // La variante 0 garde l'identifiant de l'espèce : les notes déjà écrites restent en place.
