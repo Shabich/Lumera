@@ -105,7 +105,7 @@ Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels s
 - Animations d'attaque par monstre : faites (autre Claude).
 - Coordination, relecture, mesures en plein écran (`--plein=0`) et suite de l'optimisation : session principale.
 - Plante-mâchoire géante en volume, qui bouge et claque : faite (30/12), à essayer en jeu.
-- Carte-boussole (demande du 30/12) : poser un repère nommé, le choisir sur la carte, et la mini-carte indique la direction, comme un petit GPS.
+- (fait, à essayer) Carte-boussole (demande du 30/12) : poser un repère nommé, le choisir sur la carte, et la mini-carte indique la direction, comme un petit GPS.
 - Onglet « Monuments » dans la galerie : toutes les constructions, tailles, fréquence par biome, triées par biome (30/12).
 - Sanctuaires de Yshael, Oumé et Séïl avec leurs enchantements (30/12).
 
