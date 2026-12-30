@@ -443,7 +443,11 @@ public sealed partial class Creature
 
 /// <summary>Ce que donne un geste envers un animal.</summary>
 /// <summary>« Refund » : un ami avait sorti l'objet de son sac et la créature n'en a pas voulu.</summary>
-public readonly record struct Interaction(bool Consumed, int Item, int Count, string Message, bool Refund = false);
+public readonly record struct Interaction(bool Consumed, int Item, int Count, string Message, bool Refund = false)
+{
+    /// <summary>Ce que laisse une créature vaincue : plusieurs objets à la fois.</summary>
+    public (int Item, int Count)[]? Loot { get; init; }
+}
 
 /// <summary>Ce qu'une créature sait d'un joueur.</summary>
 public readonly record struct Presence(int Id, double X, double Y, double Z, int Held);
@@ -559,7 +563,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     {
         var now = _clock();
         _creatures.RemoveAll(c => c.FarmId is { } id && Farm.Find(id) is null);
-        foreach (var a in Farm.All)
+        foreach (var a in Farm.Alive)
         {
             var live = _creatures.FirstOrDefault(c => c.FarmId == a.Id);
             if (live is null)
@@ -637,16 +641,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             return new(false, Items.Poisson, 1, "Une carpe-lune dans le filet !");
         }
         if (c.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan) return new(false, 0, 0, "Un salut de la main.");
-        if (c.Species is Species.Rodeur or Species.Colosse)
-        {
-            var colossus = c.Species == Species.Colosse;
-            // Un outil compte double.
-            c.Wounds += held is >= Items.PiocheBois and <= Items.HachePierre ? 2 : 1;
-            c.Timer = 0;
-            if (c.Wounds < (colossus ? 14 : 4)) return new(false, 0, 0, colossus ? "Le colosse grogne, à peine ébranlé." : "Le rôdeur recule.");
-            _creatures.Remove(c);
-            return new(false, (int)Block.Cristal, colossus ? 6 : 1, colossus ? "Le colosse s'effondre en une pluie de cristaux." : "Le rôdeur se dissipe et laisse un cristal.");
-        }
+        if (c.Species is Species.Rodeur or Species.Colosse) return Fight(c, held);
         if (c.Species == Species.Fouisseur)
         {
             if (held != Items.Graines) return new(false, 0, 0, "Il renifle : des graines ?");
@@ -808,7 +803,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         foreach (var nest in village.Nests)
         {
             if ((nest.X - near.X) * (nest.X - near.X) + (nest.Z - near.Z) * (nest.Z - near.Z) > 60 * 60 ||
-                _creatures.Any(c => c.Home == nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
+                _creatures.Any(c => c.Home == nest) || Mourned(null, nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
                 continue;
             Add(village.People switch { People.Neli => Species.Neli, People.Orune => Species.Orune, People.Airan => Species.Airan, _ => Species.Kitsa }, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
         }

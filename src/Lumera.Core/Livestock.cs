@@ -11,6 +11,8 @@ public sealed record FarmAnimal(
 public sealed class Livestock
 {
     public const int Max = 48;
+    /// <summary>Souvenirs des bêtes disparues gardés au plus, pour qu'une copie ne les ressuscite pas.</summary>
+    public const int MaxDead = 96;
     private readonly string? _path;
     private readonly Dictionary<string, FarmAnimal> _all = [];
 
@@ -21,15 +23,26 @@ public sealed class Livestock
         try
         {
             foreach (var a in JsonSerializer.Deserialize<List<FarmAnimal>>(File.ReadAllText(path)) ?? [])
-                if (IsValid(a) && _all.Count < Max) _all[a.Id] = a;
+                if (IsValid(a)) Keep(a);
         }
         // Un fichier abîmé est mis de côté : le monde s'ouvre quand même.
         catch (JsonException) { File.Copy(path, path + ".abime", overwrite: true); }
     }
 
+    /// <summary>Tout ce qu'on enregistre et partage, les disparus compris.</summary>
     public IReadOnlyCollection<FarmAnimal> All => _all.Values;
-    public FarmAnimal? Find(string id) => _all.GetValueOrDefault(id);
-    public bool Full => _all.Count >= Max;
+    public IEnumerable<FarmAnimal> Alive => _all.Values.Where(a => !Dead(a));
+    public FarmAnimal? Find(string id) => _all.GetValueOrDefault(id) is { } a && !Dead(a) ? a : null;
+    public bool Full => Alive.Count() >= Max;
+
+    /// <summary>Une date de naissance négative marque une bête disparue : le fichier garde la même forme.</summary>
+    public static bool Dead(FarmAnimal a) => a.BornMs < 0;
+
+    /// <summary>La bête a été tuée : elle ne reviendra pas.</summary>
+    public void Bury(string id, long now)
+    {
+        if (Find(id) is { } a) Put(a with { BornMs = -1, UpdatedUtcMs = now });
+    }
 
     public static bool IsValid(FarmAnimal a) =>
         a.Id is { Length: > 0 and <= 40 } && a.Species == Species.Pelotin &&
@@ -44,8 +57,11 @@ public sealed class Livestock
 
     private bool Keep(FarmAnimal animal)
     {
-        if (!IsValid(animal) || (Full && !_all.ContainsKey(animal.Id))) return false;
+        if (!IsValid(animal) || (!Dead(animal) && Full && Find(animal.Id) is null)) return false;
         _all[animal.Id] = animal;
+        // Les plus vieux souvenirs s'effacent.
+        foreach (var old in _all.Values.Where(Dead).OrderByDescending(a => a.UpdatedUtcMs).Skip(MaxDead).ToList())
+            _all.Remove(old.Id);
         return true;
     }
 
@@ -55,7 +71,7 @@ public sealed class Livestock
         var limit = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 4 * 60 * 1000;
         var changed = false;
         foreach (var a in others)
-            if (a.UpdatedUtcMs <= limit && (Find(a.Id) is not { } mine || a.UpdatedUtcMs > mine.UpdatedUtcMs))
+            if (a.UpdatedUtcMs <= limit && (_all.GetValueOrDefault(a.Id) is not { } mine || a.UpdatedUtcMs > mine.UpdatedUtcMs))
                 changed |= Keep(a);
         // Le fichier n'est écrit qu'une fois, pas une fois par animal.
         if (changed) Save();

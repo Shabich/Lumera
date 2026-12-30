@@ -572,6 +572,9 @@ public sealed partial class Game : Node3D
         }
         foreach (var id in _animals.Keys.Where(id => !seen.Contains(id)).ToArray())
         {
+            // Disparue juste après un de nos coups : elle est vaincue.
+            if (_struckAt.TryGetValue(id, out var when) && System.Environment.TickCount64 - when < 1500) Perish(_animals[id]);
+            _struckAt.Remove(id);
             _animals[id].QueueFree();
             _animals.Remove(id);
         }
@@ -608,9 +611,13 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
-            var height = c.Species == Species.Pelotin ? 0.9f : c.Species == Species.Balancin ? 1.2f : c.Species == Species.Fouisseur ? 0.8f : c.Species == Species.Rodeur ? 1.2f : c.Species == Species.Kitsa ? 1.4f : c.Species == Species.Dragon ? 4f : c.Species == Species.Colosse ? 3f : 1.8f;
-            var min = new Vector3((float)c.X - 0.45f, (float)c.Y, (float)c.Z - 0.45f);
-            if (RayBox(eye, direction, min, min + new Vector3(0.9f, height, 0.9f)) is not { } distance) continue;
+            var (half, bottom, top) = Wildlife.Hitbox(c.Species);
+            var scale = c.Young ? 0.6f : 1;
+            var min = new Vector3((float)c.X - half * scale, (float)c.Y + bottom * scale, (float)c.Z - half * scale);
+            var max = new Vector3((float)c.X + half * scale, (float)c.Y + top * scale, (float)c.Z + half * scale);
+            if (RayBox(eye, direction, min, max) is not { } distance) continue;
+            // Debout dans la baleine (sur son dos), on doit la regarder pour la toucher.
+            if (c.Species == Species.Baleine && distance <= 0) continue;
             if (distance < best) (best, found) = (distance, c);
         }
         return found;
@@ -650,8 +657,7 @@ public sealed partial class Game : Node3D
         }
         var result = _wildlife.Interact(creature.Id, held);
         if (result.Consumed) TakeOne();
-        if (result.Count > 0) Receive(result.Item, result.Count);
-        if (result.Message is { } text) _hud.Announce(text);
+        Gather(result);
         (Session as HostSession)?.ShareFarm();
     }
 
@@ -875,15 +881,14 @@ public sealed partial class Game : Node3D
     private void Mine(double delta)
     {
         if (_actionCooldown <= 0 && Petrify()) return;
-        // Devant une bête, le clic gauche frappe (les peuples exceptés).
-        if (TargetCreature() is { } shadow && Wildlife.CanBeStruck(shadow.Species))
+        // Devant une créature, le clic gauche frappe (les compagnons exceptés).
+        if (TargetCreature() is { } prey && prey != _walker.Body && prey.Id != _ride?.CreatureId && Wildlife.CanBeStruck(prey))
         {
             StopMining();
             if (_actionCooldown > 0) return;
             _actionCooldown = 0.45;
-            ShowStrike(shadow);
-            if (shadow.Species is Species.Rodeur or Species.Colosse) Touch(shadow);
-            else Hit(shadow);
+            ShowStrike(prey);
+            Hit(prey);
             return;
         }
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } block || !Blocks.Get(block).Breakable)
@@ -914,7 +919,15 @@ public sealed partial class Game : Node3D
             return;
         }
         var result = _wildlife.Interact(monster.Id, Wildlife.Strike(Held));
+        Gather(result);
+        (Session as HostSession)?.ShareFarm();
+    }
+
+    /// <summary>Ramasse ce que donne un geste, et l'annonce.</summary>
+    private void Gather(Interaction result)
+    {
         if (result.Count > 0) Receive(result.Item, result.Count);
+        foreach (var (item, count) in result.Loot ?? []) Receive(item, count);
         if (result.Message is { } text) _hud.Announce(text);
     }
 

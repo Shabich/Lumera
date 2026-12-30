@@ -39,6 +39,7 @@ public static class Recipes
         new(Items.Flute, 1, [((int)Block.Roseau, 3), ((int)Block.Lunargent, 1)], Station.Workbench),
         new(Items.Bottes, 1, [((int)Block.PierrePlume, 4), (Items.Duvet, 2)], Station.Workbench),
         new(Items.PoissonGrille, 1, [(Items.Poisson, 1)], Station.Furnace),
+        new(Items.ViandeCuite, 1, [(Items.ViandeCrue, 1)], Station.Furnace),
         new(Items.Rappel, 1, [((int)Block.Cristal, 4), ((int)Block.Lunargent, 1)], Station.Workbench),
         new(Items.Ragout, 1, [((int)Block.ChampignonPhare, 2), (Items.Baie, 1)], Station.Furnace),
         new(Items.Galette, 1, [(Items.Ble, 3), ((int)Block.Tronc, 1)], Station.Furnace),

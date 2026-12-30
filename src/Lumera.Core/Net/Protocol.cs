@@ -114,7 +114,7 @@ public static class Protocol
     public static List<FarmAnimal> ReadFarm(this BinaryReader r)
     {
         var count = r.ReadInt32();
-        if (count < 0 || count > Livestock.Max) throw new InvalidDataException("Trop d'animaux.");
+        if (count < 0 || count > Livestock.Max + Livestock.MaxDead) throw new InvalidDataException("Trop d'animaux.");
         var list = new List<FarmAnimal>(count);
         for (var i = 0; i < count; i++)
         {

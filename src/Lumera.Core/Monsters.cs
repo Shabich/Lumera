@@ -131,20 +131,39 @@ public sealed partial class Wildlife
     /// <summary>Un coup donné avec l'objet tenu : un nombre négatif à part des autres gestes.</summary>
     public static int Strike(int held) => -1000 - held;
 
+    /// <summary>Un habitant vaincu ne revient qu'après un long moment (rien n'est enregistré).</summary>
+    public const long ReturnMs = 30 * 60_000;
+    private readonly Dictionary<(Ship? Ship, Nest Nest), long> _mourned = [];
+
+    private bool Mourned(Ship? ship, Nest nest) => _mourned.TryGetValue((ship, nest), out var since) && _clock() - since < ReturnMs;
+
     private Interaction Fight(Creature c, int held)
     {
         var name = Creatures.Get(c.Species).Name;
-        if (!Monsters.TryGetValue(c.Species, out var menace)) return Provoke(c);
+        if (!CanBeStruck(c)) return new(false, 0, 0, $"{name} accompagne quelqu'un.");
+        var monster = Monsters.TryGetValue(c.Species, out var menace);
+        var armored = monster ? menace!.Armored : Ripostes.TryGetValue(c.Species, out var back) && back.Armored;
         // Un outil compte double.
         // On compte en demi-coups.
         var tool = held is >= Items.PiocheBois and <= Items.HachePierre;
-        c.Wounds += tool ? 4 : menace.Armored ? 1 : 2;
-        if (c.Wounds < menace.Health * 2) return new(false, 0, 0, $"{name} encaisse le coup.");
+        c.Wounds += tool ? 4 : armored ? 1 : 2;
+        if (c.Wounds < Health(c.Species) * 2) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);
+        return Slay(c, name);
+    }
+
+    private Interaction Slay(Creature c, string name)
+    {
         _creatures.Remove(c);
+        // Une bête d'élevage ne revient pas.
+        if (c.FarmId is { } id) Farm.Bury(id, _clock());
+        if (c.Home is { } nest && !IsPirate(c.Species)) _mourned[(c.Aboard, nest)] = _clock();
         // Le dernier écumeur tombé, le navire reste libre.
         if (c.Aboard is { } ship && IsPirate(c.Species) && !_creatures.Any(o => IsPirate(o.Species) && o.Aboard == ship))
             _fallen.Add(ship);
-        return new(false, menace.Drop, menace.Count, $"{name} est vaincu.");
+        var loot = Roll(c.Species, random);
+        var named = loot.Length == 0 ? "Rien à ramasser."
+            : "Butin : " + string.Join(", ", loot.Select(l => $"{l.Count} × {Items.Get(l.Item).Name}")) + ".";
+        return new(false, 0, 0, $"{name} est vaincu. {named}") { Loot = loot };
     }
 
     /// <summary>Vrai si ce monstre atteint quelqu'un qui se trouve là (chacun le calcule chez soi).</summary>

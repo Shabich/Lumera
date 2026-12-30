@@ -158,6 +158,8 @@ public enum Tile
     EchoTurquoiseEteint, EchoVioletEteint, EchoBleuEteint, EchoTurquoise, EchoViolet, EchoBleu,
     PontTurquoise, PontViolet, PontBleu, Diapason, CoffreGauche, CoffreDos,
     LanterneEteinte,
+    // Le butin des créatures.
+    ViandeCrue, ViandeCuite, Cuir, Plume, Ecailles, Croc,
 }
 
 public sealed record BlockInfo(

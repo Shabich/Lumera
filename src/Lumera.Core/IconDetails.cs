@@ -204,6 +204,16 @@ public static partial class Textures
         }
 
         // Une fiole de verre remplie, avec son bouchon.
+        // Un morceau de viande avec son os.
+        void Cut(int flesh, int light, int shade)
+        {
+            s.Bar(19, 13, 27, 5, 3.4f, 0xF4ECD8);
+            s.Ball(26, 4, 2.4f, 2.4f, 0xF4ECD8); s.Ball(28.5f, 6.5f, 2.4f, 2.4f, 0xF4ECD8);
+            s.Ball(14, 19, 11, 10, flesh);
+            s.Ball(12, 16, 5, 3.5f, light);
+            s.Ball(17, 24, 4, 2.2f, shade);
+        }
+
         void Flask(int liquid, bool shine)
         {
             s.Ball(16, 21, 9.5f, 9, 0xC8E4F0);
@@ -315,6 +325,33 @@ public static partial class Textures
                 });
                 s.Bar(16, 4, 16, 26, 1.6f, 0xFF8A3A, true);
                 for (var i = 0; i < 3; i++) { s.Bar(16, 12 + i * 5, 9, 8 + i * 5, 1, 0xFFB648, true); s.Bar(16, 12 + i * 5, 23, 8 + i * 5, 1, 0xFFB648, true); }
+                break;
+            case Tile.ViandeCrue: Cut(0xC8485A, 0xF0A0A8, 0x8C2C3C); break;
+            case Tile.ViandeCuite:
+                Cut(0x9A5A30, 0xD89A58, 0x5A3018);
+                foreach (var (x, y) in ((int, int)[])[(11, 14), (15, 17), (19, 20)]) s.Bar(x - 2, y + 3, x + 3, y - 2, 1.4f, 0x4A2814);
+                break;
+            case Tile.Cuir:
+                s.Polygon([(6, 4), (12, 7), (20, 7), (26, 4), (28, 10), (24, 15), (28, 24), (23, 29), (19, 25), (13, 25), (9, 29), (4, 24), (8, 15), (4, 10)],
+                    (x, y) => Rnd(x, y) % 7 == 0 ? 0x8A5430 : x + y < 26 ? 0xC08450 : 0xA86C3C);
+                for (var x = 10; x < 23; x += 3) { s.Dot(x, 11, 0xF0D0A0); s.Dot(x, 21, 0xF0D0A0); }
+                break;
+            case Tile.Plume:
+                s.Polygon([(26, 3), (27, 11), (22, 19), (13, 25), (9, 23), (10, 15), (17, 7)],
+                    (x, y) => (x + y) % 4 == 0 ? 0x8AB8E0 : x + y < 30 ? 0xF4F8FF : 0xB8D8F4);
+                s.Bar(5, 29, 24, 6, 1.4f, 0xE8D8A0);
+                break;
+            case Tile.Ecailles:
+                foreach (var (x, y) in ((float, float)[])[(11, 11), (21, 11), (16, 19)])
+                {
+                    s.Ball(x, y, 6.5f, 8, 0x3AA890);
+                    s.Ball(x - 1, y - 2, 3, 4, 0x78D8B8);
+                }
+                break;
+            case Tile.Croc:
+                s.Polygon([(8, 5), (20, 6), (24, 12), (22, 20), (15, 28), (17, 19), (14, 13), (9, 11)],
+                    (x, y) => x + y < 27 ? 0xFFF8E8 : x > 19 ? 0xC8B890 : 0xEADFC0);
+                s.Bar(8, 7, 20, 8, 3, 0x8A6A48);
                 break;
             case Tile.Poisson: Fish(0x9FD0F0, 0xE8F6FF, 0x8A6CE0, false); break;
             case Tile.PoissonGrille: Fish(0xC88448, 0xF0C080, 0x7A4A2A, true); break;

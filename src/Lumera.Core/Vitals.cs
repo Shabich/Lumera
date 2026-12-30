@@ -49,7 +49,7 @@ public sealed class Vitals
             (Food, Health) = (Math.Min(Max, Food + 12), Math.Min(Max, Health + 4));
             return true;
         }
-        var value = item switch { Items.Baie => 3, Items.Galette => 9, Items.Nectar => 2, Items.PoissonGrille => 8, _ => 0 };
+        var value = item switch { Items.Baie => 3, Items.Galette => 9, Items.Nectar => 2, Items.PoissonGrille => 8, Items.ViandeCrue => 2, Items.ViandeCuite => 8, _ => 0 };
         if (value == 0 || Food > Max - 1) return false;
         Food = Math.Min(Max, Food + value);
         return true;
