@@ -92,20 +92,13 @@ internal sealed partial class DorrunPlan
         return grain > 45000 ? K(Brume, "Pierre brute") : grain < 17000 ? Block.Ardoise : Block.Pierre;
     }
 
-    /// <summary>Le granit rose de la peau du géant, en assises.</summary>
-    private static Block Skin(int x, int y, int z)
-    {
-        var r = Roll(x, y, z, 3);
-        if (y % 5 == 0) return K(Vallees, "Grandes dalles");
-        return r < 3 ? K(Vallees, "Briques fissurées") : K(Vallees, "Pierre polie");
-    }
+    /// <summary>Le granit rose de la peau du géant.</summary>
+    private static Block Skin(int x, int y, int z) =>
+        Roll(x, y, z, 3) < 3 ? K(Vallees, "Briques fissurées") : K(Vallees, "Pierre polie");
 
     /// <summary>La robe d'ardoise bleutée.</summary>
-    private static Block Robe(int x, int y, int z)
-    {
-        var r = Roll(x, y, z, 4);
-        return r < 4 ? K(Brume, "Briques fissurées") : y % 4 == 0 ? K(Brume, "Grandes dalles") : K(Brume, "Briques");
-    }
+    private static Block Robe(int x, int y, int z) =>
+        Roll(x, y, z, 4) < 4 ? K(Brume, "Briques fissurées") : K(Brume, "Briques");
 
     private static Block Marble(int x, int y, int z) =>
         Roll(x, y, z, 5) < 30 ? K(Ciel, "Petites briques") : K(Ciel, "Pierre polie");
@@ -166,20 +159,24 @@ internal sealed partial class DorrunPlan
         Head();
         Beard();
         Hands();
+        Feet();
         _carvingGiant = false;
         NightLights();
         Entrance();
         Interior();
         Approach();
+        Smooth();
         Weather();
-        Bevel();
         Summit();
     }
 
     // ----- Le parvis -----
 
+    /// <summary>La hauteur de la clef de la niche : la couronne du géant s'arrête juste en dessous.</summary>
+    private const int NicheTop = 86;
+
     /// <summary>La demi-largeur de la grande niche à cette hauteur : droite, puis en plein cintre.</summary>
-    private static double NicheHalf(int y) => y <= 44 ? 37 : y >= 80 ? 0 : 37 * Math.Sqrt(1 - Sq((y - 44) / 36.0));
+    private static double NicheHalf(int y) => y <= 48 ? 30 : y >= NicheTop ? 0 : 30 * Math.Sqrt(1 - Sq((y - 48.0) / (NicheTop - 48)));
 
     private void Forecourt()
     {
@@ -211,10 +208,10 @@ internal sealed partial class DorrunPlan
 
     private void Niche()
     {
-        for (var y = 1; y <= 79; y++)
+        for (var y = 1; y < NicheTop; y++)
         {
             var half = NicheHalf(y);
-            for (var z = -16; z <= MaxZ; z++)
+            for (var z = -16; z <= (y > 78 ? -5 : MaxZ); z++)
             for (var x = -(int)half; x <= (int)half; x++)
                 Set(x, y, z, Block.Air);
             // La paroi du fond : une pierre de nuit, pour que le géant s'en détache.
@@ -228,29 +225,27 @@ internal sealed partial class DorrunPlan
 
     private void Arch()
     {
-        static double Outer(int y) => y <= 44 ? 43 : y >= 86 ? -1 : 43 * Math.Sqrt(1 - Sq((y - 44) / 42.0));
-        for (var y = 1; y <= 85; y++)
+        static double Outer(int y) => y <= 48 ? 43 : y >= 92 ? -1 : 43 * Math.Sqrt(1 - Sq((y - 48) / 44.0));
+        for (var y = 1; y <= 91; y++)
         for (var x = -43; x <= 43; x++)
         {
             var a = Math.Abs(x);
             var inner = NicheHalf(y);
-            if (a > Outer(y) || (y < 80 && a <= inner)) continue;
-            // Trois ressauts : l'arche s'avance en gradins.
-            var edge = y < 80 ? a - inner : 4;
-            var front = edge <= 1.2 ? -4 : edge <= 3.5 ? -1 : -2;
-            var glyph = edge > 1.2 && edge <= 3.5 && (y + a) % 7 == 0;
-            for (var z = -16; z <= front; z++)
-                Set(x, y, z, z < front ? Rock(x, y, z)
-                    : glyph ? K(Canyon, "Pierre gravée")
-                    : edge <= 1.2 ? K(Canyon, "Frise")
-                    : edge <= 3.5 ? K(Vallees, "Grandes dalles")
-                    : y % 6 == 0 ? K(Canyon, "Pierre ciselée") : K(Vallees, "Briques"));
+            if (a > Outer(y) || (y < NicheTop && a <= inner)) continue;
+            // Des ressauts : l'arche s'avance en gradins et encadre le géant.
+            var edge = y < NicheTop ? a - inner : 4;
+            var (front, face) = edge <= 1.2 ? (-4, K(Canyon, "Frise"))
+                : edge <= 3.5 ? (-2, (y + a) % 7 == 0 ? K(Canyon, "Pierre gravée") : K(Vallees, "Grandes dalles"))
+                : edge <= 6 ? (-3, y % 6 == 0 ? K(Canyon, "Pierre ciselée") : K(Vallees, "Briques"))
+                : edge <= 8 ? (-1, K(Canyon, "Frise"))
+                : (-2, y % 6 == 0 ? K(Canyon, "Pierre ciselée") : K(Vallees, "Briques"));
+            for (var z = -16; z <= front; z++) Set(x, y, z, z < front ? Rock(x, y, z) : face);
         }
         // La clef de voûte et son œil d'ambre.
-        Box(-3, 3, 80, 86, -4, 0, (x, y, z) => K(Vallees, "Grandes dalles"));
-        Box(-4, 4, 87, 87, -4, 0, K(Canyon, "Frise"));
-        Ball(0, 83, 1, 2.3, 2.3, 1.2, (_, _, _) => Block.AmbreBraise);
-        Set(0, 83, 2, K(Canyon, "Grappe de cristaux"));
+        Box(-3, 3, NicheTop, 92, -4, 0, (x, y, z) => K(Vallees, "Grandes dalles"));
+        Box(-4, 4, 93, 93, -4, 0, K(Canyon, "Frise"));
+        Ball(0, 89, 1, 2.3, 2.3, 1.2, (_, _, _) => Block.AmbreBraise);
+        Set(0, 89, 2, K(Canyon, "Grappe de cristaux"));
 
         // Deux grands pylônes de part et d'autre, avec leurs bannières et leurs feux.
         foreach (var s in (int[])[-1, 1])
@@ -281,249 +276,265 @@ internal sealed partial class DorrunPlan
     /// <summary>L'auréole gravée sur la paroi, derrière la tête.</summary>
     private void Halo()
     {
-        const int Cy = 60;
-        for (var y = Cy - 26; y <= Cy + 19; y++)
-        for (var x = -27; x <= 27; x++)
+        const int Cy = HeadTop - Head1 / 2;
+        for (var y = Cy - 17; y <= Cy + 16; y++)
+        for (var x = -18; x <= 18; x++)
         {
             var d = Math.Sqrt(x * x + (y - Cy) * (y - Cy));
-            if (Math.Abs(x) > NicheHalf(y) - 1) continue;
+            if (Math.Abs(x) > NicheHalf(y) - 1 || y >= NicheTop - 1) continue;
             var (bx, by) = (Math.Abs(x), Math.Abs(y - Cy));
-            var ray = bx <= 0 || by <= 0 || Math.Abs(bx - by) <= 0 || Math.Abs(bx - by * 5 / 2) <= 0 || Math.Abs(by - bx * 5 / 2) <= 0;
-            if (d is >= 16 and < 18) Set(x, y, -16, K(Canyon, "Pierre polie"));
-            else if (d is >= 19.5 and < 20.7) Set(x, y, -16, (x + y) % 4 == 0 ? K(Canyon, "Pierre gravée") : K(Ciel, "Pierre polie"));
-            else if (d is >= 18 and < 19.5 && (x + y) % 5 == 0) Set(x, y, -17, Block.Glyphe);
-            else if (d is >= 22.5 and < 24) Set(x, y, -16, K(Canyon, "Frise"));
-            else if (ray && d is >= 24 and < 27) Set(x, y, -16, K(Canyon, "Pierre ciselée"));
+            var ray = bx == 0 || by == 0 || bx == by || bx == by * 5 / 2 || by == bx * 5 / 2;
+            if (d is >= 9 and < 10.5) Set(x, y, -16, K(Canyon, "Pierre polie"));
+            else if (d is >= 12 and < 13.2) Set(x, y, -16, (x + y) % 4 == 0 ? K(Canyon, "Pierre gravée") : K(Ciel, "Pierre polie"));
+            else if (d is >= 10.5 and < 12 && (x + y) % 5 == 0) Set(x, y, -17, Block.Glyphe);
+            else if (d is >= 15 and < 16) Set(x, y, -16, K(Canyon, "Frise"));
+            else if (ray && d is >= 16 and < 18) Set(x, y, -16, K(Canyon, "Pierre ciselée"));
         }
-        foreach (var (x, y) in ((int, int)[])[(-21, 60), (21, 60), (-15, 75), (15, 75), (-15, 45), (15, 45)])
-            if (Math.Abs(x) <= NicheHalf(y) - 1) Set(x, y, -15, K(Canyon, "Grappe de cristaux"));
     }
 
     // ----- Le géant -----
+    // Un colosse assis, comme ceux des temples anciens. Tout se mesure en « têtes » (menton → sommet du crâne) :
+    // assis, il en fait 5,4 ; les épaules 2,6 de large ; le bras 1,4 ; l'avant-bras 1,2 ; la main 0,8.
+
+    /// <summary>La hauteur de sa tête, l'unité de toute la statue.</summary>
+    private const int Head1 = 12;
+    /// <summary>Le dessus du socle, où se posent ses pieds.</summary>
+    private const int Sole = 11;
+    /// <summary>Le sommet de son crâne.</summary>
+    private const int HeadTop = Sole + Head1 * 54 / 10 + 1;
+    /// <summary>Le bout du socle, où s'ouvre la porte.</summary>
+    private const int PlinthFront = 23;
 
     private void Seat()
     {
-        // Le trône de pierre sombre, à gradins.
-        Box(-30, 30, 1, 2, -16, -1, (x, y, z) => K(Fonds, "Grandes dalles"));
-        Box(-27, 27, 3, 20, -16, -4, (x, y, z) => y is 3 or 20 ? K(Canyon, "Frise")
-            : Math.Abs(x) % 9 == 0 ? K(Fonds, "Pierre ciselée") : y == 12 && x % 3 == 0 ? K(Canyon, "Pierre gravée") : K(Fonds, "Briques"));
-        // Ses deux accoudoirs, coiffés de feux.
+        // Le grand socle qui porte ses pieds : la porte le traverse.
+        Box(-19, 19, 1, Sole - 1, -16, PlinthFront, (x, y, z) => y is 1 ? K(Fonds, "Grandes dalles")
+            : y == Sole - 1 ? K(Canyon, "Frise")
+            : y == 5 && z == PlinthFront && x % 3 == 0 ? K(Canyon, "Pierre gravée")
+            : (Math.Abs(x) is 19 or 13 || z is PlinthFront) && (Math.Abs(x) + z) % 6 == 0 ? K(Fonds, "Pierre ciselée") : K(Fonds, "Briques"));
+        // Le siège, à gradins.
+        Box(-18, 18, Sole, 28, -16, -4, (x, y, z) => y == 28 ? K(Canyon, "Frise")
+            : Math.Abs(x) % 9 == 0 ? K(Fonds, "Pierre ciselée") : y == 19 && x % 3 == 0 ? K(Canyon, "Pierre gravée") : K(Fonds, "Briques"));
+        // Le haut dossier, contre la paroi.
+        Box(-18, 18, 29, 50, -16, -15, (x, y, z) => y == 50 || Math.Abs(x) == 18 ? K(Canyon, "Frise") : K(Fonds, "Briques"));
         foreach (var s in (int[])[-1, 1])
         {
-            Box(Math.Min(s * 28, s * 33), Math.Max(s * 28, s * 33), 3, 16, -16, -5, (x, y, z) => y % 7 == 2 ? K(Canyon, "Briques") : K(Fonds, "Briques"));
-            Box(Math.Min(s * 27, s * 34), Math.Max(s * 27, s * 34), 17, 17, -16, -4, K(Canyon, "Frise"));
-            Set(s * 31, 18, -5, K(Vallees, "Socle de colonne"));
-            Set(s * 31, 19, -5, K(Canyon, "Brasero"));
+            Set(s * 18, 51, -15, K(Vallees, "Socle de colonne"));
+            Set(s * 18, 52, -15, K(Canyon, "Brasero"));
+            // Les deux joues du siège, plus basses que les cuisses.
+            Box(Math.Min(s * 19, s * 22), Math.Max(s * 19, s * 22), 1, 27, -16, -5, (x, y, z) => y % 8 == 3 ? K(Canyon, "Briques") : K(Fonds, "Briques"));
+            Box(Math.Min(s * 18, s * 23), Math.Max(s * 18, s * 23), 28, 28, -16, -4, K(Canyon, "Frise"));
+            Set(s * 21, 29, -6, K(Vallees, "Socle de colonne"));
+            Set(s * 21, 30, -6, K(Canyon, "Brasero"));
         }
     }
 
     private void Legs()
     {
+        // La robe tendue sur les genoux, entre les deux cuisses.
+        Box(-7, 7, 29, 34, -9, 9, Robe);
         foreach (var s in (int[])[-1, 1])
         {
-            // La cuisse, le genou, puis le tibia qui descend jusqu'à la cheville.
-            Limb((s * 11, 24, -9), (s * 13, 23.5, 3), 6.6, 6.8, (x, y, z, _) => Robe(x, y, z));
-            Ball(s * 13, 23, 4.5, 7.2, 7.2, 6.5, Robe);
-            Limb((s * 13, 21, 5), (s * 12.5, 5, 8), 5.8, 4.6, (x, y, z, t) => t is > 0.72 and < 0.86 ? Gold(x, y, z) : Robe(x, y, z));
-            // La genouillère : un disque d'or et son ambre.
-            Ball(s * 13, 23, 11, 3.4, 3.4, 1.2, Gold);
-            Set(s * 13, 23, 13, Block.AmbreBraise);
-            // Le pied, ses orteils.
-            for (var z = 6; z <= 17; z++)
-            for (var dx = -5; dx <= 5; dx++)
-            for (var y = 1; y <= 5; y++)
-            {
-                var x = s * 13 + dx;
-                if (y >= 4 && (z > 13 || Math.Abs(dx) > 3) || y == 3 && z > 15) continue;
-                if (z > 13 && Math.Abs(dx) is 2) continue;
-                Set(x, y, z, Skin(x, y, z));
-            }
+            // La cuisse vient vers l'avant, le genou, puis la jambe descend droit jusqu'à la cheville.
+            Limb((s * 6.8, 32.8, -9), (s * 10.3, 33.2, 10), 4.8, 4.1, (x, y, z, _) => Robe(x, y, z));
+            Ball(s * 10.3, 33.2, 11, 4.3, 4.4, 4.2, (x, y, z) => y == 30 ? Gold(x, y, z) : Robe(x, y, z));
+            Limb((s * 10.3, 30, 11.3), (s * 10.3, 15, 11.5), 3.4, 2.4, (x, y, z, t) => t is > 0.8 and < 0.9 ? Gold(x, y, z) : Skin(x, y, z));
+            // Le galbe du mollet.
+            Ball(s * 10.3, 25, 10.6, 3.6, 5, 3.6, Skin);
+        }
+        // Le pan de la robe qui retombe entre les jambes, au-dessus de la porte.
+        for (var y = Sole; y <= 33; y++)
+        for (var x = -5; x <= 5; x++)
+        {
+            var a = Math.Abs(x);
+            var front = y >= 29 ? 12 : y >= 20 ? 11 : 10;
+            for (var z = -4; z <= front; z++)
+                Set(x, y, z, z == front && (a == 4 || y == Sole) ? Gold(x, y, z) : Robe(x, y, z));
+            if (x % 3 == 0 && a != 4 && y is > Sole and < 29) Set(x, y, front, K(Brume, "Grandes dalles"));
         }
     }
 
     private void Torso()
     {
-        // La poitrine s'élargit vers les épaules ; sa coupe est un carré très arrondi.
-        static double Half(int y) => 11.5 + (y - 22) * 0.2;
-        for (var y = 21; y <= 48; y++)
+        // La demi-largeur : hanches, taille fine, puis la poitrine et les épaules tombantes.
+        static double Half(int y) => y <= 33 ? 10 : y <= 43 ? 10 - (y - 33) * 0.16 : y <= 53 ? 8.4 + (y - 43) * 0.3 : y <= 56 ? 11.4 : 11.4 - (y - 56) * 1.6;
+        for (var y = 30; y <= 60; y++)
         {
-            var belt = y is >= 29 and <= 31;
-            var a = Half(y) + (belt ? 0.9 : 0);
-            var b = 8.2 + (belt ? 0.9 : 0);
-            for (var z = -18; z <= 2; z++)
-            for (var x = -22; x <= 22; x++)
+            var belt = y is >= 41 and <= 43;
+            var a = Half(y) + (belt ? 0.7 : 0);
+            var b = (y is >= 48 and <= 55 ? 6.4 : 5.8) + (belt ? 0.7 : 0);
+            for (var z = -16; z <= -1; z++)
+            for (var x = -14; x <= 14; x++)
             {
-                double u = x / a, v = (z + 8) / b;
+                double u = x / a, v = (z + 9) / b;
                 if (u * u * u * u + v * v * v * v > 1) continue;
                 // Le col croisé, bordé d'or.
-                var lapel = y > 33 ? Math.Abs(Math.Abs(x) - (y - 30) * 0.75) : 9;
-                Set(x, y, z, belt ? (y == 30 ? K(Canyon, "Mosaïque") : K(Canyon, "Frise")) : lapel < 1.1 ? Gold(x, y, z) : Robe(x, y, z));
+                var lapel = y > 44 ? Math.Abs(Math.Abs(x) - (y - 43) * 0.45) : 9;
+                Set(x, y, z, belt ? (y == 42 ? K(Canyon, "Mosaïque") : K(Canyon, "Frise")) : lapel < 0.7 ? Gold(x, y, z) : Robe(x, y, z));
             }
         }
-        Ball(0, 30, 1.5, 3.6, 3.2, 1.3, Gold);
-        Ball(0, 30, 2.5, 1.8, 1.6, 1, (_, _, _) => Block.AmbreBraise);
-        foreach (var s in (int[])[-1, 1])
-        {
-            Ball(s * 20, 45, -8, 8, 7, 8, Robe);
-            // Les épaulières de granit, cerclées d'or.
-            Ball(s * 22, 49, -8, 8.5, 4.5, 8, (x, y, z) => y <= 47 ? Gold(x, y, z) : Skin(x, y, z));
-        }
-        Ball(0, 46, -8, 18, 6, 8, Robe);
+        Ball(0, 42, -2.2, 2.2, 2, 1.2, Gold);
+        Set(0, 42, -1, Block.AmbreBraise);
         // Le cou.
-        Box(-6, 6, 48, 53, -13, -3, Skin);
+        for (var y = 58; y <= 65; y++)
+        for (var z = -12; z <= -4; z++)
+        for (var x = -4; x <= 4; x++)
+            if (Sq(x / 3.6) + Sq((z + 8) / 3.8) <= 1) Set(x, y, z, y == 59 ? Gold(x, y, z) : Skin(x, y, z));
     }
 
     private void Arms()
     {
         foreach (var s in (int[])[-1, 1])
         {
-            Limb((s * 25, 44, -8), (s * 29, 27, -3), 5.4, 4.8, (x, y, z, t) => t > 0.84 || t is > 0.34 and < 0.44 ? Gold(x, y, z) : Robe(x, y, z));
-            Ball(s * 29, 26, -3, 5.4, 5.4, 5.4, Skin);
-            Limb((s * 29, 25, -2), (s * 18, 9, 20), 4.8, 4.8,
-                (x, y, z, t) => t is > 0.8 and < 0.93 ? Gold(x, y, z) : Skin(x, y, z));
+            // L'épaule ronde, le bras qui descend jusqu'à la taille, l'avant-bras posé sur la cuisse.
+            Ball(s * 12.3, 56.5, -9, 3.6, 3.4, 3.8, (x, y, z) => y == 54 ? Gold(x, y, z) : Skin(x, y, z));
+            Limb((s * 12.8, 56, -9), (s * 14.8, 42, -7), 3.1, 2.6, (x, y, z, t) => t is > 0.3 and < 0.42 ? Gold(x, y, z) : Skin(x, y, z));
+            Ball(s * 14.8, 41.5, -7, 2.8, 2.8, 2.8, Skin);
+            Limb((s * 14.6, 40.8, -6), (s * 9.8, 39, 7), 2.7, 1.7, (x, y, z, t) => t is > 0.72 and < 0.88 ? Gold(x, y, z) : Skin(x, y, z));
         }
     }
+
+    // ----- La tête -----
 
     /// <summary>La case la plus en avant du crâne, pour y poser les traits.</summary>
     private static int FaceZ(int x, int y)
     {
-        for (var z = 4; z >= -8; z--)
-            if (Sq(x / 10.3) + Sq((y - 60) / 12.3) + Sq((z + 7) / 9.3) <= 1) return z;
+        for (var z = 2; z >= -8; z--)
+            if (Skull(x, y, z)) return z;
         return -8;
     }
 
+    private static bool Skull(int x, int y, int z) => Sq(x / 5.4) + Sq((y - 70) / 6.3) + Sq((z + 7.5) / 6.0) <= 1;
+
     private void Head()
     {
-        Ball(0, 60, -7, 10.3, 12.3, 9.3, Skin);
-        Box(-8, 8, 50, 56, -13, -1, Skin);
+        Volume(-6, 6, HeadTop - Head1 + 1, HeadTop, -14, -1, Skull, Skin);
+        // La mâchoire et le menton.
+        Box(-3, 3, 64, 66, -9, -2, Skin);
         foreach (var s in (int[])[-1, 1])
         {
             // Les longues oreilles et leurs anneaux.
-            Box(Math.Min(s * 10, s * 11), Math.Max(s * 10, s * 11), 53, 63, -9, -6, Skin);
-            Set(s * 11, 52, -7, Block.AmbreBraise);
-            Set(s * 11, 51, -7, K(Canyon, "Grappe de cristaux"));
-            // L'arcade, la paupière close, et la ligne sombre des cils.
-            for (var a = 2; a <= 7; a++)
+            Box(s * 6, s * 6, 66, 72, -9, -8, Skin);
+            Set(s * 6, 65, -8, Block.AmbreBraise);
+            for (var a = 1; a <= 3; a++)
             {
                 var x = s * a;
-                var brow = a >= 6 ? 63 : 64;
-                Set(x, brow, FaceZ(x, brow) + 1, K(Vallees, "Grandes dalles"));
-                Set(x, brow, FaceZ(x, brow), K(Vallees, "Grandes dalles"));
-                Set(x, 61, FaceZ(x, 61) + 1, K(Ciel, "Dalle (pierre polie)"));
-                Set(x, 60, FaceZ(x, 60), K(Fonds, "Pierre polie"));
-                if (a is >= 3 and <= 6) Set(x, 59, FaceZ(x, 59), K(Fonds, "Pierre polie"));
-                if (a is >= 3 and <= 6) Set(x, 61, FaceZ(x, 61), K(Vallees, "Pierre polie"));
+                // L'arcade, la paupière close et la fine ligne des cils.
+                Set(x, 72, FaceZ(x, 72) + 1, K(Vallees, "Dalle (pierre polie)", 1));
+                Set(x, 70, FaceZ(x, 70), K(Ciel, "Pierre polie"));
+                Set(x, 69, FaceZ(x, 69), K(Fonds, "Pierre polie"));
             }
         }
-        // Le grand nez droit.
-        var nose = FaceZ(0, 58);
-        for (var y = 55; y <= 63; y++)
-        for (var x = -2; x <= 2; x++)
-        {
-            var reach = y <= 57 ? (Math.Abs(x) <= 1 ? 3 : 2) : y <= 60 ? (x == 0 ? 2 : Math.Abs(x) == 1 ? 1 : 0) : x == 0 ? 1 : 0;
-            for (var k = 1; k <= reach; k++) Set(x, y, nose + k, K(Vallees, "Pierre polie"));
-        }
+        // Le nez droit : l'arête, puis les narines.
+        for (var y = 67; y <= 71; y++) Set(0, y, FaceZ(0, y) + 1, K(Vallees, "Pierre polie"));
+        foreach (var s in (int[])[-1, 1]) Set(s, 67, FaceZ(s, 67) + 1, K(Vallees, "Dalle (pierre polie)"));
         // La couronne : un bandeau d'or et des pics de roche à pointe d'ambre.
-        Volume(-12, 12, 67, 69, -18, 4,
-            (x, y, z) => Sq(x / 10.8) + Sq((z + 7) / 9.8) <= 1 && (Sq(x / 8.6) + Sq((z + 7) / 7.6) > 1 || y == 69),
-            (x, y, z) => y == 68 && (x + z + 40) % 5 == 0 ? Block.AmbreBraise : K(Canyon, "Frise"));
-        Ball(0, 68, 3, 2, 2, 1.2, (_, _, _) => Block.AmbreBraise);
-        foreach (var (x, z, tall) in ((int, int, int)[])[(0, 1, 8), (-5, 0, 6), (5, 0, 6), (-9, -4, 4), (9, -4, 4), (-9, -11, 4), (9, -11, 4), (0, -15, 6)])
+        Volume(-7, 7, 74, 75, -15, 1,
+            (x, y, z) => Sq(x / 5.6) + Sq((z + 7.5) / 6.2) <= 1,
+            (x, y, z) => y == 74 && (x + z + 40) % 3 == 0 ? Block.AmbreBraise : K(Canyon, "Frise"));
+        Set(0, 75, -1, Block.AmbreBraise);
+        foreach (var (x, z, tall) in ((int, int, int)[])[(0, -3, 5), (-3, -4, 3), (3, -4, 3), (-5, -8, 2), (5, -8, 2), (0, -12, 4)])
         {
-            for (var k = 0; k < tall; k++)
-            {
-                var half = k < tall / 2 ? 1 : 0;
-                for (var dx = -half; dx <= half; dx++) Set(x + dx, 70 + k, z, Skin(x + dx, 70 + k, z));
-            }
-            Set(x, 70 + tall, z, K(Canyon, "Grappe de cristaux"));
+            for (var k = 0; k < tall; k++) Set(x, HeadTop - 1 + k, z, k < 2 ? K(Canyon, "Pierre polie") : Skin(x, k, z));
+            Set(x, HeadTop - 1 + tall, z, K(Canyon, "Grappe de cristaux"));
         }
     }
 
     private void Beard()
     {
-        for (var y = 28; y <= 54; y++)
+        // La longue barbe claire : une tête de haut, qui s'affine sur la poitrine.
+        for (var y = 51; y <= 64; y++)
         {
-            var half = y >= 44 ? 9 : y >= 36 ? 8 : 8 - (36 - y) / 2;
+            var half = y >= 60 ? 3 : y >= 54 ? 2 : 1;
             for (var x = -half; x <= half; x++)
             {
-                // Des tresses : une rainure toutes les quatre colonnes, et les pointes inégales.
-                var groove = (x + 40) % 4 == 0;
-                if (y < 31 && ((x + 40) % 4 == 2 ? y < 28 : y < 30)) continue;
-                var front = y >= 48 ? 3 : y >= 34 ? 3 : 3 + (34 - y);
-                if (Math.Abs(x) >= half - 1) front -= 1;
-                if (groove) front -= 1;
-                for (var z = y >= 48 ? -2 : front - 3; z <= front; z++)
-                    Set(x, y, z, y is 37 or 32 ? Gold(x, y, z) : Marble(x, y, z));
+                var front = Math.Abs(x) == half ? -2 : -1;
+                for (var z = y >= 60 ? -5 : -4; z <= front; z++)
+                    Set(x, y, z, y is 58 or 53 ? Gold(x, y, z) : Marble(x, y, z));
             }
         }
-        // La moustache retombe de chaque côté d'une bouche close.
         foreach (var s in (int[])[-1, 1])
         {
-            Limb((s * 1, 53.5, 3.5), (s * 8, 51, 3), 1.7, 1.6, (x, y, z, _) => Marble(x, y, z));
-            Limb((s * 8, 51, 3), (s * 10, 42, 2), 1.6, 0.8, (x, y, z, _) => Marble(x, y, z));
-            Set(s * 10, 41, 2, Block.AmbreBraise);
+            // La moustache retombe de chaque côté de la bouche close.
+            Set(s, 66, FaceZ(s, 66) + 1, Marble(s, 66, 0));
+            Set(s * 2, 66, FaceZ(s * 2, 66) + 1, Marble(s * 2, 66, 0));
+            for (var y = 62; y <= 65; y++) Set(s * 3, y, -1, Marble(s * 3, y, -1));
+            Set(s * 3, 61, -1, K(Ciel, "Dalle (pierre polie)", 1));
         }
-        for (var x = -3; x <= 3; x++) Set(x, 51, 4, K(Fonds, "Pierre polie"));
+        for (var x = -1; x <= 1; x++) Set(x, 65, FaceZ(x, 65), K(Fonds, "Pierre polie"));
     }
 
+    // ----- Les mains et les pieds -----
+
+    /// <summary>Un doigt sculpté (ou un orteil), allongé vers le sud.</summary>
+    private static Block Finger => K(Vallees, "Doigt sculpté");
+    private static Block FingerTip => K(Vallees, "Bout de doigt sculpté");
+
+    /// <summary>Les mains, à plat sur les genoux : quatre doigts bien dessinés et le pouce.</summary>
     private void Hands()
     {
         foreach (var s in (int[])[-1, 1])
         {
-            void Stone(int a, int y, int z) => Set(s * a, y, z, Skin(s * a, y, z));
-            // La paume posée à plat, les bords arrondis.
-            for (var z = 18; z <= 31; z++)
-            for (var a = 8; a <= 27; a++)
-            for (var y = 1; y <= 10; y++)
+            void Stone(int a, int y, int z, Block b) => Set(s * a, y, z, b);
+            // La paume.
+            for (var z = 7; z <= 10; z++)
+            for (var a = 8; a <= 11; a++)
             {
-                if (y >= 8 && (a is 8 or 27 || z is 18 or 31) || y == 9 && (a < 11 || a > 24 || z < 21) || y == 10 && (a < 13 || a > 22 || z < 23 || z > 28)) continue;
-                Stone(a, y, z);
+                Stone(a, 38, z, Skin(s * a, 38, z));
+                Stone(a, 39, z, z == 10 || a is 8 or 11 ? K(Vallees, "Dalle (pierre polie)") : Skin(s * a, 39, z));
             }
-            // Quatre doigts bien séparés : phalanges en gradins, ongle pâle au bout.
-            foreach (var (from, length) in ((int, int)[])[(8, 41), (13, 45), (18, 44), (23, 39)])
+            // De l'index au petit doigt (le majeur est le plus long).
+            foreach (var (a, end) in ((int, int)[])[(8, 15), (9, 16), (10, 15), (11, 14)])
             {
-                for (var z = 32; z <= length; z++)
-                for (var a = from; a <= from + 3; a++)
-                for (var y = 1; y <= 8; y++)
+                for (var z = 11; z < end; z++) Stone(a, 38, z, Finger);
+                Stone(a, 38, end, FingerTip);
+            }
+            // Le pouce, vers l'intérieur.
+            Stone(7, 38, 7, Skin(s * 7, 38, 7));
+            Stone(7, 38, 8, Skin(s * 7, 38, 8));
+            for (var z = 9; z <= 11; z++) Stone(7, 38, z, z == 11 ? FingerTip : Finger);
+            // Sous les doigts, le genou remonte jusqu'à eux : rien ne flotte.
+            for (var z = 7; z <= 14; z++)
+            for (var a = 8; a <= 11; a++)
+            for (var y = 37; y >= 34 && Get(s * a, y, z) == Block.Air; y--)
+                Stone(a, y, z, Robe(s * a, y, z));
+        }
+    }
+
+    private void Feet()
+    {
+        foreach (var s in (int[])[-1, 1])
+        {
+            void Stone(int a, int y, int z, Block b) => Set(s * a, y, z, b);
+            for (var a = 8; a <= 13; a++)
+            {
+                var edge = a is 8 or 13;
+                // Le talon et le cou-de-pied, qui descend vers les orteils.
+                for (var z = 9; z <= 19; z++)
                 {
-                    var tall = z <= 35 ? 7 : z >= length - 2 ? 4 : 6;
-                    var edge = a == from || a == from + 3;
-                    if (y > tall - (edge ? 1 : 0) || z == length && (edge || y > 2)) continue;
-                    Stone(a, y, z);
+                    Stone(a, Sole, z, Skin(s * a, Sole, z));
+                    if (z <= 16) Stone(a, Sole + 1, z, edge && z > 13 ? K(Vallees, "Dalle (pierre polie)") : Skin(s * a, Sole + 1, z));
+                    if (z <= 13 && !edge) Stone(a, Sole + 2, z, Skin(s * a, Sole + 2, z));
                 }
-                // La jointure, renflée et cerclée.
-                for (var a = from; a <= from + 3; a++) Set(s * a, a == from || a == from + 3 ? 7 : 8, 33, K(Vallees, "Grandes dalles"));
-                foreach (var a in (int[])[from + 1, from + 2])
+            }
+            // Cinq orteils : le gros, double, vers l'intérieur.
+            for (var z = 20; z <= 22; z++)
+            {
+                for (var a = 8; a <= 9; a++) Stone(a, Sole, z, z == 22 ? K(Vallees, "Dalle (pierre polie)") : Skin(s * a, Sole, z));
+                for (var a = 10; a <= 13; a++)
                 {
-                    Set(s * a, 4, length - 1, K(Vallees, "Carrelage"));
-                    Set(s * a, 4, length - 2, K(Vallees, "Carrelage"));
+                    var end = a >= 12 ? 21 : 22;
+                    if (z <= end) Stone(a, Sole, z, z == end ? FingerTip : Finger);
                 }
             }
-            // Le pouce, le long du chemin.
-            for (var z = 21; z <= 36; z++)
-            for (var a = 5; a <= 7; a++)
-            for (var y = 1; y <= (z > 32 ? 3 : 5); y++)
-            {
-                if (y == 5 && a != 6 || z == 36 && (y > 2 || a != 6)) continue;
-                Stone(a, y, z);
-            }
-            // La bague d'or et son ambre.
-            for (var a = 13; a <= 16; a++)
-            for (var y = 1; y <= 6; y++)
-            {
-                if (y == 6 && a is 13 or 16) continue;
-                Set(s * a, y, 37, Gold(a, y, 37));
-            }
-            Set(s * 14, 7, 37, Block.AmbreBraise);
-            Set(s * 15, 7, 37, Block.AmbreBraise);
         }
     }
 
     /// <summary>Les feux posés sur le géant : la nuit, son visage sort de l'ombre.</summary>
     private void NightLights()
     {
-        // Sur les épaules et les genoux : chaque feu repose sur la première pierre sous lui.
-        foreach (var (x, z, from) in ((int, int, int)[])[(14, -2, 58), (22, -4, 58), (13, 5, 36)])
+        // Sur les épaules et aux coins du socle : chaque feu repose sur la première pierre sous lui.
+        foreach (var (x, z, from) in ((int, int, int)[])[(13, -8, 68), (17, 21, 20), (17, 4, 20)])
         foreach (var s in (int[])[-1, 1])
         {
             var y = from;
@@ -531,44 +542,42 @@ internal sealed partial class DorrunPlan
             Set(s * x, y, z, K(Canyon, "Brasero"));
         }
         // Et des cristaux autour de l'auréole.
-        foreach (var (x, y) in ((int, int)[])[(13, 50), (15, 59), (13, 68), (7, 74)])
+        foreach (var (x, y) in ((int, int)[])[(14, 62), (17, 70), (13, 79)])
         foreach (var s in (int[])[-1, 1])
             Set(s * x, y, -15, K(Canyon, "Grappe de cristaux"));
     }
 
     // ----- L'entrée et la salle -----
 
-    private static int DoorTop(int x) => 13 - x * x / 4;
+    private static int DoorTop(int x) => 9 - x * x / 7;
 
     private void Entrance()
     {
-        // La façade entre les tibias : le pan de la robe, où s'ouvre la porte.
-        Box(-7, 7, 1, 22, -3, 7, (x, y, z) => z == 7 && Math.Abs(x) == 7 ? Gold(x, y, z) : y == 22 ? K(Canyon, "Frise") : Robe(x, y, z));
-        // Le cadre de la porte et son linteau gravé.
-        Box(-6, 6, 1, 17, 8, 8, (x, y, z) => Math.Abs(x) == 6 ? K(Vallees, "Grandes dalles")
-            : y >= 15 ? (y == 16 ? K(Canyon, "Pierre gravée") : K(Canyon, "Frise"))
+        // Le cadre de la porte, en saillie du socle, et son linteau gravé.
+        Box(-6, 6, 1, Sole - 1, PlinthFront + 1, PlinthFront + 1, (x, y, z) => Math.Abs(x) == 6 ? K(Vallees, "Grandes dalles")
+            : y >= Sole - 1 ? K(Canyon, "Pierre gravée")
             : K(Vallees, "Briques"));
-        Box(-7, 7, 18, 18, 7, 9, K(Vallees, "Grandes dalles"));
-        foreach (var x in (int[])[-7, -5, 5, 7]) Set(x, 19, 8, K(Vallees, "Borne"));
-        Set(0, 19, 8, K(Canyon, "Grappe de cristaux"));
+        Box(-7, 7, Sole, Sole, PlinthFront - 1, PlinthFront + 2, K(Vallees, "Grandes dalles"));
+        foreach (var x in (int[])[-7, -5, 5, 7]) Set(x, Sole + 1, PlinthFront + 1, K(Vallees, "Borne"));
+        Set(0, Sole + 1, PlinthFront + 1, K(Canyon, "Grappe de cristaux"));
         for (var z = -18; z <= 2; z++)
         for (var x = -5; x <= 5; x++)
             Cover(x, z, 18);
-        // Le passage, à travers la robe, le trône et la montagne.
-        for (var z = -19; z <= 8; z++)
+        // Le passage, à travers le socle, le trône et la montagne.
+        for (var z = -19; z <= PlinthFront + 1; z++)
         for (var x = -5; x <= 5; x++)
         {
             var a = Math.Abs(x);
             Set(x, 0, z, a <= 2 ? (x == 0 && z % 4 == 0 ? Block.Glyphe : K(Canyon, "Carrelage")) : K(Canyon, "Frise"));
-            for (var y = 1; y <= 15; y++)
+            for (var y = 1; y <= Sole - 1; y++)
             {
                 if (a <= 4 && y <= DoorTop(x)) Set(x, y, z, Block.Air);
-                else if (z <= 7 && y <= DoorTop(a >= 5 ? 4 : x) + 2)
+                else if (z <= PlinthFront && y <= DoorTop(a >= 5 ? 4 : x) + 2)
                     Set(x, y, z, a >= 5 ? (y == 5 ? K(Canyon, "Frise") : z % 6 == 0 ? K(Canyon, "Pierre gravée") : K(Vallees, "Briques"))
                         : K(Vallees, "Grandes dalles"));
             }
         }
-        foreach (var z in (int[])[6, -3, -12])
+        foreach (var z in (int[])[18, 6, -3, -12])
         foreach (var s in (int[])[-1, 1])
         {
             Set(s * 4, 1, z, K(Vallees, "Socle de colonne"));
@@ -590,7 +599,7 @@ internal sealed partial class DorrunPlan
                 Set(s * 11, tall + 1, z, K(Canyon, "Chapiteau"));
                 Set(s * 11, tall + 2, z, K(Canyon, "Grappe de cristaux"));
             }
-            foreach (var z in (int[])[15, 45])
+            foreach (var z in (int[])[30, 45])
             {
                 Set(s * 4, 1, z, K(Vallees, "Socle de colonne"));
                 Set(s * 4, 2, z, K(Canyon, "Brasero"));
@@ -603,7 +612,44 @@ internal sealed partial class DorrunPlan
         }
     }
 
-    /// <summary>Le temps a passé : la mousse sur les genoux du dormeur.</summary>
+    /// <summary>Les arêtes du géant sont adoucies : des pans inclinés et des dalles à la place des gradins.</summary>
+    private void Smooth()
+    {
+        bool Free(int x, int y, int z) => !Inside(x, y, z) || _cells[Index(x, y, z)] is Keep or (ushort)Block.Air;
+        bool Full(int x, int y, int z) => !Free(x, y, z) && Blocks.IsOpaque((Block)_cells[Index(x, y, z)]);
+        var changes = new List<(int X, int Y, int Z, Block B)>();
+        ReadOnlySpan<(int X, int Z, int High)> sides = [(0, 1, 0), (1, 0, 3), (0, -1, 2), (-1, 0, 1)];
+        for (var y = 12; y <= 80; y++)
+        for (var z = -15; z <= PlinthFront; z++)
+        for (var x = -23; x <= 23; x++)
+        {
+            if (!Inside(x, y, z) || !_giant[Index(x, y, z)] || !Full(x, y, z)) continue;
+            // Le visage garde ses traits tels qu'ils ont été dessinés.
+            if (Math.Abs(x) <= 5 && y is >= 64 and <= 73 && z >= -5) continue;
+            var id = (int)_cells[Index(x, y, z)];
+            if (id < Kit.FirstId) continue;
+            var family = (id - Kit.FirstId) / Kit.PerFamily;
+            var matter = family == Brume ? "briques" : "pierre polie";
+            var up = Free(x, y + 1, z);
+            var down = Free(x, y - 1, z);
+            if (up == down) continue;
+            var open = 0;
+            var high = -1;
+            foreach (var (dx, dz, h) in sides)
+                if (Free(x + dx, y, z + dz))
+                {
+                    open++;
+                    if (!Free(x - dx, y, z - dz)) high = h;
+                }
+            if (up && open >= 3) changes.Add((x, y, z, K(family, $"Dalle ({matter})")));
+            else if (high >= 0) changes.Add((x, y, z, K(family, $"Escalier ({matter})", high + (down ? 4 : 0))));
+        }
+        foreach (var (x, y, z, b) in changes) Set(x, y, z, b);
+        // Les nouvelles formes restent au géant.
+        foreach (var (x, y, z, _) in changes) _giant[Index(x, y, z)] = true;
+    }
+
+    /// <summary>Le temps a passé : un peu de mousse sur le socle, les genoux et les épaules du dormeur.</summary>
     private void Weather()
     {
         for (var y = MaxY - 1; y >= 1; y--)
@@ -616,34 +662,10 @@ internal sealed partial class DorrunPlan
             var above = _cells[Index(x, y + 1, z)];
             if (above != Keep && above != (ushort)Block.Air) continue;
             var patch = Noise.Value3(Seed + 30, x, y, z, 6);
-            var hand = y <= 11 && z >= 18 && Math.Abs(x) >= 5;
-            if (!hand && Blocks.IsOpaque((Block)b) && patch > 45000 && b != (ushort)Block.AmbreBraise)
-                Set(x, y, z, patch > 52000 ? Block.Mousse : Block.PierreMoussue);
+            // Le visage et les mains restent nets.
+            if (y < 60 && Blocks.IsOpaque((Block)b) && patch > 50000 && b != (ushort)Block.AmbreBraise)
+                Set(x, y, z, patch > 55000 ? Block.Mousse : Block.PierreMoussue);
         }
-    }
-
-    /// <summary>Les arêtes des mains sont adoucies : des pans inclinés à la place des gradins.</summary>
-    private void Bevel()
-    {
-        bool Stone(int x, int y, int z) => Inside(x, y, z) && _giant[Index(x, y, z)];
-        bool Free(int x, int y, int z) => !Inside(x, y, z) || _cells[Index(x, y, z)] is Keep or (ushort)Block.Air;
-        var changes = new List<(int X, int Y, int Z, Block B)>();
-        ReadOnlySpan<(int X, int Z, int High)> sides = [(0, 1, 0), (1, 0, 3), (0, -1, 2), (-1, 0, 1)];
-        for (var y = 2; y <= 11; y++)
-        for (var z = 18; z <= MaxZ - 1; z++)
-        for (var x = -30; x <= 30; x++)
-        {
-            if (Math.Abs(x) < 5 || !Stone(x, y, z) || !Free(x, y + 1, z) || !Stone(x, y - 1, z)) continue;
-            if (!Blocks.IsOpaque(Get(x, y, z)) || Get(x, y, z) is Block.AmbreBraise) continue;
-            // Vide d'un côté, plein de l'autre : la marche devient une pente.
-            foreach (var (dx, dz, high) in sides)
-                if (Free(x + dx, y, z + dz) && Stone(x - dx, y, z - dz))
-                {
-                    changes.Add((x, y, z, K(Vallees, "Escalier (pierre polie)", high)));
-                    break;
-                }
-        }
-        foreach (var (x, y, z, b) in changes) Set(x, y, z, b);
     }
 
     /// <summary>Le grand cristal d'ambre du sommet, d'où monte la colonne de lumière.</summary>

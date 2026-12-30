@@ -162,6 +162,9 @@ public static partial class Kit
             Extra: [Mat.Metal, Mat.Verre], Variants: DoorShapes(h => h == 0 ? DoorLow : DoorHigh)));
         list.Add(new(Door + " ouverte", "Ouvert.", KitKind.Wood, Mat.Lambris, DoorShapes(h => [.. Opened(DoorLeaf(h)[0])])[0], 8,
             Extra: [Mat.Metal, Mat.Verre], Opens: Door, Variants: DoorShapes(h => [.. Opened(DoorLeaf(h)[0])])));
+        // Les doigts des colosses : deux doigts voisins restent séparés par un creux.
+        Shape("Doigt sculpté", "Un long doigt de pierre, pour les statues géantes.", KitKind.Stone, Mat.Polie, FingerShape);
+        Shape("Bout de doigt sculpté", "Le bout arrondi et son ongle.", KitKind.Stone, Mat.Polie, FingerTipShape, extra: [Mat.GrandesDalles]);
 
         return list;
     }

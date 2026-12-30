@@ -42,6 +42,9 @@ public static partial class Kit
     private static readonly Box[] BasinShape = [B(5, 0, 5, 11, 5, 11), B(1, 5, 1, 15, 8, 15), B(1, 8, 1, 15, 13, 3), B(1, 8, 13, 15, 13, 15), B(1, 8, 3, 3, 13, 13), B(13, 8, 3, 15, 13, 13), B(3, 8, 3, 13, 11, 13, 2)];
     private static readonly Box[] UrnShape = [B(5, 0, 5, 11, 2, 11), B(3, 2, 3, 13, 10, 13), B(5, 10, 5, 11, 12, 11), B(4, 12, 4, 12, 14, 12)];
     private static readonly Box[] SteleShape = [B(2, 0, 5, 14, 3, 11), B(3, 3, 6, 13, 13, 10), B(4, 13, 6, 12, 15, 10), B(6, 15, 6, 10, 16, 10)];
+    private static readonly Box[] FingerShape = [B(2, 0, 0, 14, 10, 16), B(4, 10, 0, 12, 13, 16)];
+    private static readonly Box[] FingerTipShape =
+        [B(2, 0, 0, 14, 8, 13), B(3, 0, 13, 13, 6, 15), B(4, 8, 0, 12, 11, 11), B(5, 11, 3, 11, 12, 10, 1)];
     private static readonly Box[] StepShape = [B(0, 0, 0, 16, 4, 16)];
     private static readonly Box[] PavingShape = [B(0, 0, 0, 16, 2, 16)];
     private static readonly Box[] ThinPillarShape = [B(5, 0, 5, 11, 16, 11)];
