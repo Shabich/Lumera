@@ -82,12 +82,57 @@ public sealed class FluidSim(World world)
     }
 
     private readonly Line _water = new(WaterDelay), _lava = new(LavaDelay);
+    /// <summary>Cases en attente dans un chunk qui n'est pas chargé : elles reprendront à son retour.</summary>
+    private readonly Dictionary<ChunkPos, List<(BlockPos At, bool Lava)>> _asleep = [];
     private readonly List<BlockPos> _changed = [];
     private double _now;
 
     /// <summary>Coupé chez un invité : c'est l'hôte qui fait couler l'eau.</summary>
     public bool Enabled { get; set; } = true;
     public int Pending => _water.Queue.Count + _lava.Queue.Count;
+
+    /// <summary>Les cases encore à revoir (x, y, z, lave), à garder avec le monde.</summary>
+    internal List<int[]> Unfinished() =>
+    [
+        .. _water.Queue.Select(q => Save(q.At, false)), .. _lava.Queue.Select(q => Save(q.At, true)),
+        .. _asleep.Values.SelectMany(cells => cells).Select(c => Save(c.At, c.Lava)),
+    ];
+
+    private static int[] Save(BlockPos p, bool lava) => [p.X, p.Y, p.Z, lava ? 1 : 0];
+
+    /// <summary>
+    /// Reprend ce qui coulait quand le monde a été fermé. Seules ces cases sont réveillées : les mers et les
+    /// cascades d'origine, que rien n'a touchées, restent immobiles.
+    /// </summary>
+    internal void Restore(IEnumerable<int[]> cells)
+    {
+        foreach (var c in cells)
+            if (c is [var x, var y, var z, var lava]) Sleep(new BlockPos(x, y, z).Chunk, new BlockPos(x, y, z), lava == 1);
+    }
+
+    /// <summary>Le chunk pas encore chargé dont dépend cette case (le sien ou un voisin), s'il y en a un.</summary>
+    private ChunkPos? Missing(BlockPos p)
+    {
+        foreach (var (x, z) in ((int, int)[])[(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)])
+        {
+            var chunk = p.Offset(x, 0, z).Chunk;
+            if (chunk.InRange && !world.TryGet(chunk, out _)) return chunk;
+        }
+        return null;
+    }
+
+    private void Sleep(ChunkPos waitingFor, BlockPos p, bool lava)
+    {
+        if (!_asleep.TryGetValue(waitingFor, out var cells)) _asleep[waitingFor] = cells = [];
+        if (cells.Count < MaxPending) cells.Add((p, lava));
+    }
+
+    /// <summary>Un chunk vient d'arriver : ses cases en attente repartent.</summary>
+    internal void Loaded(ChunkPos chunk)
+    {
+        if (_asleep.Count == 0 || !Enabled || !_asleep.Remove(chunk, out var cells)) return;
+        foreach (var (at, lava) in cells) Schedule(at, lava);
+    }
 
     private static readonly (int X, int Y, int Z)[] Sides = [(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, -1, 0), (0, 1, 0)];
 
@@ -143,7 +188,9 @@ public sealed class FluidSim(World world)
             line.Queue.Dequeue();
             line.Waiting.Remove(next.At);
             left--;
-            Update(next.At, slow);
+            // Tant qu'une case voisine manque, on ne peut pas savoir ce qui l'alimente : elle attend.
+            if (Missing(next.At) is { } chunk) Sleep(chunk, next.At, slow);
+            else Update(next.At, slow);
         }
     }
 
