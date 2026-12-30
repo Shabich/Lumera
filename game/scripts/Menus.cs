@@ -211,7 +211,7 @@ public sealed partial class Main
         void Corner(string text, bool right)
         {
             var label = new Label { Text = text, Theme = GetWindow().Theme };
-            label.AddThemeFontSizeOverride("font_size", 15);
+            label.AddThemeFontSizeOverride("font_size", 20);
             label.AddThemeColorOverride("font_outline_color", new Color("111114"));
             label.AddThemeConstantOverride("outline_size", 4);
             label.SetAnchorsAndOffsetsPreset(right ? Control.LayoutPreset.BottomRight : Control.LayoutPreset.BottomLeft);
