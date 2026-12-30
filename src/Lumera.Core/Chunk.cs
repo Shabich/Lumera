@@ -129,7 +129,7 @@ public sealed class Chunk
         var ground = new int[256];
         for (var z = 0; z < 16; z++)
         for (var x = 0; x < 16; x++)
-            ground[z * 16 + x] = generator.HeightAt(Pos.X * 16 + x, Pos.Z * 16 + z);
+            ground[z * 16 + x] = generator.ShadeHeightAt(Pos.X * 16 + x, Pos.Z * 16 + z);
         return _ground = ground;
     }
 

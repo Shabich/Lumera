@@ -286,6 +286,18 @@ public static partial class Textures
                     Put((int)MathF.Round(15.5f + d * MathF.Cos(k * MathF.Tau / 8)), (int)MathF.Round(15.5f + d * MathF.Sin(k * MathF.Tau / 8)), k % 2 == 0 ? 0x9B6CFF : Turquoise, true);
                 Orb(16, 16, 3, 0xE8E0FF, true);
                 break;
+            case Tile.AutelDorrun:
+                // Granit sombre, un cercle d'or, et la marque du dieu : un pic et une montagne d'ambre.
+                Stones(color, tile, 6, 0x5A4448, 0x8A6A6C, 0x7E6064, 0x967678);
+                for (var x = 0; x < 32; x++)
+                foreach (var y in (int[])[1, 2, 29, 30]) { Put(x, y, 0xE8B45A); Put(y, x, 0xE8B45A); }
+                for (var i = 0; i < 90; i++)
+                    Put((int)MathF.Round(15.5f + 11 * MathF.Cos(i * MathF.Tau / 90)), (int)MathF.Round(15.5f + 11 * MathF.Sin(i * MathF.Tau / 90)), 0xFFB347, true);
+                for (var k = 0; k <= 7; k++)
+                for (var x = 15 - k; x <= 16 + k; x++)
+                    Put(x, 13 + k, k == 7 || x == 15 - k || x == 16 + k ? 0xFFD58A : 0xB87430, k == 7 || x == 15 - k || x == 16 + k);
+                Orb(16, 10, 2.5f, 0xFFE8B0, true);
+                break;
             case Tile.Lueur:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)

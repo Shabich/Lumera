@@ -145,6 +145,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         if (Options.Structures) PlaceVillage(chunk, ox, oz);
         PlaceShips(chunk, ox, oz);
         PlaceAltar(chunk);
+        if (Options.Structures) PlaceShrine(chunk, ox, oz, ground);
         DropFloating(chunk);
         chunk.Compact();
         return chunk;
@@ -176,7 +177,8 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         var x = rx * AltarCell + 16 + (int)(r % 128);
         var z = rz * AltarCell + 16 + (int)((r >> 12) % 128);
         var h = HeightAt(x, z);
-        return h > WorldConst.SeaLevel + 2 ? new BlockPos(x, h + 1, z) : null;
+        // Sur le parvis d'un sanctuaire, il n'y a pas d'autel des veilleurs.
+        return h > WorldConst.SeaLevel + 2 && !NearShrine(x, z, 8) ? new BlockPos(x, h + 1, z) : null;
     }
 
     public Gift GiftOf(BlockPos altar) => (Gift)(Noise.Hash(Seed + 21, altar.X, 0, altar.Z) % 3);
