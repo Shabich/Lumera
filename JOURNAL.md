@@ -398,3 +398,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Derniers petits défauts : plus de coups à travers la coque, vue de derrière arrêtée par la coque, invité à bord gardé sur le pont, butin récupérable près d'un autre navire pirate, fissures effacées en balade. Testé par dotnet test et un lancement à bord.
 - Essai d'endurance (course de 200 s, environ 3 000 blocs, plein écran) : mémoire stable vers 750 Mo, 15 images lentes sur 19 418, 98 images/s en moyenne, aucune erreur.
 - Essai à deux jeux sur un seul Mac après les changements de la nuit : connexion, échange et fusion d'un chunk, aucune erreur.
+- Coup du bras refait à la façon des jeux de blocs (coude en arrière ; coup de poing vers le centre à vide, coup de haut en bas avec un objet). Compilé, pas encore vu en mouvement.
