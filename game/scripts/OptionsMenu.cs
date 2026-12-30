@@ -74,7 +74,7 @@ public sealed partial class Main
 
     private void SoundTab(Container page)
     {
-        void Volumes() => _game?.SetVolumes(_settings.Effects, _settings.Music);
+        void Volumes() => _game?.SetVolumes(_settings.Effects);
         Slide(page, "Sons", 0, 100, 5, _settings.Effects, v => $"{v} %", v => _settings with { Effects = v }, Volumes);
         Slide(page, "Musique", 0, 100, 5, _settings.Music, v => $"{v} %", v => _settings with { Music = v }, Volumes);
     }

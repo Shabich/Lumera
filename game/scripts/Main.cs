@@ -49,6 +49,14 @@ public sealed partial class Main : Node
         _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
 
         var args = AutoCapture.Parse(OS.GetCmdlineUserArgs());
+        // Pendant les essais automatiques, la musique ne joue que si on la demande (--musique=1).
+        if (args is null || Argument("musique") is not null)
+            AddChild(new MusicPlayer
+            {
+                Volume = () => _settings.Music / 100f,
+                Mood = () => _game?.MusicMood() ?? Mood.Menu,
+                Trace = args is not null,
+            });
         _autoUpdate = OS.GetCmdlineUserArgs().Contains("--update=1");
         if (args is null) CheckForUpdate();
         if (args is null) ApplyWindow();
@@ -366,7 +374,7 @@ public sealed partial class Main : Node
     private void Tune(Game game)
     {
         game.Minimap = _settings.Minimap;
-        game.SetVolumes(_settings.Effects, _settings.Music);
+        game.SetVolumes(_settings.Effects);
         game.Fov = _settings.Fov;
         game.Shadows = _settings.Shadows;
         game.ShowGuide = _settings.Guide;

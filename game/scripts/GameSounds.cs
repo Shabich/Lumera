@@ -1,17 +1,49 @@
 using Godot;
 using Lumera.Core;
+using Lumera.Core.Net;
 
 namespace Lumera.Game;
 
-/// <summary>Quel son pour quoi : pas, eau, voix des animaux, ambiance.</summary>
+/// <summary>Quel son pour quoi : pas, eau, voix des animaux, ambiance ; et quelle musique selon le lieu.</summary>
 public sealed partial class Game
 {
     private readonly SoundBoard _sounds = new();
-    private double _walked, _untilCall = 3;
+    private readonly CallChooser _callers = new(new Random());
+    private double _walked;
     private bool _wet;
     private Vector3 _lastStep;
 
-    public void SetVolumes(int effects, int music) => (_sounds.Effects, _sounds.Music) = (effects / 100f, music / 100f);
+    public void SetVolumes(int effects) => _sounds.Effects = effects / 100f;
+
+    /// <summary>La musique qui convient à l'endroit où l'on se trouve.</summary>
+    public Mood MusicMood()
+    {
+        int x = (int)Math.Floor(_body.X), z = (int)Math.Floor(_body.Z);
+        if (Threatened()) return Mood.Danger;
+        var ground = _world.Generator.HeightAt(x, z);
+        if (_body.Y < ground - 6) return Mood.Souterrain;
+        if (_world.Generator.NearShrine(x, z, 30)) return Mood.Sanctuaire;
+        if (_body.Y > ground + 24) return Mood.Iles;
+        if (_wet || _world.Generator.IsLake(x, z)) return Mood.Eau;
+        return IsNight ? Mood.Nuit : Mood.Jour;
+    }
+
+    private bool IsNight => Math.Sin((Time - 0.25) * Math.Tau) < -0.1;
+
+    /// <summary>Un monstre nous traque de près.</summary>
+    private bool Threatened()
+    {
+        if (Creative) return false;
+        foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
+        {
+            var hunts = animal.Anim == Anim.Curieux && Wildlife.IsMonster(animal.Species)
+                || animal.Anim == Anim.Riposte && Wildlife.Ripostes.ContainsKey(animal.Species);
+            if (!hunts) continue;
+            double dx = animal.X - _body.X, dy = animal.Y - _body.Y, dz = animal.Z - _body.Z;
+            if (dx * dx + dy * dy + dz * dz < 14 * 14) return true;
+        }
+        return false;
+    }
 
     private Block Under(double dy) =>
         _world.Peek(new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + dy), (int)Math.Floor(_body.Z))) ?? Block.Air;
@@ -40,20 +72,17 @@ public sealed partial class Game
             _sounds.Step(StepOn(Under(-0.2)));
         }
 
-        var night = Math.Sin((Time - 0.25) * Math.Tau) < -0.1;
+        var night = IsNight;
         var deep = _body.Y < _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 6;
         int bx = (int)Math.Floor(_body.X), bz = (int)Math.Floor(_body.Z);
         var jungle = _world.Generator.IsJungle(bx, bz);
         var canyon = _world.Generator.IsCanyon(bx, bz);
-        _sounds.Update(delta, deep ? Sound.AmbianceGrotte : _rain > 0.4f ? Sound.AmbiancePluie : jungle ? Sound.AmbianceJungle : canyon ? Sound.AmbianceCanyon : _world.Generator.IsMist(bx, bz) ? Sound.AmbiancePics : _world.Generator.IsLake(bx, bz) ? Sound.AmbianceLacs : night ? Sound.AmbianceNuit : Sound.AmbianceJour, night);
+        _sounds.Update(delta, deep ? Sound.AmbianceGrotte : _rain > 0.4f ? Sound.AmbiancePluie : jungle ? Sound.AmbianceJungle : canyon ? Sound.AmbianceCanyon : _world.Generator.IsMist(bx, bz) ? Sound.AmbiancePics : _world.Generator.IsLake(bx, bz) ? Sound.AmbianceLacs : night ? Sound.AmbianceNuit : Sound.AmbianceJour);
 
-        // De temps en temps, un animal proche se fait entendre.
-        if ((_untilCall -= delta) > 0) return;
-        _untilCall = 2.5 + Random.Shared.NextDouble() * 4;
-        // Les poissons se taisent.
-        var near = _animals.Values.Where(v => !Wildlife.IsSea(v.Species) && v.Species != Species.Plumet && v.Position.DistanceTo(at) < 30).ToList();
-        if (near.Count == 0) return;
-        var view = near[Random.Shared.Next(near.Count)];
-        _sounds.PlayAt(Sounds.Voice(view.Species), view.Position);
+        // De temps en temps, un animal proche se fait entendre. Les poissons se taisent.
+        var near = _animals.Where(a => !Wildlife.IsSea(a.Value.Species) && a.Value.Species != Species.Plumet)
+            .Select(a => (a.Key, a.Value.Species, (double)a.Value.Position.DistanceTo(at)));
+        if (_callers.Update(delta, near) is { } call && _animals.TryGetValue(call.Id, out var view))
+            _sounds.Call(call.Species, call.Variant, view.Position + Vector3.Up * 0.6f, call.Pitch);
     }
 }
