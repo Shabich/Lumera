@@ -421,3 +421,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Chat (Entrée) entre joueurs. Pas essayé à deux fenêtres.
 - Musiques composées (24 morceaux) et cris des créatures. Personne ne les a encore écoutés.
 - Créatures frappées : recul, cri, mort visible (2,3 s). Cinq espèces vues en photo ; pas essayé à deux machines.
+- Golem-montagne et squelettes de baleines reconstruits (le sol est aplani autour ; plus de village dessus).
