@@ -35,11 +35,18 @@ public sealed partial class TerrainGenerator
         if (Options.Forests == Amount.Aucun) return null;
         chance = Options.Forests switch { Amount.Peu => chance / 3, Amount.Beaucoup => Math.Min(95, chance * 3 / 2 + 10), _ => chance };
         var roll = (int)(r % 100);
+        // Sur la montagne d'un sanctuaire, la forêt remonte les pentes.
+        var slope = ShrineSlope(x, z, HeightAt(x, z));
+        if (slope > 0 && Options.Forests != Amount.Aucun) chance = Math.Max(chance, 40);
         // Là où il n'y a pas d'arbre en forêt, un buisson : le sous-bois reste fourni.
         var bush = roll >= chance && forest > 30000 && roll < chance + 26;
         if (roll >= chance && !bush) return null;
 
         var ground = HeightAt(x, z);
+        // Sur les parois, rien que des buissons accrochés.
+        if (slope == 2)
+            return Built(x, z) || ground > 262 || (r >> 25) % 100 >= 40 ? null
+                : new TreeSpot(TreeKind.Buisson, x, ground, z, 1 + (int)((r >> 8) % 2), Noise.Hash(Seed + 131, x, 0, z));
         // En jungle, sous les colosses : des palmiers-fougères et d'épais buissons.
         if (IsJungle(x, z, ground))
         {

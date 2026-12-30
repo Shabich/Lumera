@@ -411,3 +411,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Capes : planer de 4 à 30 s selon la rareté. Bottes : moins de dégâts. Talisman : il éclaire. Enchantements de Dorrun (Endurance, Creuse-montagne) à l'autel. Pas encore essayés en jouant.
 - Courir fatigue : 8 s sans bottes, de 14 à 45 s avec, puis ça se recharge. Testé par dotnet test, pas encore en jouant.
 - Sanctuaire de Dorrun dans le monde (environ un tous les 2 400 blocs), colonne de lumière, autel. Vu en photo ; la marche, la carte après un échange et le plein écran restent à essayer.
+- Sanctuaire de Dorrun agrandi (vestibule, nef à galeries, chapelles, bibliothèque, crypte, forge, puits de lumière, 4 coffres dont une relique de Dorrun) et montagne fondue dans le terrain de chaque monde (terrasses, forêt, neige, allée en escaliers). Vu en photo sur 3 graines ; à essayer à pied. Les sanctuaires ont changé de place.

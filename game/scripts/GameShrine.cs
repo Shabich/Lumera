@@ -42,6 +42,17 @@ public sealed partial class Game
                 yield return (s.X, s.Z, amber);
     }
 
+    /// <summary>Test : « x,y,z,cap,inclinaison » par rapport au sanctuaire, cap en degrés (0 : nord, 90 : ouest).</summary>
+    public void LookAtShrine(string view)
+    {
+        var spawn = _world.Generator.FindSpawn();
+        if (_world.Generator.NearestShrine(spawn.X, spawn.Z) is not { } s) return;
+        var v = view.Split(',').Select(n => float.Parse(n, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        (_body.X, _body.Y, _body.Z, _body.Flying) = (s.X + 0.5 + v[0], s.Ground + v[1], s.Z + 0.5 + v[2], true);
+        (_yaw, _pitch) = (Mathf.DegToRad(v[3]), Mathf.DegToRad(v[4]));
+        GD.Print($"Sanctuaire : {s.X}, {s.Ground}, {s.Z}");
+    }
+
     /// <summary>
     /// Test : se place à <paramref name="distance"/> blocs au sud du sanctuaire le plus proche du départ,
     /// tourné vers lui. Une distance négative mène à l'intérieur.

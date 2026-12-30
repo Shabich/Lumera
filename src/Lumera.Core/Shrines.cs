@@ -19,7 +19,11 @@ public sealed record Shrine(int X, int Ground, int Z)
 public sealed partial class TerrainGenerator
 {
     public const int ShrineCell = 1536;
-    private const int ShrineMargin = 224, ShrineTries = 1200;
+    private const int ShrineMargin = 224, ShrineTries = 1600;
+    /// <summary>Une fois un lieu acceptable trouvé, on cherche encore un peu mieux.</summary>
+    private const int ShrineBetter = 200;
+    /// <summary>Pendant la recherche, on ne regarde que le terrain naturel.</summary>
+    [ThreadStatic] private static int _searching;
 
     private readonly ConcurrentDictionary<(int, int), Shrine?> _shrines = new();
 
@@ -61,45 +65,67 @@ public sealed partial class TerrainGenerator
 
     private Shrine? FindShrine(int cx, int cz)
     {
-        for (var i = 0; i < ShrineTries; i++)
+        _searching++;
+        try
         {
-            var r = Noise.Hash(Seed + 300, cx, i, cz);
-            // La marge garde toute l'emprise dans sa région.
-            var x = cx * ShrineCell + ShrineMargin + (int)(r % (ShrineCell - 2 * ShrineMargin));
-            var z = cz * ShrineCell + ShrineMargin + (int)((r >> 16) % (ShrineCell - 2 * ShrineMargin));
-            // Pas sous les pieds de ceux qui arrivent : le voyage fait partie du lieu.
-            if ((long)x * x + (long)z * z < 500 * 500) continue;
-            if (ShrineGround(x, z) is { } ground && OpenSky(x, ground, z) && Alone(x, z)) return new(x, ground, z);
+            Shrine? best = null;
+            var bestScore = double.MinValue;
+            var stop = ShrineTries;
+            for (var i = 0; i < stop; i++)
+            {
+                var r = Noise.Hash(Seed + 300, cx, i, cz);
+                // La marge garde toute l'emprise dans sa région.
+                var x = cx * ShrineCell + ShrineMargin + (int)(r % (ShrineCell - 2 * ShrineMargin));
+                var z = cz * ShrineCell + ShrineMargin + (int)((r >> 16) % (ShrineCell - 2 * ShrineMargin));
+                // Pas sous les pieds de ceux qui arrivent : le voyage fait partie du lieu.
+                if ((long)x * x + (long)z * z < 500 * 500) continue;
+                if (ShrineGround(x, z) is not var (ground, score) || score <= bestScore) continue;
+                if (!OpenSky(x, ground, z) || !Alone(x, z)) continue;
+                if (best is null) stop = Math.Min(ShrineTries, i + ShrineBetter);
+                (best, bestScore) = (new(x, ground, z), score);
+                // Une vraie montagne derrière et un parvis presque plat : inutile de chercher plus.
+                if (score > 14) break;
+            }
+            return best;
         }
-        return null;
+        finally { _searching--; }
     }
 
-    /// <summary>La hauteur du parvis si le terrain s'y prête : sec, sans ravin ni brume, assez régulier.</summary>
-    private int? ShrineGround(int x, int z)
+    /// <summary>
+    /// La hauteur du parvis si le terrain s'y prête (sec, sans ravin ni brume) et l'intérêt du lieu :
+    /// mieux vaut un relief qui monte déjà derrière et un devant peu accidenté.
+    /// </summary>
+    private (int Ground, double Score)? ShrineGround(int x, int z)
     {
         // Le devant d'abord, là où l'on marche : on rejette vite la plupart des essais.
         int sum = 0, low = int.MaxValue, high = int.MinValue, count = 0;
         for (var dz = 10; dz <= 46; dz += 18)
         for (var dx = -28; dx <= 28; dx += 14)
         {
-            var h = HeightAt(x + dx, z + dz);
+            var h = NaturalHeight(x + dx, z + dz);
             (sum, low, high, count) = (sum + h, Math.Min(low, h), Math.Max(high, h), count + 1);
             if (high - low > 30) return null;
         }
         var ground = sum / count;
-        // Le sommet (86 blocs au-dessus) reste sous les îles du ciel.
+        // Le sommet (105 blocs au-dessus) reste sous les îles du ciel.
         if (ground is < 195 or > 222) return null;
         if (low < ground - 17 || high > ground + 17) return null;
-        // Sous la montagne, le terrain peut onduler davantage : elle le recouvre.
-        for (var dz = DorrunPlan.MinZ; dz <= DorrunPlan.MaxZ; dz += 14)
-        for (var dx = DorrunPlan.MinX; dx <= DorrunPlan.MaxX; dx += 15)
+        double behind = 0, rough = 0;
+        int far = 0, near = 0;
+        for (var dz = -88; dz <= 108; dz += 14)
+        for (var dx = -70; dx <= 70; dx += 14)
         {
-            int px = x + dx, pz = z + dz, h = HeightAt(px, pz);
-            if (h < ground - 30 || h > ground + 42) return null;
-            if (h <= WorldConst.SeaLevel + 1) return null;
-            if (Canyon(px, pz) > 0.3 || Mist(px, pz) > 0.3 || Lake(px, pz) > 0.3 || IsJungle(px, pz)) return null;
+            int px = x + dx, pz = z + dz, h = NaturalHeight(px, pz), rel = h - ground;
+            var court = dz >= -16 && dz <= DorrunPlan.MaxZ && Math.Abs(dx) <= 48;
+            if (rel > 66 || court && rel is < -24 or > 38 || Math.Abs(dx) <= 48 && dz >= -60 && dz <= DorrunPlan.MaxZ && rel < -36) return null;
+            // L'eau, les canyons, la brume et la jungle : seulement là où l'on bâtit.
+            if (Math.Abs(dx) <= 56 && dz >= -74 && dz <= 66 &&
+                (h <= WorldConst.SeaLevel + 1 || Canyon(px, pz) > 0.3 || Mist(px, pz) > 0.3 || Lake(px, pz) > 0.3 || IsJungle(px, pz)))
+                return null;
+            if (dz < -30) (behind, far) = (behind + rel, far + 1);
+            else if (court) (rough, near) = (rough + Math.Abs(rel), near + 1);
         }
-        return ground;
+        return (ground, behind / far - 1.5 * rough / near);
     }
 
     /// <summary>Aucune île du ciel au-dessus des pics.</summary>
@@ -143,16 +169,25 @@ public sealed partial class TerrainGenerator
         {
             int lx = ox + x - s.X, lz = oz + z - s.Z;
             if (!DorrunPlan.Covers(lx, lz)) continue;
+            var terrain = ground[z * 16 + x];
             // Des fondations pleines jusqu'au terrain : rien ne flotte dans les creux.
             if (plan[lx, 0, lz] != DorrunPlan.Keep)
-                for (var y = Math.Max(1, Math.Min(ground[z * 16 + x], g) - 3); y < g; y++)
+                for (var y = Math.Max(1, Math.Min(terrain, g) - 3); y < g; y++)
                     chunk.Set(x, y, z, DorrunPlan.Rock(lx, y - g, lz));
-            for (var y = 0; y <= DorrunPlan.MaxY; y++)
+            for (var y = DorrunPlan.MinY; y <= DorrunPlan.MaxY; y++)
                 if (plan[lx, y, lz] is var b and not DorrunPlan.Keep)
                     chunk.Set(x, g + y, z, (Block)b);
-            // Sous la montagne, le jour n'entre pas : les braseros font la lumière.
-            ground[z * 16 + x] = plan.Shade(lx, lz, ground[z * 16 + x], g);
+            // Le puits de lumière perce la montagne jusqu'au jour, couvert d'une verrière.
+            if (plan.IsShaft(lx, lz))
+            {
+                for (var y = g + 20; y < terrain; y++) chunk.Set(x, y, z, Block.Air);
+                if (terrain > g + 26) chunk.Set(x, terrain, z, Block.Verre);
+            }
+            // Sous la montagne, le jour n'entre pas : les lampes font la lumière.
+            ground[z * 16 + x] = plan.Shade(lx, lz, terrain, g);
         }
+        foreach (var (lx, y, lz, loot) in DorrunPlan.Chests)
+            Treasure(chunk, ox, oz, s.X + lx, g + y, s.Z + lz, loot);
     }
 
     /// <summary>La hauteur sous laquelle il fait sombre : celle du terrain, ou la voûte d'un sanctuaire.</summary>

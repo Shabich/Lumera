@@ -16,8 +16,17 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
     /// <summary>La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons. Gardée par chaque monde.</summary>
     public int Relief { get; } = relief;
 
-    /// <summary>Hauteur du bloc de sol le plus haut.</summary>
+    /// <summary>Hauteur du bloc de sol le plus haut, sanctuaires compris.</summary>
     public int HeightAt(int x, int z)
+    {
+        var height = NaturalHeight(x, z);
+        if (_searching > 0 || ShrineIn(ShrineIndex(x), ShrineIndex(z)) is not { } s) return height;
+        int lx = x - s.X, lz = z - s.Z;
+        return Math.Abs(lx) > LandX || lz < LandNorth || lz > LandSouth ? height : ShrineLand(s, lx, lz, height);
+    }
+
+    /// <summary>La hauteur du monde avant toute construction.</summary>
+    private int NaturalHeight(int x, int z)
     {
         // Continents : décide entre fonds marins et terres.
         long continent = Noise.Fractal2(Seed + 1, x, z, 900, 3) - 27000;
@@ -128,6 +137,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         }
 
         if (Options.Caves) PlaceGrottoes(chunk, ox, oz);
+        if (Options.Structures) DressShrineLand(chunk, ox, oz, ground);
         PlaceTrees(chunk, ox, oz);
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);
