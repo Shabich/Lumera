@@ -161,6 +161,11 @@ public sealed partial class AutoCapture : Node
                 GD.Print("Plante d'essai posée.");
             }
             if (_options.Offering) _game.TestShrine(_options.God);
+            if (_options.Ride is { } mount)
+            {
+                _game.TestCompanion(Enum.Parse<Lumera.Core.Species>(mount), true);
+                GD.Print($"VISITE en selle : {_game.MountedOn}");
+            }
             SetProcess(false);
             return;
         }
@@ -212,12 +217,6 @@ public sealed partial class AutoCapture : Node
                 {
                     _game.StageDeaths(shooters);
                     _game.TestShooters();
-                }
-                // En visite, la mise en place est faite : on rend la main et on ne prend aucune image.
-                if (_options.Capture.Length == 0)
-                {
-                    if (_options.Ride is not null) GD.Print($"VISITE en selle : {_game.MountedOn}");
-                    SetProcess(false);
                 }
             }
             else if (_elapsed > (_options.Film is null ? 90 : 900)) Fail("le monde n'est pas affiché après 90 s");
