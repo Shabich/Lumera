@@ -117,7 +117,7 @@ public sealed partial class Main
             foreach (var state in (string[])["normal", "hover", "pressed"])
             {
                 var flat = (StyleBoxFlat)GetWindow().Theme.GetStylebox(state, "Button").Duplicate();
-                if (waiting == act) flat.BgColor = new Color("1f5f66");
+                if (waiting == act) flat.BgColor = PixelUi.Green;
                 (flat.ContentMarginTop, flat.ContentMarginBottom) = (3, 4);
                 key.AddThemeStyleboxOverride(state, flat);
             }
@@ -140,8 +140,7 @@ public sealed partial class Main
         var button = new Button { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         if (chosen)
         {
-            var lit = Theming.Slot(Theming.Turquoise, new Color("1f5f66"), 11);
-            (lit.ContentMarginLeft, lit.ContentMarginRight) = (16, 16);
+            var lit = PixelUi.Button(PixelUi.Green, PixelUi.GreenTop);
             button.AddThemeStyleboxOverride("normal", lit);
             button.AddThemeStyleboxOverride("hover", lit);
         }

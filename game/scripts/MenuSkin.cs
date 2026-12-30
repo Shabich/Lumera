@@ -39,6 +39,7 @@ public sealed partial class Main
         {
             _settings = _settings with { Look = look };
             _settings.Save(SettingsFile);
+            if (_game is not null) _game.Appearance = look;
             Draw();
         }
 

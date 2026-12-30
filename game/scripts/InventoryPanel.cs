@@ -10,6 +10,9 @@ public sealed partial class SlotButton : Button
     private readonly Label _count = new() { MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
     private int _look = -1;
 
+    /// <summary>Vrai dans le sac et le coffre : case grise en creux. Faux : la barre sombre du jeu.</summary>
+    public bool Grey { get; init; }
+
     public SlotButton()
     {
         CustomMinimumSize = new Vector2(Side, Side);
@@ -17,11 +20,12 @@ public sealed partial class SlotButton : Button
         IconAlignment = HorizontalAlignment.Center;
         TextureFilter = TextureFilterEnum.Nearest;
         FocusMode = FocusModeEnum.None;
-        _count.AddThemeFontSizeOverride("font_size", 15);
+        _count.AddThemeFontSizeOverride("font_size", 20);
+        _count.AddThemeColorOverride("font_color", Colors.White);
         _count.AddThemeColorOverride("font_outline_color", new Color("05060f"));
         _count.AddThemeConstantOverride("outline_size", 5);
         _count.AnchorLeft = _count.AnchorRight = _count.AnchorTop = _count.AnchorBottom = 1;
-        (_count.OffsetLeft, _count.OffsetRight, _count.OffsetTop, _count.OffsetBottom) = (-40, -4, -23, -1);
+        (_count.OffsetLeft, _count.OffsetRight, _count.OffsetTop, _count.OffsetBottom) = (-50, -3, -26, -1);
         AddChild(_count);
     }
 
@@ -31,13 +35,16 @@ public sealed partial class SlotButton : Button
         init
         {
             var label = new Label { Text = value.ToString(), MouseFilter = MouseFilterEnum.Ignore, Position = new Vector2(5, 2) };
-            label.AddThemeFontSizeOverride("font_size", 11);
+            label.AddThemeFontSizeOverride("font_size", 12);
             label.AddThemeColorOverride("font_color", new Color("aab0da"));
             label.AddThemeColorOverride("font_outline_color", new Color("05060f"));
             label.AddThemeConstantOverride("outline_size", 4);
             AddChild(label);
         }
     }
+
+    /// <summary>La couleur du chiffre : rouge quand il en manque.</summary>
+    public Color CountColor { set => _count.AddThemeColorOverride("font_color", value); }
 
     public void Show(Texture2D? icon, int count, string tip, bool selected)
     {
@@ -47,6 +54,14 @@ public sealed partial class SlotButton : Button
         var look = selected ? 1 : 0;
         if (look == _look) return;
         _look = look;
+        if (Grey)
+        {
+            AddThemeStyleboxOverride("normal", PixelUi.GreySlot(new Color(selected ? "d8c265" : "8b8b8b")));
+            AddThemeStyleboxOverride("hover", PixelUi.GreySlot(new Color("c4c4c4")));
+            AddThemeStyleboxOverride("pressed", PixelUi.GreySlot(new Color("d8c265")));
+            AddThemeStyleboxOverride("disabled", PixelUi.GreySlot(new Color("8b8b8b")));
+            return;
+        }
         var normal = Theming.Slot(selected ? Theming.Gold : new Color("2e3560"), new Color(selected ? "2b2740" : "0d1024"));
         // La case choisie ressort : bord plus épais et halo doré.
         if (selected)
@@ -70,18 +85,37 @@ public sealed partial class SlotButton : Button
         if (lines.Length > 1)
         {
             var role = new Label { Text = lines[1], AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(230, 0) };
-            role.AddThemeFontSizeOverride("font_size", 13);
+            role.AddThemeFontSizeOverride("font_size", 14);
+            role.AddThemeColorOverride("font_color", Theming.Cream);
             box.AddChild(role);
         }
         // Le reste : ce que l'objet rend, ce qui manque.
         foreach (var line in lines.Skip(2))
         {
             var more = new Label { Text = line };
-            more.AddThemeFontSizeOverride("font_size", 12);
+            more.AddThemeFontSizeOverride("font_size", 14);
             more.AddThemeColorOverride("font_color", line.StartsWith("Il te manque") ? new Color("f08a98") : Theming.Gold);
             box.AddChild(more);
         }
         return box;
+    }
+}
+
+/// <summary>La flèche entre les ingrédients et le résultat.</summary>
+public sealed partial class Arrow : Control
+{
+    public Arrow()
+    {
+        CustomMinimumSize = new Vector2(44, 34);
+        SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public override void _Draw()
+    {
+        var color = new Color("8b8b8b");
+        DrawRect(new Rect2(0, 12, 26, 10), color);
+        DrawColoredPolygon([new(26, 0), new(44, 17), new(26, 34)], color);
     }
 }
 
@@ -95,12 +129,17 @@ public sealed partial class InventoryPanel : Control
     private readonly List<SlotButton> _chestSlots = [];
     private readonly VBoxContainer _chestPart = new() { Visible = false };
     private readonly PanelContainer _book = new();
-    private readonly Label _bagTitle = Theming.Title("Sac"), _bookTitle = Theming.Title("Livre de recettes"), _hint = new();
+    private readonly Label _bagTitle = Heading("Inventaire"), _bookTitle = Heading("Livre de recettes"), _hint = new();
+    private readonly HBoxContainer _wearer = new();
+    private readonly Portrait _portrait = new() { CustomMinimumSize = new Vector2(132, 170) };
+    private readonly List<(int Item, SlotButton Cell)> _worn = [];
+    private readonly SlotButton[] _needs = new SlotButton[4];
+    private readonly SlotButton _result = new() { Grey = true };
     private readonly LineEdit _search = new() { PlaceholderText = "Chercher…", ClearButtonEnabled = true };
     private readonly OptionButton _family = new() { FocusMode = FocusModeEnum.None };
     private readonly CheckButton _possible = new() { Text = "Faisables seulement", FocusMode = FocusModeEnum.None };
     private readonly GridContainer _results = new() { Columns = 6 };
-    private readonly VBoxContainer _detail = new() { CustomMinimumSize = new Vector2(0, 196) };
+    private readonly VBoxContainer _detail = new() { CustomMinimumSize = new Vector2(250, 78) };
     private readonly TextureRect _cursor = new()
     {
         CustomMinimumSize = new Vector2(40, 40), Size = new Vector2(40, 40), MouseFilter = MouseFilterEnum.Ignore,
@@ -113,6 +152,8 @@ public sealed partial class InventoryPanel : Control
 
     public bool Creative { get; set; }
     public int Selected { get; set; }
+    /// <summary>L'apparence du joueur, pour son portrait.</summary>
+    public int Look { get; set; }
     public Action<int>? ChestClicked, BagClicked;
     public Action? Changed, Traded, Cooked;
 
@@ -128,6 +169,14 @@ public sealed partial class InventoryPanel : Control
         var shade = new ColorRect { Color = new Color(0.02f, 0.03f, 0.09f, 0.55f) };
         shade.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(shade);
+        // Sur le gris clair, le texte est sombre.
+        var theme = Theming.Build();
+        theme.SetColor("font_color", "Label", PixelUi.Ink);
+        theme.SetColor("font_shadow_color", "Label", Colors.Transparent);
+        foreach (var state in (string[])["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"])
+            theme.SetColor(state, "CheckButton", PixelUi.Ink);
+        Theme = theme;
+
         var centre = new CenterContainer();
         centre.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(centre);
@@ -135,38 +184,40 @@ public sealed partial class InventoryPanel : Control
         row.AddThemeConstantOverride("separation", 18);
         centre.AddChild(row);
 
-        var left = new PanelContainer();
-        left.AddThemeStyleboxOverride("panel", Theming.Window());
+        var left = new PanelContainer { TextureFilter = TextureFilterEnum.Nearest, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        left.AddThemeStyleboxOverride("panel", PixelUi.GreyPanel());
         row.AddChild(left);
         var column = new VBoxContainer();
-        column.AddThemeConstantOverride("separation", 10);
+        column.AddThemeConstantOverride("separation", 8);
         left.AddChild(column);
 
         column.AddChild(_chestPart);
-        _chestPart.AddThemeConstantOverride("separation", 10);
-        _chestPart.AddChild(Theming.Title("Coffre"));
+        _chestPart.AddThemeConstantOverride("separation", 6);
+        _chestPart.AddChild(Heading("Coffre"));
         var chestGrid = Grid();
         _chestPart.AddChild(chestGrid);
         for (var i = 0; i < Chunk.ChestSlots; i++)
         {
             var slot = i;
-            var cell = new SlotButton();
+            var cell = new SlotButton { Grey = true };
             cell.Pressed += () => ChestClicked?.Invoke(slot);
             chestGrid.AddChild(cell);
             _chestSlots.Add(cell);
         }
-        _chestPart.AddChild(new HSeparator());
+
+        BuildWearer();
+        column.AddChild(_wearer);
 
         column.AddChild(_bagTitle);
         var main = Grid();
         column.AddChild(main);
-        column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 2) });
+        column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
         var bar = Grid();
         column.AddChild(bar);
         for (var i = 0; i < Bag.Size; i++)
         {
             var index = i;
-            var cell = _slots[i] = i < Bag.HotbarSize ? new SlotButton { Number = i + 1 } : new SlotButton();
+            var cell = _slots[i] = i < Bag.HotbarSize ? new SlotButton { Grey = true, Number = i + 1 } : new SlotButton { Grey = true };
             cell.Pressed += () => Click(index);
             cell.GuiInput += e =>
             {
@@ -174,13 +225,14 @@ public sealed partial class InventoryPanel : Control
             };
             (i < Bag.HotbarSize ? bar : main).AddChild(cell);
         }
-        _hint.AddThemeFontSizeOverride("font_size", 12);
-        _hint.AddThemeColorOverride("font_color", new Color("8d93bd"));
+        _hint.AddThemeFontSizeOverride("font_size", 14);
+        _hint.AddThemeColorOverride("font_color", new Color("5c5c5c"));
         column.AddChild(_hint);
 
-        _book.AddThemeStyleboxOverride("panel", Theming.Window());
+        _book.AddThemeStyleboxOverride("panel", PixelUi.GreyPanel());
+        (_book.TextureFilter, _book.SizeFlagsVertical) = (TextureFilterEnum.Nearest, SizeFlags.ShrinkCenter);
         row.AddChild(_book);
-        var book = new VBoxContainer { CustomMinimumSize = new Vector2(370, 0) };
+        var book = new VBoxContainer { CustomMinimumSize = new Vector2(360, 0) };
         book.AddThemeConstantOverride("separation", 8);
         _book.AddChild(book);
         book.AddChild(_bookTitle);
@@ -195,22 +247,68 @@ public sealed partial class InventoryPanel : Control
         book.AddChild(_possible);
         var scroll = new ScrollContainer
         {
-            CustomMinimumSize = new Vector2(370, 172),
+            CustomMinimumSize = new Vector2(360, 290),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         book.AddChild(scroll);
+        _results.AddThemeConstantOverride("h_separation", 2);
+        _results.AddThemeConstantOverride("v_separation", 2);
         scroll.AddChild(_results);
-        book.AddChild(new HSeparator());
-        book.AddChild(_detail);
 
         AddChild(_cursor);
+    }
+
+    /// <summary>Le haut du sac : ce qu'on porte, le veilleur, et la fabrication.</summary>
+    private void BuildWearer()
+    {
+        _wearer.AddThemeConstantOverride("separation", 8);
+        var worn = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        worn.AddThemeConstantOverride("separation", 4);
+        _wearer.AddChild(worn);
+        // Seulement pour voir : ces objets agissent dès qu'ils sont dans le sac.
+        foreach (var item in (int[])[Items.Cape, Items.Bottes, Items.Talisman])
+        {
+            var cell = new SlotButton { Grey = true };
+            worn.AddChild(cell);
+            _worn.Add((item, cell));
+        }
+        var window = new PanelContainer();
+        window.AddThemeStyleboxOverride("panel", PixelUi.GreySlot(new Color("101012")));
+        window.AddChild(_portrait);
+        _wearer.AddChild(window);
+
+        var craft = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        craft.AddThemeConstantOverride("separation", 6);
+        _wearer.AddChild(craft);
+        craft.AddChild(Heading("Fabriquer"));
+        var line = new HBoxContainer();
+        line.AddThemeConstantOverride("separation", 8);
+        craft.AddChild(line);
+        var square = new GridContainer { Columns = 2 };
+        square.AddThemeConstantOverride("h_separation", 2);
+        square.AddThemeConstantOverride("v_separation", 2);
+        line.AddChild(square);
+        for (var i = 0; i < _needs.Length; i++) square.AddChild(_needs[i] = new SlotButton { Grey = true });
+        line.AddChild(new Arrow());
+        _result.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        _result.Pressed += () => { if (_chosen is not null) Make(_chosen, 1); };
+        line.AddChild(_result);
+        craft.AddChild(_detail);
+    }
+
+    private static Label Heading(string text)
+    {
+        var label = new Label { Text = text };
+        label.AddThemeFontSizeOverride("font_size", 20);
+        label.AddThemeColorOverride("font_color", PixelUi.Ink);
+        return label;
     }
 
     private static GridContainer Grid()
     {
         var grid = new GridContainer { Columns = Bag.HotbarSize };
-        grid.AddThemeConstantOverride("h_separation", 4);
-        grid.AddThemeConstantOverride("v_separation", 4);
+        grid.AddThemeConstantOverride("h_separation", 2);
+        grid.AddThemeConstantOverride("v_separation", 2);
         return grid;
     }
 
@@ -223,8 +321,8 @@ public sealed partial class InventoryPanel : Control
     {
         _chest = slots;
         if (!IsNodeReady()) return;
-        _chestPart.Visible = slots is not null;
-        _book.Visible = slots is null;
+        _chestPart.Visible = _bagTitle.Visible = slots is not null;
+        _book.Visible = _wearer.Visible = slots is null;
     }
 
     public void ShowOffers(string? who, IReadOnlyList<Recipe>? offers)
@@ -238,7 +336,12 @@ public sealed partial class InventoryPanel : Control
     {
         Visible = open;
         _picked = -1;
-        if (open) _search.Text = "";
+        if (open)
+        {
+            _search.Text = "";
+            _portrait.Show(Look);
+            _bagTitle.Visible = _chest is not null;
+        }
         Refresh();
     }
 
@@ -319,7 +422,23 @@ public sealed partial class InventoryPanel : Control
             for (var i = 0; i < _chestSlots.Count; i++) Fill(_chestSlots[i], _materials, _chest[i], false);
             return;
         }
+        RefreshWorn();
         RefreshBook();
+    }
+
+    private void RefreshWorn()
+    {
+        foreach (var (item, cell) in _worn)
+        {
+            var owned = _bag.Count(item) > 0;
+            var info = Items.Get(item);
+            cell.Show(_materials.IconOf(item), 1,
+                $"{info.Name}\n{(owned ? info.Role : "Pas encore dans ton sac.")}", false);
+            cell.SelfModulate = Colors.White;
+            // Absent : seulement une ombre de l'objet.
+            cell.AddThemeColorOverride("icon_normal_color", owned ? Colors.White : new Color(0, 0, 0, 0.28f));
+            cell.AddThemeColorOverride("icon_hover_color", owned ? Colors.White : new Color(0, 0, 0, 0.28f));
+        }
     }
 
     private void RefreshBook()
@@ -340,7 +459,7 @@ public sealed partial class InventoryPanel : Control
         Clear(_results);
         foreach (var recipe in list)
         {
-            var cell = new SlotButton();
+            var cell = new SlotButton { Grey = true };
             cell.Show(_materials.IconOf(recipe.Result), recipe.Count, RecipeTip(recipe), recipe == _chosen);
             // Ce qu'on ne peut pas encore fabriquer reste visible, mais éteint.
             cell.SelfModulate = cell.Modulate = _bag.CanCraft(recipe, _near) ? Colors.White : new Color(1, 1, 1, 0.38f);
@@ -362,7 +481,7 @@ public sealed partial class InventoryPanel : Control
         Clear(_results);
         foreach (var item in items)
         {
-            var cell = new SlotButton();
+            var cell = new SlotButton { Grey = true };
             cell.Show(_materials.IconOf(item.Id), 1, Tip(item.Id), false);
             cell.Pressed += () =>
             {
@@ -372,47 +491,73 @@ public sealed partial class InventoryPanel : Control
             };
             _results.AddChild(cell);
         }
+        _chosen = null;
+        Craft(null);
         Clear(_detail);
-        _detail.AddChild(new Label { Text = "Clic : ajouter au sac.\nMode créatif : rien ne s'épuise." });
+        _detail.AddChild(new Label { Text = "Clic sur un objet : au sac.\nMode créatif : rien ne s'épuise." });
+    }
+
+    /// <summary>Les ingrédients dans les quatre cases, le résultat après la flèche.</summary>
+    private void Craft(Recipe? recipe)
+    {
+        for (var i = 0; i < _needs.Length; i++)
+        {
+            var cell = _needs[i];
+            if (recipe is null || i >= recipe.Needs.Count())
+            {
+                cell.Show(null, 0, "", false);
+                continue;
+            }
+            var (item, count) = recipe.Needs.ElementAt(i);
+            var have = _bag.Count(item);
+            cell.Show(_materials.IconOf(item), count, $"{Items.Get(item).Name}\nTu en as {have}, il en faut {count}.", false);
+            cell.CountColor = have >= count ? Colors.White : new Color("ff6b6b");
+            cell.Modulate = have >= count ? Colors.White : new Color(1, 1, 1, 0.55f);
+        }
+        if (recipe is null) _result.Show(null, 0, "", false);
+        else
+        {
+            _result.Show(_materials.IconOf(recipe.Result), recipe.Count, RecipeTip(recipe), false);
+            _result.Modulate = _bag.CanCraft(recipe, _near) ? Colors.White : new Color(1, 1, 1, 0.45f);
+        }
+    }
+
+    private void Make(Recipe recipe, int times)
+    {
+        var made = 0;
+        while (made < times && _bag.Craft(recipe, _near)) made++;
+        if (made == 0) return;
+        if (recipe.Station == Station.Furnace) Cooked?.Invoke();
+        Refresh();
+        Changed?.Invoke();
+        Traded?.Invoke();
     }
 
     private void Detail(Recipe? recipe)
     {
+        Craft(recipe);
         Clear(_detail);
         if (recipe is null)
         {
             _detail.AddChild(new Label
             {
                 Text = _search.Text.Length > 0 ? "Rien de ce nom-là pour l'instant." : "Récolte du bois pour découvrir\ntes premières recettes.",
-                HorizontalAlignment = HorizontalAlignment.Center,
             });
             return;
         }
         var name = new Label { Text = $"{Items.Get(recipe.Result).Name}  ×{recipe.Count}", ClipText = true };
-        name.AddThemeFontSizeOverride("font_size", 17);
-        name.AddThemeColorOverride("font_color", Theming.Turquoise);
         _detail.AddChild(name);
-        foreach (var (item, count) in recipe.Needs)
+        var note = new Label
         {
-            var line = new HBoxContainer();
-            line.AddChild(new TextureRect
-            {
-                Texture = _materials.IconOf(item), CustomMinimumSize = new Vector2(24, 24),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, TextureFilter = TextureFilterEnum.Nearest,
-            });
-            var have = _bag.Count(item);
-            var text = new Label { Text = $"{Items.Get(item).Name} : {Math.Min(have, 999)} / {count}" };
-            text.AddThemeColorOverride("font_color", have >= count ? Theming.Cream : new Color("f08a98"));
-            line.AddChild(text);
-            _detail.AddChild(line);
-        }
-        if (recipe.Station != Station.Hand && !_near(recipe.Station))
-        {
-            var note = new Label { Text = recipe.Station == Station.Furnace ? "Approche-toi d'un four." : "Approche-toi d'un établi." };
-            note.AddThemeColorOverride("font_color", Theming.Gold);
-            _detail.AddChild(note);
-        }
+            Text = recipe.Station != Station.Hand && !_near(recipe.Station)
+                ? recipe.Station == Station.Furnace ? "Approche-toi d'un four." : "Approche-toi d'un établi."
+                : "",
+        };
+        note.AddThemeFontSizeOverride("font_size", 14);
+        note.AddThemeColorOverride("font_color", new Color("8a2a10"));
+        _detail.AddChild(note);
         var buttons = new HBoxContainer();
+        buttons.AddThemeConstantOverride("separation", 8);
         _detail.AddChild(buttons);
         foreach (var (label, times) in new[] { ("Fabriquer", 1), ("×5", 5) })
         {
@@ -421,15 +566,7 @@ public sealed partial class InventoryPanel : Control
                 Text = label, Disabled = !_bag.CanCraft(recipe, _near), FocusMode = FocusModeEnum.None,
                 SizeFlagsHorizontal = times == 1 ? SizeFlags.ExpandFill : SizeFlags.ShrinkEnd,
             };
-            button.Pressed += () =>
-            {
-                var made = 0;
-                while (made < times && _bag.Craft(recipe, _near)) made++;
-                if (made > 0 && recipe.Station == Station.Furnace) Cooked?.Invoke();
-                Refresh();
-                Changed?.Invoke();
-                Traded?.Invoke();
-            };
+            button.Pressed += () => Make(recipe, times);
             buttons.AddChild(button);
         }
     }

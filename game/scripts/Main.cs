@@ -10,8 +10,8 @@ namespace Lumera.Game;
 public sealed partial class Main : Node
 {
     private readonly CanvasLayer _menu = new() { Layer = 10 };
-    /// <summary>Le paysage de l'accueil : gardé d'un écran à l'autre, pour que l'animation continue.</summary>
-    private readonly Scenery _scenery = new() { Visible = false };
+    /// <summary>Le décor 3D de l'accueil : gardé d'un écran à l'autre, pour que l'animation continue.</summary>
+    private Diorama? _diorama;
     private BlockMaterials _materials = null!;
     private Game? _game;
     private Settings _settings = new();
@@ -46,7 +46,6 @@ public sealed partial class Main : Node
         // Avant le premier bouton : il faut l'entendre naître.
         AddChild(new UiSounds { Volume = () => _settings.Effects / 100f });
         AddChild(_menu);
-        _menu.AddChild(_scenery);
         _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
 
         var args = AutoCapture.Parse(OS.GetCmdlineUserArgs());
@@ -295,6 +294,7 @@ public sealed partial class Main : Node
             return;
         }
         var spawn = new Vector3((float)welcome.X, (float)welcome.Y + 0.1f, (float)welcome.Z);
+        HideDiorama();
         _game = new Game(world, _materials, _auto?.Radius ?? _settings.Radius) { Arrival = spawn, Time = welcome.Time };
         AddChild(_game);
         Tune(_game);
@@ -355,6 +355,7 @@ public sealed partial class Main : Node
             ShowMenu($"Impossible d'ouvrir le monde : {e.Message}");
             return null;
         }
+        HideDiorama();
         _game = new Game(world, _materials, radius);
         AddChild(_game);
         Tune(_game);
@@ -369,6 +370,7 @@ public sealed partial class Main : Node
         game.Fov = _settings.Fov;
         game.Shadows = _settings.Shadows;
         game.ShowGuide = _settings.Guide;
+        game.Appearance = _settings.Look;
         game.Keys = Bindings.Load(_settings.Keys);
         game.MouseSpeed = _settings.Mouse / 100f;
     }
@@ -546,9 +548,16 @@ public sealed partial class Main : Node
     {
         _onHome = _onOptions = false;
         _rebinding = null;
-        _scenery.Visible = false;
-        foreach (var child in _menu.GetChildren())
-            if (child != _scenery) child.QueueFree();
+        foreach (var child in _menu.GetChildren()) child.QueueFree();
+    }
+
+    /// <summary>Une partie commence : le décor de l'accueil s'en va.</summary>
+    private void HideDiorama()
+    {
+        if (_diorama is null) return;
+        RemoveChild(_diorama);
+        _diorama.QueueFree();
+        _diorama = null;
     }
 
     /// <summary>La touche pressée devient celle de l'action choisie ; Échap annule.</summary>

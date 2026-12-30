@@ -12,11 +12,11 @@ public sealed partial class Main
     /// Un écran : le fond, puis une fenêtre qui s'adapte à la taille du jeu (elle défile si la place manque).
     /// Renvoie la colonne où poser le contenu. Sur l'accueil (« home »), pas de fenêtre autour.
     /// </summary>
-    private VBoxContainer Screen(string? title, int width, bool home = false)
+    private VBoxContainer Screen(string? title, int width)
     {
         ClearMenu();
-        if (_game is null) _scenery.Visible = true;
-        var veil = new ColorRect { Color = _game is null ? new Color(0.03f, 0.03f, 0.1f, home ? 0.08f : 0.45f) : new Color(0.02f, 0.02f, 0.07f, 0.58f) };
+        ShowBackdrop();
+        var veil = new ColorRect { Color = new Color(0.02f, 0.02f, 0.04f, _game is null ? 0.45f : 0.55f) };
         veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _menu.AddChild(veil);
 
@@ -34,7 +34,7 @@ public sealed partial class Main
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
-        panel.AddThemeStyleboxOverride("panel", home ? new StyleBoxEmpty() : Theming.Window());
+        panel.AddThemeStyleboxOverride("panel", Theming.Window());
         margin.AddChild(panel);
         var box = new VBoxContainer { CustomMinimumSize = new Vector2(width, 0) };
         box.AddThemeConstantOverride("separation", 10);
@@ -42,11 +42,18 @@ public sealed partial class Main
         if (title is not null)
         {
             var heading = Centered(Theming.Title(title));
-            heading.AddThemeFontSizeOverride("font_size", 28);
+            heading.AddThemeFontSizeOverride("font_size", 30);
             box.AddChild(heading);
             box.AddChild(new HSeparator());
         }
         return box;
+    }
+
+    /// <summary>Hors d'une partie, le décor 3D est derrière tous les écrans.</summary>
+    private void ShowBackdrop()
+    {
+        if (_game is not null || _diorama is not null) return;
+        AddChild(_diorama = new Diorama(_materials));
     }
 
     private static Label Centered(Label label)
@@ -59,45 +66,29 @@ public sealed partial class Main
     {
         var label = new Label { Text = text, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         label.AddThemeFontSizeOverride("font_size", size);
-        label.AddThemeColorOverride("font_color", new Color("9aa0c8"));
+        label.AddThemeColorOverride("font_color", new Color("b4b6bd"));
         return label;
     }
 
     private void ShowMenu(string? message = null)
     {
-        var inGame = _game is not null;
-        if (inGame) _game!.Paused = true;
         Input.MouseMode = Input.MouseModeEnum.Visible;
-
-        var box = Screen(null, 420, home: !inGame);
-        _onHome = !inGame;
-        if (inGame)
+        if (_game is null)
         {
-            var pause = Centered(new Label { Text = "Pause" });
-            pause.AddThemeFontSizeOverride("font_size", 36);
-            pause.AddThemeColorOverride("font_color", Theming.Turquoise);
-            box.AddChild(pause);
+            ShowHome(message);
+            return;
         }
-        else AddLogo(box);
+        _game.Paused = true;
+
+        var box = Screen(null, 420);
+        var pause = Centered(new Label { Text = "Pause" });
+        pause.AddThemeFontSizeOverride("font_size", 40);
+        box.AddChild(pause);
         if (message is not null)
             box.AddChild(new Label { Text = message, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart });
 
-        if (_update is { } update && _installing is null && !inGame)
-            AddButton(box, $"Mettre à jour (version {update.Version}) et redémarrer", InstallUpdate);
-
-        var last = inGame ? null : WorldCatalog.List(WorldsFolder).FirstOrDefault();
-        AddBig(box, inGame ? "Reprendre" : last is null ? "Jouer" : $"Continuer : {last.Name}", () =>
-        {
-            if (_game is null) Play(last?.Folder ?? "monde");
-            else Resume();
-        });
-
-        if (!inGame)
-        {
-            AddMedium(box, "Mes mondes", () => ShowWorlds());
-            AddMedium(box, "Rejoindre un ami", ShowJoin);
-        }
-        else if (_game!.Session is HostSession host)
+        PixelUi.MakeGreen(AddBig(box, "Reprendre", Resume));
+        if (_game.Session is HostSession host)
         {
             var addresses = string.Join("  ou  ", IP.GetLocalAddresses()
                 .Where(a => a.Contains('.') && !a.StartsWith("127.") && !a.StartsWith("169.254.")));
@@ -106,7 +97,7 @@ public sealed partial class Main
         else if (_game.Session is null)
         {
             AddField(box, "Ton nom de veilleur", _playerName, Rename);
-            AddButton(box, "Ouvrir aux amis", () => ShowMenu(OpenToFriends(HostSession.NewCode())));
+            AddMedium(box, "Ouvrir aux amis", () => ShowMenu(OpenToFriends(HostSession.NewCode())));
         }
 
         var grid = new GridContainer { Columns = 2 };
@@ -118,46 +109,136 @@ public sealed partial class Main
         AddMedium(grid, "Amis", () => ShowFriends());
         AddMedium(grid, "Commandes", () => ShowControls());
 
-        var last2 = new HBoxContainer();
-        last2.AddThemeConstantOverride("separation", 10);
-        box.AddChild(last2);
-        AddMedium(last2, "Options", () => ShowOptions());
-        if (!inGame) AddMedium(last2, "Quitter", Quit);
-        else if (_game!.Session is ClientSession) AddMedium(box, "Quitter la partie", Leave);
+        AddMedium(box, "Options", () => ShowOptions());
+        if (_game.Session is ClientSession) AddMedium(box, "Quitter la partie", Leave);
         else AddMedium(box, "Sauvegarder et quitter", Quit);
-
-        // La version, discrète, dans un coin.
-        var version = new Label { Text = $"Lumera {GameInfo.Version}", Theme = GetWindow().Theme };
-        version.AddThemeFontSizeOverride("font_size", 13);
-        version.AddThemeColorOverride("font_outline_color", new Color("05060f"));
-        version.AddThemeConstantOverride("outline_size", 4);
-        version.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft);
-        version.GrowVertical = Control.GrowDirection.Begin;
-        (version.OffsetLeft, version.OffsetBottom) = (12, -8);
-        _menu.AddChild(version);
+        AddVersion();
     }
 
-    /// <summary>Le titre de l'accueil.</summary>
-    private static void AddLogo(Container box)
+    // De petites phrases à nous, une au hasard à chaque retour à l'accueil.
+    private static readonly string[] Phrases =
+    [
+        "Les lanternes t'attendaient !", "Le ciel a des îles !", "Offre-lui des baies !", "Attention aux cauchemars…",
+        "Rêve éveillé !", "Plante, puis patiente.", "Une baleine vole par là !", "Entre amis, c'est mieux !",
+        "Bloc après bloc.", "Les fées-dragons sont timides.", "N'oublie pas ta cape !", "La nuit, tout s'allume.",
+    ];
+
+    /// <summary>L'accueil : le nom du jeu, les boutons à gauche et ton veilleur à droite.</summary>
+    private void ShowHome(string? message)
     {
-        var title = Centered(new Label { Text = "LUMERA" });
-        title.AddThemeFontOverride("font", new FontVariation { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 1.3f, SpacingGlyph = 8 });
-        title.AddThemeFontSizeOverride("font_size", 92);
-        title.AddThemeColorOverride("font_color", new Color("8ff7e6"));
-        title.AddThemeColorOverride("font_outline_color", new Color("141036"));
-        title.AddThemeConstantOverride("outline_size", 18);
-        title.AddThemeColorOverride("font_shadow_color", new Color(0.02f, 0.01f, 0.1f, 0.55f));
-        title.AddThemeConstantOverride("shadow_offset_y", 9);
-        title.AddThemeConstantOverride("shadow_offset_x", 0);
-        title.AddThemeConstantOverride("shadow_outline_size", 18);
-        box.AddChild(title);
-        var under = Centered(new Label { Text = "◆  Le monde des Veilleurs  ◆" });
-        under.AddThemeFontSizeOverride("font_size", 18);
-        under.AddThemeColorOverride("font_color", Theming.Gold);
-        under.AddThemeColorOverride("font_outline_color", new Color("141036"));
-        under.AddThemeConstantOverride("outline_size", 8);
-        box.AddChild(under);
-        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10) });
+        ClearMenu();
+        ShowBackdrop();
+        _onHome = true;
+        // Une zone qui suit la taille de la fenêtre : au moins 1280×720, plus large en ultra-large.
+        var home = new Control { Theme = GetWindow().Theme, MouseFilter = Control.MouseFilterEnum.Pass };
+        home.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _menu.AddChild(home);
+
+        var logo = new Logo(14) { Position = new Vector2(84, 54) };
+        home.AddChild(logo);
+        var splash = new Label { Text = Phrases[Random.Shared.Next(Phrases.Length)], HorizontalAlignment = HorizontalAlignment.Center };
+        splash.AddThemeFontSizeOverride("font_size", 20);
+        splash.AddThemeColorOverride("font_color", new Color("ffe94a"));
+        splash.AddThemeColorOverride("font_shadow_color", new Color("3f3a10"));
+        splash.AddThemeConstantOverride("shadow_offset_x", 2);
+        splash.AddThemeConstantOverride("shadow_offset_y", 2);
+        (splash.Size, splash.Position) = (new Vector2(340, 26), new Vector2(84 + logo.CustomMinimumSize.X - 150, 172));
+        (splash.PivotOffset, splash.Rotation) = (new Vector2(170, 13), -0.24f);
+        home.AddChild(splash);
+
+        var column = new VBoxContainer { Position = new Vector2(132, 260), CustomMinimumSize = new Vector2(400, 0) };
+        column.AddThemeConstantOverride("separation", 10);
+        home.AddChild(column);
+        if (message is not null)
+        {
+            var said = Note(message, 16);
+            said.AddThemeColorOverride("font_color", Colors.White);
+            var card = new PanelContainer();
+            card.AddThemeStyleboxOverride("panel", Theming.Slot(Theming.Gold, new Color("1d1e22ee"), 8));
+            card.AddChild(said);
+            column.AddChild(card);
+        }
+        if (_update is { } update && _installing is null)
+            AddMedium(column, $"Mettre à jour ({update.Version}) et redémarrer", InstallUpdate);
+
+        var last = WorldCatalog.List(WorldsFolder).FirstOrDefault();
+        var play = AddMedium(column, last is null ? "Jouer" : $"Continuer : {last.Name}", () => Play(last?.Folder ?? "monde"));
+        play.ClipText = true;
+        PixelUi.MakeGreen(play);
+        AddMedium(column, "Mes mondes", () => ShowWorlds());
+        AddMedium(column, "Jouer avec des amis", () => ShowFriends());
+
+        var row = new HBoxContainer();
+        row.AddThemeConstantOverride("separation", 10);
+        var space = new MarginContainer();
+        space.AddThemeConstantOverride("margin_top", 16);
+        space.AddThemeConstantOverride("margin_left", -52);
+        space.AddThemeConstantOverride("margin_right", -52);
+        space.AddChild(row);
+        column.AddChild(space);
+        AddIcon(row, PixelUi.Paw, "Mon compagnon", () => ShowCompanion());
+        AddMedium(row, "Options…", () => ShowOptions());
+        AddMedium(row, "Quitter", Quit);
+        AddIcon(row, PixelUi.Keyboard, "Commandes", () => ShowControls());
+        AddIcon(row, PixelUi.Link, "Rejoindre avec une adresse et un code", ShowJoin);
+
+        // Ton veilleur, à droite, avec son nom.
+        var you = new VBoxContainer();
+        you.AddThemeConstantOverride("separation", 6);
+        you.SetAnchorsPreset(Control.LayoutPreset.CenterRight);
+        (you.OffsetLeft, you.OffsetRight, you.OffsetTop, you.OffsetBottom) = (-420, -120, -160, 270);
+        home.AddChild(you);
+        var tag = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
+        tag.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color(0, 0, 0, 0.45f), ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginBottom = 2 });
+        var name = new Label { Text = _playerName };
+        name.AddThemeFontSizeOverride("font_size", 30);
+        tag.AddChild(name);
+        you.AddChild(tag);
+        var portrait = new Portrait { CustomMinimumSize = new Vector2(300, 320) };
+        portrait.Show(_settings.Look);
+        you.AddChild(portrait);
+        you.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+        var change = new Button { Text = "Changer d'apparence", SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, CustomMinimumSize = new Vector2(240, 42) };
+        change.AddThemeFontSizeOverride("font_size", 20);
+        change.Pressed += ShowSkin;
+        you.AddChild(change);
+        AddVersion();
+    }
+
+    /// <summary>La version, discrète, dans un coin.</summary>
+    private void AddVersion()
+    {
+        void Corner(string text, bool right)
+        {
+            var label = new Label { Text = text, Theme = GetWindow().Theme };
+            label.AddThemeFontSizeOverride("font_size", 20);
+            label.AddThemeColorOverride("font_outline_color", new Color("111114"));
+            label.AddThemeConstantOverride("outline_size", 4);
+            label.SetAnchorsAndOffsetsPreset(right ? Control.LayoutPreset.BottomRight : Control.LayoutPreset.BottomLeft);
+            label.GrowVertical = Control.GrowDirection.Begin;
+            label.GrowHorizontal = right ? Control.GrowDirection.Begin : Control.GrowDirection.End;
+            (label.OffsetLeft, label.OffsetRight, label.OffsetBottom) = right ? (-10, -10, -6) : (10, 10, -6);
+            _menu.AddChild(label);
+        }
+        Corner($"Lumera {GameInfo.Version}", false);
+        if (_game is null) Corner("Le monde des Veilleurs", true);
+    }
+
+    private static void AddIcon(Container box, string[] picture, string tip, Action action)
+    {
+        var button = new Button
+        {
+            Icon = PixelUi.Icon(picture), TooltipText = tip, CustomMinimumSize = new Vector2(42, 42),
+            IconAlignment = HorizontalAlignment.Center, TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+        };
+        foreach (var state in (string[])["normal", "hover", "pressed"])
+        {
+            var style = PixelUi.Button(state == "normal" ? PixelUi.Dark : PixelUi.Green, state == "normal" ? PixelUi.DarkTop : PixelUi.GreenTop);
+            (style.ContentMarginLeft, style.ContentMarginRight) = (6, 6);
+            button.AddThemeStyleboxOverride(state, style);
+        }
+        button.Pressed += action;
+        box.AddChild(button);
     }
 
     private void ShowJoin()
@@ -167,35 +248,27 @@ public sealed partial class Main
         AddField(box, "Ton nom de veilleur", _playerName, Rename);
         AddField(box, "Adresse de l'ami", _address, text => _address = text);
         AddField(box, "Code d'invitation", _code, text => _code = text);
-        AddBig(box, "Rejoindre", () =>
+        PixelUi.MakeGreen(AddBig(box, "Rejoindre", () =>
         {
             if (_connecting is null && _joining is null && _address.Trim().Length > 0) Connect();
-        });
+        }));
         AddButton(box, "Retour", () => ShowMenu());
     }
 
-    private static void AddWide(Container box, string text, Action action)
+    private static Button AddMedium(Container box, string text, Action action)
     {
-        var button = new Button { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        var button = new Button { Text = text, CustomMinimumSize = new Vector2(0, 42), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        button.AddThemeFontSizeOverride("font_size", 20);
         button.Pressed += action;
         box.AddChild(button);
+        return button;
     }
 
-    private static void AddMedium(Container box, string text, Action action)
+    /// <summary>Un bouton plus haut, pour le bas d'un écran.</summary>
+    private static Button AddBig(Container box, string text, Action action)
     {
-        var button = new Button { Text = text, CustomMinimumSize = new Vector2(0, 46), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        button.AddThemeFontSizeOverride("font_size", 18);
-        button.Pressed += action;
-        box.AddChild(button);
-    }
-
-    /// <summary>Le bouton principal d'un écran.</summary>
-    private static void AddBig(Container box, string text, Action action)
-    {
-        var button = new Button { Text = text, CustomMinimumSize = new Vector2(0, 58), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true };
-        button.AddThemeFontSizeOverride("font_size", 24);
-        button.AddThemeColorOverride("font_color", Theming.Gold);
-        button.Pressed += action;
-        box.AddChild(button);
+        var button = AddMedium(box, text, action);
+        (button.CustomMinimumSize, button.ClipText) = (new Vector2(0, 50), true);
+        return button;
     }
 }

@@ -145,6 +145,9 @@ public sealed partial class Hud : CanvasLayer
         root.AddChild(_inventory);
     }
 
+    /// <summary>L'apparence du joueur, montrée dans son sac.</summary>
+    public void SetAppearance(int look) => _inventory.Look = look;
+
     public void SetSap(Magic magic)
     {
         _sapRow.Visible = magic.Any;
@@ -399,8 +402,7 @@ public static class Theming
     {
         var box = new StyleBoxFlat { BgColor = new Color(0.07f, 0.08f, 0.17f, 0.85f), BorderColor = border };
         box.SetBorderWidthAll(2);
-        box.SetCornerRadiusAll(6);
-        box.SetContentMarginAll(margin);
+                box.SetContentMarginAll(margin);
         return box;
     }
 
@@ -410,7 +412,7 @@ public static class Theming
         var box = new StyleBoxFlat { BgColor = fill, BorderColor = border };
         box.SetBorderWidthAll(2);
         box.BorderWidthTop = 3;
-        box.SetCornerRadiusAll(8);
+        box.AntiAliasing = false;
         box.SetContentMarginAll(margin);
         return box;
     }
@@ -420,12 +422,10 @@ public static class Theming
     {
         var box = new StyleBoxFlat
         {
-            BgColor = new Color("171b38f4"), BorderColor = new Color("4b5590"),
-            ShadowColor = new Color(0, 0, 0, 0.45f), ShadowSize = 22, ShadowOffset = new Vector2(0, 8),
+            BgColor = new Color("1d1e22f2"), BorderColor = new Color("3d3f45"), AntiAliasing = false,
+            ShadowColor = new Color(0, 0, 0, 0.5f), ShadowSize = 1, ShadowOffset = new Vector2(7, 7),
         };
         box.SetBorderWidthAll(2);
-        box.BorderWidthBottom = 5;
-        box.SetCornerRadiusAll(16);
         box.SetContentMarginAll(18);
         return box;
     }
@@ -440,31 +440,26 @@ public static class Theming
 
     public static Theme Build()
     {
-        var theme = new Theme();
+        // La police en pixels partout, même là où le thème n'arrive pas (affichage en jeu, bulles).
+        ThemeDB.FallbackFont = PixelUi.Font;
+        var theme = new Theme { DefaultFont = PixelUi.Font, DefaultFontSize = 16 };
         theme.SetColor("font_color", "Label", Cream);
+        theme.SetColor("font_shadow_color", "Label", new Color(0, 0, 0, 0.35f));
         theme.SetColor("font_color", "Button", Cream);
         theme.SetColor("font_hover_color", "Button", Colors.White);
-        theme.SetColor("font_disabled_color", "Button", new Color("6c7199"));
-        StyleBoxFlat Button(string fill, Color border, int down = 5)
-        {
-            var box = Slot(border, new Color(fill), 11);
-            box.BorderWidthTop = 2;
-            box.BorderWidthBottom = down;
-            (box.ContentMarginLeft, box.ContentMarginRight) = (16, 16);
-            return box;
-        }
+        theme.SetColor("font_disabled_color", "Button", new Color("77797f"));
         foreach (var type in (string[])["Button", "OptionButton"])
         {
-            theme.SetStylebox("normal", type, Button("272d58", new Color("454f8a")));
-            theme.SetStylebox("hover", type, Button("333b72", Turquoise));
-            theme.SetStylebox("pressed", type, Button("1d2245", Turquoise, 2));
-            theme.SetStylebox("disabled", type, Button("1a1e3a", new Color("2b3156"), 2));
+            theme.SetStylebox("normal", type, PixelUi.Button(PixelUi.Dark, PixelUi.DarkTop));
+            theme.SetStylebox("hover", type, PixelUi.Button(PixelUi.Green, PixelUi.GreenTop));
+            theme.SetStylebox("pressed", type, PixelUi.Button(new Color("2f6d3f"), PixelUi.GreenTop, 2));
+            theme.SetStylebox("disabled", type, PixelUi.Button(new Color("232427"), PixelUi.Dark, 2));
             theme.SetStylebox("focus", type, new StyleBoxEmpty());
         }
         theme.SetColor("font_color", "LineEdit", Cream);
-        theme.SetStylebox("normal", "LineEdit", Slot(new Color("3b4478"), new Color("0d1024"), 9));
+        theme.SetStylebox("normal", "LineEdit", Slot(new Color("55575e"), new Color("101114"), 9));
         theme.SetStylebox("focus", "LineEdit", Slot(Turquoise, new Color(0, 0, 0, 0), 9));
-        theme.SetStylebox("panel", "TooltipPanel", Slot(Gold, new Color("10132bf8"), 10));
+        theme.SetStylebox("panel", "TooltipPanel", Slot(Turquoise, new Color("141519f8"), 10));
         UiStyle.Complete(theme);
         return theme;
     }

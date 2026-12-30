@@ -26,6 +26,8 @@ public sealed partial class Game : Node3D
     private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
     /// <summary>1 = vitesse normale de la souris.</summary>
     public float MouseSpeed { get; set; } = 1;
+    /// <summary>L'apparence du joueur (réglage « Look ») ; à donner une fois la partie ouverte.</summary>
+    public int Appearance { set => _hud.SetAppearance(value); }
     private readonly Godot.Environment _environment = new()
     {
         BackgroundMode = Godot.Environment.BGMode.Sky,
