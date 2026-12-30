@@ -395,7 +395,12 @@ public sealed partial class Game : Node3D
         (_vitals.Gear, _body.Cape, _body.Boots) = (gear, gear.Cape, gear.Boots);
         (_body.Sail, _body.Leap) = (gear.Sail, gear.Leap);
         _body.Tireless = Creative;
+        _worn = Worn.Of(gear);
+        _hands.Wear(_worn.Chest);
     }
+
+    /// <summary>Ce qu'on nous voit porter.</summary>
+    private Worn _worn;
 
     private void Live(double delta)
     {
@@ -526,6 +531,7 @@ public sealed partial class Game : Node3D
         {
             _sinceMove = 0;
             Session.Held = Held;
+            Session.SetWorn(_worn.Code);
             Session.LocalMove(_body.X, _body.Y, _body.Z, _yaw);
         }
         Session.Poll(Time);
@@ -544,10 +550,15 @@ public sealed partial class Game : Node3D
         foreach (var (id, other) in Session.Others)
         {
             var target = new Vector3((float)other.X, (float)other.Y, (float)other.Z);
-            if (!_avatars.TryGetValue(id, out var avatar))
+            // Ses parures ont changé : on le redessine, à la même place.
+            var changed = _avatars.TryGetValue(id, out var avatar) && _dressed.GetValueOrDefault(id) != other.Worn;
+            if (changed) avatar!.QueueFree();
+            if (avatar is null || changed)
             {
-                _avatars[id] = avatar = new CreatureView(Species.Veilleur, other.Name, id, other.Look);
-                avatar.Position = target;
+                var at = avatar?.Position ?? target;
+                _dressed[id] = other.Worn;
+                _avatars[id] = avatar = new CreatureView(Species.Veilleur, other.Name, id, other.Look, other.Worn);
+                avatar.Position = at;
                 AddChild(avatar);
             }
             avatar.Hold(Out(other.Held, id) ? 0 : other.Held, _materials);
@@ -555,7 +566,8 @@ public sealed partial class Game : Node3D
             // La hauteur de selle ajoutée à l'image précédente ne compte pas dans le déplacement.
             if (_seated.Remove(id, out var lift)) avatar.Position -= new Vector3(0, lift, 0);
             var moving = avatar.Position.DistanceTo(target);
-            avatar.Animate(moving > 0.5f ? Anim.Fuite : moving > 0.05f ? Anim.Marche : Anim.Repos, delta);
+            (avatar.Swimming, avatar.Gliding) = Travel(other, moving);
+            avatar.Animate(avatar.Gliding ? Anim.Vol : moving > 0.5f ? Anim.Fuite : moving > 0.05f ? Anim.Marche : Anim.Repos, delta);
             // Lisse le mouvement entre deux messages.
             avatar.Position = avatar.Position.Lerp(target, (float)Math.Min(1, delta * 12));
             avatar.Rotation = new Vector3(0, other.Yaw, 0);
@@ -570,6 +582,32 @@ public sealed partial class Game : Node3D
     }
 
     private readonly Dictionary<int, float> _seated = [];
+    private readonly Dictionary<int, int> _dressed = [];
+    private readonly Dictionary<int, (double Y, ulong At, bool Gliding)> _falls = [];
+
+    /// <summary>
+    /// Nage-t-il, plane-t-il ? On le lit dans le monde et dans sa descente, sans rien demander de plus :
+    /// plané = loin du sol, avec une cape, en avançant et en tombant doucement.
+    /// </summary>
+    private (bool Swimming, bool Gliding) Travel(Veilleur other, float moving)
+    {
+        int x = (int)Math.Floor(other.X), y = (int)Math.Floor(other.Y), z = (int)Math.Floor(other.Z);
+        Block? At(int dy) => _world.Peek(new BlockPos(x, y + dy, z));
+        if (other.Mounting.Ride is not null) return (false, false);
+        var swimming = At(0) is { } feet && Blocks.IsWater(feet) && At(1) is { } chest && Blocks.IsWater(chest);
+        var now = Godot.Time.GetTicksMsec();
+        var (was, at, gliding) = _falls.GetValueOrDefault(other.Id, (other.Y, now, false));
+        if (now - at >= 200)
+        {
+            var speed = (was - other.Y) * 1000 / (now - at);
+            var air = !swimming && At(-1) is { } under && !Blocks.IsSolid(under) && !Blocks.IsWater(under) &&
+                At(-2) is { } deeper && !Blocks.IsSolid(deeper) && !Blocks.IsWater(deeper);
+            gliding = air && Worn.From(other.Worn).Cape > 0 && speed > 1 && speed < Gear.GlideSpeed + 2.5 && moving > 0.05f;
+            (was, at) = (other.Y, now);
+        }
+        _falls[other.Id] = (was, at, gliding);
+        return (swimming, gliding);
+    }
 
     /// <summary>Fait vivre les animaux (chez l'hôte ou seul) et les affiche.</summary>
     private void UpdateCreatures(double delta)

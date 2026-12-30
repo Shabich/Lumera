@@ -12,6 +12,8 @@ public sealed class Veilleur
     public Mounting Mounting;
     /// <summary>0 : rien ; 1 : arme bandée ; 2 : pavois levé.</summary>
     public byte Stance;
+    /// <summary>Les parures qu'on lui voit (voir <see cref="Lumera.Core.Worn"/>).</summary>
+    public int Worn;
 }
 
 /// <summary>Ce qu'un joueur monte, et où est son compagnon resté à pied. Chacun gère le sien.</summary>
@@ -100,6 +102,16 @@ public abstract class Session : IDisposable
 
     /// <summary>Notre posture change (arme bandée, pavois levé) : les autres la verront.</summary>
     public abstract void SetStance(byte stance);
+
+    private int _worn;
+    /// <summary>Nos parures changent : les autres les verront. Rien n'est envoyé si rien ne change.</summary>
+    public void SetWorn(int worn)
+    {
+        if (worn == _worn) return;
+        _worn = worn;
+        SendWorn(worn);
+    }
+    protected abstract void SendWorn(int worn);
 
     public abstract void Dispose();
 

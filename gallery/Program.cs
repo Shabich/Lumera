@@ -122,12 +122,14 @@ var catalogue = new Lazy<JsonElement>(() =>
         shape = "Flat", top = $"/texture/{t}.png", side = $"/texture/{t}.png", bottom = $"/texture/{t}.png",
         older = Older(t),
     });
-    var objects = Items.List.Where(i => i.Id >= 1000 && i.Id < Kit.FirstId).Select(i => new
+    // Ce qui se porte est montré en 3D sur un veilleur, les tenues complètes en tête de rubrique.
+    var objects = Parures.Sets().Concat(Items.List.Where(i => i.Id >= 1000 && i.Id < Kit.FirstId).Select(i => Parures.Of(i.Id) is { } worn
+        ? Parures.Card($"objet:{i.Id}", i.Name, $"{i.Role} {Recipe(i.Id)}", worn) : (object)new
     {
         id = $"objet:{i.Id}", kind = Shelf(i), name = i.Name, role = $"{i.Role} {Recipe(i.Id)}", version = GameInfo.Version,
         shape = "Flat", top = $"/texture/{i.Icon}.png", side = $"/texture/{i.Icon}.png", bottom = $"/texture/{i.Icon}.png",
         older = Older(i.Icon),
-    });
+    }));
     // Des rubriques pour s'y retrouver : armes, armures et parures, outils, puis le reste.
     static string Shelf(ItemInfo i) =>
         i.Id is >= 1100 and < 1150 || i.Tool is ToolKind.Sword or ToolKind.Weapon or ToolKind.Ranged or ToolKind.Shield ? "Armes"
@@ -241,7 +243,7 @@ app.MapGet("/anciennes/{name}.json", (string name) =>
 });
 
 // « vignette » : une seule pose au repos, pour les cartes ; les animations viennent au survol.
-app.MapGet("/api/creature/{name}", (HttpContext context, string name, int? v, int? couleur, int? vignette) =>
+app.MapGet("/api/creature/{name}", (HttpContext context, string name, int? v, int? couleur, int? vignette, int? porte) =>
 {
     if (!Enum.TryParse<Species>(name, out var species) || !Enum.IsDefined(species)) return Results.NotFound();
     var variant = v ?? 0;
@@ -250,9 +252,11 @@ app.MapGet("/api/creature/{name}", (HttpContext context, string name, int? v, in
     var color = couleur ?? 0;
     if (color != 0 && (species != Species.FeeDragon || color < 0 || color > FairyPalette.Proposals.Count)) return Results.NotFound();
     var still = vignette == 1;
-    return Cached(context, $"creature:{species}:{variant}:{color}:{still}", "application/json", () =>
+    // « porte » : les parures d'un veilleur.
+    var worn = species == Species.Veilleur ? Worn.From(porte ?? 0) : default;
+    return Cached(context, $"creature:{species}:{variant}:{color}:{still}:{worn.Code}", "application/json", () =>
     {
-    var m = color == 0 ? Creatures.Get(species, variant) : Creatures.FairyProposal(color - 1);
+    var m = color != 0 ? Creatures.FairyProposal(color - 1) : worn.Code != 0 ? Creatures.Dressed(variant, worn) : Creatures.Get(species, variant);
     return JsonSerializer.SerializeToUtf8Bytes(new
     {
         parents = m.Pivots.Keys.Where(l => Creatures.Parent(l) is not null).ToDictionary(l => l.ToString(), l => Creatures.Parent(l).ToString()),

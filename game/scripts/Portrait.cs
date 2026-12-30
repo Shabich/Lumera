@@ -8,7 +8,8 @@ public sealed partial class Portrait : TextureRect
 {
     private readonly SubViewport _viewport = new() { OwnWorld3D = true, TransparentBg = true, Msaa3D = Viewport.Msaa.Msaa4X };
     private CreatureView? _view;
-    private int? _look;
+    private (int Look, int Worn)? _shown;
+    private float _angle = Mathf.Pi - 0.3f;
 
     public Portrait()
     {
@@ -16,13 +17,26 @@ public sealed partial class Portrait : TextureRect
         MouseFilter = MouseFilterEnum.Ignore;
     }
 
-    /// <summary>L'apparence à montrer (le réglage « Look »).</summary>
-    public void Show(int look)
+    /// <summary>Glisser avec la souris fait tourner le veilleur, pour voir sa cape.</summary>
+    public void Turnable()
     {
-        if (look == _look) return;
-        _look = look;
+        MouseFilter = MouseFilterEnum.Stop;
+        TooltipText = "Glisse pour tourner";
+        GuiInput += e =>
+        {
+            if (e is not InputEventMouseMotion { ButtonMask: MouseButtonMask.Left } move || _view is null) return;
+            _angle += move.Relative.X * 0.015f;
+            _view.Rotation = new Vector3(0, _angle, 0);
+        };
+    }
+
+    /// <summary>L'apparence à montrer (le réglage « Look ») et les parures portées.</summary>
+    public void Show(int look, int worn = 0)
+    {
+        if ((look, worn) == _shown) return;
+        _shown = (look, worn);
         _view?.QueueFree();
-        _view = new CreatureView(Species.Veilleur, variant: look) { Rotation = new Vector3(0, Mathf.Pi - 0.3f, 0) };
+        _view = new CreatureView(Species.Veilleur, variant: look, worn: worn) { Rotation = new Vector3(0, _angle, 0) };
         _view.FullLight();
         _viewport.AddChild(_view);
     }

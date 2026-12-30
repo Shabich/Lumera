@@ -263,6 +263,11 @@ public sealed class HostSession : Session
                 guest.Player!.Stance = stance;
                 Broadcast(StanceMessage(guest.Player.Id, stance), except: guest);
                 break;
+            case Msg.Wear:
+                r.ReadInt32(); // le numéro annoncé par l'invité est ignoré
+                guest.Player!.Worn = Worn.From(r.ReadInt32()).Code;
+                Broadcast(WornMessage(guest.Player.Id, guest.Player.Worn), except: guest);
+                break;
             case Msg.Chat:
                 var said = r.ReadString();
                 // Le nom vient de la liaison, jamais du message.
@@ -373,7 +378,11 @@ public sealed class HostSession : Session
             w.WriteMembers(Members.All);
             w.Write(_world.SailTime);
         }));
-        foreach (var other in Others.Values.Append(_self)) guest.Link.Send(JoinedMessage(other));
+        foreach (var other in Others.Values.Append(_self))
+        {
+            guest.Link.Send(JoinedMessage(other));
+            if (other.Worn != 0) guest.Link.Send(WornMessage(other.Id, other.Worn));
+        }
         Broadcast(JoinedMessage(player));
         guest.Player = player;
         guest.Link.AllowUpTo(Protocol.MaxMessage);
@@ -798,6 +807,14 @@ public sealed class HostSession : Session
     }
 
     private static byte[] StanceMessage(int id, byte stance) => Protocol.Build(Msg.Stance, w => { w.Write(id); w.Write(stance); });
+
+    protected override void SendWorn(int worn)
+    {
+        _self.Worn = worn;
+        Broadcast(WornMessage(0, worn));
+    }
+
+    private static byte[] WornMessage(int id, int worn) => Protocol.Build(Msg.Wear, w => { w.Write(id); w.Write(worn); });
 
     /// <summary>Envoie à chacun les animaux qui l'entourent.</summary>
     public void ShareCreatures(IReadOnlyList<Creature> creatures)
