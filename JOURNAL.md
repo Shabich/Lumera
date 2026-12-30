@@ -450,3 +450,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Reprise automatique : si l'hôte quitte, un autre joueur prend le relais (jamais essayé entre deux ordinateurs).
 - Fée-dragon en selle : se pose et marche, ne traverse plus les blocs, enjambe une marche, pique en descendant, petite attaque ; cavalier assis. À juger en jouant ; pas encore dans une version publiée.
 - Version 0.41.0 : vue en selle, vol vers le repère, reprise de l'hôte, bouton étoile. Jeu exporté lancé sur ce Mac (ancien et nouveau monde).
+- Version 0.42.0 : recherche d'ami pseudo#numéro (pas essayée avec le vrai service), changement d'hôte selon la connexion, Échap ramène au menu principal.

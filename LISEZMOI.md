@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.41.0 : le dos du dragon.** La monture qu'on voit, qui se pose et attaque, et un autre joueur qui prend le relais quand l'hôte quitte.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.42.0 : retrouver ses amis.** Chercher un ami par son pseudo et son numéro, et revenir au menu en quittant une partie.
 
 ## Lancer le jeu
 
