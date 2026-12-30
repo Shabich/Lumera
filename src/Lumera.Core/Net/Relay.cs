@@ -82,6 +82,7 @@ public sealed class Relay : IDisposable
     {
         host.ListenPort = host.Port;
         host.OnlineId = OnlineId;
+        host.Rules = _net.Link;
     }
 
     private void Prepare(ClientSession client)
@@ -256,6 +257,11 @@ public sealed class Relay : IDisposable
         // Seulement après un doute : quelqu'un est parti sans au revoir, ou nous avons pris la suite.
         Remember(host.LastPlan);
         Keep(host);
+        if (host.HandOverTo is { } successor)
+        {
+            HandOver(host, successor);
+            return;
+        }
         if (host.Missing.Count == 0) return;
         var targets = Known().Where(p => !host.Has(p.Key)).ToList();
         var mine = new Claim(host.LiveGuests + 1, host.Epoch, _identity.PublicKey, Claim.Tag(WorldId));
@@ -268,6 +274,26 @@ public sealed class Relay : IDisposable
         _plan = new Succession(host.Epoch, WorldId, rival, [rival]);
         Take(_plan, clean: true, mayOpen: false);
         Say($"{rival.Name} tient aussi ce monde : vos parties se rejoignent…");
+    }
+
+    /// <summary>
+    /// Notre liaison est durablement mauvaise : on dit au revoir comme un hôte qui part (le successeur est en
+    /// tête de liste et possède tout le monde), puis on le rejoint comme un invité.
+    /// </summary>
+    private void HandOver(HostSession host, Peer successor)
+    {
+        host.ShareFarm();
+        host.TellHandOver(successor.Name);
+        var plan = host.Plan();
+        host.Farewell();
+        host.Dispose();
+        _plan = plan;
+        Remember(plan);
+        // Si personne n'arrive à ouvrir, on rouvre.
+        _gaveWay = host.Epoch;
+        _splitSince = null;
+        Take(plan, clean: true, mayOpen: false);
+        Say($"Ta liaison faiblit : {successor.Name} prend le relais, un instant…");
     }
 
     private string _kept = "";
