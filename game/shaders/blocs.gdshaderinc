@@ -13,7 +13,7 @@ uniform float couche_algue = 1000.0;
 uniform float mouvement = 1.0;
 uniform vec3 soleil = vec3(0.4, 0.85, 0.35);
 uniform float effets = 1.0;
-#include "res://shaders/halo.gdshaderinc"
+#include "res://shaders/talisman.gdshaderinc"
 #ifdef OMBRES
 uniform float force_ombre = 1.0;   // faiblit quand le soleil est bas ou sous la pluie
 uniform int plantes[32];           // un bit par texture : les plantes ne portent pas d'ombre
@@ -82,7 +82,7 @@ void fragment() {
 	if (c.a < 0.5) discard;
 	// La lampe ne s'ajoute pas au jour : elle le remplace là où il fait plus sombre.
 	// Le talisman compte comme une lampe qu'on porte sur soi.
-	float chaud = max(lampe, lueur_halo(position_monde));
+	float chaud = max(lampe, lueur_talisman(position_monde));
 	vec3 eclairage = max(lumiere * ciel, vec3(1.0, 0.82, 0.55) * chaud * 1.15);
 	vec3 couleur = c.rgb * eclairage * ombre;
 	// Le soleil : chaud sur les faces qu'il touche, bleuté à l'ombre. Seulement à ciel ouvert et de jour.

@@ -233,7 +233,7 @@ public sealed partial class Diorama : Node3D
     private void Daylight()
     {
         CreatureView.Light(Colors.White);
-        _materials.Set("halo", Vector4.Zero);
+        _materials.Set("talisman", Vector4.Zero);
         _materials.Set("soleil", new Vector3(-0.55f, 0.55f, 0.45f).Normalized());
         _materials.Set("lumiere", new Color("ffffff").Lerp(new Color("ffc890"), 0.4f));
         _materials.Set("brume", Horizon);

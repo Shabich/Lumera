@@ -1402,7 +1402,7 @@ public sealed partial class Game : Node3D
         var (above, flat) = (sky.Lerp(new Color("07060f"), buried), buried);
         // Le talisman brille autour de soi : blocs, eau et créatures (la lumière des autres joueurs n'est pas dessinée).
         var glow = new Vector4((float)_body.X, (float)_body.Y + 1.2f, (float)_body.Z, _vitals.Gear.LightRadius);
-        _materials.Set("halo", glow);
+        _materials.Set("talisman", glow);
         CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day), glow);
 
         var far = _view.Radius * 16f;

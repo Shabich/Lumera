@@ -135,11 +135,11 @@ public sealed partial class CreatureView : Node3D
     }
 
     /// <summary>La nuit assombrit les animaux, sauf leurs marques lumineuses.</summary>
-    public static void Light(Color light, Vector4 halo = default)
+    public static void Light(Color light, Vector4 talisman = default)
     {
         HeldPaint.AlbedoColor = light;
         Plain.SetShaderParameter("lumiere", light);
-        Plain.SetShaderParameter("halo", halo);
+        Plain.SetShaderParameter("talisman", talisman);
     }
 
     private static readonly ShaderMaterial Plain = new() { Shader = GD.Load<Shader>("res://shaders/creature.gdshader") };

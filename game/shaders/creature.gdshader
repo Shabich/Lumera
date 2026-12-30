@@ -3,7 +3,7 @@ shader_type spatial;
 render_mode unshaded, cull_disabled;
 
 uniform vec3 lumiere : source_color = vec3(1.0);
-#include "res://shaders/halo.gdshaderinc"
+#include "res://shaders/talisman.gdshaderinc"
 
 varying vec3 monde;
 
@@ -14,5 +14,5 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb * max(lumiere, vec3(1.0, 0.82, 0.55) * lueur_halo(monde) * 1.15);
+	ALBEDO = COLOR.rgb * max(lumiere, vec3(1.0, 0.82, 0.55) * lueur_talisman(monde) * 1.15);
 }
