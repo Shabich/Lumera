@@ -1080,8 +1080,10 @@ public sealed partial class Game
                 _bag.Slots[1] = null;
                 await Pause(0.9);
                 (_yaw, _pitch) = (0, 0.1f);
+                // Un trait tiré plus tôt peut voler encore : on regarde seulement s'il en part un de plus.
+                var flying = _wildlife.Shots.Count;
                 await RightClick(0.2);
-                Check($"{name} : sans munition, rien ne part", _wildlife.Shots.All(s => s.Stuck));
+                Check($"{name} : sans munition, rien ne part", _wildlife.Shots.Count <= flying, $"{flying}→{_wildlife.Shots.Count}");
             }
         }
     }
@@ -1104,7 +1106,13 @@ public sealed partial class Game
         await Hold(Act.Forward, 1.1);
         Check("on passe par la porte ouverte", _body.Z - _spot.Z < -1.5, $"z={_body.Z - _spot.Z:F1}");
         Place(_spot.X, _spot.Y + 1, _spot.Z);
-        await Aim(door.Offset(0, 1, 0));
+        // Ouvert, le battant est plaqué contre le côté : c'est là qu'on le vise.
+        foreach (var point in Probes(door.Offset(0, 1, 0)))
+        {
+            LookAtPoint(point);
+            if (Target() is { } hit && hit.Block.Equals(door.Offset(0, 1, 0))) break;
+        }
+        await Pause(0.1);
         await RightClick();
         Check("clic droit referme (par le haut)", Now(door) == Block.PorteFermee, $"{Now(door)} {Aimed()}");
         (_yaw, _pitch) = (0, 0);

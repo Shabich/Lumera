@@ -136,4 +136,4 @@ Toujours au plan : carte-boussole (repères nommés), et toute idée utile (init
 - [ ] Tortue géante : corriger son volume (elle peut rester coincée dans un arbre) et pouvoir monter dessus.
 - [ ] Créatures plus résistantes, avec des points de vie cohérents selon l'espèce.
 - [ ] Barre d'expérience : minerais minés, monstres tués, succès. Gardée dans le profil du joueur, quel que soit le monde.
-- [ ] Essais en jeu à corriger (déjà en 0.43.0) : bâton d'éclats sans munition ; porte qu'on ne peut pas refermer en visant le haut.
+- [x] Porte et bâton d'éclats : c'étaient les essais qui se trompaient ; le jeu est bon.
