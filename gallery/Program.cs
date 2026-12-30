@@ -169,6 +169,7 @@ var catalogue = new Lazy<JsonElement>(() =>
             : m.Species == Species.FeeDragon ? $"{m.Name} : {FairyPalette.All[v].Name}" : $"{m.Name} {v + 1}",
         role = m.Species == Species.FeeDragon ? $"{m.Role} {FairyPalette.All[v].Role}" : Creatures.Get(m.Species, v).Role, version = GameInfo.Version,
         shape = "Creature", top = "", side = "", bottom = "", older = Array.Empty<object>(), species = m.Species.ToString(), variant = v,
+        stats = CreatureSheet.Of(m.Species).Lines(),
         // La forme d'avant tes commentaires, gardée sur cet ordinateur pour comparer.
         before = v == 0 && File.Exists(Path.Combine(root, "gallery", "anciennes", $"{m.Species}.json")) ? $"/anciennes/{m.Species}.json" : null,
     }));

@@ -75,9 +75,12 @@ public sealed class CallChooser(Random random)
             return null;
         }
         // Plus il y a de monde, plus on entend souvent, sans jamais devenir bruyant.
-        _until = (2.5 + random.NextDouble() * 4) * (choices.Count > 5 ? 0.75 : 1);
-        var pick = random.NextDouble() * choices.Sum(c => 1 - c.Distance / Range);
-        var chosen = choices.FirstOrDefault(c => (pick -= 1 - c.Distance / Range) <= 0, choices[^1]);
+        _until = (2.5 + random.NextDouble() * 4) * (choices.Select(c => c.Species).Distinct().Count() > 5 ? 0.75 : 1);
+        // Un banc de vingt poissons compte comme une seule voix : il ne couvre pas les autres.
+        var many = choices.GroupBy(c => c.Species).ToDictionary(g => g.Key, g => g.Count());
+        double Weight((int Id, Species Species, double Distance) c) => (1 - c.Distance / Range) / many[c.Species];
+        var pick = random.NextDouble() * choices.Sum(Weight);
+        var chosen = choices.FirstOrDefault(c => (pick -= Weight(c)) <= 0, choices[^1]);
         _creatures[chosen.Id] = _now + 9 + random.NextDouble() * 12;
         _species[chosen.Species] = _now + 5;
         return (chosen.Id, chosen.Species, random.Next(Sounds.CallVariants), 0.9f + (float)random.NextDouble() * 0.2f);

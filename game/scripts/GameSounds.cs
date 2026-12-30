@@ -79,8 +79,8 @@ public sealed partial class Game
         var canyon = _world.Generator.IsCanyon(bx, bz);
         _sounds.Update(delta, deep ? Sound.AmbianceGrotte : _rain > 0.4f ? Sound.AmbiancePluie : jungle ? Sound.AmbianceJungle : canyon ? Sound.AmbianceCanyon : _world.Generator.IsMist(bx, bz) ? Sound.AmbiancePics : _world.Generator.IsLake(bx, bz) ? Sound.AmbianceLacs : night ? Sound.AmbianceNuit : Sound.AmbianceJour);
 
-        // De temps en temps, un animal proche se fait entendre. Les poissons se taisent.
-        var near = _animals.Where(a => !Wildlife.IsSea(a.Value.Species) && a.Value.Species != Species.Plumet)
+        // De temps en temps, un animal proche se fait entendre, poissons compris.
+        var near = _animals
             .Select(a => (a.Key, a.Value.Species, (double)a.Value.Position.DistanceTo(at)));
         if (_callers.Update(delta, near) is { } call && _animals.TryGetValue(call.Id, out var view))
             _sounds.Call(call.Species, call.Variant, view.Position + Vector3.Up * 0.6f, call.Pitch);

@@ -120,6 +120,8 @@
 .avec-sac > .sac { position: absolute; right: 6px; bottom: 6px; background: #8b8b8b; border: 2px solid #373737; pointer-events: none }
 .icone-sac { display: flex; align-items: center; gap: 10px }
 .icone-sac .sac { background: #8b8b8b; border: 2px solid #373737 }
+  .carte .stats { font-size: 11px; }
+  .stats { list-style: none; margin: 6px 0; padding: 0; font-size: 12px; line-height: 1.35; opacity: .85; }
 </style>
 <nav id="menu"></nav>
 <div id="page">
@@ -529,6 +531,9 @@ async function loadMonuments() {
   setTimeout(loadMonuments, 3000);
 }
 
+// La fiche d'une créature : vie, dégâts, vitesse, lieu, moment, comportement, butin.
+const statsBlock = item => item.stats ? el("ul", { className: "stats" }, ...item.stats.map(t => el("li", { textContent: t }))) : null;
+
 function card(item, list) {
   const box = el("div", { className: "carte" + (item === showing ? " choisie" : ""), tabIndex: 0 });
   box.dataset.id = item.id;
@@ -541,7 +546,7 @@ function card(item, list) {
   // Le conteneur reçoit l'icône à côté du dessin : le survol, qui remplace le dessin, ne l'efface pas.
   const top = item.sac ? el("div", { className: "avec-sac" }, scene, bagIcon(item, 40)) : scene;
   box.append(top, el("div", { className: "infos" },
-    el("h3", { textContent: item.name, title: item.name, style: item.couleur ? "white-space:normal" : "" }), el("small", { textContent: item.role, title: item.role }), row));
+    el("h3", { textContent: item.name, title: item.name, style: item.couleur ? "white-space:normal" : "" }), el("small", { textContent: item.role, title: item.role }), statsBlock(item), row));
   box.onclick = e => { if (e.target.tagName !== "AUDIO") open(item, list); };
   box.onkeydown = e => { if (e.key === "Enter" && e.target === box) open(item, list); };
   return box;
@@ -653,6 +658,7 @@ function open(item, list) {
     el("div", {}, el("h2", { textContent: item.name }), el("small", { textContent: `version ${item.version}` }),
       el("p", { textContent: item.role })),
     big);
+  if (item.stats) panel.append(statsBlock(item));
   if (item.shape === "Monument") panel.append(measures(item));
   if (item.sac) panel.append(el("div", { className: "icone-sac" }, bagIcon(item, 64), bagIcon(item, 44), el("small", { textContent: "Icône du sac (grande, puis taille d'une case)" })));
   if (older) panel.append(older);

@@ -17,6 +17,8 @@ public sealed partial class Wildlife
 {
     /// <summary>Créatures du bestiaire au plus autour d'un joueur.</summary>
     public const int BeastsPerPlayer = 10;
+    /// <summary>Une bête rare n'est proposée qu'une fois sur tant : assez pour qu'on finisse par la croiser.</summary>
+    private const int RareDraw = 3, ColossusDraw = 3;
 
     // Le léviathan n'y est pas : c'est un boss, il viendra avec son combat.
     public static readonly IReadOnlyDictionary<Species, Habitat> Homes = new Dictionary<Species, Habitat>
@@ -155,7 +157,7 @@ public sealed partial class Wildlife
             : LandAt(world, bx, bz);
 
         var choices = Homes.Where(h => h.Value.Land == land &&
-            (!h.Value.Rare || random.Next(8) == 0 && !_creatures.Any(c => c.Species == h.Key)) &&
+            (!h.Value.Rare || random.Next(RareDraw) == 0 && !_creatures.Any(c => c.Species == h.Key)) &&
             _creatures.Count(c => c.Species == h.Key && Distance2(c, near) < 56 * 56) < h.Value.Group).ToList();
         // La nuit, les feux-follets sortent aussi des grottes.
         if (night && land == Land.Meadow && random.Next(6) == 0) choices = [new(Species.FeuFollet, Homes[Species.FeuFollet])];

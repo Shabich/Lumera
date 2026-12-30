@@ -47,7 +47,8 @@ public sealed class HabitatTests
         for (var i = 0; i < 2400; i++) life.Update(world, [me], false, 0.05);
         var beasts = life.All.Where(c => Wildlife.Homes.ContainsKey(c.Species)).ToList();
         Assert.True(beasts.Select(c => c.Species).Distinct().Count() >= 3, string.Join(", ", beasts.Select(c => c.Species)));
-        Assert.True(beasts.Count <= Wildlife.BeastsPerPlayer + 4);
+        // Les bêtes des fonds, qui peuplent aussi les grandes profondeurs des mondes d'avant, ont leur propre compte.
+        Assert.True(beasts.Count(c => Wildlife.Homes[c.Species].Land != Land.Abyss) <= Wildlife.BeastsPerPlayer + 4);
         Assert.All(beasts.Where(c => c.Species != Species.VerSables), c => Assert.False(Blocks.IsSolid(world.GetBlock(
             new BlockPos((int)Math.Floor(c.X), (int)Math.Floor(c.Y + 0.5), (int)Math.Floor(c.Z)))), $"{c.Species} dans la roche"));
     }

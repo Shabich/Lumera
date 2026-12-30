@@ -45,6 +45,12 @@ public sealed partial class TerrainGenerator
 
     public SeaZone SeaZoneAt(int x, int z) => HasAbysses ? SeaZoneAt(x, z, HeightAt(x, z)) : SeaZone.Aucune;
 
+    /// <summary>
+    /// La contrée où vivent les bêtes des fonds : dans un monde d'avant les abysses, le décor manque mais
+    /// les grandes profondeurs sont là, et elles les accueillent aussi.
+    /// </summary>
+    public SeaZone DwellingZoneAt(int x, int z) => SeaZoneAt(x, z, HeightAt(x, z));
+
     private SeaZone SeaZoneAt(int x, int z, int floor)
     {
         var depth = WorldConst.SeaLevel - floor;
