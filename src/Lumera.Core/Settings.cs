@@ -4,7 +4,7 @@ namespace Lumera.Core;
 
 public enum Quality { Bas, Moyen, Eleve }
 
-/// <summary>Les ombres du soleil et de la lune : aucune, autour de soi, ou jusqu'au loin.</summary>
+/// <summary>Les ombres du soleil : aucune, autour de soi, ou jusqu'au loin.</summary>
 public enum ShadowRange { Non, Proches, Loin }
 
 /// <summary>Les réglages de cet ordinateur.</summary>

@@ -3,7 +3,7 @@ using Lumera.Core;
 
 namespace Lumera.Game;
 
-/// <summary>Les ombres portées du soleil et de la lune.</summary>
+/// <summary>Les ombres portées du soleil.</summary>
 public sealed partial class Game
 {
     /// <summary>La lumière avance par petits crans : entre deux, les ombres ne tremblent pas.</summary>
@@ -40,12 +40,13 @@ public sealed partial class Game
         }
     }
 
-    /// <summary>Oriente la lumière selon l'heure ; les ombres s'effacent quand l'astre est bas ou sous la pluie.</summary>
+    /// <summary>Oriente la lumière selon l'heure ; les ombres s'effacent quand le soleil est bas, la nuit ou sous la pluie.</summary>
     private void UpdateShadows(double angle)
     {
         if (_sunLight is null) return;
         angle = Math.Round(angle / SunStep) * SunStep;
-        var height = (float)Math.Abs(Math.Sin(angle));
+        // La nuit, pas d'ombres : sous la lune elles se voyaient à peine et coûtaient autant.
+        var height = (float)Math.Max(0, Math.Sin(angle));
         var force = Mathf.SmoothStep(0.04f, 0.3f, height) * (1 - 0.8f * _rain);
         _materials.Solid.SetShaderParameter("force_ombre", force);
         // Sans ombre à montrer, rien à calculer.
