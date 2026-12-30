@@ -4,7 +4,8 @@ namespace Lumera.Core;
 public static class Rules
 {
     /// <summary>Blocs qui peuvent être posés dans le vide ou dans l'eau.</summary>
-    private static bool Placeable(Block b) => (int)b >= Kit.FirstId || Resonance.Is(b) && Resonance.Read(b).Kind != Echo.Pont || b is
+    private static bool Placeable(Block b) => (int)b >= Kit.FirstId || Resonance.Is(b) && Resonance.Read(b).Kind != Echo.Pont ||
+        Essentials.Is(b) && b != Block.Sentier && b != Block.FeuDeCampAllume || b is
         Block.Herbe or Block.Terre or Block.Pierre or Block.Ardoise or Block.Sable or Block.Tronc or
         Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
         Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or
@@ -21,14 +22,20 @@ public static class Rules
     public static bool Allowed(Block current, Block wanted, Block below)
     {
         if (current == wanted) return false;
-        if (wanted == Block.Air) return Blocks.Get(current).Breakable;
+        // L'eau et la lave ne se cassent pas, mais le seau les ramasse.
+        if (wanted == Block.Air) return Blocks.Get(current).Breakable || current is Block.Eau or Block.Lave;
+        // Une pousse demande un bon sol.
+        if (Essentials.IsSapling(wanted) && !Essentials.Fertile(below)) return false;
+        if (Essentials.Changes(current, wanted)) return true;
         return (current, wanted) switch
         {
             (Block.Air, Block.Pousse) => below is Block.Labour or Block.LabourHumide,
             // La vie des mers ne se pose que dans l'eau.
             (_, _) when Blocks.IsAquatic(wanted) => current == Block.Eau && Placeable(wanted),
-            (Block.Air or Block.Eau or Block.Lave, _) => Placeable(wanted),
-            (_, _) when IsDecor(current) || Blocks.IsAquatic(current) => Placeable(wanted),
+            (Block.Air or Block.Eau or Block.Lave, _) => Placeable(wanted) || current == Block.Air && wanted is Block.Eau or Block.Lave,
+            (_, _) when IsDecor(current) || Blocks.IsAquatic(current) => Placeable(wanted) || wanted is Block.Eau or Block.Lave,
+            (Block.Herbe or Block.Terre or Block.Mousse or Block.HerbeBrume, Block.Sentier) => true,
+            (Block.Sentier, Block.Labour) => true,
             (Block.Herbe or Block.Terre or Block.Mousse or Block.HerbeBrume, Block.Labour) => true,
             (Block.Labour, Block.LabourHumide) => true,
             (Block.Pousse or Block.BleJeune, Block.BleMur) => true, // don de Pousse

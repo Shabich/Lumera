@@ -12,6 +12,12 @@ public static class Durability
         Items.PiocheBois or Items.HacheBois or Items.EpeeBois => 150,
         Items.PiochePierre or Items.HachePierre or Items.EpeePierre => 350,
         Items.PiocheLunargent or Items.EpeeLunargent => 1200,
+        Items.PelleBois => 150,
+        Items.PellePierre => 350,
+        Items.PelleLunargent => 1200,
+        Items.Cisailles => 240,
+        Items.CanneAPeche => 80,
+        Items.Briquet => 64,
         Items.Houe => 250,
         Items.Arrosoir => 300,
         Items.Filet => 150,
@@ -39,5 +45,5 @@ public static class Durability
 
     /// <summary>Les outils qui s'usent en cassant un bloc ou en frappant une créature.</summary>
     public static bool Strikes(int item) =>
-        Items.IsKnown(item) && Items.Get(item).Tool is ToolKind.Pickaxe or ToolKind.Axe or ToolKind.Sword or ToolKind.Hoe;
+        Items.IsKnown(item) && Items.Get(item).Tool is ToolKind.Pickaxe or ToolKind.Axe or ToolKind.Sword or ToolKind.Hoe or ToolKind.Shovel or ToolKind.Shears;
 }
