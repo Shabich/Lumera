@@ -43,6 +43,16 @@ public static class Recipes
         new(Items.Bottes, 1, [((int)Block.PierrePlume, 4), (Items.Duvet, 2)], Station.Workbench),
         // Le butin de chasse sert aussi : d'autres façons de fabriquer quelques objets.
         new(Items.Cape, 1, [(Items.Cuir, 4), (Items.Plume, 6)], Station.Workbench),
+        // Les parures des autres rangs : du cuir de chasse jusqu'à l'écaille du dragon.
+        new(Items.CapeLunargent, 1, [((int)Block.Lunargent, 3), (Items.Cuir, 4), (Items.Duvet, 3)], Station.Workbench),
+        new(Items.CapeCristal, 1, [((int)Block.Cristal, 4), ((int)Block.Lunargent, 2), (Items.Plume, 8), ((int)Block.Liane, 4)], Station.Workbench),
+        new(Items.CapeCarmine, 1, [(Items.Ecaille, 2), ((int)Block.Cristal, 4), (Items.Plume, 10), ((int)Block.PierrePlume, 4)], Station.Workbench),
+        new(Items.BottesCuir, 1, [(Items.Cuir, 4)], Station.Workbench),
+        new(Items.BottesLunargent, 1, [((int)Block.Lunargent, 3), (Items.Cuir, 3)], Station.Workbench),
+        new(Items.BottesCarmine, 1, [(Items.Ecaille, 1), ((int)Block.PierrePlume, 6), ((int)Block.AmbreBraise, 3), (Items.Cuir, 4)], Station.Workbench),
+        new(Items.TalismanCuir, 1, [(Items.Cuir, 2), (Items.Croc, 1)], Station.Workbench),
+        new(Items.TalismanLunargent, 1, [((int)Block.Lunargent, 3), (Items.Croc, 2), (Items.Ecailles, 3)], Station.Workbench),
+        new(Items.TalismanAmbre, 1, [((int)Block.AmbreBraise, 4), ((int)Block.Cristal, 3), ((int)Block.Lunargent, 1)], Station.Workbench),
         new(Items.Grappin, 1, [(Items.Cuir, 3), (Items.Croc, 2), (Items.Baton, 2)], Station.Workbench),
         new(Items.Filet, 1, [(Items.Cuir, 2), (Items.Ecailles, 4)], Station.Workbench),
         new(Items.PoissonGrille, 1, [(Items.Poisson, 1)], Station.Furnace),

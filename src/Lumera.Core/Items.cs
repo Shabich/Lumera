@@ -30,6 +30,9 @@ public static class Items
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
         Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019, Poisson = 1020, PoissonGrille = 1021, Filet = 1022, Grappin = 1023, Bottes = 1024, Flute = 1025, Diapason = 1026, ViandeCrue = 1027, ViandeCuite = 1028, Cuir = 1029, Plume = 1030, Ecailles = 1031, Croc = 1032, EpeeBois = 1033, EpeePierre = 1034, EpeeLunargent = 1035;
+    /// <summary>Les parures des autres rangs (voir <see cref="Gear"/>).</summary>
+    public const int CapeLunargent = 1036, CapeCristal = 1037, CapeCarmine = 1038, BottesCuir = 1039, BottesLunargent = 1040,
+        BottesCarmine = 1041, TalismanCuir = 1042, TalismanLunargent = 1043, TalismanAmbre = 1044;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -74,9 +77,15 @@ public static class Items
             new(Poisson, "Carpe-lune", "Pêchée au filet ; à griller au four.", Tile.Poisson),
             new(PoissonGrille, "Carpe grillée", "Un bon repas.", Tile.PoissonGrille),
             new(Filet, "Filet de roseaux", "Tenu en main, attrape les poissons.", Tile.Filet, 1),
-            new(Talisman, "Talisman de braise", "Porté dans le sac, il protège de la lave.", Tile.Talisman),
+            new(TalismanCuir, "Talisman de cuir", "Commun. Dans ton sac : ta vie revient un peu toute seule.", Tile.TalismanCuir, 1),
+            new(TalismanLunargent, "Talisman de lunargent", "Peu commun. Dans ton sac : ta vie revient plus vite, et la sève 25 % plus vite.", Tile.TalismanLunargent, 1),
+            new(TalismanAmbre, "Talisman d'ambre", "Rare. Dans ton sac : vie et sève reviennent bien plus vite (sève +50 %), la lave brûle deux fois moins.", Tile.TalismanAmbre, 1),
+            new(Talisman, "Talisman de braise", "Très rare. Dans ton sac : la lave ne te fait plus rien, ta vie revient très vite, la sève deux fois plus vite.", Tile.Talisman),
             new(Grappin, "Grappin de lianes", "Clic droit sur un bloc au loin : il te tire jusqu'à lui.", Tile.Grappin, 1),
-            new(Bottes, "Bottes en pierre-plume", "Dans ton sac : tu sautes plus haut et les chutes ne font plus mal.", Tile.BottesPlume, 1),
+            new(BottesCuir, "Bottes de cuir", "Commun. Dans ton sac : tu sautes un peu plus haut, les chutes font 35 % moins mal.", Tile.BottesCuir, 1),
+            new(BottesLunargent, "Bottes de lunargent", "Peu commun. Dans ton sac : tu sautes plus haut, les chutes font 70 % moins mal.", Tile.BottesLunargent, 1),
+            new(Bottes, "Bottes en pierre-plume", "Rare. Dans ton sac : tu sautes bien plus haut, les chutes ne font plus mal, tu vas 5 % plus vite.", Tile.BottesPlume, 1),
+            new(BottesCarmine, "Bottes carmines", "Très rare. Dans ton sac : tu sautes très haut, les chutes ne font plus mal, tu vas 10 % plus vite.", Tile.BottesCarmine, 1),
             new(Flute, "Flûte à dragon", "Clic droit : une fée-dragon sauvage vient à toi.", Tile.Flute, 1),
             new(Diapason, "Diapason", "Clic droit sur un appareil d'écho : change sa couleur.", Tile.Diapason, 1),
             new(ViandeCrue, "Viande crue", "Se mange (clic droit) ; bien meilleure cuite au four.", Tile.ViandeCrue),
@@ -85,7 +94,10 @@ public static class Items
             new(Plume, "Plume", "Légère, laissée par les bêtes à ailes.", Tile.Plume),
             new(Ecailles, "Écaille", "Laissée par les reptiles et les poissons.", Tile.Ecailles),
             new(Croc, "Croc", "Une dent ou une corne, trophée de chasse.", Tile.Croc),
-            new(Cape, "Cape de veilleur", "Dans ton sac, tiens Espace en tombant pour planer.", Tile.Cape, 1),
+            new(Cape, "Cape de veilleur", "Commun. Dans ton sac : tiens Espace en tombant pour planer ; les coups font 5 % moins mal.", Tile.Cape, 1),
+            new(CapeLunargent, "Cape de lunargent", "Peu commun. Dans ton sac : tu planes plus lentement (Espace), les coups font 10 % moins mal.", Tile.CapeLunargent, 1),
+            new(CapeCristal, "Cape de cristal", "Rare. Dans ton sac : tu planes encore plus longtemps (Espace), les coups font 15 % moins mal.", Tile.CapeCristal, 1),
+            new(CapeCarmine, "Cape carmine", "Très rare. Dans ton sac : tu planes très longtemps (Espace), les coups font 25 % moins mal.", Tile.CapeCarmine, 1),
         ]);
         return items.ToDictionary(i => i.Id);
     }

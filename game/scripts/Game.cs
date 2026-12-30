@@ -397,6 +397,13 @@ public sealed partial class Game : Node3D
         }
     }
 
+    /// <summary>Les parures du sac agissent sur le corps et sur la vie (chacun chez soi, invités compris).</summary>
+    private void Wear()
+    {
+        var gear = Gear.Of(_bag.Slots.Where(s => s is not null).Select(s => s!.Item));
+        (_vitals.Gear, _body.Cape, _body.Boots) = (gear, gear.Cape, gear.Boots);
+    }
+
     private void Live(double delta)
     {
         Feel(delta);
@@ -412,9 +419,9 @@ public sealed partial class Game : Node3D
         }
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
         var running = Pressed(Act.Run) && !_body.Flying;
-        if (Under(0.3) == Block.Lave && !_bag.Slots.Any(s => s?.Item == Items.Talisman))
+        if (Under(0.3) == Block.Lave && _vitals.Gear.LavaWard < 1)
         {
-            _vitals.Hurt(delta * 7);
+            _vitals.Burn(delta * 7);
             Ouch();
         }
         if (_body.Mount is null && _body.Bitten(_world.Peek, out var plant))
@@ -788,8 +795,7 @@ public sealed partial class Game : Node3D
         UpdateCreatures(delta);
         UpdateCompanion(delta);
         UpdateMagic(frozen ? 0 : delta);
-        _body.Cape = _bag.Slots.Any(s => s?.Item == Items.Cape);
-        _body.Boots = _bag.Slots.Any(s => s?.Item == Items.Bottes);
+        Wear();
         UpdateSounds(delta);
         DrawTrial();
         if (!frozen)

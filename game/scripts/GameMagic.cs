@@ -115,7 +115,7 @@ public sealed partial class Game
 
     private void UpdateMagic(double delta)
     {
-        _magic.Update(delta, _vitals.Food);
+        _magic.Update(delta, _vitals.Food, _vitals.Gear.SapBonus);
         _body.Weightless = (_weightless -= delta) > 0;
         if (_reveal > 0 && (_reveal -= delta) <= 0) ClearReveal();
         _hud.SetSap(_magic);

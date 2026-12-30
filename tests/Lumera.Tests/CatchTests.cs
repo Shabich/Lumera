@@ -121,7 +121,7 @@ public class GrappleTests
     {
         double Jump(bool boots)
         {
-            var body = new PlayerBody { X = 0.5, Y = 11, Z = 0.5, Boots = boots };
+            var body = new PlayerBody { X = 0.5, Y = 11, Z = 0.5, Boots = boots ? 3 : 0 };
             body.Step(Tower, default, 0.05);
             body.Step(Tower, default, 0.05);
             var top = body.Y;
