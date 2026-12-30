@@ -482,6 +482,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     public Creature Add(Species species, double x, double y, double z)
     {
         var c = new Creature { Id = _nextId++, Species = species, X = x, Y = y, Z = z, Yaw = random.NextSingle() * MathF.Tau };
+        // Son coin, par défaut là où elle naît : sans lui, un oiseau ou un poisson descendrait vers l'altitude zéro.
+        (c.AnchorX, c.AnchorY, c.AnchorZ) = (x, y, z);
         _creatures.Add(c);
         return c;
     }
@@ -532,6 +534,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (Homes.TryGetValue(c.Species, out var habitat)) Roam(world, c, habitat, players, night, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
+        foreach (var c in _creatures) Settle(world, c, dt);
         StepShots(world, players, dt);
         foreach (var gone in _eaten) _creatures.Remove(gone);
         _eaten.Clear();
@@ -601,12 +604,13 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     private Interaction Respond(Creature c, int held, Presence? by)
     {
         if (held <= Strike(0)) return Fight(c, Strike(0) - held, by);
-        if (Homes.ContainsKey(c.Species)) return Meet(c, held);
+        // Avant les pays : les montures du bestiaire s'apprivoisent aussi, même depuis une partie rejointe.
         if (held == TameGesture)
         {
             if (CompanionData.IsMount(c.Species)) Tame(c.Id);
             return default;
         }
+        if (Homes.ContainsKey(c.Species)) return Meet(c, held);
         if (held == PetrifyGesture)
         {
             if (!IsShadow(c.Species)) return default;
@@ -798,7 +802,10 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             if (c.Timer <= 0) (c.Anim, c.Timer) = (Anim.Vol, 35 + random.NextDouble() * 20);
             return;
         }
-        double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ, radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
+        double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ;
+        // Pile au centre de son cercle, il n'aurait aucune direction à suivre.
+        if (dx * dx + dz * dz < 0.01) dx = 1;
+        var radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
         // La tangente du cercle, ramenée vers un rayon de 40 blocs.
         var pull = Math.Clamp((radius - 40) / 30, -1, 1);
         double vx = -dz / radius - dx / radius * pull, vz = dx / radius - dz / radius * pull;
@@ -1036,7 +1043,9 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
 
     private static void Cruise(Creature c, double dt)
     {
-        double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ, radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
+        double dx = c.X - c.AnchorX, dz = c.Z - c.AnchorZ;
+        if (dx * dx + dz * dz < 0.01) dx = 1;
+        var radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
         var pull = Math.Clamp((radius - 100) / 60, -1, 1);
         double vx = -dz / radius - dx / radius * pull, vz = dx / radius - dz / radius * pull;
         var length = Math.Sqrt(vx * vx + vz * vz);
@@ -1120,6 +1129,28 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                 c.Yaw += 1.1f + random.NextSingle();
             }
         }
+    }
+
+    private const double Gravity = 12;
+
+    /// <summary>
+    /// Une bête qui marche et qui n'a plus rien sous les pattes (bloc miné, coup, atterrissage) redescend.
+    /// </summary>
+    private static void Settle(World world, Creature c, double dt)
+    {
+        if (c.Aboard is not null || c.Carry > 0 || c.Called > 0) return;
+        // La fée-dragon vole quand on l'appelle ou quand elle se défend ; au repos, elle marche.
+        var walks = c.Species == Species.FeeDragon ? c.Anger <= 0 && c.Anim != Anim.Vol : WayOf(c.Species) == Motion.Walk;
+        if (!walks) return;
+        var next = c.Y - Gravity * dt;
+        for (var y = (int)Math.Floor(c.Y - 0.01); y >= (int)Math.Floor(next); y--)
+        {
+            if (world.Peek(Cell(c.X, y, c.Z)) is not { } below) return;
+            if (!Blocks.IsSolid(below) && !Blocks.IsWater(below) && below != Block.Lave) continue;
+            c.Y = Math.Min(c.Y, Math.Max(next, y + 1));
+            return;
+        }
+        c.Y = next;
     }
 
     /// <summary>Avance d'un pas : monte d'un bloc, descend de trois au plus, évite l'eau.</summary>

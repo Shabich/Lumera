@@ -15,6 +15,9 @@ public sealed partial class Game
         public required Vector3 To;
         public float Sign, Half, Top, Speed, Floor, Ceiling;
         public double Age, Motes;
+        /// <summary>Morte à bord : le corps voyage avec le navire, à cette place du pont.</summary>
+        public Ship? Aboard;
+        public double U, V;
     }
 
     private readonly List<Dead> _dead = [];
@@ -59,23 +62,37 @@ public sealed partial class Game
     /// <summary>Test : aligne ces espèces devant le joueur, sur une estrade bâtie en plein ciel.</summary>
     public void StageDeaths(string names)
     {
-        var all = names.Split(',');
+        var kinds = names.Split(',').Select(Enum.Parse<Species>).ToArray();
         var floor = (int)Math.Floor(_body.Y) - 4;
-        for (var dz = -13; dz <= -3; dz++)
-        for (var dx = -9; dx <= 9; dx++)
+        // Les géants demandent de la place : on recule et on espace selon la plus grande largeur.
+        var widest = kinds.Max(k => Creatures.Get(k).Triangles.Max(t => Math.Max(Math.Abs(t.A.X), Math.Abs(t.A.Z))) * 2);
+        var (far, gap) = (Math.Max(7, widest * 1.5), Math.Max(3.2, widest * 0.9));
+        var half = (int)Math.Ceiling(gap * kinds.Length / 2) + 3;
+        for (var dz = -(int)far - half; dz <= -3; dz++)
+        for (var dx = -half; dx <= half; dx++)
         {
             var p = new BlockPos((int)Math.Floor(_body.X) + dx, floor, (int)Math.Floor(_body.Z) + dz);
             if (_world.Place(p, Block.Planches)) _view.Refresh(p);
         }
-        for (var i = 0; i < all.Length; i++)
+        for (var i = 0; i < kinds.Length; i++)
         {
-            var x = _body.X + (i - (all.Length - 1) / 2.0) * 3.2;
-            var z = _body.Z - 7;
+            var x = _body.X + (i - (kinds.Length - 1) / 2.0) * gap;
+            var z = _body.Z - far;
             // Une bête volante est posée en l'air, pour voir sa chute.
-            var kind = Enum.Parse<Species>(all[i]);
-            var c = _wildlife.Add(kind, x, floor + (kind == Species.Phenix ? 3.5 : 1), z);
+            var c = _wildlife.Add(kinds[i], x, floor + (kinds[i] == Species.Phenix ? 3.5 : 1), z);
             c.Yaw = Mathf.Pi / 2;
             _doomed.Add(c);
+        }
+    }
+
+    /// <summary>Test : un coup à chacune des bêtes mises en scène, pour qu'elle attaque.</summary>
+    public void TestShooters()
+    {
+        foreach (var c in _doomed)
+        {
+            // Face au joueur.
+            c.Yaw = 0;
+            _wildlife.Interact(c.Id, Wildlife.Strike(0), Myself);
         }
     }
 
@@ -117,6 +134,10 @@ public sealed partial class Game
             Sign = local.X > 0.05f ? -1 : local.X < -0.05f ? 1 : blow.Id % 2 == 0 ? 1 : -1,
         });
         view.Scale = Vector3.One * size;
+        if (_world.ShipNear(at.X, at.Y, at.Z) is not { } ship) return;
+        var body = _dead[^1];
+        body.Aboard = ship;
+        (body.U, body.V) = ship.PoseAt(_world.SailTime).Local(at.X, at.Z);
     }
 
     private void UpdateCorpses(double delta)
@@ -137,12 +158,19 @@ public sealed partial class Game
             var p = dead.View.Position;
             var slide = (float)Math.Min(1, delta * 12);
             (p.X, p.Z) = (Mathf.Lerp(p.X, dead.To.X, slide), Mathf.Lerp(p.Z, dead.To.Z, slide));
+            if (dead.Aboard is { } ship)
+            {
+                var (x, z) = ship.PoseAt(_world.SailTime).World(dead.U, dead.V);
+                (p.X, p.Z) = ((float)x, (float)z);
+            }
             if (dead.Fall == Fall.Drop && p.Y > dead.Floor)
             {
                 dead.Speed += (float)delta * 16;
                 p.Y = Math.Max(dead.Floor, p.Y - dead.Speed * (float)delta);
                 if (p.Y <= dead.Floor) _sounds.PlayAt(Sound.Toc, p, 0.6f);
             }
+            // Un géant mort en plein ciel s'enfonce lentement.
+            else if (dead.Fall == Fall.Slump && p.Y > dead.Floor) p.Y = Math.Max(dead.Floor, p.Y - 1.2f * (float)delta);
             else if (dead.Fall == Fall.BellyUp && p.Y < dead.Ceiling) p.Y = Math.Min(dead.Ceiling, p.Y + 0.55f * (float)delta);
             dead.View.Position = p;
             dead.View.Die(Hits.Pose(dead.Fall, dead.Age, dead.Sign, dead.Half, dead.Top), delta);
