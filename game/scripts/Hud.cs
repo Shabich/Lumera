@@ -39,7 +39,7 @@ public sealed partial class Hud : CanvasLayer
     private (int Slot, string Name) _named = (-1, "");
     private Tween? _nameFade;
     private VBoxContainer _bottom = null!;
-    private ProgressBar _glide = null!;
+    private ProgressBar _glide = null!, _stamina = null!;
 
     public required Func<Station, bool> Near { get; init; }
     public bool PanelOpen => _inventory.Visible || AltarOpen;
@@ -110,15 +110,22 @@ public sealed partial class Hud : CanvasLayer
         _sapRow.AddChild(_sap);
         _sapRow.AddChild(_gift);
         bottom.AddChild(Across(_sapRow, _air));
-        // Le vol plané qui reste : un petit trait juste au-dessus des cœurs.
-        _glide = new ProgressBar
+        // Le vol plané qui reste (au-dessus des cœurs) et l'endurance (au-dessus du ventre) : deux petits traits.
+        ProgressBar Trait(Color color, ProgressBar.FillModeEnum fill)
         {
-            CustomMinimumSize = new Vector2(100, 5), MaxValue = 1, Step = 0, ShowPercentage = false, Visible = false,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkEnd, MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        _glide.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color("05060f") });
-        _glide.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Theming.Turquoise });
-        bottom.AddChild(Across(_glide, new Control { MouseFilter = Control.MouseFilterEnum.Ignore }));
+            var trait = new ProgressBar
+            {
+                CustomMinimumSize = new Vector2(100, 5), MaxValue = 1, Step = 0, ShowPercentage = false, Visible = false,
+                SizeFlagsVertical = Control.SizeFlags.ShrinkEnd, MouseFilter = Control.MouseFilterEnum.Ignore,
+                FillMode = (int)fill,
+            };
+            trait.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color("05060f") });
+            trait.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
+            return trait;
+        }
+        _glide = Trait(Theming.Turquoise, ProgressBar.FillModeEnum.BeginToEnd);
+        _stamina = Trait(new Color("9be36b"), ProgressBar.FillModeEnum.EndToBegin);
+        bottom.AddChild(Across(_glide, _stamina));
         bottom.AddChild(Across(_health, _food));
         var frame = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         frame.AddThemeStyleboxOverride("panel", Theming.Slot(new Color("3b4478"), new Color(0.05f, 0.06f, 0.13f, 0.7f), 5));
@@ -283,6 +290,13 @@ public sealed partial class Hud : CanvasLayer
     {
         _glide.Visible = left < 1;
         _glide.Value = left;
+    }
+
+    /// <summary>Ce qui reste d'endurance pour courir (1 : plein, la barre se cache).</summary>
+    public void SetStamina(double left)
+    {
+        _stamina.Visible = left < 1;
+        _stamina.Value = left;
     }
 
     public void SetVitals(Vitals vitals)

@@ -41,7 +41,17 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
     /// <summary>Combien de secondes on peut planer avant de toucher le sol (0 : on ne plane pas).</summary>
     public static double GlideTime(int cape) => GlideTimes[cape];
 
-    // ----- Bottes : elles arrêtent une petite part des dégâts, rien d'autre. -----
+    // ----- Bottes : elles font courir plus longtemps, et arrêtent une petite part des dégâts. -----
+    private static readonly double[] RunTimes = [8, 14, 22, 32, 45];
+
+    /// <summary>Combien de secondes on peut courir à pied avant d'être essoufflé (0 : sans bottes).</summary>
+    public static double RunTime(int boots) => RunTimes[boots];
+
+    /// <summary>Secondes pour retrouver toute son endurance, en marchant puis à l'arrêt.</summary>
+    public const double RestWalking = 6, RestStill = 3;
+    /// <summary>Essoufflé, on ne recourt qu'après avoir retrouvé cette part (pas de marche-course saccadée).</summary>
+    public const double SecondWind = 0.3;
+
     private static readonly double[] BootsArmors = [0, 0.03, 0.06, 0.10, 0.15];
 
     /// <summary>

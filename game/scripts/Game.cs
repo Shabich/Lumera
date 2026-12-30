@@ -402,7 +402,8 @@ public sealed partial class Game : Node3D
     private void Wear()
     {
         var gear = Gear.Of(_bag.Slots.Where(s => s is not null).Select(s => s!.Item));
-        (_vitals.Gear, _body.Cape) = (gear, gear.Cape);
+        (_vitals.Gear, _body.Cape, _body.Boots) = (gear, gear.Cape, gear.Boots);
+        _body.Tireless = Creative;
     }
 
     private void Live(double delta)
@@ -419,7 +420,8 @@ public sealed partial class Game : Node3D
             }
         }
         var eye = new BlockPos((int)Math.Floor(_body.X), (int)Math.Floor(_body.Y + PlayerBody.EyeHeight), (int)Math.Floor(_body.Z));
-        var running = Pressed(Act.Run) && !_body.Flying;
+        // À pied, seule la vraie course creuse l'appétit (pas quand on est essoufflé).
+        var running = _body.Mount is null ? _body.Running : Pressed(Act.Run) && !_body.Flying;
         if (Under(0.3) == Block.Lave && _vitals.Gear.LavaWard < 1)
         {
             _vitals.Burn(delta * 7);
@@ -810,6 +812,7 @@ public sealed partial class Game : Node3D
         if (Creative) _vitals.Refill();
         _hud.SetVitals(_vitals);
         _hud.SetGlide(_body.GlideLeft);
+        _hud.SetStamina(_body.Stamina);
         _hud.Creative = Creative;
         _hud.SetGuide(ShowGuide && !Creative ? Guide.Next(_bag.Discovered, _companion is not null) : null);
         DrawMaps(delta);

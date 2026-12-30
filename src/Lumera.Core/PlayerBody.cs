@@ -67,6 +67,15 @@ public sealed class PlayerBody
     /// <summary>Ce qui reste du vol plané de la cape, de 1 (plein) à 0 (épuisé).</summary>
     public double GlideLeft => Cape == 0 ? 1 : Math.Max(0, 1 - _glided / Gear.GlideTime(Cape));
     public bool Climbing { get; private set; }
+    /// <summary>Rang des meilleures bottes du sac (0 : aucune).</summary>
+    public int Boots;
+    /// <summary>En créatif : on court sans jamais se fatiguer.</summary>
+    public bool Tireless;
+    /// <summary>Ce qui reste d'endurance pour courir à pied, de 1 (plein) à 0 (épuisé).</summary>
+    public double Stamina { get; private set; } = 1;
+    /// <summary>Vrai quand on court à pied en ce moment.</summary>
+    public bool Running { get; private set; }
+    private bool _winded;
     /// <summary>Vitesse de chute au dernier atterrissage de cette image (0 sinon).</summary>
     public double LandingSpeed { get; private set; }
 
@@ -174,9 +183,15 @@ public sealed class PlayerBody
         if (swimmer) speed = inWater ? 11 : 1.5;
         if (Mount == Species.Basilic) speed = inWater ? 3 : 6;
         if (Mount is not null) speed *= 1 + 0.06 * (Math.Clamp(Bond, 1, 5) - 1);
-        if (input.Sprint) speed *= Flying ? 2.0 : Saddles.Flies(Mount) ? 1.6 : 1.3;
-
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
+        // Seule la course à pied fatigue : ni en selle, ni en vol, ni en planant, ni à la nage.
+        var afoot = Mount is null && !Flying && !inWater && !Gliding;
+        var tiring = afoot && !Tireless && input.Sprint && length > 0.1;
+        Running = afoot && input.Sprint && length > 0.1 && !(tiring && _winded);
+        Breathe(tiring && !_winded, length > 0.1, dt);
+        // Essoufflé, on marche : la touche Courir n'accélère plus, sans aucun mal.
+        if (input.Sprint && !(tiring && !Running)) speed *= Flying ? 2.0 : Saddles.Flies(Mount) ? 1.6 : 1.3;
+
         speed *= held;
         double scale = length > 1 ? speed / length : speed;
 
@@ -230,6 +245,22 @@ public sealed class PlayerBody
         if (OnGround || inWater || Flying) _dropping = _cradled = false;
         // Le sol, l'eau ou une monture rendent tout le vol plané.
         if (OnGround || inWater || Flying || Mount is not null) _glided = 0;
+    }
+
+    /// <summary>L'endurance baisse quand on court, et revient sinon (plus vite à l'arrêt).</summary>
+    private void Breathe(bool spending, bool moving, double dt)
+    {
+        if (Tireless) (Stamina, _winded) = (1, false);
+        else if (spending)
+        {
+            Stamina = Math.Max(0, Stamina - dt / Gear.RunTime(Boots));
+            _winded = Stamina <= 0;
+        }
+        else
+        {
+            Stamina = Math.Min(1, Stamina + dt / (moving ? Gear.RestWalking : Gear.RestStill));
+            if (Stamina >= Gear.SecondWind) _winded = false;
+        }
     }
 
     /// <summary>Avance ; au sol, monte tout seul une marche d'un demi-bloc.</summary>

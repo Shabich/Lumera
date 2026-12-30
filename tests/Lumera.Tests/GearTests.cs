@@ -126,4 +126,78 @@ public class GearTests
         Assert.True(body.OnGround);
         Assert.Equal(1, body.GlideLeft);
     }
+
+    private static Block? Meadow(BlockPos p) => p.Y < 10 ? Block.Pierre : Block.Air;
+    private static readonly MoveInput Run = new(1, 0, false, true, false);
+    private static readonly MoveInput Walk = new(1, 0, false, false, false);
+
+    private static void Go(PlayerBody body, MoveInput input, double time)
+    {
+        for (var i = 0; i < (int)Math.Round(time / 0.05); i++) body.Step(Meadow, input, 0.05);
+    }
+
+    [Theory]
+    [InlineData(0, 8)]
+    [InlineData(1, 14)]
+    [InlineData(2, 22)]
+    [InlineData(3, 32)]
+    [InlineData(4, 45)]
+    public void LesBottesFontCourirPlusLongtemps(int rank, double seconds)
+    {
+        var body = new PlayerBody { X = 0.5, Y = 10, Z = 0.5, Boots = rank };
+        Go(body, Run, seconds - 0.5);
+        Assert.True(body.Running);
+        Assert.InRange(body.Stamina, 0.001, 0.1);
+        Go(body, Run, 1);
+        Assert.False(body.Running);
+    }
+
+    [Fact]
+    public void EssouffleOnMarchePuisOnRecourtQuandIlEnEstAssezRevenu()
+    {
+        var body = new PlayerBody { X = 0.5, Y = 10, Z = 0.5 };
+        Go(body, Run, 8.1);
+        var x = body.X;
+        Go(body, Run, 1);
+        Assert.Equal(4.3, body.X - x, 1);
+        Assert.False(body.Running);
+        Go(body, Run, 1);
+        Assert.True(body.Running);
+        Assert.True(body.Stamina > 0.2);
+    }
+
+    [Fact]
+    public void LEnduranceRevientPlusViteALArret()
+    {
+        PlayerBody Tired()
+        {
+            var body = new PlayerBody { X = 0.5, Y = 10, Z = 0.5 };
+            Go(body, Run, 8.1);
+            return body;
+        }
+        var (still, walking) = (Tired(), Tired());
+        Go(still, default, 1.5);
+        Go(walking, Walk, 1.5);
+        Assert.True(still.Stamina > walking.Stamina);
+        Go(still, default, Gear.RestStill);
+        Assert.Equal(1, still.Stamina);
+    }
+
+    [Fact]
+    public void NiEnSelleNiEnVolNiDansLEauNiEnCreatifOnNeSeFatigue()
+    {
+        PlayerBody[] bodies =
+        [
+            new() { Mount = Species.Drake }, new() { Flying = true }, new() { Tireless = true },
+        ];
+        foreach (var body in bodies)
+        {
+            (body.X, body.Y, body.Z) = (0.5, 10, 0.5);
+            Go(body, Run, 20);
+            Assert.Equal(1, body.Stamina);
+        }
+        var swimmer = new PlayerBody { X = 0.5, Y = 10, Z = 0.5 };
+        for (var i = 0; i < 400; i++) swimmer.Step(p => p.Y < 10 ? Block.Pierre : Block.Eau, Run, 0.05);
+        Assert.Equal(1, swimmer.Stamina);
+    }
 }
