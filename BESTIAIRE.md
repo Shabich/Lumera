@@ -12,11 +12,11 @@ Fait le 30/12, espèce par espèce. Les boss sont mis de côté.
 - **Images** (seulement quelques espèces) : tirs, poses de mort, géants.
 - **Pas vérifié** : en jouant à la souris, à deux machines, les sons à l'oreille, les animations en continu.
 
-## Ce qui reste imparfait
+## Ce qui a été amélioré ensuite
 
-- Les grosses bêtes se déplacent comme si elles étaient fines : leurs flancs peuvent entrer dans un mur ou un talus.
-- Le dragon carmin se pose à la hauteur du relief d'origine : il peut traverser un arbre ou une construction.
-- Un tireur caché derrière un mur continue de tirer dedans au lieu de chercher un autre angle.
+- Les larges bêtes comptent leurs flancs : elles n'entrent plus dans les murs ni les talus.
+- Le dragon carmin se pose sur les cimes et les toits, sans les traverser.
+- Un tireur arrêté par un mur contourne l'obstacle au lieu de tirer dedans (sauf les écumeurs, sur leur navire).
 
 ## Le tableau
 
@@ -37,7 +37,7 @@ Les dégâts sont en points de vie par seconde. La galerie affiche toutes ces cr
 | Orque des lagons | au large | monture (Nectar de lanterne) | Riposte : pique et repart, 3/s, repousse | 14 | Viande crue, Cuir, Croc | Rien à signaler |
 | Basilic | canyons | monture (Ragoût des profondeurs) | Riposte : tir (portée 8), 1/s, ralentit | 12 | Viande crue, Écaille, Croc | Tir évitable, arrêté par les murs, visible par les amis |
 | Cabri de brume | herbe de brume |  | Riposte : charge, 1/s, repousse | 4 | Viande crue, Cuir, Croc | Rien à signaler |
-| Dragon carmin | au-dessus des pics de brume (très rare) |  | Riposte : tir (portée 14), 4/s, venin | 30 | Écaille carmine, Écaille, Viande crue, Croc | Tir parti de la gueule, évitable ; s'affaisse en mourant. Reste : se pose à la hauteur du relief d'origine (pas sur les constructions) |
+| Dragon carmin | au-dessus des pics de brume (très rare) |  | Riposte : tir (portée 14), 4/s, venin | 30 | Écaille carmine, Écaille, Viande crue, Croc | Tir parti de la gueule, évitable ; s'affaisse en mourant. Se pose sur les cimes et les toits |
 | Carpe-lune | lacs, en banc |  | Fuit | 1 | Carpe-lune, Écaille | Rien à signaler |
 | Nélis | villages lacustres, barques de pêche |  | Fuit | 8 | Galette de lune, Graines de blé-lune, Carpe-lune | Rien à signaler |
 | Méduse de vent | en l'air, prés, jungle et eau |  | Riposte : contact, 0,8/s, venin | 3 | Nectar de lanterne, Cristal de mémoire | Rien à signaler |
@@ -100,7 +100,7 @@ Les dégâts sont en points de vie par seconde. La galerie affiche toutes ces cr
 | Taupe-géode | grottes, marche | Racines pendantes → Cristal de mémoire | Fuit | 3 | Viande crue, Cuir, Cristal de mémoire | Rien à signaler |
 | Araignée tisse-lumière | grottes, marche | Fleur-étoile → Duvet de lune | Monstre : tir (portée 7), 0,7/s, ralentit | 4 | Duvet de lune, Croc | Tir évitable, arrêté par les murs, visible par les amis |
 | Feu-follet | grottes (jusqu'à 2), vole |  | Riposte : pique et repart, 0,5/s, affame | 2 | Cristal de mémoire, Ambre de braise | Rien à signaler |
-| Tortue-montagne | prés (rare), marche | main vide → Cristal de mémoire | Fuit | 24 | Viande crue, Écaille, Cristal de mémoire | S'affaisse au lieu de se coucher ; ne flotte plus. Reste : peut mordre sur les reliefs (très large) |
+| Tortue-montagne | prés (rare), marche | main vide → Cristal de mémoire | Fuit | 24 | Viande crue, Écaille, Cristal de mémoire | S'affaisse au lieu de se coucher ; ne flotte plus. |
 | Golem-montagne | pas encore dans le monde (boss) |  | pas de combat (à venir) | 40 | Cristal de mémoire, Lunargent, Pierre | Rien à signaler |
 | Guivre des cavernes | pas encore dans le monde (boss) |  | pas de combat (à venir) | 40 | Cristal de mémoire, Lunargent, Écaille, Croc | Rien à signaler |
 | Harpie d'orage | pas encore dans le monde (boss) |  | pas de combat (à venir) | 40 | Cristal de mémoire, Lunargent, Plume | Rien à signaler |

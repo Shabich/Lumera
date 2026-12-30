@@ -112,6 +112,12 @@ public sealed partial class Wildlife
         switch (menace.Tactic)
         {
             case Tactic.Shoot:
+                // Un mur entre eux : inutile de tirer dedans, il cherche un autre angle.
+                if (!LineOfFire(world.Peek, c, prey.X, prey.Y, prey.Z))
+                {
+                    Flank(world, c, way, towards, flat > menace.Reach * 0.6, Creatures.Get(c.Species).Run * pace * dt, dt);
+                    return;
+                }
                 // Il garde ses distances : il recule si on l'approche, et tire dès qu'on est à portée.
                 if (flat < menace.Reach * 0.4) (backwards, pace) = (true, 0.6);
                 else if (close) { c.Anim = Anim.Curieux; return; }
@@ -151,6 +157,32 @@ public sealed partial class Wildlife
         c.Anim = pulling ? Anim.Curieux : way == Motion.Fly ? Anim.Vol : pace > 1.5 ? Anim.Fuite : Anim.Marche;
         var step = Math.Min(flat, Creatures.Get(c.Species).Run * pace * dt) * (backwards ? -1 : 1);
         Advance(world, c, way, -Math.Sin(towards) * step, -Math.Cos(towards) * step, Math.Clamp(prey.Y + 0.2 - c.Y, -3 * dt, 3 * dt));
+    }
+
+    /// <summary>Il contourne sa proie (en s'en approchant s'il est loin), et repart de l'autre côté s'il bute.</summary>
+    private void Flank(World world, Creature c, Motion way, float towards, bool far, double step, double dt)
+    {
+        c.Anim = way == Motion.Fly ? Anim.Vol : Anim.Marche;
+        if (c.Flank == 0) c.Flank = (sbyte)(c.Id % 2 == 0 ? 1 : -1);
+        var heading = towards + c.Flank * (far ? 0.9f : 1.65f);
+        // Un volant prend aussi de la hauteur, pour passer par-dessus.
+        var climb = way == Motion.Fly ? 2 * dt : 0;
+        double dx = -Math.Sin(heading) * step, dz = -Math.Cos(heading) * step;
+        // Contre le mur, il glisse le long : un seul des deux côtés du pas, le plus grand d'abord.
+        var alongX = Math.Abs(dx) > Math.Abs(dz);
+        if (!Try(dx, dz) && !Try(alongX ? dx : 0, alongX ? 0 : dz) && !Try(alongX ? 0 : dx, alongX ? dz : 0))
+            c.Flank = (sbyte)-c.Flank;
+
+        bool Try(double mx, double mz)
+        {
+            // Un reste minuscule n'est pas un vrai pas.
+            if (mx * mx + mz * mz < step * step * 0.04) return false;
+            var (x, z) = (c.X, c.Z);
+            Advance(world, c, way, mx, mz, climb);
+            if (c.X == x && c.Z == z) return false;
+            c.Yaw = (float)Math.Atan2(-mx, -mz);
+            return true;
+        }
     }
 
     private void Advance(World world, Creature c, Motion way, double dx, double dz, double climb)

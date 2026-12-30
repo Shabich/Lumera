@@ -103,6 +103,27 @@ public sealed class TacticTests
     }
 
     [Fact]
+    public void UnTireurCacheDerriereUnMurChercheUnAutreAngle()
+    {
+        var world = Floor();
+        for (var z = -2; z <= 2; z++)
+        for (var y = 301; y <= 304; y++) world.Place(new(3, y, z), Block.Pierre);
+        var wildlife = new Wildlife(new Random(1));
+        var spider = wildlife.Add(Species.AraigneeTisseuse, 6.5, 301, 0.5);
+        var player = new Presence(0, 0.5, 301, 0.5, 0);
+        var fired = false;
+        for (var i = 0; i < 150; i++)
+        {
+            wildlife.Update(world, [player], true, 0.1);
+            if (Wildlife.Shooting(spider) is null) continue;
+            // Elle ne se met jamais à tirer dans le mur.
+            Assert.True(Wildlife.LineOfFire(world.Peek, spider, player.X, player.Y, player.Z), $"tire dans le mur depuis {spider.X};{spider.Z}");
+            fired = true;
+        }
+        Assert.True(fired, $"restée cachée en {spider.X};{spider.Z}");
+    }
+
+    [Fact]
     public void LaCuirasseDoubleLesCoupsAMainsNues()
     {
         var wildlife = new Wildlife(new Random(1));

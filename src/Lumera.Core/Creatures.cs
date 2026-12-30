@@ -432,6 +432,8 @@ public sealed partial class Creature
     /// <summary>Secondes de rancune (ou de peur) après un coup ; rythme de la tactique de chasse.</summary>
     internal double Anger, Cycle, Spent;
     internal bool Lit;
+    /// <summary>De quel côté un tireur contourne un mur (0 : pas encore choisi).</summary>
+    internal sbyte Flank;
     internal Nest? Home;
     /// <summary>Le centre du vol d'un dragon.</summary>
     internal double AnchorX, AnchorY, AnchorZ;
