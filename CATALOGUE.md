@@ -204,13 +204,16 @@ Chaque famille a sa roche, son bois, son étoffe, ses couleurs et son emblème.
 | Nature (10) | rocher, galets, grand champignon, cristaux, stalagmite, touffe, haute fleur, parterre, buisson, liane |
 
 Pour les fabriquer : à l'établi, onglet « Construction » du livre de recettes.
+Les lampes s'éteignent et se rallument (clic droit, main vide).
 
 ## Lieux rares
 | Lieu | Ce qu'on y trouve |
 |---|---|
 | Arbre-monde (un seul) | ramure immense, veines de lumière, salle du cœur |
 | Cimetière de baleines célestes | trois squelettes géants, cristaux |
-| Golem-montagne endormi | on l'escalade ; on entre par la bouche jusqu'à son cœur |
+| Cénote des lucioles (nouveaux mondes) | gouffre aux parois vertes, cascades, eau qui brille, arbre ancien sur son îlot |
+| Grande arche (nouveaux mondes) | arche de roche colossale, chute d'eau depuis la clé de voûte, bassin |
+| Cercle chantant des veilleurs (nouveaux mondes) | neuf pierres dressées, bourgeons à toucher, clochettes et corolles qui répondent |
 
 ## Ruines
 | Ruine | Où |
@@ -221,6 +224,16 @@ Pour les fabriquer : à l'établi, onglet « Construction » du livre de recette
 | Observatoire et sa sphère armillaire | certaines grandes îles flottantes |
 
 Trois blocs s'y récoltent : pierre sculptée, pierre moussue, pierre à glyphe.
+
+## Relief et décor des nouveaux mondes (relief 5)
+| Où | Ce qu'on y trouve |
+|---|---|
+| Toutes les parois | roche en strates, coulées de mousse, lianes, corniches fleuries, éboulis, chutes d'eau |
+| Prés | chaos de rochers, mares à roseaux |
+| Canyons | parois en gradins, buttes, ponts de roche, palmiers au bord de l'eau, grands cierges fleuris |
+| Lacs | arbres les pieds dans l'eau, bambou-lune, lotus géants, arches moussues |
+| Mers | aiguilles couvertes de verdure, îlots de sable à palmiers |
+| Grandes îles volantes | étang à source suspendue, aiguilles de cristal, fleurs géantes ou verger de lanternes ; géodes, gousses lumineuses |
 
 ## Pics de Brume
 | Élément | Détail |

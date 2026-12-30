@@ -449,3 +449,11 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Page de téléchargement du jeu écrite dans docs/ (pas encore mise en ligne : GitHub Pages à activer).
 - Reprise automatique : si l'hôte quitte, un autre joueur prend le relais (jamais essayé entre deux ordinateurs).
 - Fée-dragon en selle : se pose et marche, ne traverse plus les blocs, enjambe une marche, pique en descendant, petite attaque ; cavalier assis. À juger en jouant ; pas encore dans une version publiée.
+
+## Nuit : les décors (branche `nuit/decors`)
+
+- Nouveaux mondes seulement (relief 5) : vraies falaises partout, canyons en gradins avec ponts de roche, lacs et mers
+  habillés, merveilles sur les grandes îles, trois lieux rares (cénote, grande arche, cercle chantant).
+- Les anciens mondes ne changent pas : un test compare leurs chunks à des empreintes prises avant (reliefs 1 à 4).
+- Lampes du catalogue : clic droit, main vide, pour les éteindre et les rallumer (testé par `dotnet test`, pas en jouant).
+- Vu en photo ; pas parcouru à pied. Monter la version à la prochaine publication (nouveaux blocs et nouveau relief).
