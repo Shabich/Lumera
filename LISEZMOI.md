@@ -39,6 +39,14 @@ monde « Rêve de … »). Quand vous vous retrouvez, les deux copies **fusionne
 
 N'importe lequel des deux peut être l'hôte la fois suivante.
 
+## Se parler
+
+Appuie sur **Entrée** pour écrire un message, en bas à gauche de l'écran. **Entrée** l'envoie, **Échap** ferme sans envoyer.
+La flèche du haut reprend ton message précédent, la molette fait remonter l'historique.
+Pendant que tu écris, ton personnage ne bouge pas. Les messages s'effacent au bout de quelques secondes.
+Le jeu y annonce aussi les arrivées, les départs et les évanouissements. La discussion n'est jamais enregistrée.
+Un message fait 200 caractères au plus, et il faut ralentir si l'on en envoie beaucoup d'affilée.
+
 ## Récolter et fabriquer
 
 On commence les mains vides. **Garde le clic gauche enfoncé** pour casser : le bloc va dans ton sac.

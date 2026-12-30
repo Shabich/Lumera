@@ -24,6 +24,7 @@ public sealed class HostSession : Session
         public string Key = "";
         public DateTime Since = DateTime.UtcNow, Window = DateTime.UtcNow, Heard = DateTime.UtcNow;
         public int Count;
+        public readonly ChatLimiter Talk = new();
         public bool Gone;
         /// <summary>Chunks à lui envoyer, le plus proche à la fin ; recalculé de temps en temps.</summary>
         public readonly List<ChunkPos> Behind = [];
@@ -148,7 +149,7 @@ public sealed class HostSession : Session
                 if (!guest.Link.TryReceive(out var message)) break;
                 guest.Heard = DateTime.UtcNow;
                 try { Handle(guest, message, timeOfDay); }
-                catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException) { Drop(guest); }
+                catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException or FormatException) { Drop(guest); }
             }
             // Pas encore entré : 10 s pour se présenter. Ensuite, un Mac en veille ou un Wi-Fi coupé
             // ne ferme rien : sans nouvelles depuis longtemps, on libère sa place.
@@ -223,6 +224,17 @@ public sealed class HostSession : Session
                 foreach (var (item, count) in result.Loot ?? []) guest.Link.Send(GiveMessage(item, count));
                 if (result.Message is { } text) guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write(text)));
                 ShareFarm();
+                break;
+            case Msg.Chat:
+                var said = r.ReadString();
+                // Le nom vient de la liaison, jamais du message.
+                if (Chat.Clean(said) is not { } clean) break;
+                if (guest.Talk.Allow(Environment.TickCount64))
+                    Relay(new ChatLine(guest.Player!.Id, guest.Player.Name, clean));
+                else guest.Link.Send(ChatMessage(ChatLine.System("Doucement : attends un peu avant d'écrire.")));
+                break;
+            case Msg.Fainted:
+                if (guest.Talk.Allow(Environment.TickCount64)) Faint(guest.Player!);
                 break;
             case Msg.Manifest:
                 ReadManifest(guest, r);
@@ -317,7 +329,7 @@ public sealed class HostSession : Session
         guest.Player = player;
         guest.Link.AllowUpTo(Protocol.MaxMessage);
         Others[player.Id] = player;
-        OnNotice($"{player.Name} a rejoint le rêve.");
+        Relay(ChatLine.System($"{player.Name} a rejoint le rêve."));
     }
 
     private void ChestRequest(Guest guest, Msg type, BinaryReader r)
@@ -671,6 +683,29 @@ public sealed class HostSession : Session
         }
     }
 
+    public override void Say(string text)
+    {
+        if (Chat.Clean(text) is { } clean) Relay(new ChatLine(_self.Id, _self.Name, clean));
+    }
+
+    public override void ReportFaint() => Faint(_self);
+
+    private void Faint(Veilleur who) => Relay(ChatLine.System($"{who.Name} a perdu connaissance."));
+
+    /// <summary>Envoie une ligne à tous les invités et l'affiche chez l'hôte.</summary>
+    private void Relay(ChatLine line)
+    {
+        Broadcast(ChatMessage(line));
+        OnChat(line);
+    }
+
+    private static byte[] ChatMessage(ChatLine line) => Protocol.Build(Msg.Chat, w =>
+    {
+        w.Write(line.From);
+        w.Write(line.Name);
+        w.Write(line.Text);
+    });
+
     private void Broadcast(byte[] message, Guest? except = null)
     {
         foreach (var guest in _guests)
@@ -687,7 +722,7 @@ public sealed class HostSession : Session
         if (guest.Player is not { } player) return;
         Others.Remove(player.Id);
         Broadcast(Protocol.Build(Msg.Left, w => w.Write(player.Id)));
-        OnNotice($"{player.Name} a quitté le rêve.");
+        Relay(ChatLine.System($"{player.Name} a quitté le rêve."));
     }
 
     public override void Dispose()

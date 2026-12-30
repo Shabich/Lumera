@@ -30,6 +30,8 @@ public enum Msg : byte
     Interact,    // invité → hôte : nourrir ou récolter un animal
     Say,         // hôte → invité : un message à afficher
     Undone,      // hôte → invité : ce geste sur un bloc est refusé
+    Chat,        // invité → hôte : un texte ; hôte → invité : numéro, nom et texte
+    Fainted,     // invité → hôte : je me suis évanoui
 }
 
 public static class Protocol

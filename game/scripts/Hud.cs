@@ -42,7 +42,8 @@ public sealed partial class Hud : CanvasLayer
     private ProgressBar _glide = null!, _stamina = null!;
 
     public required Func<Station, bool> Near { get; init; }
-    public bool PanelOpen => _inventory.Visible || AltarOpen;
+    public bool PanelOpen => _inventory.Visible || AltarOpen || Chat.IsOpen;
+    public ChatPanel Chat { get; } = new(BarWidth);
 
     public Hud(BlockMaterials materials, Bag bag) => (_materials, _bag) = (materials, bag);
 
@@ -141,6 +142,7 @@ public sealed partial class Hud : CanvasLayer
         }
 
         BuildMaps(root);
+        root.AddChild(Chat);
 
         _trialBox.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
         _trialBox.GrowHorizontal = Control.GrowDirection.Both;

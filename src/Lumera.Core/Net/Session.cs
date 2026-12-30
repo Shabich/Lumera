@@ -59,6 +59,14 @@ public abstract class Session : IDisposable
     public event Action<BlockPos>? BlockChanged;
     public event Action<ChunkPos>? ChunkReplaced;
     public event Action<string>? Notice;
+    /// <summary>Une nouvelle ligne de la discussion, la nôtre comprise.</summary>
+    public event Action<ChatLine>? Chatted;
+    protected void OnChat(ChatLine line) => Chatted?.Invoke(line);
+
+    /// <summary>Le joueur local écrit un message.</summary>
+    public abstract void Say(string text);
+    /// <summary>Le joueur local s'est évanoui : les autres en sont prévenus.</summary>
+    public abstract void ReportFaint();
     /// <summary>Notre version d'un chunk est désormais partagée avec l'autre copie.</summary>
     public event Action<ChunkPos>? ChunkShared;
 
