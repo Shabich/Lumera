@@ -54,6 +54,7 @@ public sealed partial class TerrainGenerator
     private bool NearRare(int x, int z, int margin)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)RareCell);
+        if (HasDecor && NearHavenSite(x, z, margin)) return true;
         if (RareIn(Cell(x), Cell(z)) is not { } p) return false;
         var reach = 56 + margin;
         return Math.Abs(x - p.X) < reach && Math.Abs(z - p.Z) < reach;

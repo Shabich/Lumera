@@ -204,6 +204,8 @@ public sealed partial class TerrainGenerator
         const int Step = 6;
         var leaves = ((island.Seed >> 4) % 3) switch { 0 => Block.FeuillageVoute, 1 => Block.Feuillage, _ => Block.FeuillageRose };
         var span = island.Radius / Step + 1;
+        // Au cœur d'une île à merveille, la place reste libre pour elle.
+        var open = WonderOn(island) is not null;
         for (var j = -span; j <= span; j++)
         for (var i = -span; i <= span; i++)
         {
@@ -213,6 +215,7 @@ public sealed partial class TerrainGenerator
             if (!Near(tx, tz, ox, oz, 6)) continue;
             long dx = tx - island.X, dz = tz - island.Z, d2 = dx * dx + dz * dz, r2 = (long)island.Radius * island.Radius;
             if (d2 > r2 * 11 / 10 || (r >> 8) % 8 == 0) continue;
+            if (open && d2 < r2 * 7 / 10) continue;
             var ground = IslandTopAt(island, tx, tz);
             if (!InIsland(island, tx, ground - 3, tz)) continue;
             var kind = (r >> 24) % 5 == 0 ? Block.FeuillageVoute : leaves;

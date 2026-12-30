@@ -18,6 +18,7 @@ public sealed partial class TerrainGenerator
     {
         var strength = Canyon(x, z) * Math.Clamp((height - WorldConst.SeaLevel - 2) / 8.0, 0, 1);
         if (strength <= 0) return height;
+        if (HasDecor) return CarveTiers(x, z, height, strength);
         // Le plateau est plat par paliers ; la gorge suit la ligne médiane d'un bruit.
         var plateau = height + (int)(strength * 22);
         plateau -= (int)(strength * (((plateau % 6) + 6) % 6) * 0.7);

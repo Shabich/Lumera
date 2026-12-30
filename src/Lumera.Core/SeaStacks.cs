@@ -59,6 +59,11 @@ public sealed partial class TerrainGenerator
     /// <summary>Une colonne posée sur le fond, qui s'affine en montant, au bord irrégulier.</summary>
     private void Pillar(Chunk chunk, int ox, int oz, int x, int z, int bed, int top, int radius)
     {
+        if (HasDecor)
+        {
+            KarstPillar(chunk, ox, oz, x, z, bed, top, radius);
+            return;
+        }
         var reach = radius + (HasAbysses ? 10 : 2);
         for (var dz = -reach; dz <= reach; dz++)
         for (var dx = -reach; dx <= reach; dx++)
