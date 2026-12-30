@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.36.0 : des navires qui voguent.** Plus fluide en plein écran, des coups qu’on ressent, des fissures sur les blocs, et des menus refaits.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.37.0 : des ombres.** Ombres du soleil réglables, jeu à plusieurs plus fluide, et les navires corrigés.
 
 ## Lancer le jeu
 
