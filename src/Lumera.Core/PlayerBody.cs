@@ -46,8 +46,6 @@ public sealed class PlayerBody
     public int Bond = 1;
     /// <summary>Don d'Apesanteur : sauts hauts, chute lente et sans mal.</summary>
     public bool Weightless;
-    /// <summary>Rang des meilleures bottes du sac (0 : aucune), voir <see cref="Gear"/>.</summary>
-    public int Boots;
     private (double X, double Y, double Z)? _hook;
     private double _hooked;
     public bool Hooked => _hook is not null;
@@ -172,8 +170,6 @@ public sealed class PlayerBody
         if (swimmer) speed = inWater ? 11 : 1.5;
         if (Mount == Species.Basilic) speed = inWater ? 3 : 6;
         if (Mount is not null) speed *= 1 + 0.06 * (Math.Clamp(Bond, 1, 5) - 1);
-        // Les bonnes bottes allongent un peu le pas, à pied seulement.
-        if (Mount is null && !Flying) speed *= Gear.Pace(Boots);
         if (input.Sprint) speed *= Flying ? 2.0 : Saddles.Flies(Mount) ? 1.6 : 1.3;
 
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
@@ -189,7 +185,7 @@ public sealed class PlayerBody
         else
         {
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
-            if (input.Jump && OnGround && !swimmer) VelocityY = drake ? 11 : Weightless ? 14 : Gear.JumpSpeed(Boots);
+            if (input.Jump && OnGround && !swimmer) VelocityY = drake ? 11 : Weightless ? 14 : 8.6;
             if (Weightless) VelocityY = Math.Max(VelocityY, -4);
             if (_cradled) VelocityY = Math.Max(VelocityY, -6);
         }
@@ -217,7 +213,7 @@ public sealed class PlayerBody
         {
             OnGround = VelocityY < 0;
             // Une monture amortit la chute.
-            if (OnGround && !inWater && Mount is null && !Weightless && Gear.FallWard(Boots) < 1 && !_dropping && !_cradled) LandingSpeed = -VelocityY;
+            if (OnGround && !inWater && Mount is null && !Weightless && !_dropping && !_cradled) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
         // Un plafond au ciel : au-delà, la liaison avec un ami serait refusée.

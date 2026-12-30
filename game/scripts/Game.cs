@@ -401,7 +401,7 @@ public sealed partial class Game : Node3D
     private void Wear()
     {
         var gear = Gear.Of(_bag.Slots.Where(s => s is not null).Select(s => s!.Item));
-        (_vitals.Gear, _body.Cape, _body.Boots) = (gear, gear.Cape, gear.Boots);
+        (_vitals.Gear, _body.Cape) = (gear, gear.Cape);
     }
 
     private void Live(double delta)

@@ -34,32 +34,25 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
 
     // ----- Cape : on plane plus lentement, et les coups font moins mal. -----
     private static readonly double[] Glides = [0, 3.5, 3, 2.5, 2];
-    private static readonly double[] Armors = [0, 0.05, 0.10, 0.15, 0.25];
+    private static readonly double[] CapeArmors = [0, 0.05, 0.10, 0.15, 0.25];
 
     /// <summary>Vitesse de descente en planant (0 : on ne plane pas).</summary>
     public static double GlideSpeed(int cape) => Glides[cape];
-    /// <summary>Part des dégâts arrêtée par la cape (coups, morsures, lave, chutes, venin).</summary>
-    public double Armor => Armors[Cape];
 
-    // ----- Bottes : saut plus haut, chutes adoucies, puis un peu de vitesse (jamais plus de 10 %). -----
-    private static readonly double[] Jumps = [8.6, 9.2, 10.2, 11.5, 12.6];
-    private static readonly double[] Falls = [0, 0.35, 0.70, 1, 1];
-    private static readonly double[] Paces = [1, 1, 1, 1.05, 1.10];
+    // ----- Bottes : elles arrêtent une petite part des dégâts, rien d'autre. -----
+    private static readonly double[] BootsArmors = [0, 0.03, 0.06, 0.10, 0.15];
 
-    public static double JumpSpeed(int boots) => Jumps[boots];
-    /// <summary>Part des dégâts de chute arrêtée par les bottes (1 : les chutes ne font plus mal).</summary>
-    public static double FallWard(int boots) => Falls[boots];
-    public static double Pace(int boots) => Paces[boots];
+    /// <summary>
+    /// Part des dégâts arrêtée par la cape et les bottes (coups, morsures, lave, chutes, venin).
+    /// Les deux se multiplient : chacune agit sur ce que l'autre a laissé passer.
+    /// </summary>
+    public double Armor => 1 - (1 - CapeArmors[Cape]) * (1 - BootsArmors[Boots]);
 
-    // ----- Talisman : la vie revient, la sève aussi, et il protège de la lave. -----
-    private static readonly double[] Regens = [0, 0.1, 0.2, 0.3, 0.45];
-    private static readonly double[] Saps = [0, 0, 0.25, 0.5, 1];
-    private static readonly double[] Lavas = [0, 0, 0, 0.5, 1];
+    // ----- Talisman : il brille autour de soi ; le dernier protège aussi de la lave. -----
+    private static readonly float[] Lights = [0, 6, 9, 12, 16];
 
-    /// <summary>Vie rendue par seconde (2 points = 1 cœur), tant qu'on n'a pas le ventre vide.</summary>
-    public double Regen => Regens[Talisman];
-    /// <summary>De combien la sève revient plus vite (0,5 : moitié plus vite).</summary>
-    public double SapBonus => Saps[Talisman];
+    /// <summary>Jusqu'où le talisman éclaire, en blocs (0 : il n'y en a pas).</summary>
+    public float LightRadius => Lights[Talisman];
     /// <summary>Part de la brûlure de lave arrêtée par le talisman (1 : la lave ne fait rien).</summary>
-    public double LavaWard => Lavas[Talisman];
+    public double LavaWard => Talisman == 4 ? 1 : 0;
 }

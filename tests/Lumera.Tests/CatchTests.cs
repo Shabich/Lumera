@@ -116,24 +116,6 @@ public class GrappleTests
         Assert.True(body.Y >= 30.9, $"resté à {body.X:F1},{body.Y:F1}");
     }
 
-    [Fact]
-    public void LesBottesFontSauterPlusHaut()
-    {
-        double Jump(bool boots)
-        {
-            var body = new PlayerBody { X = 0.5, Y = 11, Z = 0.5, Boots = boots ? 3 : 0 };
-            body.Step(Tower, default, 0.05);
-            body.Step(Tower, default, 0.05);
-            var top = body.Y;
-            for (var i = 0; i < 60; i++)
-            {
-                body.Step(Tower, new MoveInput(0, 0, i == 0, false, false), 0.02);
-                top = Math.Max(top, body.Y);
-            }
-            return top - 11;
-        }
-        Assert.True(Jump(true) > Jump(false) + 0.7);
-    }
 }
 
 public class SnapPlantTests

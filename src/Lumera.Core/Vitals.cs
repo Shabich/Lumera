@@ -11,7 +11,7 @@ public sealed class Vitals
     public double Food { get; private set; } = Max;
     public double Air { get; private set; } = Breath;
     public bool Dead => Health <= 0;
-    /// <summary>Les parures qu'on porte : la cape amortit les coups, le talisman soigne.</summary>
+    /// <summary>Les parures qu'on porte : la cape et les bottes amortissent les coups.</summary>
     public Gear Gear;
 
     public void Update(double dt, bool running, bool headUnderwater, bool sharedAir = false)
@@ -24,8 +24,6 @@ public sealed class Vitals
         if (Air <= 0) Health -= dt * 2;
         else if (Food <= 0) Health = Math.Max(Math.Min(Health, 1), Health - dt * 0.25); // la faim seule ne tue pas
         else if (Food > 14 && Health < Max) Health = Math.Min(Max, Health + dt * 0.5);
-        // Le talisman soigne en plus, sauf le ventre vide ou sous l'eau sans air.
-        if (Air > 0 && Food > 0 && Health > 0 && Health < Max) Health = Math.Min(Max, Health + dt * Gear.Regen);
     }
 
     /// <summary>En créatif : ni faim, ni blessure, ni noyade.</summary>
@@ -34,7 +32,7 @@ public sealed class Vitals
     /// <summary>Choc à l'atterrissage, selon la vitesse de chute.</summary>
     public void Land(double speed)
     {
-        if (speed > 15) Hurt((speed - 15) * 0.9 * (1 - Gear.FallWard(Gear.Boots)));
+        if (speed > 15) Hurt((speed - 15) * 0.9);
     }
 
     /// <summary>Mange si on a assez faim.</summary>
@@ -59,10 +57,10 @@ public sealed class Vitals
         return true;
     }
 
-    /// <summary>Brûlure ou coup, amorti par la cape.</summary>
+    /// <summary>Brûlure ou coup, amorti par la cape et les bottes.</summary>
     public void Hurt(double amount) => Health -= amount * (1 - Gear.Armor);
 
-    /// <summary>La lave : le talisman en protège, puis la cape.</summary>
+    /// <summary>La lave : le talisman de braise en protège ; sinon la cape et les bottes amortissent.</summary>
     public void Burn(double amount) => Hurt(amount * (1 - Gear.LavaWard));
 
     /// <summary>Secondes de venin qui restent.</summary>
