@@ -207,6 +207,18 @@ internal static partial class YshaelDrawing
                 if (y == 0) p.Set(s * a, 0, z, Math.Abs(z) >= 3 ? Block.Mousse : K(Vallees, "Parquet"));
                 else if (round) p.Set(s * a, y, z, Block.Air);
             }
+            // Des murs et une voûte de bois clair autour du creux.
+            var shell = new List<(int X, int Y, int Z)>();
+            for (var z = -6; z <= 6; z++)
+            for (var a = 16; a <= 29; a++)
+            for (var y = 1; y <= 7; y++)
+            {
+                if (p.Get(s * a, y, z) == (ushort)Block.Air) continue;
+                if (p.Get(s * a - 1, y, z) == (ushort)Block.Air || p.Get(s * a + 1, y, z) == (ushort)Block.Air || p.Get(s * a, y - 1, z) == (ushort)Block.Air ||
+                    p.Get(s * a, y, z - 1) == (ushort)Block.Air || p.Get(s * a, y, z + 1) == (ushort)Block.Air)
+                    shell.Add((s * a, y, z));
+            }
+            foreach (var (x, y, z) in shell) p.Set(x, y, z, z % 4 == 0 ? K(Vallees, "Rondin") : y == 1 ? K(Vallees, "Lambris") : K(Pres, "Planches"));
             Passage(p, 0, s > 0 ? East : West, 14, 19);
             p.Lamp(s * 22, 6, 0, 4);
             p.Set(s * 26, 1, 0, K(Vallees, "Table"));
@@ -360,7 +372,7 @@ internal static partial class YshaelDrawing
     /// <summary>La chambre de la neuvième lanterne, au sommet du creux : la plus grande, et la relique.</summary>
     private static void NinthLantern(Pen p, int y)
     {
-        GreatLantern(p, 0, y + 7, 0);
+        GreatLantern(p, 0, y + 7, 0, 5);
         for (var z = -3; z <= 3; z++)
         for (var x = -3; x <= 3; x++)
             if (x * x + z * z <= 10) p.Set(x, y, z, x * x + z * z <= 2 ? Block.Glyphe : K(Canyon, "Mosaïque"));
