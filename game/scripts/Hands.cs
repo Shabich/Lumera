@@ -19,6 +19,8 @@ public sealed partial class Hands : Node3D
     private float _pace;
 
     public const double EatSeconds = 1.2;
+    /// <summary>Comment l'avant-bras est dressé et tourné, en degrés.</summary>
+    public const float ArmUp = 36, ArmSide = 10;
     private int _eaten, _bites;
     private bool _drinking;
     private readonly CpuParticles3D _crumbs;
@@ -174,7 +176,7 @@ public sealed partial class Hands : Node3D
         // L'avant-bras part du coin de l'écran et pointe vers le centre.
         return new MeshInstance3D
         {
-            Mesh = mesh, RotationDegrees = new Vector3(36, 10, 0),
+            Mesh = mesh, RotationDegrees = new Vector3(ArmUp, ArmSide, 0),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
     }

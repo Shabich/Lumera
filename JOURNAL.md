@@ -402,3 +402,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Toutes les créatures sont tuables (sauf ton compagnon), avec des butins au hasard : viande, cuir, plumes, écailles, crocs. Testé par dotnet test, pas encore vu en jeu.
 - Trois épées (bois, pierre, lunargent) : fabriquées à l'établi, elles frappent plus fort. Option de test --armes=1.
 - Le cuir, les plumes, les crocs et les écailles servent : autres recettes pour la cape, le grappin et le filet.
+- Outils et armes tenus à angle droit avec le bras (vérifié en photo : épée et pioche ; pas la vue d'un ami).

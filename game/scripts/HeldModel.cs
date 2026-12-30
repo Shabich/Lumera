@@ -38,10 +38,10 @@ public static class HeldModel
                 offset = others ? new(0, -0.01f, -0.04f) : new(-0.022f, 0.022f, -0.016f);
                 break;
             case Grip.Tool:
-                // Le manche se redresse, le fer part vers l'avant, puis tout penche vers ce qu'on vise.
+                // Le manche est à angle droit avec le bras, le fer dans le prolongement.
                 basis = others
-                    ? Turn(Vector3.Right, -58) * Turn(Vector3.Up, -90) * Turn(Vector3.Back, 45)
-                    : Turn(Vector3.Back, 6) * Turn(Vector3.Right, -26) * Turn(Vector3.Up, -68) * Turn(Vector3.Back, 45);
+                    ? Turn(Vector3.Right, -90) * Turn(Vector3.Up, -90) * Turn(Vector3.Back, 45)
+                    : AcrossArm();
                 offset = new(0, 0, 0);
                 break;
             case Grip.Can:
@@ -58,6 +58,18 @@ public static class HeldModel
         part.Transform = new Transform3D(basis.Scaled(Vector3.One * scale), offset * (others ? 3.1f : 1)) * new Transform3D(Basis.Identity, -anchor);
         root.AddChild(part);
         return root;
+    }
+
+    /// <summary>Pour sa propre main : la diagonale de l'icône (le manche) croise l'avant-bras à angle droit.</summary>
+    private static Basis AcrossArm()
+    {
+        var arm = Basis.FromEuler(new Vector3(Mathf.DegToRad(Hands.ArmUp), Mathf.DegToRad(Hands.ArmSide), 0)) * Vector3.Forward;
+        // Vers le haut, à angle droit avec le bras.
+        var handle = (Vector3.Up - arm * arm.Y).Normalized().Rotated(arm, Mathf.DegToRad(8));
+        var flat = handle.Cross(arm).Normalized();
+        if (flat.X > 0) flat = -flat;
+        var drawn = new Basis(new Vector3(1, -1, 0).Normalized(), new Vector3(1, 1, 0).Normalized(), Vector3.Back);
+        return new Basis(handle.Cross(flat), handle, flat) * drawn.Transposed();
     }
 
     private static (Mesh, Grip, float, Vector3) Make(int item, BlockMaterials materials, StandardMaterial3D paint)
