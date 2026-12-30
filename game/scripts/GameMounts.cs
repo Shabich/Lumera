@@ -399,6 +399,17 @@ public sealed partial class Game
     }
 
     /// <summary>Des yeux à pied à ceux du cavalier assis sur sa selle.</summary>
+    /// <summary>
+    /// D'où part le regard qui vise un bloc. Sur la tortue-montagne, on vise depuis la selle, là où l'on est assis,
+    /// et non depuis le sol sous la carapace.
+    /// </summary>
+    private System.Numerics.Vector3 AimEye()
+    {
+        var eye = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
+        if (Colossi.Tramples(_body.Mount)) eye = Seat(eye) - new Vector3(0, SeatDepth, 0);
+        return new(eye.X, eye.Y, eye.Z);
+    }
+
     private Vector3 Seat(Vector3 eye) =>
         eye + new Vector3(0, Saddle(_body.Mount), 0) + new Basis(Vector3.Up, _yaw) * new Vector3(0, 0, -(float)Saddles.Ahead(_body.Mount));
 

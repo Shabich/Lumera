@@ -32,7 +32,7 @@ public sealed partial class Game
             ("portes", TrialDoors), ("echelle", TrialLadder), ("coffre", TrialChest), ("lit", TrialBed),
             ("four", TrialFurnace), ("etabli", TrialWorkbench), ("autel", TrialAltar), ("culture", TrialFarm),
             ("filet", TrialNet), ("grappin", TrialGrapple), ("flute", TrialFlute), ("interface", TrialInterface),
-            ("tenus", TrialHeld), ("reperes", TrialWaypoints), ("objets", TrialDrops),
+            ("tenus", TrialHeld), ("reperes", TrialWaypoints), ("objets", TrialDrops), ("tortue", TrialTurtle),
         };
         try
         {
@@ -1086,6 +1086,21 @@ public sealed partial class Game
                 Check($"{name} : sans munition, rien ne part", _wildlife.Shots.Count <= flying, $"{flying}→{_wildlife.Shots.Count}");
             }
         }
+    }
+
+    private async Task TrialTurtle()
+    {
+        TestCompanion(Species.TortueMontagne, true);
+        (_yaw, _pitch) = (0, 0);
+        var eye = AimEye();
+        var high = new BlockPos((int)Math.Floor(eye.X), (int)Math.Floor(eye.Y), (int)Math.Floor(eye.Z) - 3);
+        Set(high, Block.Pierre);
+        var aimed = Target() is { } hit && hit.Block.Equals(high);
+        Check("sur la tortue, on vise depuis la selle", aimed && eye.Y - _body.Y > 6, $"haut={eye.Y - _body.Y:F1} {Aimed()}");
+        Set(high, Block.Air);
+        _body.Mount = null;
+        _companion = null;
+        await Pause(0.1);
     }
 
     private async Task TrialDoors()

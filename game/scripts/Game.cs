@@ -1526,9 +1526,8 @@ public sealed partial class Game : Node3D
     {
         // La coque d'un navire cache ce qu'il y a derrière.
         if (ShipAhead() is not null) return null;
-        var eye = new NVector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
         var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
-        return Raycast.Cast(_world.Peek, eye, new NVector3(d.X, d.Y, d.Z), Reach);
+        return Raycast.Cast(_world.Peek, AimEye(), new NVector3(d.X, d.Y, d.Z), Reach);
     }
 
     public override void _UnhandledInput(InputEvent e)
