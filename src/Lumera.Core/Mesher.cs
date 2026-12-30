@@ -355,13 +355,9 @@ public static partial class Mesher
     /// <summary>Un panneau mince, orienté selon le mur qui l'entoure ; ouvert, il pivote contre le côté.</summary>
     private static void Door(MeshData m, SectionSnapshot s, Vector3 at, int x, int y, int z, Block block, int tile)
     {
-        var wallAlongX = Blocks.IsOpaque(s[x - 1, y, z]) || Blocks.IsOpaque(s[x + 1, y, z]);
-        var open = block == Block.PorteOuverte;
-        var facesZ = wallAlongX != open;
-        var offset = open ? 0.02f : 0.44f;
-        var size = facesZ ? new Vector3(1, 1, 0.12f) : new Vector3(0.12f, 1, 1);
-        var origin = at + (facesZ ? new Vector3(0, 0, offset) : new Vector3(offset, 0, 0));
-        Cuboid(m, origin, size, tile);
+        var box = Blocks.DoorBox(block, Blocks.IsOpaque(s[x - 1, y, z]) || Blocks.IsOpaque(s[x + 1, y, z]));
+        var low = new Vector3(box.X0, box.Y0, box.Z0);
+        Cuboid(m, at + low, new Vector3(box.X1, box.Y1, box.Z1) - low, tile);
     }
 
     /// <summary>

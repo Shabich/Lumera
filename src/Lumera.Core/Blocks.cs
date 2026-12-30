@@ -401,6 +401,14 @@ public static class Blocks
     // La feuille à fleur d'eau, et la lampe de la fleur.
     private static readonly Box[] LilyBoxes = [new(0.08f, 0, 0.08f, 0.92f, 0.07f, 0.92f), new(0.36f, 0.07f, 0.36f, 0.64f, 0.36f, 0.64f)];
 
+    /// <summary>Le panneau d'une porte, plaqué au bord quand elle est ouverte.</summary>
+    public static Box DoorBox(Block block, bool wallAlongX)
+    {
+        var open = block == Block.PorteOuverte;
+        var offset = open ? 0.02f : 0.44f;
+        return wallAlongX != open ? new(0, 0, offset, 1, 1, offset + 0.12f) : new(offset, 0, 0, offset + 0.12f, 1, 1);
+    }
+
     /// <summary>La forme d'un bloc, pour le dessin et les collisions.</summary>
     public static Box[] BoxesOf(Block id) => id switch
     {
