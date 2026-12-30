@@ -21,7 +21,7 @@
 - [x] 5. Fusion des mondes → 0.2.0 (la protection des objets viendra avec eux, étape 6)
 - [x] 6. Récolte, inventaire, établi, construction, culture → 0.5.0
       (clics à essayer à la main ; élevage avec les créatures, étape 9)
-- [ ] 7. Amis et invitations avec Epic (attend les clés, voir `A_FAIRE.md`)
+- [x] 7. Amis et invitations avec Epic (à essayer à deux, voir `A_FAIRE.md`)
 - [ ] 8. Reliefs, îles, lumières, effets, carte
       (fait : carte, pluie, sous l'eau, biomes Clairières, Jungle, Canyons, Pics de Brume, Lacs Miroirs,
       Profondeurs ; reste : vie des océans, contenu des îles flottantes)

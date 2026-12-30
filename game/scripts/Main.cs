@@ -68,6 +68,7 @@ public sealed partial class Main : Node
             });
         _autoUpdate = OS.GetCmdlineUserArgs().Contains("--update=1");
         if (args is null) CheckForUpdate();
+        if (args is null) StartOnlineIfFriends();
         if (args is null) ApplyWindow();
         if (args is null) ShowMenu();
         else if (args.Menu)
@@ -129,6 +130,7 @@ public sealed partial class Main : Node
 
     private void Connect()
     {
+        _onlineJoin = false;
         var (text, port) = Friends.Address(_address);
         // Deux fenêtres d'essai sur le même ordinateur ne doivent pas partager la même identité.
         _connecting = ClientSession.ConnectAsync(text, port, _code.ToUpperInvariant(), _playerName,
@@ -229,10 +231,12 @@ public sealed partial class Main : Node
     public override void _Process(double delta)
     {
         UpdateStep();
+        OnlineStep();
         if (_connecting is { IsCompleted: true } task)
         {
             _connecting = null;
             if (task.IsCompletedSuccessfully) (_joining, _joinWait) = (task.Result, 0);
+            else if (_onlineJoin) Fail(task.Exception?.InnerException is InvalidOperationException why ? why.Message : "Impossible de rejoindre la partie de ton ami.");
             else Fail("Impossible de joindre cet hôte. Vérifie l'adresse et que la partie est ouverte.");
         }
 
@@ -249,7 +253,10 @@ public sealed partial class Main : Node
             else if (client.Ended is { } refused)
             {
                 _joining = null;
-                Fail(refused);
+                // Par Internet, l'hôte coupe sans un mot qui n'est pas sur sa liste.
+                Fail(_onlineJoin && client.Welcome is null && refused.StartsWith("La liaison")
+                    ? "La partie de ton ami ne t'a pas laissé entrer : il doit d'abord ajouter ton code ami."
+                    : refused);
             }
             else if (client.Welcome is { } welcome)
             {
@@ -295,7 +302,7 @@ public sealed partial class Main : Node
             if (client.Ended is null)
             {
                 new Members(MembersFile(storage.Folder)).Merge(welcome.Members);
-                if (_auto is null) File.WriteAllText(AddressFile(storage.Folder), _address.Trim());
+                if (_auto is null && _address.Length > 0) File.WriteAllText(AddressFile(storage.Folder), _address.Trim());
             }
         }
         catch (Exception e) when (e is IOException or InvalidDataException or System.Text.Json.JsonException)
@@ -333,7 +340,7 @@ public sealed partial class Main : Node
 
     private async void CaptureMenu(string path)
     {
-        await ToSignal(GetTree().CreateTimer(1.5), SceneTreeTimer.SignalName.Timeout);
+        await ToSignal(GetTree().CreateTimer(Argument("internet") is null ? 1.5 : 8), SceneTreeTimer.SignalName.Timeout);
         // Fenêtre cachée : sans ceci, on enregistrerait une image ancienne.
         RenderingServer.ForceDraw();
         var error = GetViewport().GetTexture().GetImage().SavePng(path);
@@ -636,6 +643,8 @@ public sealed partial class Main : Node
         _game = null;
         ShowMenu();
     }
+
+    public override void _ExitTree() => CloseOnline();
 
     private void Quit()
     {

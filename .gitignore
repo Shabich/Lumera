@@ -42,4 +42,4 @@ vues/*.png
 gallery/cache/
 
 # SDK Epic Online Services : téléchargé sur le portail Epic, jamais dans Git.
-/lib/eos/
+/lib/

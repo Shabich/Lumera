@@ -20,7 +20,9 @@ public sealed partial class Main
             foreach (var line in _game.Companions()) box.AddChild(Centered(new Label { Text = line }));
         }
 
-        box.AddChild(Centered(Theming.Title("Mes amis")));
+        OnlineSection(box);
+
+        box.AddChild(Centered(Theming.Title("Amis de mes mondes")));
         // Une personne n'apparaît qu'une fois, même si elle est de plusieurs mondes.
         var known = new Dictionary<string, (string Name, List<WorldEntry> Worlds)>();
         foreach (var world in WorldCatalog.List(WorldsFolder))
@@ -64,6 +66,7 @@ public sealed partial class Main
             }
             AddButton(row, "Retirer", () =>
             {
+                _online?.Friends.Remove(OnlineFriends.CodeOf(key));
                 foreach (var world in friend.Worlds)
                 {
                     var folder = Path.Combine(WorldsFolder, world.Folder);
@@ -110,6 +113,7 @@ public sealed partial class Main
         {
             IdentityArchive.Import(DataFolder, file, _password);
             _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
+            RestartOnline();
             return "Identité importée. L'ancienne est gardée de côté.";
         }));
         AddButton(box, "Retour", () => ShowFriends());

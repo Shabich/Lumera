@@ -432,3 +432,14 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Golem-montagne : abandonné à la demande de l'utilisateur (30/12), après deux essais refusés. Ne pas y revenir sans demande.
 - Monument du golem endormi retiré du jeu à la demande de l'utilisateur (la créature golem-montagne reste, pour les légendaires).
 - Fée-dragon en huit couleurs (la rouge retirée), baleine solide ; icônes 3D des parures dans le sac.
+
+## Jeu par Internet avec Epic (30 décembre)
+
+- Écran « Amis » : code ami, ajout, qui est en ligne, inviter, rejoindre, retirer. Liaison par Epic (Device ID,
+  salons, paquets directs ou relais), derrière une couche remplaçable ; le réseau local n'a pas changé.
+- Par Internet, seuls les membres du monde et les amis entrent ; le code d'invitation ne sert qu'en réseau local.
+  Les autres sont mis hors du salon après 10 s et refusés par la partie. Testé avec un faux service.
+- Essayé avec le vrai service sur un Mac : connexion, salon, recherche, insigne de membre, et une partie entière
+  par les paquets Epic en boucle sur soi-même. Export macOS lancé : connecté avec les clés incluses.
+- Jamais essayé : deux ordinateurs, le relais, l'exclusion réelle d'un salon, Windows et Linux.
+

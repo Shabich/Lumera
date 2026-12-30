@@ -10,7 +10,7 @@ public sealed record Welcome(
 /// <summary>Côté invité. Le monde n'existe qu'après le message de bienvenue (il faut la graine).</summary>
 public sealed class ClientSession : Session
 {
-    private readonly Connection _link;
+    private readonly ILink _link;
     private int _id;
     private World? _world;
     private bool _backedUp;
@@ -26,7 +26,7 @@ public sealed class ClientSession : Session
     private string _code = "", _name = "";
     private int _look;
 
-    private ClientSession(Connection link, Identity identity) => (_link, _identity) = (link, identity);
+    private ClientSession(ILink link, Identity identity) => (_link, _identity) = (link, identity);
 
     /// <summary>Le code ne sert que la première fois : ensuite l'identité suffit.</summary>
     public static async Task<ClientSession> ConnectAsync(
@@ -43,14 +43,12 @@ public sealed class ClientSession : Session
             client.Dispose();
             throw;
         }
-        var session = new ClientSession(new Connection(client, Protocol.MaxMessage), identity ?? Identity.Create())
-        {
-            _code = code.Trim(),
-            _name = Protocol.CleanName(name),
-            _look = look,
-        };
-        return session;
+        return Over(new Connection(client, Protocol.MaxMessage), code, name, identity, look);
     }
+
+    /// <summary>La même partie, sur une liaison déjà ouverte (Internet).</summary>
+    public static ClientSession Over(ILink link, string code, string name, Identity? identity = null, int look = 0) =>
+        new(link, identity ?? Identity.Create()) { _code = code.Trim(), _name = Protocol.CleanName(name), _look = look };
 
     /// <summary>Se présente en signant le nombre envoyé par l'hôte.</summary>
     private void Hello(byte[] challenge) => _link.Send(Protocol.Build(Msg.Hello, w =>

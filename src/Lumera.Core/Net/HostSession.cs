@@ -9,9 +9,11 @@ namespace Lumera.Core.Net;
 /// <summary>L'hôte arbitre : il vérifie chaque demande, l'applique à son monde puis la transmet.</summary>
 public sealed class HostSession : Session
 {
-    private sealed class Guest(Connection link)
+    private sealed class Guest(ILink link)
     {
-        public readonly Connection Link = link;
+        public readonly ILink Link = link;
+        /// <summary>Arrivé par Internet : le code d'invitation ne suffit pas, il faut être membre ou ami.</summary>
+        public bool Outside;
         public Veilleur? Player;
         /// <summary>Quand il s'est couché pour la dernière fois.</summary>
         public long? LayDown;
@@ -46,6 +48,8 @@ public sealed class HostSession : Session
     private readonly World _world;
     private readonly TcpListener _listener;
     private readonly List<Guest> _guests = [];
+    /// <summary>Autres portes d'entrée que le réseau local (par exemple Internet).</summary>
+    private readonly List<ILinkSource> _sources = [];
     private readonly Dictionary<ChunkPos, long> _dates;
     private bool _backedUp;
     private readonly Veilleur _self;
@@ -74,6 +78,15 @@ public sealed class HostSession : Session
         _listener = new TcpListener(address, port);
         _listener.Start();
     }
+
+    /// <summary>
+    /// Accepte aussi les veilleurs qui arrivent par ce chemin (Internet) : membres du monde et amis seulement.
+    /// La session le ferme avec elle.
+    /// </summary>
+    public void Listen(ILinkSource source) => _sources.Add(source);
+
+    /// <summary>Une identité de confiance (un ami) entre sans code d'invitation.</summary>
+    public Func<string, bool>? Trusted { get; set; }
 
     /// <summary>Code d'invitation sans caractères ambigus.</summary>
     public static string NewCode() =>
@@ -124,13 +137,12 @@ public sealed class HostSession : Session
         {
             var client = _listener.AcceptTcpClient();
             if (_guests.Count >= Protocol.MaxPlayers + 2) client.Close();
-            else
-            {
-                var guest = new Guest(new Connection(client, Protocol.MaxFromGuest));
-                _guests.Add(guest);
-                guest.Link.Send(Protocol.Build(Msg.Challenge, w => w.WriteBytes(guest.Nonce)));
-            }
+            else Greet(new Connection(client, Protocol.MaxFromGuest));
         }
+        foreach (var source in _sources)
+            while (source.TryAccept(out var link))
+                if (_guests.Count >= Protocol.MaxPlayers + 2) link.Dispose();
+                else Greet(link, outside: true);
 
         var reading = Stopwatch.GetTimestamp();
         var syncing = 0.0;
@@ -169,6 +181,13 @@ public sealed class HostSession : Session
             _lastTime = DateTime.UtcNow;
             Broadcast(Protocol.Build(Msg.Time, w => { w.Write(timeOfDay); w.Write(Rain); w.Write(_world.SailTime); }));
         }
+    }
+
+    private void Greet(ILink link, bool outside = false)
+    {
+        var guest = new Guest(link) { Outside = outside };
+        _guests.Add(guest);
+        guest.Link.Send(Protocol.Build(Msg.Challenge, w => w.WriteBytes(guest.Nonce)));
     }
 
     private void Handle(Guest guest, byte[] message, double timeOfDay)
@@ -329,7 +348,8 @@ public sealed class HostSession : Session
         var look = same ? r.ReadInt32() : 0;
         // La signature prouve que l'invité détient la clé privée de l'identité annoncée.
         var proven = key.Length <= 200 && Identity.Verify(key, Protocol.Proof("invite", guest.Nonce), signature);
-        var member = proven && Members.Contains(key);
+        var known = proven && Members.Contains(key);
+        var member = known || proven && Trusted?.Invoke(key) == true;
         // Il revient après une coupure : son ancien personnage, resté là, s'en va.
         if (member)
             foreach (var ghost in _guests.Where(g => g != guest && g.Player is not null && g.Key == key).ToArray())
@@ -340,6 +360,8 @@ public sealed class HostSession : Session
             reason = $"Versions différentes (hôte {GameInfo.Version}, toi {version}). Mettez le jeu à jour.";
         else if (!proven)
             reason = "Identité invalide.";
+        else if (!member && guest.Outside)
+            reason = "Ton ami doit d'abord t'ajouter à sa liste, avec ton code ami.";
         else if (!member && !CryptographicOperations.FixedTimeEquals(
                      Encoding.UTF8.GetBytes(code.ToUpperInvariant()), Encoding.UTF8.GetBytes(Code)))
             reason = "Code d'invitation incorrect.";
@@ -359,7 +381,7 @@ public sealed class HostSession : Session
 
         guest.Key = key;
         // Ajouté une seule fois : la prochaine fois, plus besoin de code.
-        if (!member) Members.Add(key, name);
+        if (!known) Members.Add(key, name);
         var player = new Veilleur { Id = _nextId++, Name = name, Look = look, X = _self.X, Y = _self.Y, Z = _self.Z };
         guest.Link.Send(Protocol.Build(Msg.Welcome, w =>
         {
@@ -899,6 +921,8 @@ public sealed class HostSession : Session
     {
         _listener.Stop();
         foreach (var guest in _guests) guest.Link.Dispose();
+        foreach (var source in _sources) source.Dispose();
+        _sources.Clear();
         _guests.Clear();
         Others.Clear();
     }
