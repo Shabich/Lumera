@@ -211,7 +211,7 @@ public static partial class Creatures
             SleepLift = 0,
             Moves = (limb, anim, t) => limb != Limb.Head ? default(LimbPose)
                 : anim == Anim.Curieux ? new LimbPose(0.6f * (1 - Snap(t * 6)), 0)
-                : anim == Anim.Sommeil ? new LimbPose(0.02f, 0) : new LimbPose(0.22f + Sn(t * 1.1f) * 0.1f, 0),
+                : anim == Anim.Sommeil ? new LimbPose(0.02f, 0) : new LimbPose(0.22f + Sn(t * 1.1f) * 0.14f, 0),
             Bob = (_, _) => 0,
         };
     }

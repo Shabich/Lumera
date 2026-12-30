@@ -2,6 +2,127 @@
 
 Fait le 30/12, espèce par espèce. Les boss sont mis de côté.
 
+## Tableau de complétude (toutes les créatures modélisées)
+
+**Mis de côté (boss, combat pas encore fait)** : Léviathan, Golem-montagne, Guivre des cavernes, Harpie d'orage,
+Léviathan des nuages, Hydre des roseaux. Le **Veilleur** n'est pas une créature sauvage : c'est toi et tes amis.
+Les robes (fée-dragon, Kitsa, Nélis…) se répartissent d'après le numéro de la bête.
+
+**Comment c'est mesuré** (`tests/Lumera.Tests/CompletenessTests.cs` et une simulation à part) : « Vue en 1 min » est la
+chance de la croiser pendant une minute passée dans son meilleur coin, dans un monde neuf / un monde d'avant.
+C'est une simulation avec un joueur immobile : en jeu, les chiffres peuvent différer.
+
+- Voix : un cri à elle, en quatre variantes. Douleur et mort : un son par famille, plus aigu ou grave selon la taille.
+- Animations : repos, déplacement et fuite pour toutes ; une pose d'attaque pour celles qui attaquent.
+- La galerie montre pour chacune : vie, dégâts, vitesse, lieu, moment, comportement, butin.
+
+| Créature | Vue en 1 min, monde neuf / ancien | Voix propre | Douleur et mort | Repos, déplacement, fuite, attaque | Vie | Dégâts/s | Lieu | Moment |
+|---|---|---|---|---|---|---|---|---|
+| Cerf-lanterne | 100 % / 83 % | oui | oui (Bete) | oui (pas d'attaque) | 6 | — | prés | jour et nuit |
+| Pelotin | 83 % / 83 % | oui | oui (Menue) | oui (pas d'attaque) | 3 | — | prés | jour et nuit |
+| Veilleur | joueur | oui | oui (Personne) | oui (pas d'attaque) | 8 | — | c'est toi, et tes amis | jour et nuit |
+| Fée-dragon | 50 % / 50 % | oui | oui (Reptile) | oui | 9 | 1,5 | prés, jungle et pics (rare) ; la flûte à dragon l'appelle | jour et nuit |
+| Drake des parois | 83 % / 58 % | oui | oui (Reptile) | oui | 10 | 3 | prés, jungle et pics (rare) | jour et nuit |
+| Balancin | 100 % / 100 % | oui | oui (Menue) | oui (pas d'attaque) | 3 | — | mousse de la jungle | jour et nuit |
+| Fouisseur d'ambre | 100 % / 100 % | oui | oui (Menue) | oui (pas d'attaque) | 3 | — | sable des canyons | jour et nuit |
+| Rôdeur d'ombre | 100 % / 100 % | oui | oui (Bete) | oui | 4 | 2,5 | sous terre ; en surface la nuit | jour et nuit |
+| Kitsa | 100 % / 100 % | oui | oui (Personne) | oui (pas d'attaque) | 8 | — | villages dans les arbres, navires marchands | jour et nuit |
+| Orque des lagons | 100 % / 100 % | oui | oui (Aquatique) | oui | 14 | 3 | au large | jour et nuit |
+| Basilic | 50 % / 61 % | oui | oui (Reptile) | oui | 12 | 1 | canyons d'ambre | jour et nuit |
+| Cabri de brume | 100 % / 100 % | oui | oui (Bete) | oui | 4 | 1 | herbe des pics de brume | jour et nuit |
+| Dragon carmin | 56 % / 67 % | oui | oui (Reptile) | oui | 30 | 4 | ciel des pics de brume (très rare) | jour et nuit |
+| Carpe-lune | 100 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 1 | — | lacs, en banc | jour et nuit |
+| Nélis | 100 % / 100 % | oui | oui (Personne) | oui (pas d'attaque) | 8 | — | villages lacustres, bateaux de pêche | jour et nuit |
+| Méduse de vent | 100 % / 100 % | oui | oui (Aquatique) | oui | 3 | 0,8 | en l'air, au-dessus des prés, de la jungle et de l'eau | jour et nuit |
+| Tortue-jardin | 56 % / 58 % | oui | oui (Bete) | oui (pas d'attaque) | 14 | — | prés (rare) | jour et nuit |
+| Golem de mousse | 67 % / 33 % | oui | oui (Pierre) | oui | 20 | 3 | jungle (rare) | jour et nuit |
+| Baleine céleste | 100 % / 83 % | oui | oui (Grande) | oui (pas d'attaque) | 40 | — | très haut dans le ciel (rare) | jour et nuit |
+| Colosse d'ombre | 39 % / 33 % | oui | oui (Grande) | oui | 18 | 5 | grandes salles sous terre (rare) | jour et nuit |
+| Étincelle des récifs | 100 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 1 | — | mer | jour et nuit |
+| Hippocampe de verre | 100 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 2 | — | mer | jour et nuit |
+| Plumet des nuages | 100 % / 100 % | oui | oui (Oiseau) | oui (pas d'attaque) | 1 | — | haut dans le ciel, près des îles | jour et nuit |
+| Orune | 100 % / 100 % | oui | oui (Personne) | oui (pas d'attaque) | 14 | — | villages des vallées | jour et nuit |
+| Aïran | 100 % / 100 % | oui | oui (Personne) | oui (pas d'attaque) | 8 | — | villages du ciel | jour et nuit |
+| Aiguillette d'argent | 100 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 1 | — | mer profonde | jour et nuit |
+| Requin-marteau | 100 % / 100 % | oui | oui (Aquatique) | oui | 9 | 4 | mer profonde | jour et nuit |
+| Crabe corail | 100 % / 100 % | oui | oui (Insecte) | oui (pas d'attaque) | 3 | — | fond de la mer et des lacs | jour et nuit |
+| Mousseron | 83 % / 83 % | oui | oui (Menue) | oui (pas d'attaque) | 2 | — | prés | jour et nuit |
+| Renard-braise | 67 % / 67 % | oui | oui (Bete) | oui (pas d'attaque) | 3 | — | prés | jour et nuit |
+| Hibou-écorce | 83 % / 78 % | oui | oui (Oiseau) | oui (pas d'attaque) | 2 | — | prés | jour et nuit |
+| Lièvre-pissenlit | 83 % / 83 % | oui | oui (Menue) | oui (pas d'attaque) | 2 | — | prés | jour et nuit |
+| Ours-ruche | 50 % / 67 % | oui | oui (Grande) | oui | 12 | 3 | prés (rare) | jour et nuit |
+| Cerf-cerisier | 58 % / 83 % | oui | oui (Bete) | oui | 7 | 3,5 | prés | jour et nuit |
+| Écureuil-planeur | 92 % / 83 % | oui | oui (Menue) | oui (pas d'attaque) | 2 | — | prés | jour et nuit |
+| Papillon-vitrail | 100 % / 56 % | oui | oui (Insecte) | oui (pas d'attaque) | 1 | — | prés | jour et nuit |
+| Panthère-liane | 100 % / 100 % | oui | oui (Bete) | oui | 6 | 2,8 | jungle | jour et nuit, ne chasse que la nuit |
+| Paresseux-jardin | 100 % / 100 % | oui | oui (Bete) | oui (pas d'attaque) | 6 | — | jungle | jour et nuit |
+| Grenouille-cloche | 100 % / 100 % | oui | oui (Menue) | oui (pas d'attaque) | 2 | — | jungle | jour et nuit |
+| Toucan-lanterne | 100 % / 100 % | oui | oui (Oiseau) | oui (pas d'attaque) | 2 | — | jungle | jour et nuit |
+| Serpent-arc à plumes | 78 % / 100 % | oui | oui (Reptile) | oui | 6 | 2 | jungle | jour et nuit |
+| Gorille de pierre moussue | 67 % / 89 % | oui | oui (Grande) | oui | 12 | 1,6 | jungle (rare) | jour et nuit |
+| Lézard-cristal | 83 % / 78 % | oui | oui (Reptile) | oui (pas d'attaque) | 3 | — | canyons d'ambre | jour et nuit |
+| Scorpion d'ambre | 72 % / 83 % | oui | oui (Insecte) | oui | 5 | 1,2 | canyons d'ambre | jour et nuit |
+| Vautour-voile | 83 % / 89 % | oui | oui (Oiseau) | oui (pas d'attaque) | 3 | — | canyons d'ambre | jour et nuit |
+| Bélier-roc | 83 % / 78 % | oui | oui (Bete) | oui | 7 | 3 | canyons d'ambre | jour et nuit |
+| Ver des sables | 72 % / 67 % | oui | oui (Insecte) | oui | 7 | 3 | canyons d'ambre | jour et nuit |
+| Fennec-écho | 78 % / 78 % | oui | oui (Menue) | oui (pas d'attaque) | 3 | — | canyons d'ambre | jour et nuit |
+| Yéti doux | 33 % / 56 % | oui | oui (Grande) | oui | 12 | 1,5 | pics de brume (rare) | jour et nuit |
+| Chèvre-nuage | 94 % / 94 % | oui | oui (Bete) | oui | 4 | 1,5 | pics de brume | jour et nuit |
+| Aigle-tonnerre | 94 % / 94 % | oui | oui (Oiseau) | oui | 8 | 3 | pics de brume | jour et nuit |
+| Loup de givre | 89 % / 94 % | oui | oui (Bete) | oui | 4 | 2 | pics de brume | jour et nuit, ne chasse que la nuit |
+| Salamandre de brume | 94 % / 94 % | oui | oui (Reptile) | oui | 3 | 1 | pics de brume | jour et nuit |
+| Cygne-lune | 83 % / 100 % | oui | oui (Oiseau) | oui | 3 | 2 | lacs | jour et nuit |
+| Loutre-perle | 100 % / 100 % | oui | oui (Menue) | oui (pas d'attaque) | 3 | — | lacs | jour et nuit |
+| Libellule géante | 100 % / 100 % | oui | oui (Insecte) | oui (pas d'attaque) | 1 | — | lacs | jour et nuit |
+| Axolotl royal | 100 % / 100 % | oui | oui (Menue) | oui (pas d'attaque) | 2 | — | lacs | jour et nuit |
+| Héron-roseau | 100 % / 100 % | oui | oui (Oiseau) | oui (pas d'attaque) | 3 | — | lacs | jour et nuit |
+| Raie-manteau | 83 % / 100 % | oui | oui (Aquatique) | oui | 8 | 1,5 | mer | jour et nuit |
+| Pieuvre des récifs | 83 % / 83 % | oui | oui (Aquatique) | oui | 5 | 0,5 | mer | jour et nuit |
+| Murène-ruban | 100 % / 100 % | oui | oui (Aquatique) | oui | 4 | 3 | mer | jour et nuit |
+| Tortue marine | 83 % / 89 % | oui | oui (Aquatique) | oui (pas d'attaque) | 9 | — | mer | jour et nuit |
+| Dauphin-comète | 78 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 7 | — | mer | jour et nuit |
+| Poisson-lanterne des abysses | 100 % / 100 % | oui | oui (Aquatique) | oui | 3 | 0,5 | mer | jour et nuit |
+| Homard-forteresse | 50 % / 50 % | oui | oui (Insecte) | oui | 10 | 2 | mer (rare) | jour et nuit |
+| Léviathan | boss : pas encore | oui | oui (Grande) | oui | 35 | — | pas encore dans le monde (boss) | — |
+| Raie des nuages | 50 % / 83 % | oui | oui (Grande) | oui | 8 | 1,5 | ciel | jour et nuit |
+| Colibri-prisme | 50 % / 83 % | oui | oui (Oiseau) | oui (pas d'attaque) | 1 | — | ciel | jour et nuit |
+| Panthère ailée | 58 % / 50 % | oui | oui (Bete) | oui | 10 | 4 | ciel | jour et nuit |
+| Ballonneau | 83 % / 67 % | oui | oui (Menue) | oui (pas d'attaque) | 2 | — | ciel | jour et nuit |
+| Phénix | 33 % / 22 % | oui | oui (Oiseau) | oui | 16 | 2 | ciel (rare) | jour et nuit |
+| Chauve-souris velours | 78 % / 78 % | oui | oui (Menue) | oui | 2 | 1,5 | grottes | jour et nuit |
+| Taupe-géode | 72 % / 78 % | oui | oui (Menue) | oui (pas d'attaque) | 3 | — | grottes | jour et nuit |
+| Araignée tisse-lumière | 50 % / 78 % | oui | oui (Insecte) | oui | 4 | 0,7 | grottes | jour et nuit |
+| Feu-follet | 72 % / 72 % | oui | oui (Esprit) | oui | 2 | 0,5 | grottes | jour et nuit dans les grottes, la nuit dans les prés |
+| Tortue-montagne | 33 % / 33 % | oui | oui (Grande) | oui (pas d'attaque) | 24 | — | prés (rare) | jour et nuit |
+| Golem-montagne | boss : pas encore | oui | oui (Pierre) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
+| Guivre des cavernes | boss : pas encore | oui | oui (Reptile) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
+| Harpie d'orage | boss : pas encore | oui | oui (Oiseau) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
+| Léviathan des nuages | boss : pas encore | oui | oui (Grande) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
+| Hydre des roseaux | boss : pas encore | oui | oui (Reptile) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
+| Songecreux | 33 % / 67 % | oui | oui (Esprit) | oui | 14 | 3,5 | en surface, loin des lampes | la nuit seulement |
+| Chuchoteur | 50 % / 50 % | oui | oui (Esprit) | oui | 3 | 0,8 | en surface, loin des lampes | la nuit seulement |
+| Pantin | 39 % / 50 % | oui | oui (Esprit) | oui | 5 | 2,5 | en surface, loin des lampes | la nuit seulement |
+| Mange-rêves | 75 % / 42 % | oui | oui (Esprit) | oui | 9 | 2,5 | en surface, loin des lampes | la nuit seulement |
+| Brame-nuit | 56 % / 50 % | oui | oui (Esprit) | oui | 9 | 5 | en surface, loin des lampes | la nuit seulement |
+| Main rampante | 67 % / 56 % | oui | oui (Esprit) | oui | 2 | 1 | en surface, loin des lampes | la nuit seulement |
+| Écumeur | 100 % / 100 % | oui | oui (Personne) | oui | 5 | 2,5 | navires pirates, loin du départ | jour et nuit |
+| Capitaine écumeur | 100 % / 100 % | oui | oui (Personne) | oui | 12 | 2 | navires pirates, loin du départ | jour et nuit |
+| Méduse-cathédrale | 67 % / 67 % | oui | oui (Aquatique) | oui (pas d'attaque) | 12 | — | grands fonds : forêts de varech, jardins des fonds, fosses (rare) | jour et nuit |
+| Nautile à spirale | 100 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 5 | — | grands fonds : récifs de corail, forêts de varech, champs de coquilles, jardins des fonds | jour et nuit |
+| Dragon de varech | 100 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 6 | — | grands fonds : récifs de corail, forêts de varech | jour et nuit |
+| Bénitier dormeur | 100 % / 100 % | oui | oui (Pierre) | oui | 10 | 2,5 | grands fonds : champs de coquilles | jour et nuit |
+| Limace de soie | 92 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 3 | — | grands fonds : récifs de corail, champs de coquilles, jardins des fonds | jour et nuit |
+| Bernard-citadelle | 92 % / 92 % | oui | oui (Insecte) | oui (pas d'attaque) | 18 | — | grands fonds : récifs de corail, champs de coquilles, jardins des fonds | jour et nuit |
+| Oursin-astre | 92 % / 92 % | oui | oui (Insecte) | oui | 6 | 1,2 | grands fonds : récifs de corail, champs de coquilles, fosses | jour et nuit |
+| Calmar d'encre | 92 % / 83 % | oui | oui (Aquatique) | oui | 7 | 1 | grands fonds : jardins des fonds, fosses | jour et nuit |
+| Anguille-foudre | 100 % / 100 % | oui | oui (Aquatique) | oui | 6 | 3 | grands fonds : forêts de varech, fosses | jour et nuit |
+| Scaphandre errant | 75 % / 100 % | oui | oui (Pierre) | oui | 14 | 3,2 | grands fonds, près des épaves | jour et nuit |
+| Ver des cheminées | 100 % / 67 % | oui | oui (Aquatique) | oui | 8 | 1,6 | grands fonds : fosses | jour et nuit |
+| Baudroie-lanterne | 92 % / 100 % | oui | oui (Aquatique) | oui | 10 | 3,4 | grands fonds : fosses | jour et nuit |
+| Chapelet des gouffres | 83 % / 83 % | oui | oui (Aquatique) | oui | 8 | 0,8 | grands fonds : jardins des fonds, fosses | jour et nuit |
+| Raie-constellation | 92 % / 92 % | oui | oui (Aquatique) | oui (pas d'attaque) | 14 | — | grands fonds : champs de coquilles, jardins des fonds | jour et nuit |
+| Lampyre des fonds | 100 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 1 | — | grands fonds : récifs de corail, forêts de varech, jardins des fonds, fosses | jour et nuit |
+
 ## Ce qui a été vérifié, et comment
 
 - **Tests automatiques, pour les 89 espèces** (`tests/Lumera.Tests/SpeciesTests.cs`) : elle se déplace sans

@@ -81,9 +81,20 @@ public static partial class Creatures
 
     private static Vector3 V(float x, float y, float z) => new(x, y, z);
 
+    /// <summary>
+    /// Celles qui nagent ou flottent sans pattes font le même geste en avançant et à l'arrêt :
+    /// au repos, il est seulement plus lent, et l'on voit la différence.
+    /// </summary>
+    private static double Calm(Species s, Anim anim, double t) => anim == Anim.Repos && s is Species.Carpe or Species.Meduse or
+        Species.Baleine or Species.Etincelle or Species.Hippocampe or Species.Aiguillette or Species.Requin or
+        Species.MeduseCathedrale or Species.NautileSpirale or Species.DragonVarech or Species.Benitier or Species.Nudibranche or
+        Species.OursinAstre or Species.CalmarEncre or Species.AnguilleFoudre or Species.VerCheminee or Species.BaudroieLanterne or
+        Species.ChapeletGouffres or Species.RaieConstellation or Species.Lampyre ? t * 0.55 : t;
+
     /// <summary>Hauteur du modèle entier : respiration, bonds, couché pour dormir.</summary>
     public static float Lift(Species s, Anim anim, double t)
     {
+        t = Calm(s, anim, t);
         if (Attacking(s, anim) && AttackLift(s, (float)t) is { } leap) return leap;
         if (anim == Anim.Riposte) anim = Anim.Curieux; // la même posture d'attaque
         var f = (float)t;
@@ -301,6 +312,7 @@ public static partial class Creatures
 
     public static LimbPose Pose(Species s, Limb limb, Anim anim, double t)
     {
+        t = Calm(s, anim, t);
         if (Attacking(s, anim) && Attack(s, limb, (float)t) is { } strike) return strike;
         if (anim == Anim.Riposte) anim = Anim.Curieux; // la même posture d'attaque
         var f = (float)t;
@@ -347,7 +359,13 @@ public static partial class Creatures
             var trot = anim == Anim.Fuite ? 18f : 9f;
             var still = anim is Anim.Curieux or Anim.Repos or Anim.Sommeil;
             if (limb is Limb.ArmL or Limb.ArmR)
-                return anim == Anim.Curieux ? new(MathF.Max(0, MathF.Sin(f * 5 + (limb == Limb.ArmL ? 0 : 2))) * 0.6f, 0) : default;
+                return anim switch
+                {
+                    Anim.Curieux => new(MathF.Max(0, MathF.Sin(f * 5 + (limb == Limb.ArmL ? 0 : 2))) * 0.6f, 0),
+                    // Au repos, une pince puis l'autre se lève un peu.
+                    Anim.Repos => new(MathF.Max(0, MathF.Sin(f * 1.6f + (limb == Limb.ArmL ? 0 : 3))) * 0.25f, 0),
+                    _ => default,
+                };
             if (still || limb is not (Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR)) return default;
             var phase = limb is Limb.LegFL or Limb.LegBR ? 0 : MathF.PI;
             var out_ = limb is Limb.LegFL or Limb.LegBL ? -1 : 1;
@@ -928,7 +946,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                     continue;
                 if (NearLight(world, x, y, z)) break;
                 // Rarement, dans une grande salle, c'est le colosse qui s'éveille.
-                var great = random.Next(6) == 0 && !_creatures.Any(c => c.Species == Species.Colosse) &&
+                var great = random.Next(ColossusDraw) == 0 && !_creatures.Any(c => c.Species == Species.Colosse) &&
                     Enumerable.Range(1, 3).All(up => Free(world, x, y + up, z));
                 Add(great ? Species.Colosse : Species.Rodeur, x + 0.5, y, z + 0.5);
                 return;
