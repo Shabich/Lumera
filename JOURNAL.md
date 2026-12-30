@@ -444,3 +444,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
   par les paquets Epic en boucle sur soi-même. Export macOS lancé : connecté avec les clés incluses.
 - Jamais essayé : deux ordinateurs, le relais, l'exclusion réelle d'un salon, Windows et Linux.
 
+- Vues : 130 photos rangées par biome et par lieu.
