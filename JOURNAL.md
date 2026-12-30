@@ -419,3 +419,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Monuments d'Yshael (arbre creux, renarde) et d'Oumé (coupole et Mère des eaux) bâtis ; les quatre sanctuaires sont dans le jeu et l'onglet Monuments. Vus en photo, pas parcourus à la main.
 - Minerais en filons, par strates (nouveaux mondes seulement). Pas vérifié en jouant.
 - Chat (Entrée) entre joueurs. Pas essayé à deux fenêtres.
+- Musiques composées (24 morceaux) et cris des créatures. Personne ne les a encore écoutés.
