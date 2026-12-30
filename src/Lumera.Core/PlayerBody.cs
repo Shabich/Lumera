@@ -130,6 +130,22 @@ public sealed class PlayerBody
         return false;
     }
 
+    /// <summary>De combien monter pour passer le bord devant soi (moins de deux blocs), ou null s'il est trop haut.</summary>
+    private double? Ledge(Func<BlockPos, Block?> blockAt, double dirX, double dirZ)
+    {
+        var (x, y, z) = (X, Y, Z);
+        double? found = null;
+        for (var rise = 0.25; rise <= 1.8 && found is null; rise += 0.25)
+        {
+            (X, Y, Z) = (x, y + rise, z);
+            if (Collides(blockAt)) break; // un plafond au-dessus de la tête
+            (X, Z) = (x + dirX * 0.4, z + dirZ * 0.4);
+            if (!Collides(blockAt)) found = rise;
+        }
+        (X, Y, Z) = (x, y, z);
+        return found;
+    }
+
     /// <summary>Posé sur un sol qui n'est pas fait de blocs (le dos d'une baleine).</summary>
     public void Land(double y)
     {
@@ -232,6 +248,11 @@ public sealed class PlayerBody
         Climbing = drake && wall && length > 0.1 && !input.Down;
         if (Climbing) VelocityY = 6.5;
         Climbing |= liana;
+        // Sortir de l'eau : en poussant contre la berge avec Espace, on se hisse dessus.
+        if (wall && !flying && input.Jump && length > 0.1 && Wet() && Ledge(blockAt, input.X / length, input.Z / length) is { } rise)
+            VelocityY = Math.Sqrt(2 * 28 * (rise + 0.3));
+        bool Wet() => inWater ||
+            blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y - 0.1), (int)Math.Floor(Z))) is { } under && Blocks.IsWater(under);
         OnGround = false;
         if (Move(blockAt, 1, VelocityY * dt))
         {
