@@ -57,6 +57,8 @@ public sealed partial class TerrainGenerator
                 Block.Anemone, Block.Clochette, Block.GrandeFeuille, Block.Corolle, Block.Mycene, Block.HerbeHaute,
                 Block.PlanteMachoire, Block.HerbeNuage, Block.FleurAzur, Block.Roseau, Block.ChampignonPhare,
                 Block.Algue, Block.HerbeMarine, Block.CorailRose, Block.CorailBleu, Block.CorailBraise, Block.EtoileDeMer, Block.Coquillage,
+                // Les frondes du varech tiennent à leur tige, sur le côté : elles ne reposent sur rien.
+                Block.EventailAbyssal, Block.AnemoneMarine, Block.PlumeDeMer, Block.VersTubes, Block.CorailTube, Block.PerleGeante,
             };
             string[] pieces = ["Rocher", "Galets", "Grand champignon", "Grappe de cristaux", "Stalagmite", "Touffe", "Haute fleur", "Parterre", "Buisson"];
             foreach (var family in Kit.Families)

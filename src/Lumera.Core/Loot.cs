@@ -88,6 +88,16 @@ public sealed partial class Wildlife
         [Species.DauphinComete] = Fishy(7, Meat(1, 3), Hide(0.5)),
         [Species.Leviathan] = Reptile(35, 8, 10, Fang(0.9, 4), Gem(Block.Lunargent, 0.7, 1, 4)),
 
+        // Les abysses.
+        [Species.MeduseCathedrale] = new(12, Of(Items.Nectar, 0.8, 1, 3), Of(Abysses.Perle, 0.3)),
+        [Species.NautileSpirale] = new(5, Of(Abysses.Perle, 0.25), Gem(Block.Nacre, 0.8, 1, 3)),
+        [Species.DragonVarech] = new(6, Scale(1, 3), Gem(Block.FrondeVarech, 0.8, 1, 4)),
+        [Species.Nudibranche] = new(3, Of(Items.Pigment + 8, 0.7, 1, 2), Of(Items.Pigment + 4, 0.7, 1, 2)),
+        [Species.BernardCitadelle] = new(18, Meat(1, 3), Gem(Block.Nacre, 0.7, 2, 5), Of(Abysses.Doublon, 0.6, 1, 4)),
+
+        [Species.RaieConstellation] = new(14, Of(Abysses.Perle, 0.5), Scale(2, 4)),
+        [Species.Lampyre] = Fishy(1),
+
         // Le ciel.
         [Species.Plumet] = Bird(1, 1, 2),
         [Species.RaieNuages] = Game(8, 3, 0.7, Down(0.5, 1, 3)),
@@ -139,6 +149,13 @@ public sealed partial class Wildlife
         [Species.HomardForteresse] = [Meat(1, 3), Scale(1, 3)],
         [Species.MureneRuban] = [Scale(1, 2), Fang(0.3)],
         [Species.PoissonAbysses] = [Of(Items.Poisson, 0.5)],
+        [Species.Benitier] = [Gem(Block.Nacre, 0.8, 1, 3)],
+        [Species.Scaphandrier] = [Of(Abysses.Doublon, 0.8, 1, 4), Of(Abysses.Perle, 0.3)],
+        [Species.CalmarEncre] = [Of(Items.Poisson, 0.4)],
+        [Species.AnguilleFoudre] = [Meat(1, 2)],
+        [Species.VerCheminee] = [Gem(Block.VersTubes, 0.5, 1, 2)],
+        [Species.BaudroieLanterne] = [Meat(1, 3), Of(Abysses.Perle, 0.4)],
+        [Species.ChapeletGouffres] = [Of(Items.Nectar, 0.6, 1, 2)],
     };
 
     public static int Health(Species s) => Monsters.TryGetValue(s, out var menace) ? menace.Health : Preys[s].Health;

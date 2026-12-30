@@ -6,7 +6,7 @@ public sealed record Recipe(int Result, int Count, (int Item, int Count)[] Needs
 
 public static class Recipes
 {
-    public static readonly IReadOnlyList<Recipe> List = [.. Basics(), .. Essential(), .. Kit.Recipes(), .. Arms.Recipes()];
+    public static readonly IReadOnlyList<Recipe> List = [.. Basics(), .. Essential(), .. Kit.Recipes(), .. Arms.Recipes(), .. Abysses.Recipes()];
 
     private static IEnumerable<Recipe> Essential()
     {

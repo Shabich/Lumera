@@ -144,6 +144,7 @@ public static class Items
         for (var c = 0; c < Essentials.Colors; c++)
             items.Add(new(Pigment + c, $"Pigment {Essentials.ColorNames[c]}", "Sert à teindre l'enduit, la laine et le verre.", Tile.PigmentBlanc + c));
         items.AddRange(Arms.Items());
+        items.AddRange(Abysses.Items());
         return items.ToDictionary(i => i.Id);
     }
 
@@ -159,6 +160,7 @@ public static class Items
     private static (double Hardness, ToolKind Tool, int Required) Mining(Block block) => block switch
     {
         >= (Block)Kit.FirstId => Kit.Mining(Blocks.Get(block)),
+        _ when Abysses.Is(block) => Abysses.Mining(block),
         _ when Essentials.Is(block) => Essentials.Mining(block),
         Block.Pierre or Block.PierrePlume or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte or Block.CristalAzur => (2.5, ToolKind.Pickaxe, 1),
         Block.GresAmbre or Block.GresRose or Block.GresSombre => (2, ToolKind.Pickaxe, 1),

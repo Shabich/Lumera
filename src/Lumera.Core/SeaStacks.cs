@@ -20,6 +20,15 @@ public sealed partial class TerrainGenerator
         return (x, bed, z, 7 + (int)((r >> 16) % 14), 3 + (int)((r >> 22) % 3), (r >> 26) % 3 == 0);
     }
 
+    private bool NearStack(int x, int z, int margin)
+    {
+        static int Cell(int a) => (int)Math.Floor(a / (double)StackCell);
+        for (var cz = Cell(z - margin - 16); cz <= Cell(z + margin + 16); cz++)
+        for (var cx = Cell(x - margin - 16); cx <= Cell(x + margin + 16); cx++)
+            if (StackIn(cx, cz) is { } s && Math.Abs(s.X - x) < margin + 14 && Math.Abs(s.Z - z) < margin + 14) return true;
+        return false;
+    }
+
     private void PlaceStacks(Chunk chunk, int ox, int oz)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)StackCell);
@@ -50,8 +59,9 @@ public sealed partial class TerrainGenerator
     /// <summary>Une colonne posée sur le fond, qui s'affine en montant, au bord irrégulier.</summary>
     private void Pillar(Chunk chunk, int ox, int oz, int x, int z, int bed, int top, int radius)
     {
-        for (var dz = -radius - 2; dz <= radius + 2; dz++)
-        for (var dx = -radius - 2; dx <= radius + 2; dx++)
+        var reach = radius + (HasAbysses ? 10 : 2);
+        for (var dz = -reach; dz <= reach; dz++)
+        for (var dx = -reach; dx <= reach; dx++)
         {
             int lx = x + dx - ox, lz = z + dz - oz;
             if ((uint)lx >= 16 || (uint)lz >= 16) continue;
@@ -62,6 +72,8 @@ public sealed partial class TerrainGenerator
                 var rise = Math.Clamp((y - bed) / (double)Math.Max(1, top - bed), 0, 1);
                 // Large au pied, étroit à mi-hauteur, un chapeau un peu débordant.
                 var wide = radius + 1.5 - 2.5 * rise + (y >= top - 1 ? 1 : 0);
+                // Dans les mondes aux mers creusées, le pied s'évase au fond : pas de tuyau de 70 blocs.
+                if (HasAbysses && y < WorldConst.SeaLevel - 8) wide += Math.Min(8, (WorldConst.SeaLevel - 8 - y) * 0.13);
                 if (far > wide) continue;
                 chunk.Set(lx, y, lz, y == top ? Block.Herbe : Stone(y));
                 if (y != top) continue;

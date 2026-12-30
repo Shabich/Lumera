@@ -9,6 +9,21 @@ public static partial class Sounds
 
     private static short[] MakeVoice(Sound s) => s switch
     {
+        Sound.VoixMeduseCathedrale => Mix(3.0, 5000, (m, r) => { m.Bell(0, 196, 2.6, 0.8); m.Bell(0.5, 294, 2.2, 0.5); m.Bell(1.1, 392, 1.8, 0.4); }),
+        Sound.VoixNautileSpirale => Mix(0.9, 5000, (m, r) => { for (var i = 0; i < 4; i++) m.Tone(i * 0.16, 0.12, 420 - i * 60, 520 - i * 60, 0.9 - i * 0.15, 14); }),
+        Sound.VoixDragonVarech => Mix(1.1, 4500, (m, r) => { m.Flute(0, 660, 0.3, 0.7); m.Flute(0.26, 990, 0.22, 0.5); m.Flute(0.5, 830, 0.5, 0.6); }),
+        Sound.VoixBenitier => Mix(0.8, 8000, (m, r) => { m.Noise(r, 0, 0.06, 1400, 40); m.Tone(0, 0.5, 120, 80, 1, 7); m.Bell(0.12, 880, 0.6, 0.25); }),
+        Sound.VoixNudibranche => Mix(0.6, 3500, (m, r) => { m.Tone(0, 0.25, 700, 940, 0.8, 7); m.Tone(0.24, 0.3, 940, 760, 0.6, 7); }),
+        Sound.VoixBernardCitadelle => Mix(1.0, 8000, (m, r) => { for (var i = 0; i < 5; i++) m.Noise(r, i * 0.09, 0.03, 1800 - i * 120, 70); m.Bell(0.45, 523, 0.5, 0.35); }),
+        Sound.VoixOursinAstre => Mix(0.8, 6000, (m, r) => { for (var i = 0; i < 12; i++) m.Bell(i * 0.04, 1500 + r.Next(900), 0.16, 0.35); }),
+        Sound.VoixCalmarEncre => Mix(1.0, 6000, (m, r) => { m.Noise(r, 0, 0.5, 500, 6); m.Tone(0, 0.7, 210, 70, 0.9, 3); m.Tone(0.5, 0.3, 90, 180, 0.6, 9); }),
+        Sound.VoixAnguilleFoudre => Mix(0.9, 8500, (m, r) => { for (var i = 0; i < 9; i++) m.Noise(r, i * 0.06 + (i % 2) * 0.01, 0.025, 5000, 90); m.Tone(0, 0.6, 240, 260, 0.5, 4); }),
+        Sound.VoixScaphandrier => Mix(1.8, 9000, (m, r) => { m.Noise(r, 0, 0.6, 350, 4); m.Tone(0.1, 1.0, 75, 60, 0.9, 2.5); m.Bell(0.8, 147, 0.9, 0.5); for (var i = 0; i < 5; i++) m.Tone(1.1 + i * 0.11, 0.07, 300 + i * 80, 620 + i * 90, 0.45, 25); }),
+        Sound.VoixVerCheminee => Mix(1.2, 7000, (m, r) => { for (var i = 0; i < 10; i++) m.Tone(i * 0.1, 0.08, 130 + r.Next(90), 320 + r.Next(120), 0.8, 20); m.Noise(r, 0, 1.0, 900, 2); }),
+        Sound.VoixBaudroieLanterne => Mix(1.4, 5000, (m, r) => { m.Tone(0, 0.7, 55, 45, 1, 3); m.Noise(r, 0.5, 0.12, 700, 25); m.Bell(0.1, 1320, 1.1, 0.25); }),
+        Sound.VoixChapeletGouffres => Mix(1.8, 5500, (m, r) => { for (var i = 0; i < 6; i++) m.Bell(i * 0.19, 988 - i * 110, 0.9, 0.4); }),
+        Sound.VoixRaieConstellation => Mix(2.4, 4000, (m, r) => { m.Flute(0, 220, 1.0, 0.8); m.Flute(0.8, 330, 1.3, 0.6); m.Bell(1.0, 1760, 1.0, 0.15); }),
+        Sound.VoixLampyre => Mix(0.4, 7000, (m, r) => { for (var i = 0; i < 3; i++) m.Tone(i * 0.08, 0.05, 1800 + i * 300, 2300 + i * 300, 0.5, 40); }),
         Sound.VoixMeduse => Mix(1.6, 4500, (m, r) => { m.Bell(0, 1046, 1.4, 0.7); m.Bell(0.35, 1318, 1.2, 0.5); }),
         Sound.VoixTortue => Mix(0.9, 6000, (m, r) => { m.Tone(0, 0.35, 160, 130, 1, 6); m.Tone(0.4, 0.45, 140, 110, 0.8, 6); }),
         Sound.VoixGolem => Mix(1.2, 9000, (m, r) => { m.Noise(r, 0, 0.3, 600, 9); m.Tone(0, 0.5, 90, 70, 1, 5); m.Noise(r, 0.45, 0.4, 400, 8); m.Tone(0.45, 0.7, 70, 55, 0.9, 4); }),

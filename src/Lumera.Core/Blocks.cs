@@ -134,6 +134,11 @@ public enum Block : ushort
     Gateau = 224,
     PousseArbre = 230, PousseArgent = 231, PousseSombre = 232,
     // L'eau et la lave qui coulent (Fluids.cs) : sept niveaux d'eau (480 à 486), trois de lave (490 à 492), et les chutes.
+    // Les abysses (Abysses/AbyssBlocks.cs) : 500 à 529. D'abord ce qui vit dans l'eau.
+    EventailAbyssal = 500, AnemoneMarine = 501, PlumeDeMer = 502, VersTubes = 503, FrondeVarech = 504,
+    TigeVarech = 505, BulbeVarech = 506, CorailCerveau = 507, CorailLueur = 508, CorailTube = 509,
+    Nacre = 510, NacreRose = 511, PerleGeante = 512, PaveNacre = 513, BriqueAbysse = 514, VerreDesFonds = 515,
+    VoileDAir = 516, LampeNacre = 517, CheminéeThermale = 518, BoisEpave = 519,
     EauCoulante = 480, EauChute = 487,
     LaveCoulante = 490, LaveChute = 493,
 }
@@ -197,6 +202,10 @@ public enum Tile
     VerreTeintBlanc, VerreTeintGris, VerreTeintNoir, VerreTeintBraise, VerreTeintOrange, VerreTeintMiel, VerreTeintMousse, VerreTeintLagon, VerreTeintAzur, VerreTeintNuit, VerreTeintViolet, VerreTeintRose,
     // L'arsenal (icônes dans ArmIcons.cs).
     ArcVeilleur, Fleche, Harpon, Dague, Masse, Pavois, Fronde, Galet, Sarbacane, Dard, Volant, BatonEclats, Eclat, PotBraise, Fouet, Faux,
+    // Les abysses (AbyssTextures.cs) : les blocs, puis les icônes des objets.
+    EventailAbyssal, AnemoneMarine, PlumeDeMer, VersTubes, FrondeVarech, TigeVarech, TigeVarechBout, BulbeVarech, CorailCerveau, CorailLueur,
+    CorailTube, Nacre, NacreRose, PerleGeante, PaveNacre, BriqueAbysse, VerreDesFonds, VoileDAir, LampeNacre, Cheminee, ChemineeBouche, BoisEpave,
+    IconePerle, IconeEncre, IconeEpine, IconeCoeur, IconeConque, IconeGrandeConque, IconeDoublon, IconeSalade,
 }
 
 public sealed record BlockInfo(
@@ -456,7 +465,8 @@ public static class Blocks
     private static readonly Box[] SeabedBoxes = [new(0.08f, 0, 0.08f, 0.92f, 0.07f, 0.92f)];
 
     /// <summary>Ce qui vit sous l'eau : la case reste une case d'eau pour le reste du jeu.</summary>
-    public static bool IsAquatic(Block? b) => b is >= Block.Algue and <= Block.Coquillage;
+    public static bool IsAquatic(Block? b) => b is >= Block.Algue and <= Block.Coquillage or >= Block.EventailAbyssal and <= Block.FrondeVarech
+        or Block.CorailTube or Block.PerleGeante;
 
     public static bool IsWater(Block? b) => b == Block.Eau || IsAquatic(b) || Fluids.IsWaterFlow(b);
 
@@ -487,7 +497,7 @@ public static class Blocks
         new(id, name, role, Shape.Cube, true, true, true, top, side, bottom);
 
     /// <summary>Tous les blocs, ceux du jeu puis ceux du catalogue ; la table est creuse.</summary>
-    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Fluids.Build(), .. Kit.Build()];
+    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Fluids.Build(), .. Abysses.Build(), .. Kit.Build()];
     private static readonly BlockInfo?[] Table = BuildTable();
 
     private static BlockInfo?[] BuildTable()

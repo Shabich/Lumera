@@ -13,7 +13,10 @@ public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balanci
     ChauveSouris, TaupeGeode, AraigneeTisseuse, FeuFollet, TortueMontagne,
     GolemMontagne, GuivreCavernes, HarpieOrage, LeviathanNuages, HydreRoseaux,
     Songecreux, Chuchoteur, Pantin, MangeReves, BrameNuit, MainRampante,
-    Ecumeur, CapitaineEcumeur }
+    Ecumeur, CapitaineEcumeur,
+    // Les abysses (Bestiary/Abysses.cs).
+    MeduseCathedrale, NautileSpirale, DragonVarech, Benitier, Nudibranche, BernardCitadelle, OursinAstre, CalmarEncre, AnguilleFoudre, Scaphandrier, VerCheminee,
+    BaudroieLanterne, ChapeletGouffres, RaieConstellation, Lampyre }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR }
 
@@ -48,7 +51,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 public static partial class Creatures
 {
     public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant(), SkyFolk(), Needlefish(), Shark(), Crab(),
-        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts(), .. BossBeasts(), .. NightmareBeasts(), .. PirateBeasts()];
+        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts(), .. BossBeasts(), .. NightmareBeasts(), .. PirateBeasts(), .. AbyssBeasts()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -557,6 +560,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                 SummonWhale(world, p);
                 SummonShoal(world, p);
                 SummonSea(world, p);
+                SummonAbyss(world, p);
             }
             if (options.Animals) SummonFlock(world, p);
             if (options.Beasts) SummonBeasts(world, p, night);

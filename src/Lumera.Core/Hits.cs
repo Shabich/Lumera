@@ -44,10 +44,12 @@ public static class Hits
             or Species.SalamandreBrume or Species.GuivreCavernes or Species.HydreRoseaux => HurtFamily.Reptile,
         Species.Orque or Species.Carpe or Species.Meduse or Species.Etincelle or Species.Hippocampe or Species.Aiguillette
             or Species.Requin or Species.RaieManteau or Species.PieuvrePeintre or Species.MureneRuban or Species.TortueMarine
-            or Species.DauphinComete or Species.PoissonAbysses => HurtFamily.Aquatique,
+            or Species.DauphinComete or Species.PoissonAbysses or Species.MeduseCathedrale or Species.NautileSpirale or Species.DragonVarech
+            or Species.Nudibranche or Species.CalmarEncre or Species.AnguilleFoudre or Species.VerCheminee
+            or Species.BaudroieLanterne or Species.ChapeletGouffres or Species.RaieConstellation or Species.Lampyre => HurtFamily.Aquatique,
         Species.PapillonVitrail or Species.Libellule or Species.ScorpionAmbre or Species.AraigneeTisseuse or Species.Crabe
-            or Species.HomardForteresse or Species.VerSables => HurtFamily.Insecte,
-        Species.Golem or Species.GolemMontagne => HurtFamily.Pierre,
+            or Species.HomardForteresse or Species.VerSables or Species.BernardCitadelle or Species.OursinAstre => HurtFamily.Insecte,
+        Species.Golem or Species.GolemMontagne or Species.Benitier or Species.Scaphandrier => HurtFamily.Pierre,
         Species.FeuFollet or Species.Songecreux or Species.Chuchoteur or Species.Pantin or Species.MangeReves
             or Species.BrameNuit or Species.MainRampante => HurtFamily.Esprit,
         Species.Baleine or Species.Colosse or Species.Leviathan or Species.LeviathanNuages or Species.TortueMontagne

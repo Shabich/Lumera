@@ -56,6 +56,13 @@ public static class MonumentSurvey
         [MonumentKind.NavireMarchand] = ("Navire marchand", "Un deux-mâts qui fait sa ronde en mer, avec son équipage.", "navire-marchand"),
         [MonumentKind.BarquePeche] = ("Barque de pêche", "Une petite barque à un mât.", "barque-de-peche"),
         [MonumentKind.NaviresPirate] = ("Navire des écumeurs", "Voiles en lambeaux et coffre au butin dans la cabine.", "navire-pirate"),
+        [MonumentKind.StationAbysses] = ("Station des fonds et son phare", "Un dôme de verre au fond de la mer, sa tour d'accès, son quai et ses galeries d'air vers les stations voisines.", null),
+        [MonumentKind.RefugeBulles] = ("Refuge à bulles", "Une petite cloche d'air ; on y entre en traversant le voile.", null),
+        [MonumentKind.Galion] = ("Épave : galion brisé", "Coupé en deux, sa cargaison et ses coffres répandus.", null),
+        [MonumentKind.Barque] = ("Épave : barque retournée", "La quille en l'air, sa prise à côté.", null),
+        [MonumentKind.GrandMat] = ("Épave : le grand mât", "Son mât crève encore la surface.", null),
+        [MonumentKind.VoilierDuCiel] = ("Épave : voilier du ciel", "Un navire aïran tombé des nuages, nageoires de toile et ballon crevé.", null),
+        [MonumentKind.Nef] = ("Épave : nef couchée", "Une grande marchande sur le flanc, cales ouvertes.", null),
         [MonumentKind.Portique] = ("Portique des lacs", "Deux piliers, un linteau et une lanterne qui sortent de l'eau.", null),
         [MonumentKind.Borne] = ("Borne à lanterne", "Un fût de pierre et sa lanterne, dans les lacs.", null),
     };
@@ -86,8 +93,8 @@ public static class MonumentSurvey
         Progress = $"Comptage des monuments : 0 monde sur {Seeds.Length}…";
         Parallel.For(0, Seeds.Length, i =>
         {
-            // Relief 2 : celui des nouveaux mondes.
-            var generator = new TerrainGenerator(Seeds[i], 2);
+            // Le relief des nouveaux mondes.
+            var generator = new TerrainGenerator(Seeds[i], TerrainGenerator.SeaRelief);
             var sites = generator.MonumentSites(-Half, -Half, Half, Half).ToList();
             var area = Enum.GetValues<Surface>().ToDictionary(s => s, _ => 0);
             for (var z = -Half + AreaStep / 2; z < Half; z += AreaStep)
@@ -161,7 +168,7 @@ public static class MonumentSurvey
     {
         MonumentKind.VillageAiran or MonumentKind.Observatoire or MonumentKind.NidDragons => Sky,
         MonumentKind.Mine or MonumentKind.Bibliotheque or MonumentKind.SanctuaireCristal or MonumentKind.NidGuivre => Under,
-        MonumentKind.NavireMarchand or MonumentKind.BarquePeche or MonumentKind.NaviresPirate or MonumentKind.CiteEngloutie => Lands[Surface.Mer],
+        MonumentKind.NavireMarchand or MonumentKind.BarquePeche or MonumentKind.NaviresPirate or MonumentKind.CiteEngloutie or >= MonumentKind.StationAbysses => Lands[Surface.Mer],
         MonumentKind.VillageNeli or MonumentKind.Portique or MonumentKind.Borne => Lands[Surface.Lac],
         _ => Lands[generator.SurfaceAt(site.X, site.Z)],
     };

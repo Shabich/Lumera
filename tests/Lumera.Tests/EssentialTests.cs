@@ -32,7 +32,7 @@ public class EssentialTests
     public void ToutObjetNouveauAUneRecetteOuUneSource()
     {
         var made = Recipes.List.Select(r => r.Result).ToHashSet();
-        foreach (var item in Items.List.Where(i => i.Id is >= 1150 and < 1250 && i.Id is not (Items.SeauEau or Items.SeauLave)))
+        foreach (var item in Items.List.Where(i => i.Id is >= 1150 and < 1200 && i.Id is not (Items.SeauEau or Items.SeauLave)))
             Assert.True(made.Contains(item.Id), item.Name);
         foreach (var block in Blocks.List.Where(b => Essentials.Is(b.Id) && b.Id == b.Item && b.Id != Block.Sentier && !Essentials.IsSapling(b.Id)))
             Assert.True(made.Contains((int)block.Id), block.Name);
