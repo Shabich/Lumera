@@ -121,3 +121,46 @@ public class EssentialTests
         Assert.Equal(1 - 0.9 * 0.8 * 0.86, gear.Armor, 6);
     }
 }
+
+public class SignTests
+{
+    [Fact]
+    public void LeTexteDUnPanneauSuitLeChunk()
+    {
+        var world = new World(1);
+        var at = new BlockPos(3, 200, 4);
+        Assert.True(world.Place(at, Block.PanneauEst));
+        Assert.True(world.SetSign(at, "  Chez Aube\n" + new string('x', 200)));
+        Assert.Equal(Signs.MaxLength - 2, world.SignAt(at)!.Length);
+        world.SetSign(at, "Chez Aube");
+        world.TryGet(at.Chunk, out var chunk);
+        var copy = ChunkCodec.Decode(ChunkCodec.Encode(chunk));
+        Assert.Equal("Chez Aube", copy.Signs[(3, 200, 4)]);
+        // Le panneau cassé, son texte disparaît.
+        world.Break(at);
+        Assert.Empty(chunk.Signs);
+        Assert.False(world.SetSign(at, "rien"));
+    }
+
+    [Fact]
+    public void OnFerreQuandCaMord()
+    {
+        var fishing = new Fishing(new Random(3));
+        fishing.Throw(false);
+        Assert.Equal(0, fishing.Reel());
+        fishing.Throw(false);
+        var bit = false;
+        for (var i = 0; i < 400 && !bit; i++) bit = fishing.Update(0.1);
+        Assert.True(bit);
+        Assert.NotEqual(0, fishing.Reel());
+        Assert.False(fishing.Cast);
+    }
+
+    [Fact]
+    public void LeSablierDitLHeure()
+    {
+        Assert.StartsWith("Sablier : 12 h 00 — la nuit dans", Instruments.Clock(0.5, 1200));
+        Assert.Contains("l'aube", Instruments.Clock(0.0, 1200));
+        Assert.Contains("près de ton lit", Instruments.Compass(1, 1, 0, true));
+    }
+}

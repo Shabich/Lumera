@@ -195,6 +195,28 @@ public sealed class World
         _unsaved.Add(pos);
     }
 
+    /// <summary>Le texte du panneau à cet endroit, ou null s'il n'y a pas de panneau.</summary>
+    public string? SignAt(BlockPos p) =>
+        Essentials.IsSign(Peek(p)) ? _chunks[p.Chunk].Signs.GetValueOrDefault((p.X & 15, p.Y, p.Z & 15), "") : null;
+
+    /// <summary>Écrit sur un panneau. Avec une date (venue de l'hôte), elle devient celle du chunk.</summary>
+    public bool SetSign(BlockPos p, string text, long? modifiedUtcMs = null)
+    {
+        if ((uint)p.Y >= WorldConst.Height || !p.Chunk.InRange || !Essentials.IsSign(GetBlock(p))) return false;
+        var chunk = GetOrCreate(p.Chunk);
+        var key = (p.X & 15, p.Y, p.Z & 15);
+        var clean = Signs.Clean(text);
+        if (clean.Length == 0) chunk.Signs.Remove(key);
+        else chunk.Signs[key] = clean;
+        if (modifiedUtcMs is null) Touch(p.Chunk);
+        else
+        {
+            if (modifiedUtcMs > 0) chunk.ModifiedUtcMs = modifiedUtcMs.Value;
+            _unsaved.Add(p.Chunk);
+        }
+        return true;
+    }
+
     public int UnsavedCount => _unsaved.Count;
 
     /// <summary>Tout est sur le disque au retour (pour quitter, ou avant une copie de secours).</summary>
