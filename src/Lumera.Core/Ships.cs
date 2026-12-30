@@ -172,7 +172,11 @@ public sealed partial class TerrainGenerator
             if (ShipIn(cx + dx, cz + dz) is { } s) yield return s;
     }
 
-    /// <summary>Les navires ne sont plus des blocs du monde ; seul le coffre des pirates est rangé sous la mer.</summary>
+    /// <summary>
+    /// Les navires ne sont plus des blocs du monde ; seul le coffre des pirates est rangé sous la mer.
+    /// Dans un monde enregistré avant cela, les morceaux déjà sauvegardés gardent leur ancien navire immobile
+    /// (on ne touche pas aux sauvegardes), et le coffre du navire mobile peut y manquer.
+    /// </summary>
     private void PlaceShips(Chunk chunk, int ox, int oz)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)ShipCell);
