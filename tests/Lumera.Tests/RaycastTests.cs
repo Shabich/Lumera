@@ -40,4 +40,11 @@ public class RaycastTests
     [Fact]
     public void LaPlanteDesMersCompteCommeLEauPourLeSeau() =>
         Assert.Equal(Thing, Cast(Block.Algue, 0.5f, 0.05f, water: true)!.Value.Block);
+
+    [Fact]
+    public void LEchafaudageAjoureEtLeGateauEntameSeVisentAuMilieu()
+    {
+        Assert.Equal(Thing, Cast(Block.Echafaudage, 0.5f, 0.5f)!.Value.Block);
+        Assert.Equal(Thing, Cast((Block)((int)Block.Gateau + 5), 0.3f, 0.2f)!.Value.Block);
+    }
 }

@@ -59,6 +59,9 @@ public static class Raycast
     /// <summary>Les volumes qu'on peut viser dans cette case (coordonnées de 0 à 1).</summary>
     public static IEnumerable<Box> Targets(Func<BlockPos, Block?> blockAt, BlockPos pos, Block block)
     {
+        // L'échafaudage est ajouré, et le gâteau rapetisse à chaque part : on les vise toujours au même endroit.
+        if (block == Block.Echafaudage) return [new(0, 0, 0, 1, 1, 1)];
+        if (Essentials.IsCake(block)) return Blocks.BoxesOf(Block.Gateau);
         var info = Blocks.Get(block);
         Block At(int dx, int dy, int dz) => blockAt(pos.Offset(dx, dy, dz)) ?? Block.Air;
         switch (info.Shape)
