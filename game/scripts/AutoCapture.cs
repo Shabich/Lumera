@@ -22,6 +22,8 @@ public sealed partial class AutoCapture : Node
         public int Grove { get; init; }
         /// <summary>--armes=1 : remplit la barre d'armes et d'objets.</summary>
         public bool Weapons { get; init; }
+        /// <summary>--autel=1 : ouvre l'autel de Dorrun avec de quoi faire une offrande.</summary>
+        public bool Shrine { get; init; }
         /// <summary>--genre=Marchand, Peche ou Pirate : quel navire aller voir.</summary>
         public Lumera.Core.ShipKind? Kind { get; init; }
         /// <summary>--ombres=0, 1 ou 2 : force le réglage des ombres pour ce test, sans l'enregistrer.</summary>
@@ -44,7 +46,7 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1) };
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Shrine = map.ContainsKey("autel"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1) };
     }
 
     private readonly Game _game;
@@ -88,8 +90,8 @@ public sealed partial class AutoCapture : Node
         _game.Time = _options.Time;
         _game.Paused = false;
         Input.MouseMode = Input.MouseModeEnum.Captured;
-        // La plante d'essai ne peut être posée qu'une fois le monde affiché.
-        SetProcess(_options.Plant > 0);
+        // La plante d'essai et l'autel d'essai attendent que le monde soit affiché.
+        SetProcess(_options.Plant > 0 || _options.Shrine);
     }
 
     public override void _Process(double delta)
@@ -98,8 +100,12 @@ public sealed partial class AutoCapture : Node
         if (_options.Capture.Length == 0)
         {
             if (_elapsed <= 1 || !_game.WorldReady) return;
-            _game.TestPlant(_options.Plant, _options.Grove);
-            GD.Print("Plante d'essai posée.");
+            if (_options.Plant > 0)
+            {
+                _game.TestPlant(_options.Plant, _options.Grove);
+                GD.Print("Plante d'essai posée.");
+            }
+            if (_options.Shrine) _game.TestShrine();
             SetProcess(false);
             return;
         }
@@ -138,6 +144,7 @@ public sealed partial class AutoCapture : Node
                 if (_options.Map) _game.ToggleMap();
                 if (_options.Chest) _game.OpenTestChest();
                 if (_options.Inventory) _game.ShowTestInventory();
+                if (_options.Shrine) _game.TestShrine();
             }
             else if (_elapsed > 90) Fail("le monde n'est pas affiché après 90 s");
             return;

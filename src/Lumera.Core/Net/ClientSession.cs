@@ -192,10 +192,11 @@ public sealed class ClientSession : Session
                 for (var i = 0; i < common; i++) OnShared(new ChunkPos(r.ReadInt32(), r.ReadInt32()));
                 break;
             case Msg.Give:
-                int item = r.ReadInt32(), amount = r.ReadInt32(), used = r.ReadInt32();
-                if (!Items.IsKnown(item) || amount is <= 0 or > 64 || !Durability.IsValid(item, used))
+                int item = r.ReadInt32(), amount = r.ReadInt32(), used = r.ReadInt32(), charm = r.ReadInt32();
+                if (!Items.IsKnown(item) || amount is <= 0 or > 64 || !Enchants.IsValid(item, charm) ||
+                    !Durability.IsValid(item, used, charm))
                     throw new InvalidDataException("Objet invalide.");
-                OnReceived(item, amount, used);
+                OnReceived(item, amount, used, charm);
                 break;
             case Msg.Chest:
                 var at = r.ReadPos();
@@ -203,11 +204,12 @@ public sealed class ClientSession : Session
                 var content = new Stack?[Lumera.Core.Chunk.ChestSlots];
                 for (var i = 0; i < content.Length; i++)
                 {
-                    int id = r.ReadInt32(), n = r.ReadInt32(), wear = r.ReadInt32();
+                    int id = r.ReadInt32(), n = r.ReadInt32(), wear = r.ReadInt32(), enchant = r.ReadInt32();
                     if (n == 0) continue;
-                    if (!Items.IsKnown(id) || n < 0 || n > Items.Get(id).MaxStack || !Durability.IsValid(id, wear))
+                    if (!Items.IsKnown(id) || n < 0 || n > Items.Get(id).MaxStack ||
+                        !Enchants.IsValid(id, enchant) || !Durability.IsValid(id, wear, enchant))
                         throw new InvalidDataException("Coffre invalide.");
-                    content[i] = new Stack(id, n, wear);
+                    content[i] = new Stack(id, n, wear, enchant);
                 }
                 _world.ReceiveChest(at, content, date);
                 OnChest(at);
@@ -279,8 +281,8 @@ public sealed class ClientSession : Session
 
     public void OpenChest(BlockPos p) => _link.Send(Protocol.Build(Msg.Open, w => w.Write(p)));
 
-    public void Deposit(BlockPos p, int item, int count, int wear = 0) =>
-        _link.Send(Protocol.Build(Msg.Deposit, w => { w.Write(p); w.Write(item); w.Write(count); w.Write(wear); }));
+    public void Deposit(BlockPos p, int item, int count, int wear = 0, int enchant = 0) =>
+        _link.Send(Protocol.Build(Msg.Deposit, w => { w.Write(p); w.Write(item); w.Write(count); w.Write(wear); w.Write(enchant); }));
 
     public void Take(BlockPos p, int slot) =>
         _link.Send(Protocol.Build(Msg.Take, w => { w.Write(p); w.Write(slot); }));

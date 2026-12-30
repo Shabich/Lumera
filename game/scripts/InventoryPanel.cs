@@ -7,6 +7,7 @@ namespace Lumera.Game;
 public sealed partial class SlotButton : Button
 {
     private readonly WearBar _wear = new();
+    private readonly Glint _glint = new();
     public const int Side = 54;
     private readonly Label _count = new() { MouseFilter = MouseFilterEnum.Ignore, HorizontalAlignment = HorizontalAlignment.Right };
     private int _look = -1;
@@ -29,6 +30,8 @@ public sealed partial class SlotButton : Button
         (_count.OffsetLeft, _count.OffsetRight, _count.OffsetTop, _count.OffsetBottom) = (-50, -3, -26, -1);
         _wear.AnchorRight = _wear.AnchorTop = _wear.AnchorBottom = 1;
         (_wear.OffsetLeft, _wear.OffsetRight, _wear.OffsetTop, _wear.OffsetBottom) = (7, -7, -9, -4);
+        _glint.SetAnchorsPreset(LayoutPreset.FullRect);
+        AddChild(_glint);
         AddChild(_wear);
         AddChild(_count);
     }
@@ -51,9 +54,10 @@ public sealed partial class SlotButton : Button
     public Color CountColor { set => _count.AddThemeColorOverride("font_color", value); }
 
     /// <param name="left">Ce qu'il reste à l'arme ou à l'outil, de 0 à 1 ; 1 : pas de barre.</param>
-    public void Show(Texture2D? icon, int count, string tip, bool selected, float left = 1)
+    public void Show(Texture2D? icon, int count, string tip, bool selected, float left = 1, bool enchanted = false)
     {
         _wear.Left = left;
+        _glint.Visible = enchanted;
         Icon = icon;
         _count.Text = count > 1 ? count.ToString() : "";
         TooltipText = tip;
@@ -100,7 +104,8 @@ public sealed partial class SlotButton : Button
         {
             var more = new Label { Text = line };
             more.AddThemeFontSizeOverride("font_size", 14);
-            more.AddThemeColorOverride("font_color", line.StartsWith("Il te manque") ? new Color("f08a98") : Theming.Gold);
+            more.AddThemeColorOverride("font_color", line.StartsWith("Il te manque") ? new Color("f08a98")
+                : line.StartsWith("Enchantement") ? new Color("c9a2ff") : Theming.Gold);
             box.AddChild(more);
         }
         return box;
@@ -154,6 +159,8 @@ public sealed partial class InventoryPanel : Control
     };
     private Stack?[]? _chest;
     private IReadOnlyList<Recipe>? _offers;
+    /// <summary>Le peuple avec qui l'on échange : un échange, c'est l'aider.</summary>
+    private People? _people;
     private Recipe? _chosen;
     private int _picked = -1;
 
@@ -333,9 +340,10 @@ public sealed partial class InventoryPanel : Control
         _book.Visible = _wearer.Visible = slots is null;
     }
 
-    public void ShowOffers(string? who, IReadOnlyList<Recipe>? offers)
+    public void ShowOffers(string? who, IReadOnlyList<Recipe>? offers, People? people = null)
     {
         _offers = offers;
+        _people = people;
         _chosen = null;
         _bookTitle.Text = who ?? "Livre de recettes";
     }
@@ -387,11 +395,13 @@ public sealed partial class InventoryPanel : Control
         Changed?.Invoke();
     }
 
-    private static string Tip(int item, int wear = 0)
+    internal static string Tip(int item, int wear = 0, int enchant = 0)
     {
         var info = Items.Get(item);
         var tip = $"{info.Name}\n{info.Role}";
-        if (Durability.MaxUses(item) is > 0 and var max) tip += $"\nUtilisations : {max - wear} / {max}";
+        if (Durability.MaxUses(item, enchant) is > 0 and var max) tip += $"\nUtilisations : {max - wear} / {max}";
+        foreach (var (kind, level) in Enchants.Of(enchant))
+            tip += $"\nEnchantement : {Enchants.Name(kind)} {Enchants.Roman(level)}";
         if (info.Tool != ToolKind.None) tip += $"\nOutil · niveau {info.Tier}";
         else if (item < Items.Baton) tip += "\nBloc à poser";
         // On fait goûter à un personnage blessé et affamé : ce qu'il regagne, c'est ce que l'objet rend.
@@ -414,8 +424,8 @@ public sealed partial class InventoryPanel : Control
     }
 
     private static void Fill(SlotButton cell, BlockMaterials materials, Stack? stack, bool selected) =>
-        cell.Show(stack is null ? null : materials.IconOf(stack.Item), stack?.Count ?? 0, stack is null ? "" : Tip(stack.Item, stack.Wear), selected,
-            stack is null ? 1 : Durability.Left(stack.Item, stack.Wear));
+        cell.Show(stack is null ? null : materials.IconOf(stack.Item), stack?.Count ?? 0, stack is null ? "" : Tip(stack.Item, stack.Wear, stack.Enchant), selected,
+            stack is null ? 1 : Durability.Left(stack.Item, stack.Wear, stack.Enchant), stack is { Enchant: not 0 });
 
     public void Refresh()
     {
@@ -424,7 +434,7 @@ public sealed partial class InventoryPanel : Control
         var held = _picked >= 0 ? _bag.Slots[_picked] : null;
         _cursor.Visible = held is not null;
         if (held is not null) _cursor.Texture = _materials.IconOf(held.Item);
-        _cursorWear.Left = held is null ? 1 : Durability.Left(held.Item, held.Wear);
+        _cursorWear.Left = held is null ? 1 : Durability.Left(held.Item, held.Wear, held.Enchant);
         _hint.Text = _chest is not null
             ? "Clic : prendre dans le coffre, ou y ranger."
             : "Clic : prendre et poser · Clic droit : la moitié, puis un par un";
@@ -540,6 +550,7 @@ public sealed partial class InventoryPanel : Control
         var made = 0;
         while (made < times && _bag.Craft(recipe, _near)) made++;
         if (made == 0) return;
+        if (_offers is not null && _people is { } helped) _bag.Helped.Add(helped);
         if (recipe.Station == Station.Furnace) Cooked?.Invoke();
         Refresh();
         Changed?.Invoke();

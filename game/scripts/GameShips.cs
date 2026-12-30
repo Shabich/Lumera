@@ -86,33 +86,36 @@ public sealed partial class Game
         _yaw = (float)Math.Atan2(-(pose.X - _body.X), -(pose.Z - _body.Z));
     }
 
-    private readonly List<(int Item, int Count, int Wear)> _booty = [];
+    private readonly List<(int Item, int Count, int Wear, int Enchant)> _booty = [];
 
     private void Plunder()
     {
         var filled = Enumerable.Range(0, Bag.Size).Where(i => _bag.Slots[i] is not null).ToList();
         if (filled.Count == 0 || GD.Randf() > 0.5f) return;
         var index = filled[(int)(GD.Randi() % (uint)filled.Count)];
-        var (item, _, wear) = _bag.Slots[index]!;
+        var (item, _, wear, enchant) = _bag.Slots[index]!;
         int taken;
-        // Un outil part avec son usure : le reprendre ne le répare pas.
+        // Un outil part avec son usure et ses enchantements : le reprendre ne le change pas.
         if (Durability.MaxUses(item) > 0) (_bag.Slots[index], taken) = (null, 1);
         else taken = _bag.Remove(item, 3);
-        _booty.Add((item, taken, wear));
+        _booty.Add((item, taken, wear, enchant));
         _hud.Announce($"Un écumeur te vole : {Items.Get(item).Name} ×{taken} ! Vide leur navire pour le reprendre.");
         _hud.Refresh();
     }
 
     private double _boarded;
 
-    private List<int[]>? SaveBooty() => _booty.Count == 0 ? null : [.. _booty.Select(b => new[] { b.Item, b.Count, b.Wear })];
+    private List<int[]>? SaveBooty() => _booty.Count == 0 ? null : [.. _booty.Select(b => new[] { b.Item, b.Count, b.Wear, b.Enchant })];
 
     private void LoadBooty(List<int[]>? saved)
     {
         foreach (var entry in saved ?? [])
             // Les vieilles parties n'ont que l'objet et le nombre.
             if (entry is [var item, var count, ..] && Items.IsKnown(item) && count > 0)
-                _booty.Add((item, count, Durability.Clamp(item, entry.Length > 2 ? entry[2] : 0)));
+            {
+                var enchant = Enchants.Clamp(item, entry.Length > 3 ? entry[3] : 0);
+                _booty.Add((item, count, Durability.Clamp(item, entry.Length > 2 ? entry[2] : 0, enchant), enchant));
+            }
     }
 
     private void Recover(double delta)
@@ -126,7 +129,7 @@ public sealed partial class Game
         if ((_boarded += delta) < 4) return;
         var wild = Session is ClientSession guest ? guest.Wild : _wildlife.All;
         if (_world.PiratesAboard(ship, wild)) return;
-        foreach (var (item, count, wear) in _booty) _bag.Keep(item, count, wear);
+        foreach (var (item, count, wear, enchant) in _booty) _bag.Keep(item, count, wear, enchant);
         _booty.Clear();
         _bag.Reclaim();
         _hud.Announce("Le navire est à toi : tu reprends ce qu'on t'avait pris.");

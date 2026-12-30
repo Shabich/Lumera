@@ -91,7 +91,7 @@ public sealed partial class Game : Node3D
 
     public override void _Ready()
     {
-        _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle };
+        _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle, Enchanted = () => _sounds.Play(Sound.Don) };
         _view.ChunkLoaded += _farming.Scan;
         if (MapFile is { } file) _map = WorldMap.Load(file);
         _view.ChunkLoaded += _map.Update;
@@ -150,7 +150,8 @@ public sealed partial class Game : Node3D
         _chest = null;
         _hud.ShowChest(null);
         _hud.ShowOffers(null, null);
-        _hud.TogglePanel();
+        // L'autel se ferme avec les mêmes touches que le sac.
+        if (!CloseAltar()) _hud.TogglePanel();
         Input.MouseMode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
@@ -299,9 +300,9 @@ public sealed partial class Game : Node3D
             return;
         }
         if (_world.Withdraw(p, slot) is not { } stack) return;
-        var lost = _bag.Add(stack.Item, stack.Count, stack.Wear);
-        if (lost > 0) _world.Deposit(p, stack.Item, lost, stack.Wear);
-        NoteChest(p, stack.Item, stack.Count - lost, stack.Wear);
+        var lost = _bag.Add(stack.Item, stack.Count, stack.Wear, stack.Enchant);
+        if (lost > 0) _world.Deposit(p, stack.Item, lost, stack.Wear, stack.Enchant);
+        NoteChest(p, stack.Item, stack.Count - lost, stack.Wear, stack.Enchant);
     }
 
     private void PutInChest(int index)
@@ -310,32 +311,32 @@ public sealed partial class Game : Node3D
         _bag.Slots[index] = null;
         if (Session is ClientSession client)
         {
-            client.Deposit(p, stack.Item, stack.Count, stack.Wear);
+            client.Deposit(p, stack.Item, stack.Count, stack.Wear, stack.Enchant);
             _hud.Refresh();
             return;
         }
-        var left = _world.Deposit(p, stack.Item, stack.Count, stack.Wear);
+        var left = _world.Deposit(p, stack.Item, stack.Count, stack.Wear, stack.Enchant);
         if (left > 0) _bag.Slots[index] = stack with { Count = left };
-        NoteChest(p, stack.Item, -(stack.Count - left), stack.Wear);
+        NoteChest(p, stack.Item, -(stack.Count - left), stack.Wear, stack.Enchant);
     }
 
-    private void NoteChest(BlockPos p, int item, int delta, int wear)
+    private void NoteChest(BlockPos p, int item, int delta, int wear, int enchant)
     {
-        if (Session is not { Connected: true } && delta != 0) _bag.Note(p.Chunk, item, delta, wear);
+        if (Session is not { Connected: true } && delta != 0) _bag.Note(p.Chunk, item, delta, wear, enchant);
         (Session as HostSession)?.LocalChest(p);
         _hud.Refresh();
     }
 
-    private void Receive(int item, int count) => Receive(item, count, 0);
+    private void Receive(int item, int count) => Receive(item, count, 0, 0);
 
-    private void Receive(int item, int count, int wear)
+    private void Receive(int item, int count, int wear, int enchant)
     {
-        var lost = _bag.Add(item, count, wear);
+        var lost = _bag.Add(item, count, wear, enchant);
         // Sac plein : retour dans le coffre ouvert, sinon mis de côté jusqu'à ce qu'il y ait de la place.
-        if (lost > 0 && _chest is { } p && Session is ClientSession client) client.Deposit(p, item, lost, wear);
+        if (lost > 0 && _chest is { } p && Session is ClientSession client) client.Deposit(p, item, lost, wear, enchant);
         else if (lost > 0)
         {
-            _bag.Keep(item, lost, wear);
+            _bag.Keep(item, lost, wear, enchant);
             _hud.Announce("Ton sac est plein : le reste t'attend, fais de la place.");
         }
         _hud.Refresh();
@@ -821,6 +822,7 @@ public sealed partial class Game : Node3D
         var moved = Math.Sqrt((_body.X - _previous.X) * (_body.X - _previous.X) + (_body.Z - _previous.Z) * (_body.Z - _previous.Z));
         _previous = (_body.X, _body.Z);
         _hands.Fov = _camera.Fov;
+        _hands.Enchanted = _bag.Slots[_slot] is { Enchant: not 0 };
         _hands.Update(delta, Held, _body.OnGround && delta > 0 ? (float)(moved / delta) : 0, _handLight);
         UpdateSky();
 
@@ -928,7 +930,7 @@ public sealed partial class Game : Node3D
         }
         if (_mining != hit.Block) (_mining, _mined) = (hit.Block, 0);
         _mined += delta;
-        var needed = Creative ? 0.18 : Items.BreakSeconds(block, Held);
+        var needed = Creative ? 0.18 : Items.BreakSeconds(block, Held, _bag.Slots[_slot]?.Enchant ?? 0);
         _hud.SetProgress(_mined / needed);
         if (_mined < needed)
         {
@@ -1074,6 +1076,8 @@ public sealed partial class Game : Node3D
         // Pas d'autre geste tant qu'on mange ou qu'on boit.
         if (_hands.Eating) return;
         _actionCooldown = 0.22;
+        // L'autel passe avant tout : on y enchante aussi la flûte ou le grappin.
+        if (UseAltar()) return;
         if (Held == Items.Flute)
         {
             _actionCooldown = 3;
