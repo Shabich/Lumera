@@ -92,7 +92,8 @@ public static partial class Textures
         Stones(color, tile, 22, Tone(soil, 0.72f), soil, Tone(soil, 1.12f), Tone(soil, 0.88f));
         for (var x = 0; x < 32; x++)
         {
-            var depth = 4 + (int)(Dice(tile, 5, x / 2) % 4) + (Dice(tile, 6, x) % 7 == 0 ? 4 : 0);
+            // L'herbe retombe jusqu'à mi-bloc : sur une pente douce, on ne voit plus de longues bandes de terre.
+            var depth = 13 + (int)(Dice(tile, 5, x / 2) % 5) + (Dice(tile, 6, x) % 7 == 0 ? 5 : 0);
             for (var y = 0; y < depth; y++)
                 color.Set(x, y, y == 0 || Dice(tile, 7, x, y) % 5 == 0 ? tip : y >= depth - 2 ? Tone(grass, 0.82f) : grass);
             color.Set(x, depth, shadow);
