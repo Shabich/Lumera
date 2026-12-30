@@ -71,6 +71,23 @@ public sealed partial class Game
         return true;
     }
 
+    /// <summary>En selle sur la fée-dragon, le clic gauche lui fait cracher un petit trait vers le repère.</summary>
+    private bool DragonAttack()
+    {
+        if (_body.Mount != Species.FeeDragon || !Input.IsMouseButtonPressed(MouseButton.Left)) return false;
+        StopMining();
+        if (_actionCooldown > 0) return true;
+        var forward = ArmAim;
+        var head = new Vector3((float)_body.X, (float)_body.Y + 3.7f, (float)_body.Z) + new Vector3(forward.X, 0, forward.Z).Normalized() * 3.6f;
+        var d = (_camera.GlobalPosition + forward * 30 - head).Normalized();
+        var aim = new NVector3(d.X, d.Y, d.Z);
+        if (Session is ClientSession guest) guest.Shoot(Arms.Breath, aim, 1, 0);
+        else if (!_wildlife.Fire(Myself, Arms.Breath, aim, 1)) return true;
+        _actionCooldown = Arms.BreathCooldown;
+        _sounds.Play(Sound.Eclair);
+        return true;
+    }
+
     private void LowerArms()
     {
         if (_drawing) _hud.SetProgress(0);

@@ -49,3 +49,48 @@ public class MountLandingTests
         Assert.True(body.Y > 101);
     }
 }
+
+public class MountBulkTests
+{
+    // Un mur à partir de z = -10, en allant vers les z négatifs.
+    private static Block? Wall(BlockPos p) => p.Z <= -10 ? Block.Pierre : Block.Air;
+
+    [Fact]
+    public void LaTeteDuDragonNEntrePasDansLeMur()
+    {
+        var body = new PlayerBody { X = 0.5, Y = 100, Z = 0.5, Mount = Species.FeeDragon };
+        for (var i = 0; i < 80; i++) body.Step(Wall, new MoveInput(0, -1, false, false, false), 0.05);
+        // La tête (3,3 devant, demi-largeur 0,55) s'arrête contre le mur, dont la face est à z = -9.
+        Assert.InRange(body.Z, -5.2, -4.9);
+        // Et l'on peut toujours reculer.
+        for (var i = 0; i < 20; i++) body.Step(Wall, new MoveInput(0, 1, false, false, false), 0.05);
+        Assert.True(body.Z > -2);
+    }
+}
+
+public class MountStepAndBreathTests
+{
+    // Un sol à la hauteur 100, qui monte d'un bloc à partir de z = -5.
+    private static Block? Stair(BlockPos p) => p.Y < (p.Z <= -5 ? 101 : 100) ? Block.Pierre : Block.Air;
+
+    [Fact]
+    public void LaMontureEnjambeUneMarcheDUnBloc()
+    {
+        var body = new PlayerBody { X = 0.5, Y = 100, Z = 0.5, Mount = Species.FeeDragon };
+        for (var i = 0; i < 40; i++) body.Step(Stair, new MoveInput(0, -1, false, false, false), 0.05);
+        Assert.True(body.Z < -7);
+        Assert.Equal(101, body.Y, 2);
+        Assert.True(body.MountWalking);
+    }
+
+    [Fact]
+    public void LeCrachatEstFaibleEtNePartPasEnRafale()
+    {
+        var wildlife = new Wildlife(new Random(1));
+        var rider = new Presence(0, 0, 100, 0, 0);
+        Assert.True(wildlife.Fire(rider, Arms.Breath, new System.Numerics.Vector3(0, 0, -1), 1));
+        Assert.False(wildlife.Fire(rider, Arms.Breath, new System.Numerics.Vector3(0, 0, -1), 1));
+        var shot = Assert.Single(wildlife.Shots);
+        Assert.True(shot.Z < -3 && shot.Y > 103);
+    }
+}

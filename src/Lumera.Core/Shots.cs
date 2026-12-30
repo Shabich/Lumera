@@ -46,6 +46,7 @@ public sealed partial class Wildlife
     /// <summary>Lance un projectile depuis les yeux du tireur. Faux : arme inconnue, trop tôt, ou déjà en vol.</summary>
     public bool Fire(Presence shooter, int weapon, Vector3 direction, double charge, int enchant = 0)
     {
+        if (weapon == Arms.Breath) return Spit(shooter, direction);
         if (Arms.Of(weapon) is not { Shoots: true } arm || _shots.Count >= MaxShots) return false;
         var length = direction.Length();
         if (!float.IsFinite(length) || length < 1e-3f || !double.IsFinite(charge)) return false;
@@ -63,6 +64,27 @@ public sealed partial class Wildlife
             X = shooter.X, Y = shooter.Y + PlayerBody.EyeHeight - 0.15, Z = shooter.Z,
             VX = d.X * speed, VY = d.Y * speed, VZ = d.Z * speed,
             Damage = Arms.ShotDamage(arm, charge), Looting = Enchants.Level(enchant, Enchantment.ButinGenereux),
+        });
+        return true;
+    }
+
+    /// <summary>Le trait craché par la monture, depuis sa tête : court, lent et peu fort.</summary>
+    private bool Spit(Presence rider, Vector3 direction)
+    {
+        var length = direction.Length();
+        if (_shots.Count >= MaxShots || !float.IsFinite(length) || length < 1e-3f) return false;
+        if (_reload.TryGetValue(rider.Id, out var last) && _shotClock - last < Arms.BreathCooldown * 0.7) return false;
+        _reload[rider.Id] = _shotClock;
+        var d = direction / length;
+        var flat = new Vector2(d.X, d.Z);
+        if (flat.Length() > 0.01f) flat = Vector2.Normalize(flat);
+        // L'éclat du bâton, en bien plus faible.
+        _shots.Add(new Shot
+        {
+            Id = _nextShot++, Weapon = Arms.BatonEclats, Owner = rider.Id,
+            X = rider.X + flat.X * 3.6, Y = rider.Y + 3.7, Z = rider.Z + flat.Y * 3.6,
+            VX = d.X * 22, VY = d.Y * 22, VZ = d.Z * 22,
+            Damage = Arms.BreathDamage,
         });
         return true;
     }

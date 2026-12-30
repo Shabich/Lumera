@@ -384,7 +384,7 @@ public sealed class HostSession : Session
                 var aim = new System.Numerics.Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
                 var charge = r.ReadSingle();
                 var charm = r.ReadInt32();
-                if (!Items.IsKnown(weapon) || Arms.Of(weapon) is not { Shoots: true } || !Enchants.IsValid(weapon, charm) ||
+                if ((weapon != Arms.Breath && (!Items.IsKnown(weapon) || Arms.Of(weapon) is not { Shoots: true } || !Enchants.IsValid(weapon, charm))) ||
                     !float.IsFinite(aim.LengthSquared()) || !float.IsFinite(charge))
                     throw new InvalidDataException("Tir invalide.");
                 Fire?.Invoke(guest.Player!, weapon, aim, charge, charm);

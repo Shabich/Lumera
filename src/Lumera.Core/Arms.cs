@@ -59,6 +59,11 @@ public static class Arms
 
     private static readonly Dictionary<int, Arm> ByItem = All.ToDictionary(a => a.Item);
 
+    /// <summary>Le crachat de la fée-dragon qu'on monte : pas un objet, seulement un tir faible.</summary>
+    public const int Breath = 1;
+    public const int BreathDamage = 2;
+    public const double BreathCooldown = 1.2;
+
     public static Arm? Of(int item) => ByItem.GetValueOrDefault(item);
 
     public static float ReachOf(int item) => Of(item)?.Reach ?? HandReach;

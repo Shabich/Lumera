@@ -375,7 +375,7 @@ public sealed partial class Game
             while (free < (wide ? 10.5f : 7))
             {
                 var at = eye + back * (free + 0.4f);
-                if (_world.PeekAt(at.X, at.Y, at.Z) is not { } b || Blocks.IsOpaque(b)) break;
+                if (_world.PeekAt(at.X, at.Y, at.Z) is not { } b || Blocks.IsSolid(b)) break;
                 free += 0.2f;
             }
             eye += back * free;

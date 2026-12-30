@@ -339,10 +339,12 @@ public sealed class PlayerBody
         if (!Move(blockAt, axis, delta)) return false;
         if (!grounded) return true;
         double blockedX = X, blockedZ = Z;
-        (X, Y, Z) = (x, y + 0.51, z);
+        // En selle, la bête enjambe d'elle-même une marche d'un bloc entier.
+        var step = Mount is null ? 0.51 : 1.05;
+        (X, Y, Z) = (x, y + step, z);
         if (!Collides(blockAt) && !Move(blockAt, axis, delta))
         {
-            Move(blockAt, 1, -0.51); // redescend jusqu'à toucher la marche
+            Move(blockAt, 1, -step); // redescend jusqu'à toucher la marche
             return false;
         }
         (X, Y, Z) = (blockedX, y, blockedZ);
@@ -358,8 +360,11 @@ public sealed class PlayerBody
             var part = delta / steps;
             ref var coord = ref axis == 0 ? ref X : ref axis == 1 ? ref Y : ref Z;
             var before = coord;
+            var bulk = Bulk(blockAt);
             coord += part;
-            if (!Collides(blockAt)) continue;
+            // La monture, plus grosse que nous, ne s'enfonce pas davantage qu'elle ne l'est déjà.
+            bool Stopped() => Collides(blockAt) || Bulk(blockAt) > bulk;
+            if (!Stopped()) continue;
             // Se rapproche de l'obstacle par moitiés successives.
             var free = 0.0;
             var blocked = part;
@@ -367,13 +372,50 @@ public sealed class PlayerBody
             {
                 var middle = (free + blocked) / 2;
                 coord = before + middle;
-                if (Collides(blockAt)) blocked = middle;
+                if (Stopped()) blocked = middle;
                 else free = middle;
             }
             coord = before + free;
             return true;
         }
         return false;
+    }
+
+    /// <summary>Vers où regarde la monture (lacet, en radians).</summary>
+    public double Facing;
+
+    /// <summary>
+    /// Les volumes de la monture : devant, demi-largeur, bas et haut. Le corps du cavalier gère les pieds ;
+    /// ceux-ci commencent au-dessus d'une marche. Les ailes, trop larges, passent à travers.
+    /// </summary>
+    private IEnumerable<(double Ahead, double Half, double Low, double High)> Shape()
+    {
+        if (Mount is not { } mount) yield break;
+        if (mount == Species.FeeDragon)
+        {
+            yield return (0, 1.1, 1.1, 4.5);
+            yield return (1.9, 0.7, 2.2, 4.8);
+            yield return (3.3, 0.55, 2.8, 5.0); // la tête
+            yield break;
+        }
+        var seat = Saddles.Height(mount);
+        yield return (0, 0.75, 1.1, seat + 1.4);
+        yield return (1.4, 0.45, 1.1, seat + 0.8);
+    }
+
+    /// <summary>Combien de blocs pleins la monture traverse.</summary>
+    private int Bulk(Func<BlockPos, Block?> blockAt)
+    {
+        var count = 0;
+        foreach (var (ahead, half, low, high) in Shape())
+        {
+            double cx = X - Math.Sin(Facing) * ahead, cz = Z - Math.Cos(Facing) * ahead;
+            for (var y = (int)Math.Floor(Y + low); y <= (int)Math.Floor(Y + high); y++)
+            for (var z = (int)Math.Floor(cz - half); z <= (int)Math.Floor(cz + half); z++)
+            for (var x = (int)Math.Floor(cx - half); x <= (int)Math.Floor(cx + half); x++)
+                if (blockAt(new BlockPos(x, y, z)) is { } b && Blocks.IsSolid(b)) count++;
+        }
+        return count;
     }
 
     private bool Collides(Func<BlockPos, Block?> blockAt)

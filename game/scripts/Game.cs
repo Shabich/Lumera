@@ -1002,6 +1002,7 @@ public sealed partial class Game : Node3D
         // En vol ou à la nage sur une monture, on va là où vise le repère du milieu.
         var aimed = Saddles.Flies(_body.Mount) || Saddles.Swims(_body.Mount);
         var level = aimed && !_body.MountWalking ? forward * MathF.Cos(_pitch) : forward;
+        _body.Facing = _yaw;
         _ships.Step(_world, _body, new MoveInput(
             cos * side - sin * level,
             -sin * side - cos * level,
@@ -1020,7 +1021,8 @@ public sealed partial class Game : Node3D
             LowerArms();
             return;
         }
-        if (ArmControl(delta)) StopAiming();
+        if (DragonAttack()) LowerArms();
+        else if (ArmControl(delta)) StopAiming();
         else if (Input.IsMouseButtonPressed(MouseButton.Left))
         {
             _hands.Swing();
