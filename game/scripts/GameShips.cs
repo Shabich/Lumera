@@ -10,11 +10,13 @@ public sealed partial class Game
     private readonly ShipDeck _ships = new();
     private readonly Dictionary<Ship, Node3D> _fleet = [];
     private readonly HashSet<Ship> _inSight = [];
+    /// <summary>Pour les photos : les navires restent à l'ancre, sinon ils sortent du cadre avant le déclic.</summary>
+    private bool _anchored;
 
     /// <summary>Avance le temps de navigation et place les navires proches. Un navire n'est dessiné qu'une fois.</summary>
     private void UpdateShips(bool frozen, double delta)
     {
-        if (!frozen) _world.SailTime += delta;
+        if (!frozen && !_anchored) _world.SailTime += delta;
         double range = _view.Radius * 16 + 24;
         _inSight.Clear();
         foreach (var ship in _world.Generator.ShipsAround(_body.X, _body.Z, (int)(range / 160) + 1))
@@ -66,9 +68,10 @@ public sealed partial class Game
     }
 
     /// <summary>Test : se place au-dessus du navire le plus proche du départ (0) ou à cette distance de son flanc.</summary>
-    public void GoToShip(int distance)
+    public void GoToShip(int distance, ShipKind? kind = null)
     {
-        var ship = _world.Generator.ShipsAround(0, 0, 6).MinBy(s => (long)s.X * s.X + (long)s.Z * s.Z)!;
+        var ship = _world.Generator.ShipsAround(0, 0, 6).Where(s => kind is null || s.Kind == kind)
+            .MinBy(s => (long)s.X * s.X + (long)s.Z * s.Z)!;
         var pose = ship.PoseAt(_world.SailTime);
         if (distance == 1)
         {
@@ -77,6 +80,7 @@ public sealed partial class Game
             (_body.Y, _body.Flying, _yaw) = (Ship.Deck + 1.1, false, pose.WorldYaw(-Mathf.Pi / 2));
             return;
         }
+        _anchored = true;
         (_body.X, _body.Z) = pose.World(distance * 0.3, distance);
         (_body.Y, _body.Flying) = (Ship.Deck + distance * 0.35, true);
         _yaw = (float)Math.Atan2(-(pose.X - _body.X), -(pose.Z - _body.Z));
