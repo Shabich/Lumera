@@ -463,3 +463,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Version 0.43.0 : panneau Mes amis, demandes à accepter, invitations, décors des nouveaux mondes. Pas essayée avec le vrai service ni à deux.
 - Mise à jour : barre de progression, plus de limite à 5 minutes, reprise après coupure. Écran pas encore vu.
 - Mise à jour par différences : environ 2 Mo au lieu de 166 à partir de la version d'après la 0.44.0. Jamais essayée dans le jeu.
+- Objets par terre (tombent, se ramassent en passant) et jet d'un objet. Jamais vus à l'écran.
