@@ -18,7 +18,7 @@ public static class Durability
         Items.Grappin => 200,
         Items.Flute => 100,
         Items.Diapason => 300,
-        _ => 0,
+        _ => Arms.Uses(item),
     };
 
     /// <summary>La même chose pour un objet précis : « Endurance » le fait durer 2, 3 ou 4 fois plus.</summary>
@@ -39,5 +39,5 @@ public static class Durability
 
     /// <summary>Les outils qui s'usent en cassant un bloc ou en frappant une créature.</summary>
     public static bool Strikes(int item) =>
-        Items.IsKnown(item) && Items.Get(item).Tool is ToolKind.Pickaxe or ToolKind.Axe or ToolKind.Sword or ToolKind.Hoe;
+        Items.IsKnown(item) && Items.Get(item).Tool is ToolKind.Pickaxe or ToolKind.Axe or ToolKind.Sword or ToolKind.Hoe or ToolKind.Weapon;
 }

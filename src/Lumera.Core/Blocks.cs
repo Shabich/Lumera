@@ -172,6 +172,8 @@ public enum Tile
     AutelDorrun,
     AutelYshael, AutelOume, AutelSeil,
     ReliqueYshael, ReliqueOume, ReliqueSeil,
+    // L'arsenal (icônes dans ArmIcons.cs).
+    ArcVeilleur, Fleche, Harpon, Dague, Masse, Pavois, Fronde, Galet, Sarbacane, Dard, Volant, BatonEclats, Eclat, PotBraise, Fouet, Faux,
 }
 
 public sealed record BlockInfo(

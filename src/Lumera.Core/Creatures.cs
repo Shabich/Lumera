@@ -510,6 +510,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         foreach (var c in _creatures)
             // Sonnée par un coup, elle recule et ne fait rien d'autre (à bord, le navire la porte toujours).
             if (c.Reeling > 0 && c.Aboard is null) Reel(world, c, dt);
+            else if (c.Dozing > 0 && c.Aboard is null) { c.Dozing -= dt; c.Anim = Anim.Repos; }
             else if (c.Aboard is { } ship)
             {
                 if (c.Reeling > 0) Reel(world, c, dt);
@@ -531,6 +532,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (Homes.TryGetValue(c.Species, out var habitat)) Roam(world, c, habitat, players, night, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
+        StepShots(world, players, dt);
         foreach (var gone in _eaten) _creatures.Remove(gone);
         _eaten.Clear();
 

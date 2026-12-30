@@ -1,6 +1,6 @@
 namespace Lumera.Core;
 
-public enum ToolKind { None, Pickaxe, Axe, Hoe, Water, Sword }
+public enum ToolKind { None, Pickaxe, Axe, Hoe, Water, Sword, Weapon, Ranged, Shield }
 
 /// <summary>Un objet. Les blocs gardent leur numéro ; les autres objets commencent à 1000.</summary>
 public sealed record ItemInfo(
@@ -105,6 +105,7 @@ public static class Items
             new(CapeCristal, "Cape de cristal", "Rare. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 15 secondes ; les coups font 15 % moins mal.", Tile.CapeCristal, 1),
             new(CapeCarmine, "Cape carmine", "Très rare. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 30 secondes ; les coups font 25 % moins mal.", Tile.CapeCarmine, 1),
         ]);
+        items.AddRange(Arms.Items());
         return items.ToDictionary(i => i.Id);
     }
 

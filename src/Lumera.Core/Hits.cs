@@ -118,7 +118,7 @@ public sealed partial class Wildlife
     }
 
     /// <summary>Lance le recul (à l'opposé de qui frappe) et note le coup.</summary>
-    private void Struck(Creature c, Presence? by, bool died)
+    private void Struck(Creature c, Presence? by, bool died, double knock = 1)
     {
         double dx = 0, dz = 0;
         if (by is { } from)
@@ -127,7 +127,8 @@ public sealed partial class Wildlife
             var far = Math.Sqrt(dx * dx + dz * dz);
             // Frappée d'en plein dessus : elle recule du côté où elle ne regarde pas.
             (dx, dz) = far < 0.05 ? (Math.Sin(c.Yaw), Math.Cos(c.Yaw)) : (dx / far, dz / far);
-            var length = Hits.Reel(c.Species);
+            // Négatif : le fouet tire vers soi, sans jamais amener la créature sur le joueur.
+            var length = knock >= 0 ? Hits.Reel(c.Species) * knock : -Math.Min(Math.Max(0, far - 1.6), Hits.Reel(c.Species) * 4 * -knock);
             (c.Reeling, c.ReelX, c.ReelZ) = (Hits.ReelSeconds, dx * length, dz * length);
         }
         // Morte, elle ne sera plus mise à jour : son dernier recul se fait tout de suite.
