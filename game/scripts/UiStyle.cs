@@ -10,29 +10,30 @@ public static class UiStyle
         StyleBoxFlat Flat(string color, int radius, float margin = 0)
         {
             var box = new StyleBoxFlat { BgColor = new Color(color) };
+            box.AntiAliasing = false;
             box.SetCornerRadiusAll(radius);
             box.SetContentMarginAll(margin);
             return box;
         }
         // Curseur : une rainure, la partie remplie, et un losange à attraper.
-        theme.SetStylebox("slider", "HSlider", Flat("0d1024", 4, 4));
-        theme.SetStylebox("grabber_area", "HSlider", Flat("2aa897", 4, 4));
-        theme.SetStylebox("grabber_area_highlight", "HSlider", Flat("38e8d0", 4, 4));
+        theme.SetStylebox("slider", "HSlider", Flat("101114", 0, 4));
+        theme.SetStylebox("grabber_area", "HSlider", Flat("3c8a50", 0, 4));
+        theme.SetStylebox("grabber_area_highlight", "HSlider", Flat("62c47a", 0, 4));
         theme.SetIcon("grabber", "HSlider", Diamond(Theming.Cream));
         theme.SetIcon("grabber_highlight", "HSlider", Diamond(Colors.White));
 
         foreach (var type in (string[])["VScrollBar", "HScrollBar"])
         {
-            theme.SetStylebox("scroll", type, Flat("0d102488", 4, 4));
-            theme.SetStylebox("grabber", type, Flat("4b5590", 4, 4));
-            theme.SetStylebox("grabber_highlight", type, Flat("38e8d0", 4, 4));
-            theme.SetStylebox("grabber_pressed", type, Flat("38e8d0", 4, 4));
+            theme.SetStylebox("scroll", type, Flat("10111488", 0, 4));
+            theme.SetStylebox("grabber", type, Flat("5a5c64", 0, 4));
+            theme.SetStylebox("grabber_highlight", type, Flat("62c47a", 0, 4));
+            theme.SetStylebox("grabber_pressed", type, Flat("62c47a", 0, 4));
         }
-        theme.SetStylebox("separator", "HSeparator", new StyleBoxLine { Color = new Color("3b4478"), Thickness = 2 });
-        theme.SetStylebox("panel", "PopupMenu", Theming.Slot(new Color("4b5590"), new Color("14183a"), 8));
-        theme.SetStylebox("hover", "PopupMenu", Flat("333b72", 6));
+        theme.SetStylebox("separator", "HSeparator", new StyleBoxLine { Color = new Color("3d3f45"), Thickness = 2 });
+        theme.SetStylebox("panel", "PopupMenu", Theming.Slot(new Color("55575e"), new Color("1d1e22"), 8));
+        theme.SetStylebox("hover", "PopupMenu", Flat("3c8a50", 0));
         theme.SetColor("font_color", "PopupMenu", Theming.Cream);
-        theme.SetColor("font_placeholder_color", "LineEdit", new Color("777da8"));
+        theme.SetColor("font_placeholder_color", "LineEdit", new Color("8a8c92"));
         theme.SetColor("font_pressed_color", "Button", Colors.White);
         theme.SetColor("font_color", "CheckButton", Theming.Cream);
         // Interrupteur : turquoise à droite quand c'est oui, sombre à gauche quand c'est non.
@@ -45,9 +46,9 @@ public static class UiStyle
     private static ImageTexture Toggle(bool on)
     {
         var image = Image.CreateEmpty(44, 22, false, Image.Format.Rgba8);
-        image.FillRect(new Rect2I(0, 0, 44, 22), new Color(on ? "38e8d0" : "4b5590"));
-        image.FillRect(new Rect2I(2, 2, 40, 18), new Color(on ? "1f5f66" : "0d1024"));
-        image.FillRect(new Rect2I(on ? 24 : 4, 4, 16, 14), on ? Theming.Cream : new Color("777da8"));
+        image.FillRect(new Rect2I(0, 0, 44, 22), new Color(on ? "62c47a" : "5a5c64"));
+        image.FillRect(new Rect2I(2, 2, 40, 18), new Color(on ? "3c8a50" : "101114"));
+        image.FillRect(new Rect2I(on ? 24 : 4, 4, 16, 14), on ? Theming.Cream : new Color("8a8c92"));
         return ImageTexture.CreateFromImage(image);
     }
 

@@ -26,7 +26,7 @@ public sealed partial class Main
         foreach (var world in worlds)
         {
             var card = new PanelContainer();
-            card.AddThemeStyleboxOverride("panel", Theming.Slot(world.Folder == editing ? Theming.Turquoise : new Color("39427a"), new Color("11152f"), 8));
+            card.AddThemeStyleboxOverride("panel", Theming.Slot(world.Folder == editing ? Theming.Turquoise : new Color("3d3f45"), new Color("141519"), 8));
             list.AddChild(card);
             var row = new HBoxContainer();
             row.AddThemeConstantOverride("separation", 10);
@@ -78,7 +78,7 @@ public sealed partial class Main
             about.AddChild(details);
 
             var play = AddRowButton(row, "Jouer", () => Play(world.Folder));
-            play.AddThemeColorOverride("font_color", Theming.Gold);
+            PixelUi.MakeGreen(play);
             var address = AddressFile(Path.Combine(WorldsFolder, world.Folder));
             if (File.Exists(address))
                 // Déjà membre : l'identité suffit, pas de code à retaper.
@@ -95,7 +95,7 @@ public sealed partial class Main
         var bottom = new HBoxContainer();
         bottom.AddThemeConstantOverride("separation", 10);
         box.AddChild(bottom);
-        AddBig(bottom, "Nouveau monde", ShowNewWorld);
+        PixelUi.MakeGreen(AddBig(bottom, "Nouveau monde", ShowNewWorld));
         AddBig(bottom, "Retour", () => ShowMenu());
     }
 
@@ -135,7 +135,7 @@ public sealed partial class Main
                 Text = text, ToggleMode = true, ButtonGroup = group, ButtonPressed = chosen.Mode == mode,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 64),
             };
-            var lit = Theming.Slot(Theming.Turquoise, new Color("1f5f66"), 10);
+            var lit = PixelUi.Button(PixelUi.Green, PixelUi.GreenTop);
             card.AddThemeStyleboxOverride("pressed", lit);
             card.AddThemeStyleboxOverride("hover_pressed", lit);
             card.Toggled += on => { if (on) chosen = chosen with { Mode = mode }; };
@@ -165,7 +165,8 @@ public sealed partial class Main
         {
             // Un clic passe à la valeur suivante : plus rapide qu'une liste à dérouler.
             var button = new Button { Text = choices[current], CustomMinimumSize = new Vector2(150, 0) };
-            var style = (StyleBoxFlat)Theming.Slot(new Color("454f8a"), new Color("272d58"), 4);
+            var style = PixelUi.Button(PixelUi.Dark, PixelUi.DarkTop, 3);
+            (style.ContentMarginTop, style.ContentMarginBottom) = (4, 4);
             button.AddThemeStyleboxOverride("normal", style);
             button.Pressed += () =>
             {
@@ -201,7 +202,7 @@ public sealed partial class Main
         bottom.AddThemeConstantOverride("separation", 10);
         box.AddChild(bottom);
         AddBig(bottom, "Retour", () => ShowWorlds());
-        AddBig(bottom, "Créer et jouer", () => Play(WorldCatalog.Create(WorldsFolder, name, seed, chosen)));
+        PixelUi.MakeGreen(AddBig(bottom, "Créer et jouer", () => Play(WorldCatalog.Create(WorldsFolder, name, seed, chosen))));
     }
 
     private void Play(string folder)

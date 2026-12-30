@@ -92,6 +92,15 @@ public sealed partial class CreatureView : Node3D
         Tint(Red);
     }
 
+    /// <summary>En pleine lumière, même la nuit : pour le portrait dans les menus.</summary>
+    public void FullLight()
+    {
+        var paint = Paint();
+        foreach (var limb in _limbs.Values)
+        foreach (var part in limb.GetChildren().OfType<MeshInstance3D>())
+            part.MaterialOverride = paint;
+    }
+
     private void Tint(Material? overlay)
     {
         foreach (var limb in _limbs.Values)
