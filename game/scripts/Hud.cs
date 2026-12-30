@@ -20,7 +20,7 @@ public sealed partial class Hud : CanvasLayer
     private readonly PanelContainer _mapPanel = new() { Visible = false };
     private readonly byte[] _miniPixels = new byte[MiniSize * MiniSize * 4], _bigPixels = new byte[BigSize * BigSize * 4];
     private double _zoom = 1;
-    private readonly ProgressBar _sap = Bar(new Color("9b6cff"));
+    private readonly Gauge _sap = new(Gauge.Drop, new Color("9b6cff"));
     private readonly Label _gift = new();
     private readonly HBoxContainer _sapRow = new() { Visible = false, Alignment = BoxContainer.AlignmentMode.Center };
     private readonly VBoxContainer _trialBox = new() { Visible = false };
@@ -34,6 +34,11 @@ public sealed partial class Hud : CanvasLayer
 
     private readonly Gauge _health = new(Gauge.Heart, new Color("ef5d73")), _food = new(Gauge.Berry, new Color("f2b64d")),
         _air = new(Gauge.Bubble, new Color("5cc4ff"));
+    // La barre d'objets : ses cases, leurs écarts, et le bord autour. Les jauges prennent la même largeur.
+    private const int BarWidth = Bag.HotbarSize * SlotButton.Side + (Bag.HotbarSize - 1) * 4 + 10;
+    private (int Slot, string Name) _named = (-1, "");
+    private Tween? _nameFade;
+    private VBoxContainer _bottom = null!;
 
     public required Func<Station, bool> Near { get; init; }
     public bool PanelOpen => _inventory.Visible;
@@ -77,20 +82,34 @@ public sealed partial class Hud : CanvasLayer
         bottom.GrowVertical = Control.GrowDirection.Begin;
         bottom.OffsetBottom = -12;
         root.AddChild(bottom);
+        _bottom = bottom;
+        _name.AddThemeFontSizeOverride("font_size", 18);
+        _name.AddThemeColorOverride("font_outline_color", new Color("05060f"));
+        _name.AddThemeConstantOverride("outline_size", 7);
+        _name.Modulate = new Color(1, 1, 1, 0);
         bottom.AddChild(_name);
-        var vitals = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-        vitals.AddThemeConstantOverride("separation", 34);
-        vitals.AddChild(_health);
-        vitals.AddChild(_food);
-        var breath = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = Control.MouseFilterEnum.Ignore };
-        breath.AddChild(_air);
-        _sap.MaxValue = Magic.MaxSap;
+        // Vie à gauche, ventre à droite ; au-dessus, la sève à gauche et l'air à droite.
+        HBoxContainer Across(Control left, Control right)
+        {
+            var line = new HBoxContainer
+            {
+                CustomMinimumSize = new Vector2(BarWidth, 0), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            line.AddChild(left);
+            line.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
+            line.AddChild(right);
+            return line;
+        }
+        _food.Mirrored = _air.Mirrored = true;
         _gift.AddThemeFontSizeOverride("font_size", 12);
-        _sapRow.AddChild(_gift);
+        _gift.AddThemeColorOverride("font_outline_color", new Color("05060f"));
+        _gift.AddThemeConstantOverride("outline_size", 5);
+        _sapRow.Alignment = BoxContainer.AlignmentMode.Begin;
         _sapRow.AddChild(_sap);
-        bottom.AddChild(_sapRow);
-        bottom.AddChild(breath);
-        bottom.AddChild(vitals);
+        _sapRow.AddChild(_gift);
+        bottom.AddChild(Across(_sapRow, _air));
+        bottom.AddChild(Across(_health, _food));
         var frame = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         frame.AddThemeStyleboxOverride("panel", Theming.Slot(new Color("3b4478"), new Color(0.05f, 0.06f, 0.13f, 0.7f), 5));
         bottom.AddChild(frame);
@@ -99,7 +118,7 @@ public sealed partial class Hud : CanvasLayer
         frame.AddChild(bar);
         for (var i = 0; i < Bag.HotbarSize; i++)
         {
-            var cell = new SlotButton { MouseFilter = Control.MouseFilterEnum.Ignore };
+            var cell = new SlotButton { MouseFilter = Control.MouseFilterEnum.Ignore, Number = i + 1 };
             bar.AddChild(cell);
             _hotbar.Add(cell);
         }
@@ -130,7 +149,7 @@ public sealed partial class Hud : CanvasLayer
     {
         _sapRow.Visible = magic.Any;
         if (!magic.Any) return;
-        _sap.Value = magic.Sap;
+        _sap.Set(magic.Sap / Magic.MaxSap);
         _gift.Text = $"Don : {Magic.Name(magic.Selected)} (R)";
     }
 
@@ -226,18 +245,6 @@ public sealed partial class Hud : CanvasLayer
         }
     }
 
-    private static ProgressBar Bar(Color color)
-    {
-        var bar = new ProgressBar
-        {
-            ShowPercentage = false, MaxValue = Vitals.Max, CustomMinimumSize = new Vector2(180, 8),
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-        };
-        bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
-        bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.07f, 0.08f, 0.17f, 0.85f) });
-        return bar;
-    }
-
     private readonly Label _friends = new() { Visible = false };
 
     /// <summary>La liste des amis (touche Tab), ou null pour la cacher.</summary>
@@ -273,8 +280,21 @@ public sealed partial class Hud : CanvasLayer
             var stack = _bag.Slots[i];
             _hotbar[i].Show(stack is null ? null : _materials.IconOf(stack.Item), stack?.Count ?? 0, "", i == _selected);
         }
-        _name.Text = _bag.Slots[_selected] is { } held ? Items.Get(held.Item).Name : "";
+        ShowName(_bag.Slots[_selected] is { } held ? Items.Get(held.Item).Name : "");
         _inventory.Refresh();
+    }
+
+    /// <summary>Le nom de l'objet tenu apparaît quand on en change, puis s'efface.</summary>
+    private void ShowName(string name)
+    {
+        if (_named == (_selected, name) || !IsInsideTree()) return;
+        _named = (_selected, name);
+        _name.Text = name;
+        _nameFade?.Kill();
+        _name.Modulate = Colors.White;
+        _nameFade = CreateTween();
+        _nameFade.TweenInterval(2);
+        _nameFade.TweenProperty(_name, "modulate:a", 0f, 0.6);
     }
 
     /// <summary>Montre un coffre à la place du livre de recettes, ou null pour revenir au livre.</summary>
@@ -286,6 +306,8 @@ public sealed partial class Hud : CanvasLayer
     public void TogglePanel()
     {
         _inventory.Open(!_inventory.Visible);
+        // Le sac montre déjà la barre : celle du bas ne doit pas dépasser derrière.
+        _bottom.Visible = !_inventory.Visible;
         Refresh();
     }
 
@@ -312,7 +334,7 @@ public sealed partial class Hud : CanvasLayer
     public void ToggleDebug() => _debug.Visible = !_debug.Visible;
 }
 
-/// <summary>Une rangée de dix symboles en pixels : cœurs, baies ou bulles.</summary>
+/// <summary>Une rangée de dix symboles en pixels : cœurs, baies, bulles ou gouttes de sève.</summary>
 public sealed partial class Gauge : Control
 {
     public static readonly string[] Heart =
@@ -321,6 +343,12 @@ public sealed partial class Gauge : Control
         ["....##...", "...#gg#..", "..##g##..", ".#oo#xx#.", "#oxxxxxx#", "#xxxxxxx#", "#xxxxxxx#", ".#xxxxx#.", "..#####.."];
     public static readonly string[] Bubble =
         ["..#####..", ".#..xx.#.", "#.o....x#", "#o.....x#", "#......x#", "#.....xx#", "#....xx.#", ".#..xx.#.", "..#####.."];
+
+    public static readonly string[] Drop =
+        ["....#....", "...#x#...", "...#x#...", "..#oxx#..", ".#oxxxx#.", ".#oxxxx#.", ".#xxxxx#.", "..#xxx#..", "...###..."];
+
+    /// <summary>Se vide par la gauche, pour les jauges du côté droit.</summary>
+    public bool Mirrored;
 
     private const int Pixel = 2;
     private readonly string[] _shape;
@@ -350,11 +378,12 @@ public sealed partial class Gauge : Control
         {
             var c = _shape[y][x];
             if (c == '.') continue;
-            var full = _halves >= k * 2 + 2 || _halves == k * 2 + 1 && x < 5;
+            // La moitié pleine est du côté d'où la jauge se remplit.
+            var full = _halves >= k * 2 + 2 || _halves == k * 2 + 1 && (Mirrored ? x > 3 : x < 5);
             var color = c == '#' ? new Color("12091a")
                 : !full ? new Color(0.13f, 0.12f, 0.22f, 0.9f)
                 : c == 'o' ? _color.Lightened(0.55f) : c == 'g' ? new Color("7fd65a") : _color;
-            DrawRect(new Rect2(k * (9 * Pixel + 1) + x * Pixel, y * Pixel, Pixel, Pixel), color);
+            DrawRect(new Rect2((Mirrored ? 9 - k : k) * (9 * Pixel + 1) + x * Pixel, y * Pixel, Pixel, Pixel), color);
         }
     }
 }
