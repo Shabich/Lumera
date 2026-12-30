@@ -15,11 +15,18 @@ public sealed partial class Hud : CanvasLayer
     private readonly Label _name = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly ProgressBar _progress = new() { ShowPercentage = false, Visible = false };
 
-    private const int MiniSize = 160, BigSize = 320;
-    private readonly TextureRect _mini = MapRect(MiniSize, MiniSize), _big = MapRect(BigSize, 600);
-    private readonly PanelContainer _mapPanel = new() { Visible = false };
-    private readonly byte[] _miniPixels = new byte[MiniSize * MiniSize * 4], _bigPixels = new byte[BigSize * BigSize * 4];
-    private double _zoom = 1;
+    private const int MiniSize = 160;
+    private readonly TextureRect _mini = MapRect(MiniSize, MiniSize);
+    private readonly PanelContainer _miniFrame = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly MapOverlay _miniOver = new();
+    private readonly Label _way = new()
+    {
+        Visible = false, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+        HorizontalAlignment = HorizontalAlignment.Center, CustomMinimumSize = new Vector2(MiniSize, 0),
+    };
+    /// <summary>La grande carte et ses repères.</summary>
+    public MapScreen? Map { get; set; }
+    private readonly byte[] _miniPixels = new byte[MiniSize * MiniSize * 4];
     private readonly Gauge _sap = new(Gauge.Drop, new Color("9b6cff"));
     private readonly Label _gift = new();
     private readonly HBoxContainer _sapRow = new() { Visible = false, Alignment = BoxContainer.AlignmentMode.Center };
@@ -42,7 +49,7 @@ public sealed partial class Hud : CanvasLayer
     private ProgressBar _glide = null!, _stamina = null!;
 
     public required Func<Station, bool> Near { get; init; }
-    public bool PanelOpen => _inventory.Visible || AltarOpen || Chat.IsOpen;
+    public bool PanelOpen => _inventory.Visible || AltarOpen || Chat.IsOpen || MapOpen;
     public ChatPanel Chat { get; } = new(BarWidth);
 
     public Hud(BlockMaterials materials, Bag bag) => (_materials, _bag) = (materials, bag);
@@ -198,26 +205,18 @@ public sealed partial class Hud : CanvasLayer
 
     private void BuildMaps(Control root)
     {
-        var frame = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        frame.AddThemeStyleboxOverride("panel", Theming.Panel(Theming.Turquoise, 3));
-        frame.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight);
-        frame.GrowHorizontal = frame.GrowVertical = Control.GrowDirection.Begin;
-        frame.OffsetLeft = frame.OffsetRight = frame.OffsetTop = frame.OffsetBottom = -12;
-        frame.AddChild(_mini);
-        root.AddChild(frame);
-
-        _mapPanel.AddThemeStyleboxOverride("panel", Theming.Panel(Theming.Turquoise, 10));
-        _mapPanel.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        _mapPanel.GrowHorizontal = _mapPanel.GrowVertical = Control.GrowDirection.Both;
-        var box = new VBoxContainer();
-        box.AddChild(_big);
-        box.AddChild(new Label
-        {
-            Text = "M : fermer · molette : zoom · nord en haut",
-            HorizontalAlignment = HorizontalAlignment.Center,
-        });
-        _mapPanel.AddChild(box);
-        root.AddChild(_mapPanel);
+        _miniFrame.AddThemeStyleboxOverride("panel", Theming.Panel(Theming.Turquoise, 3));
+        _miniFrame.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomRight);
+        _miniFrame.GrowHorizontal = _miniFrame.GrowVertical = Control.GrowDirection.Begin;
+        _miniFrame.OffsetLeft = _miniFrame.OffsetRight = _miniFrame.OffsetTop = _miniFrame.OffsetBottom = -12;
+        var box = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        box.AddThemeConstantOverride("separation", 2);
+        _mini.AddChild(_miniOver);
+        box.AddChild(_mini);
+        _way.AddThemeFontSizeOverride("font_size", 12);
+        box.AddChild(_way);
+        _miniFrame.AddChild(box);
+        root.AddChild(_miniFrame);
     }
 
     private readonly Label _guide = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -229,46 +228,65 @@ public sealed partial class Hud : CanvasLayer
         if (step is not null && _guide.Text != step) _guide.Text = step;
     }
 
-    public bool MapOpen => _mapPanel.Visible;
-    public void ToggleMap() => _mapPanel.Visible = !_mapPanel.Visible;
-    public void ZoomMap(double factor) => _zoom = Math.Clamp(_zoom * factor, 0.5, 8);
-    public bool MinimapVisible { set => ((Control)_mini.GetParent()).Visible = value; }
+    public bool MapOpen => Map is { IsOpen: true };
+    public bool MinimapVisible { set => _miniFrame.Visible = value; }
 
-    public void DrawMaps(WorldMap map, double x, double z, float yaw, IEnumerable<(double X, double Z, Color Color)> marks)
+    public void DrawMaps(WorldMap map, Vector3 player, float yaw, IReadOnlyList<MapMark> places, WaypointBook book)
     {
-        var all = marks.ToList();
-        if (((Control)_mini.GetParent()).Visible) Draw(_mini, _miniPixels, MiniSize, 1);
-        if (_mapPanel.Visible) Draw(_big, _bigPixels, BigSize, _zoom);
-
-        void Draw(TextureRect target, byte[] pixels, int size, double blocksPerPixel)
+        // La grande carte la remplace : elle ne doit pas dépasser par-dessus.
+        _miniFrame.Modulate = new Color(1, 1, 1, MapOpen ? 0 : 1);
+        if (!_miniFrame.Visible) return;
+        const int size = MiniSize;
+        var pixels = _miniPixels;
+        double x = player.X, z = player.Z;
+        map.Render(pixels, size, x, z, 1);
+        foreach (var mark in places)
         {
-            map.Render(pixels, size, x, z, blocksPerPixel);
-            void Dot(int px, int py, int radius, Color color)
-            {
-                for (var dy = -radius; dy <= radius; dy++)
-                for (var dx = -radius; dx <= radius; dx++)
-                {
-                    int ix = px + dx, iy = py + dy;
-                    if ((uint)ix >= size || (uint)iy >= size) continue;
-                    var i = (iy * size + ix) * 4;
-                    (pixels[i], pixels[i + 1], pixels[i + 2]) = ((byte)color.R8, (byte)color.G8, (byte)color.B8);
-                }
-            }
-            foreach (var mark in all)
-            {
-                // Un repère trop loin reste collé au bord, dans la bonne direction.
-                var px = size / 2 + (int)((mark.X - x) / blocksPerPixel);
-                var py = size / 2 + (int)((mark.Z - z) / blocksPerPixel);
-                Dot(Math.Clamp(px, 3, size - 4), Math.Clamp(py, 3, size - 4), 2, mark.Color);
-            }
-            // Le joueur et la direction de son regard.
-            for (var step = 3; step <= 8; step++)
-                Dot(size / 2 - (int)Math.Round(Math.Sin(yaw) * step), size / 2 - (int)Math.Round(Math.Cos(yaw) * step), 0, Colors.White);
-            Dot(size / 2, size / 2, 2, Colors.White);
+            // Un repère trop loin reste collé au bord, dans la bonne direction.
+            var px = size / 2 + (int)(mark.X - x);
+            var py = size / 2 + (int)(mark.Z - z);
+            Dot(Math.Clamp(px, 3, size - 4), Math.Clamp(py, 3, size - 4), 2, mark.Color);
+        }
+        // Le joueur et la direction de son regard.
+        for (var step = 3; step <= 8; step++)
+            Dot(size / 2 - (int)Math.Round(Math.Sin(yaw) * step), size / 2 - (int)Math.Round(Math.Cos(yaw) * step), 0, Colors.White);
+        Dot(size / 2, size / 2, 2, Colors.White);
 
-            var image = Image.CreateFromData(size, size, false, Image.Format.Rgba8, pixels);
-            if (target.Texture is ImageTexture texture) texture.Update(image);
-            else target.Texture = ImageTexture.CreateFromImage(image);
+        var image = Image.CreateFromData(size, size, false, Image.Format.Rgba8, pixels);
+        if (_mini.Texture is ImageTexture texture) texture.Update(image);
+        else _mini.Texture = ImageTexture.CreateFromImage(image);
+
+        // Nos repères proches, puis la boussole vers celui qu'on suit.
+        var target = book.Target;
+        var centre = new Vector2(size / 2, size / 2);
+        _miniOver.Pins.Clear();
+        _miniOver.Arrow = null;
+        foreach (var w in book.All)
+            if (w.Id != target?.Id && Compass.Place(w.X - x, w.Z - z, 1, size, 8) is { Inside: true } near)
+                _miniOver.Pins.Add(new(centre + new Vector2((float)near.X, (float)near.Y), MapScreen.Color(w.Color), false, null));
+        _way.Visible = target is not null;
+        if (target is not null)
+        {
+            var color = places.FirstOrDefault(p => p.Id == target.Id)?.Color ?? MapScreen.Color(target.Color);
+            var (px, py, inside) = Compass.Place(target.X - x, target.Z - z, 1, size, 12);
+            var way = new Vector2((float)px, (float)py);
+            if (inside) _miniOver.Pins.Add(new(centre + way, color, true, null));
+            else _miniOver.Arrow = (centre + way, way.Normalized(), color);
+            _way.Text = $"{Compass.Distance(target.X - x, target.Z - z)} m · {target.Name}";
+            _way.AddThemeColorOverride("font_color", color.Lightened(0.3f));
+        }
+        _miniOver.QueueRedraw();
+
+        void Dot(int px, int py, int radius, Color color)
+        {
+            for (var dy = -radius; dy <= radius; dy++)
+            for (var dx = -radius; dx <= radius; dx++)
+            {
+                int ix = px + dx, iy = py + dy;
+                if ((uint)ix >= size || (uint)iy >= size) continue;
+                var i = (iy * size + ix) * 4;
+                (pixels[i], pixels[i + 1], pixels[i + 2]) = ((byte)color.R8, (byte)color.G8, (byte)color.B8);
+            }
         }
     }
 

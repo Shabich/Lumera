@@ -232,6 +232,10 @@ public sealed class ClientSession : Session
                 if (Chat.Clean(r.ReadString()) is { } line)
                     OnChat(from < 0 ? ChatLine.System(line) : new ChatLine(from, Protocol.CleanName(name), line));
                 break;
+            case Msg.Waypoint:
+                var sender = Protocol.CleanName(r.ReadString());
+                OnWaypoint(sender, WaypointBook.Read(r));
+                break;
             case Msg.Joined:
                 var joined = new Veilleur { Id = r.ReadInt32(), Name = Protocol.CleanName(r.ReadString()), Look = r.ReadInt32() };
                 (joined.X, joined.Y, joined.Z) = (r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
@@ -332,6 +336,9 @@ public sealed class ClientSession : Session
     {
         if (Chat.Clean(text) is { } clean) _link.Send(Protocol.Build(Msg.Chat, w => w.Write(clean)));
     }
+
+    public override void ShareWaypoint(Waypoint point) =>
+        _link.Send(Protocol.Build(Msg.Waypoint, w => WaypointBook.Write(w, point)));
 
     public override void ReportFaint() => _link.Send(Protocol.Build(Msg.Fainted));
 

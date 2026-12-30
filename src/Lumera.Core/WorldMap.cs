@@ -48,6 +48,14 @@ public sealed class WorldMap
     /// <summary>Couleur (0xRRVVBB) d'un bloc du monde vu de dessus.</summary>
     public int ColorAt(int x, int z) => Painted(ChunkPos.Of(x, z)) is { } colors ? colors[(z & 15) * 16 + (x & 15)] : Unknown;
 
+    /// <summary>La hauteur du sol vu à cet endroit (au-dessus du bloc le plus haut), ou null si jamais vu.</summary>
+    public int? HeightAt(int x, int z)
+    {
+        if (!_chunks.TryGetValue(ChunkPos.Of(x, z), out var columns)) return null;
+        var column = columns[(z & 15) * 16 + (x & 15)];
+        return column.Block == Block.Air ? null : column.Height + 1;
+    }
+
     private int[]? Painted(ChunkPos pos)
     {
         if (_painted.TryGetValue(pos, out var colors)) return colors;

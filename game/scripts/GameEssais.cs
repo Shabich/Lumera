@@ -32,7 +32,7 @@ public sealed partial class Game
             ("portes", TrialDoors), ("echelle", TrialLadder), ("coffre", TrialChest), ("lit", TrialBed),
             ("four", TrialFurnace), ("etabli", TrialWorkbench), ("autel", TrialAltar), ("culture", TrialFarm),
             ("filet", TrialNet), ("grappin", TrialGrapple), ("flute", TrialFlute), ("interface", TrialInterface),
-            ("tenus", TrialHeld),
+            ("tenus", TrialHeld), ("reperes", TrialWaypoints),
         };
         try
         {
@@ -213,6 +213,8 @@ public sealed partial class Game
         if (_signs.IsOpen) await Tap(Key.Escape);
         if (_hud.PanelOpen) ToggleInventory();
         if (_hud.MapOpen) ToggleMap();
+        foreach (var mark in _waypoints.All.ToArray()) _waypoints.Remove(mark.Id);
+        _waypoints.Track(null);
         Paused = false;
         Pointer.Mode = Input.MouseModeEnum.Captured;
         for (var x = -TrialRadius; x <= TrialRadius; x++)
@@ -1246,6 +1248,91 @@ public sealed partial class Game
         }
         window.Size = size;
         await Pause(0.5);
+    }
+
+    /// <summary>Les repères, à la souris et au clavier.</summary>
+    private async Task ClickAt(Vector2 point)
+    {
+        var at = GetViewport().GetFinalTransform() * point;
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at });
+        await Pause(0.05);
+        SendButton(MouseButton.Left, true, at);
+        await Pause(0.06);
+        SendButton(MouseButton.Left, false, at);
+        await Pause(0.3);
+    }
+
+    private async Task TrialWaypoints()
+    {
+        var map = Secret<TextureRect>(_mapScreen, "_map");
+        LineEdit? Name() => Find<LineEdit>(_mapScreen).FirstOrDefault(l => l.IsVisibleInTree());
+
+        await Tap(Key.M);
+        await Pause(0.4);
+        Check("M ouvre la carte et libère la souris", MapOpen && Pointer.Mode == Input.MouseModeEnum.Visible);
+        var x = _body.X;
+        await ClickAt(map.GetGlobalRect().Position + map.Size * new Vector2(0.75f, 0.3f));
+        Check("cliquer sur la carte ouvre la saisie", Name() is { } l && l.HasFocus());
+        await Type("Ma mine zqsd em");
+        Check("écrire un nom ne fait ni bouger ni fermer", MapOpen && Math.Abs(_body.X - x) < 0.05 && !Find<InventoryPanel>(_hud).First().Visible);
+        await Shot("repere-saisie");
+        await ClickOn(Find<Button>(_mapScreen).First(b => b.Name == "Couleur5" && b.IsVisibleInTree()));
+        await Tap(Key.Enter);
+        Check("Entrée pose le repère", _waypoints.All is [{ Name: "Ma mine zqsd em", Color: 5 }],
+            string.Join(" ", _waypoints.All.Select(w => $"{w.Name}/{w.Color}")));
+        if (_waypoints.All.Count != 1) return;
+        var point = _waypoints.All[0];
+        Check("il est à l'endroit cliqué", point.X > _body.X + 20 && point.Z < _body.Z - 10, $"{point.X - _body.X:F0},{point.Z - _body.Z:F0}");
+
+        await ClickOn(ButtonNamed("Suivre"));
+        Check("Suivre suit ce repère", _waypoints.Target?.Id == point.Id);
+        await Shot("repere-carte");
+        await ClickOn(ButtonNamed("Renommer"));
+        Name()!.Text = "Carrière";
+        await Tap(Key.Enter);
+        Check("Renommer change le nom", _waypoints.All[0].Name == "Carrière" && _waypoints.Target?.Name == "Carrière");
+        Check("sans ami, Partager est grisé", ButtonNamed("Partager") is { Disabled: true });
+        await ClickOn(ButtonNamed("Ne plus suivre"));
+        Check("Ne plus suivre arrête la boussole", _waypoints.Target is null);
+        await ClickOn(ButtonNamed("Suivre"));
+        await ClickOn(ButtonNamed("Supprimer"));
+        Check("supprimer demande confirmation", _waypoints.All.Count == 1 && ButtonNamed("Garder") is not null);
+        await Tap(Key.Escape);
+        Check("Échap annule sans fermer la carte", MapOpen && _waypoints.All.Count == 1 && !Paused);
+        await Tap(Key.Escape);
+        Check("Échap ferme la carte sans ouvrir le menu", !MapOpen && !Paused && Pointer.Mode == Input.MouseModeEnum.Captured);
+        await Shot("repere-minicarte");
+
+        await Tap(Act.Mark);
+        await Pause(0.3);
+        Check("B propose un repère ici, nom déjà rempli", MapOpen && Name() is { Text: "Repère 1" }, Name()?.Text ?? "pas de saisie");
+        await Tap(Key.Enter);
+        Check("Entrée le pose et referme la carte", !MapOpen && _waypoints.All.Count == 2 &&
+            Math.Abs(_waypoints.All[1].X - _body.X) < 1 && Pointer.Mode == Input.MouseModeEnum.Captured);
+        var again = WaypointBook.Load(System.IO.Path.Combine(_world.Storage!.Folder, "reperes.json"));
+        Check("les repères sont enregistrés", again.All.Count == 2 && again.Target?.Name == "Carrière");
+
+        await Tap(Key.M);
+        await Pause(0.3);
+        await ClickOn(Find<Button>(_mapScreen).First(b => b.IsVisibleInTree() && b.Text.Contains("Carrière")));
+        await ClickOn(ButtonNamed("Supprimer"));
+        await ClickOn(ButtonNamed("Supprimer"));
+        Check("Supprimer confirmé l'enlève et arrête la boussole", _waypoints.All.Count == 1 && _waypoints.Target is null);
+        var window = GetWindow();
+        var size = window.Size;
+        foreach (var (w, h) in new[] { (800, 450), (800, 600), (1400, 600) })
+        {
+            window.Size = new Vector2I(w, h);
+            await Pause(0.5);
+            var screen = GetViewport().GetVisibleRect();
+            var panel = Find<PanelContainer>(_mapScreen).First();
+            await Shot($"repere-{w}x{h}");
+            Check($"{w}x{h} : la carte tient à l'écran", screen.Encloses(panel.GetGlobalRect()), $"{panel.GetGlobalRect()} écran={screen.Size}");
+        }
+        window.Size = size;
+        await Pause(0.4);
+        await Tap(Key.M);
+        Check("M ferme la carte", !MapOpen);
     }
 
     /// <summary>Chaque objet en main, photographié puis rangé sur une planche.</summary>

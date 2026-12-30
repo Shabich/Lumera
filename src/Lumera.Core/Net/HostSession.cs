@@ -271,6 +271,17 @@ public sealed class HostSession : Session
                     Relay(new ChatLine(guest.Player!.Id, guest.Player.Name, clean));
                 else guest.Link.Send(ChatMessage(ChatLine.System("Doucement : attends un peu avant d'écrire.")));
                 break;
+            case Msg.Waypoint:
+                var shared = WaypointBook.Read(r);
+                if (!guest.Talk.Allow(Environment.TickCount64))
+                {
+                    guest.Link.Send(ChatMessage(ChatLine.System("Doucement : attends un peu avant de partager.")));
+                    break;
+                }
+                // Le nom vient de la liaison, jamais du message.
+                Broadcast(WaypointMessage(guest.Player!.Name, shared), except: guest);
+                OnWaypoint(guest.Player.Name, shared);
+                break;
             case Msg.Fainted:
                 if (guest.Talk.Allow(Environment.TickCount64)) Faint(guest.Player!);
                 break;
@@ -818,6 +829,14 @@ public sealed class HostSession : Session
     {
         if (Chat.Clean(text) is { } clean) Relay(new ChatLine(_self.Id, _self.Name, clean));
     }
+
+    public override void ShareWaypoint(Waypoint point) => Broadcast(WaypointMessage(_self.Name, point));
+
+    private static byte[] WaypointMessage(string from, Waypoint point) => Protocol.Build(Msg.Waypoint, w =>
+    {
+        w.Write(from);
+        WaypointBook.Write(w, point);
+    });
 
     public override void ReportFaint() => Faint(_self);
 

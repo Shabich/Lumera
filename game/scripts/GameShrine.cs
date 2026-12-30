@@ -37,13 +37,14 @@ public sealed partial class Game
     }
 
     /// <summary>Sur la carte : les sanctuaires indiqués, et ceux qu'on a vus soi-même, à la couleur du dieu.</summary>
-    private IEnumerable<(double X, double Z, Color Color)> ShrineMarks()
+    private IEnumerable<MapMark> ShrineMarks()
     {
-        Color Mark(God god) => god == God.Dorrun ? new Color("ffd020") : new Color(Gods.Of(god).Color);
-        foreach (var (x, z, god) in _toldShrines) yield return (x, z, Mark(god));
+        MapMark Mark(int x, int z, God god) => new($"sanctuaire:{x}:{z}", $"Sanctuaire de {Gods.Of(god).Name}", x, z,
+            god == God.Dorrun ? new Color("ffd020") : new Color(Gods.Of(god).Color));
+        foreach (var (x, z, god) in _toldShrines) yield return Mark(x, z, god);
         foreach (var s in _beacons.Known)
             if (!_toldShrines.Contains((s.X, s.Z, s.God)) && _map.ColorAt(s.X, s.Z) != WorldMap.Unknown)
-                yield return (s.X, s.Z, Mark(s.God));
+                yield return Mark(s.X, s.Z, s.God);
     }
 
     /// <summary>Test : « x,y,z,cap,inclinaison » par rapport au sanctuaire, cap en degrés (0 : nord, 90 : ouest).</summary>

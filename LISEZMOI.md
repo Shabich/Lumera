@@ -109,6 +109,19 @@ jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
   - *Jeu* : minicarte, conseils, vitesse de la souris ;
   - *Commandes* : changer les touches.
 
+### Les repères (la boussole de la carte)
+
+- Sur la grande carte, **clique** à un endroit : donne un nom, choisis une couleur, puis **Entrée**.
+  La touche **B** pose un repère là où tu es (le nom est déjà proposé, il reste à valider).
+- La liste à droite montre **tes repères** et les **lieux connus** (lit, villages, navires, sanctuaires,
+  amis). Choisis-en un, puis **Suivre** : sur la minicarte, une flèche au bord indique la direction, avec
+  la distance ; quand il est proche, un losange marque sa place. Une **colonne de lumière** le montre
+  aussi dans le monde (case à décocher sous la liste).
+- **Renommer** et **Supprimer** (avec confirmation) concernent tes repères.
+- Tes repères sont **privés**. **Partager** envoie une copie de celui choisi aux amis présents.
+- Ils sont gardés dans le dossier du monde (`reperes.json`), sur ton ordinateur seulement.
+- Minicarte cachée dans les options : la colonne de lumière reste, la flèche non.
+
 ### Si le jeu rame
 
 Dans l'ordre : mets **Ombres** sur « Non », puis **Netteté** sur « Moyenne » (ou « Légère »), puis réduis
@@ -406,7 +419,8 @@ Tout se fabrique (à l'établi, au four ou à la main) et se retrouve dans le li
 | Clic droit | poser, utiliser, ouvrir, manger, parler à un habitant, apprivoiser |
 | Molette ou 1-9 | choisir l'objet |
 | E | sac et livre de recettes |
-| M | grande carte |
+| M | grande carte et repères |
+| B | poser un repère ici |
 | G / X / V | siffler son compagnon / descendre / changer de vue |
 | Clic droit, main vide, sur un grand cerf ou près d'une baleine | partir en balade sur son dos (X pour descendre) |
 | Clic droit avec le grappin | se hisser jusqu'au bloc visé (Espace ou C pour lâcher) |
