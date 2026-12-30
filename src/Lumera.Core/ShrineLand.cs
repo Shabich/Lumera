@@ -1,7 +1,7 @@
 namespace Lumera.Core;
 
 /// <summary>
-/// Le paysage autour d'un sanctuaire. La montagne n'est pas un objet posé : c'est le terrain lui-même
+/// Le paysage autour du sanctuaire de Dorrun. La montagne n'est pas un objet posé : c'est le terrain lui-même
 /// qui monte, puis redescend vers le relief du monde. Le parvis est entaillé en terrasses ou porté par
 /// un remblai, et l'allée suit la pente. Tout se calcule à partir de la hauteur naturelle : même graine,
 /// même paysage sur toutes les machines.
@@ -108,10 +108,8 @@ public sealed partial class TerrainGenerator
     /// L'habillage du terrain remodelé : la roche à nu sur les pentes, des murs de soutènement autour du parvis,
     /// la neige en haut, des éboulis et des lianes au pied des falaises, les marches de l'allée.
     /// </summary>
-    private void DressShrineLand(Chunk chunk, int ox, int oz, int[] ground)
+    private void DressShrineLand(Shrine s, Chunk chunk, int ox, int oz, int[] ground)
     {
-        if (ShrineIn(ShrineIndex(ox), ShrineIndex(oz)) is not { } s) return;
-        if (ox + 15 < s.X - LandX || ox > s.X + LandX || oz + 15 < s.Z + LandNorth || oz > s.Z + LandSouth) return;
         var g = s.Ground;
         Span<int> around = stackalloc int[18 * 18];
         for (var z = -1; z <= 16; z++)
@@ -200,24 +198,5 @@ public sealed partial class TerrainGenerator
             chunk.Set(x, h + 1, z, Kit.Find(8, "Socle de colonne").First);
             chunk.Set(x, h + 2, z, Kit.Find(2, "Brasero").First);
         }
-    }
-
-    /// <summary>Là où aucun arbre ne pousse : le parvis, l'allée, le sommet et le puits de lumière.</summary>
-    private bool ShrineKeepsClear(int x, int z)
-    {
-        if (ShrineIn(ShrineIndex(x), ShrineIndex(z)) is not { } s) return false;
-        int lx = Math.Abs(x - s.X), lz = z - s.Z;
-        return lx <= 50 && lz is >= -24 and <= 64 || lx <= 9 && lz > 0 && lz <= LandSouth
-            || lx <= 10 && Math.Abs(lz - DorrunPlan.SummitZ) <= 10 || lx <= 5 && Math.Abs(lz + 63) <= 5;
-    }
-
-    /// <summary>Sur la montagne d'un sanctuaire : 0 ailleurs, 1 en pente douce, 2 en paroi.</summary>
-    private int ShrineSlope(int x, int z, int ground)
-    {
-        if (ShrineIn(ShrineIndex(x), ShrineIndex(z)) is not { } s || Math.Abs(x - s.X) > LandX || z - s.Z < LandNorth || z - s.Z > LandSouth)
-            return 0;
-        var steep = Math.Max(Math.Max(Math.Abs(HeightAt(x + 2, z) - ground), Math.Abs(HeightAt(x - 2, z) - ground)),
-            Math.Max(Math.Abs(HeightAt(x, z + 2) - ground), Math.Abs(HeightAt(x, z - 2) - ground)));
-        return steep > 6 ? 2 : 1;
     }
 }

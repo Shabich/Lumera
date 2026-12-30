@@ -20,9 +20,12 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
     public int HeightAt(int x, int z)
     {
         var height = NaturalHeight(x, z);
-        if (_searching > 0 || ShrineIn(ShrineIndex(x), ShrineIndex(z)) is not { } s) return height;
-        int lx = x - s.X, lz = z - s.Z;
-        return Math.Abs(lx) > LandX || lz < LandNorth || lz > LandSouth ? height : ShrineLand(s, lx, lz, height);
+        if (_searching > 0) return height;
+        // Seuls les plans qui remodèlent le paysage comptent ici.
+        foreach (var plan in Plans)
+            if (plan.ShapesLand && ShrineIn(ShrineIndex(x), ShrineIndex(z), plan.God) is { } s && plan.Zone.Covers(x - s.X, z - s.Z))
+                return plan.Land(this, s, x - s.X, z - s.Z, height);
+        return height;
     }
 
     /// <summary>La hauteur du monde avant toute construction.</summary>
@@ -137,7 +140,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         }
 
         if (Options.Caves) PlaceGrottoes(chunk, ox, oz);
-        if (Options.Structures) DressShrineLand(chunk, ox, oz, ground);
+        if (Options.Structures) DressShrineLands(chunk, ox, oz, ground);
         PlaceTrees(chunk, ox, oz);
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);
@@ -155,7 +158,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         if (Options.Structures) PlaceVillage(chunk, ox, oz);
         PlaceShips(chunk, ox, oz);
         PlaceAltar(chunk);
-        if (Options.Structures) PlaceShrine(chunk, ox, oz, ground);
+        if (Options.Structures) PlaceShrines(chunk, ox, oz, ground);
         DropFloating(chunk);
         chunk.Compact();
         return chunk;

@@ -303,8 +303,8 @@ public sealed partial class Hud : CanvasLayer
     {
         _health.Set(vitals.Health / Vitals.Max);
         _food.Set(vitals.Food / Vitals.Max);
-        _air.Set(vitals.Air / Vitals.Breath);
-        _air.Visible = vitals.Air < Vitals.Breath;
+        _air.Set(vitals.Air / vitals.MaxAir);
+        _air.Visible = vitals.Air < vitals.MaxAir;
     }
 
     /// <summary>À appeler après tout changement du sac.</summary>

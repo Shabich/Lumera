@@ -405,8 +405,9 @@ public sealed partial class Game : Node3D
     /// <summary>Les parures du sac agissent sur le corps et sur la vie (chacun chez soi, invités compris).</summary>
     private void Wear()
     {
-        var gear = Gear.Of(_bag.Slots.Where(s => s is not null).Select(s => s!.Item));
+        var gear = Gear.Of(_bag.Slots);
         (_vitals.Gear, _body.Cape, _body.Boots) = (gear, gear.Cape, gear.Boots);
+        (_body.Sail, _body.Leap) = (gear.Sail, gear.Leap);
         _body.Tireless = Creative;
     }
 
@@ -955,15 +956,20 @@ public sealed partial class Game : Node3D
     {
         if (Session is ClientSession client)
         {
-            client.Interact(monster.Id, Wildlife.Strike(Held));
+            client.Interact(monster.Id, Wildlife.Strike(Held, Looting));
+            Sap();
             if (Durability.Strikes(Held)) WearHeld();
             return;
         }
-        var result = _wildlife.Interact(monster.Id, Wildlife.Strike(Held));
+        var result = _wildlife.Interact(monster.Id, Wildlife.Strike(Held, Looting));
+        Sap();
         if (Durability.Strikes(Held)) WearHeld();
         Gather(result);
         (Session as HostSession)?.ShareFarm();
     }
+
+    /// <summary>« Sève douce » : le coup porté rend un peu de vie (avant que l'arme ne s'use).</summary>
+    private void Sap() => _vitals.Heal(Enchants.Sap(_bag.Slots[_slot]?.Enchant ?? 0));
 
     /// <summary>Une utilisation de l'arme ou de l'outil en main ; en créatif, rien ne s'use.</summary>
     private void WearHeld()
@@ -992,6 +998,8 @@ public sealed partial class Game : Node3D
         var above = pos.Offset(0, 1, 0);
         var plant = above.Y < WorldConst.Height && _world.Peek(above) is { } top && Blocks.Get(top).Shape == Shape.Cross
             ? (Block?)top : null;
+        // « Main heureuse » se décide avant que l'outil ne s'use.
+        var times = Harvests(pos, block, held);
         if (!Edit(pos, Block.Air)) return;
         _sounds.PlayAt(Sound.Casser, new Vector3(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f));
         Shatter(pos, block);
@@ -1000,7 +1008,7 @@ public sealed partial class Game : Node3D
         // En créatif on a déjà tout : rien à ramasser.
         if (!Creative)
         {
-            foreach (var (item, count) in Items.Drops(block, held)) Harvest(pos, item, count);
+            foreach (var (item, count) in Items.Drops(block, held)) Harvest(pos, item, count * times);
             if (plant is { } flower)
                 foreach (var (item, count) in Items.Drops(flower, held)) Harvest(pos, item, count);
         }
@@ -1235,6 +1243,7 @@ public sealed partial class Game : Node3D
             var tall = Kit.DoorHalf(block) is not null;
             if (tall && (top.Y >= WorldConst.Height || _world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
             if (!Edit(pos, block)) return;
+            _placed.Add(pos);
             if (door) Edit(top, block);
             if (tall) Edit(top, (Block)((int)block + 4));
             Use(pos);

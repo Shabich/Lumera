@@ -48,7 +48,8 @@ public sealed class Bag
         for (var i = 0; i < Size && count > 0; i++)
         {
             var slot = Slots[i];
-            if (pass == 0 ? slot?.Item != item : slot is not null) continue;
+            // Un objet enchanté garde sa pile à lui : on n'y ajoute rien, il n'en rejoint aucune.
+            if (pass == 0 ? slot?.Item != item || slot.Enchant != 0 || enchant != 0 : slot is not null) continue;
             var put = Math.Min(count, max - (slot?.Count ?? 0));
             if (put <= 0) continue;
             // Un objet usé ou enchanté ne s'empile pas : cela ne concerne que lui.
@@ -132,7 +133,7 @@ public sealed class Bag
         }
         var max = Items.Get(moved.Item).MaxStack;
         // Deux outils pareils mais pas aussi usés : ils échangent leur place.
-        if (there is not null && max == 1)
+        if (there is not null && (max == 1 || there.Enchant != moved.Enchant))
         {
             Swap(from, to);
             return;

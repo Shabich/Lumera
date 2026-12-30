@@ -3,7 +3,7 @@ using Lumera.Core;
 
 namespace Lumera.Game;
 
-/// <summary>Le panneau de l'autel de Dorrun, par-dessus le jeu comme le sac.</summary>
+/// <summary>Le panneau de l'autel d'une divinité, par-dessus le jeu comme le sac.</summary>
 public sealed partial class Hud
 {
     private AltarPanel _altar = null!;
@@ -32,9 +32,9 @@ public sealed partial class Hud
     /// <summary>Une offrande vient d'être acceptée (pour le son).</summary>
     public Action? Enchanted;
 
-    public void OpenAltar(int slot)
+    public void OpenAltar(God god, int slot)
     {
-        _altar.Open(slot);
+        _altar.Open(god, slot);
         _bottom.Visible = false;
     }
 

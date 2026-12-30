@@ -298,6 +298,43 @@ public static partial class Textures
                     Put(x, 13 + k, k == 7 || x == 15 - k || x == 16 + k ? 0xFFD58A : 0xB87430, k == 7 || x == 15 - k || x == 16 + k);
                 Orb(16, 10, 2.5f, 0xFFE8B0, true);
                 break;
+            case Tile.AutelYshael:
+                // Bois sombre, neuf petites lanternes en cercle et la tête de la renarde.
+                Stones(color, tile, 6, 0x4A2C20, 0x7A4A30, 0x6C4028, 0x885838);
+                for (var x = 0; x < 32; x++)
+                foreach (var y in (int[])[1, 2, 29, 30]) { Put(x, y, 0xFF5A9C); Put(y, x, 0xFF5A9C); }
+                for (var k = 0; k < 9; k++)
+                    Orb((int)MathF.Round(15.5f + 11 * MathF.Cos(k * MathF.Tau / 9)), (int)MathF.Round(15.5f + 11 * MathF.Sin(k * MathF.Tau / 9)), 1.6f, 0xFFD58A, true);
+                for (var k = 0; k <= 8; k++)
+                for (var x = 8 + k; x <= 23 - k; x++)
+                    Put(x, 14 + k, k >= 5 ? 0xFFF0E0 : 0xFF8A50, true);
+                for (var k = 0; k < 5; k++)
+                for (var x = 0; x <= k; x++) { Put(9 + x, 9 + k, 0xFF8A50, true); Put(22 - x, 9 + k, 0xFF8A50, true); }
+                Put(12, 17, 0x2A1810); Put(19, 17, 0x2A1810);
+                break;
+            case Tile.AutelOume:
+                // Pierre pâle, trois ondes d'eau et une goutte.
+                Stones(color, tile, 6, 0x6A8AA0, 0xA8C8DA, 0x98B8CC, 0xC0DCE8);
+                foreach (var r in (float[])[13, 9.5f, 6])
+                for (var i = 0; i < 90; i++)
+                    Put((int)MathF.Round(15.5f + r * MathF.Cos(i * MathF.Tau / 90)), (int)MathF.Round(15.5f + r * MathF.Sin(i * MathF.Tau / 90)), r == 9.5f ? 0x8FFFF0 : 0x3CB4FF, true);
+                for (var k = 0; k <= 4; k++)
+                for (var x = 16 - k / 2; x <= 15 + k / 2; x++)
+                    Put(x, 10 + k, 0xD8F4FF, true);
+                Orb(16, 17, 3, 0xD8F4FF, true);
+                break;
+            case Tile.AutelSeil:
+                // Roche blanche, une spirale de vent.
+                Stones(color, tile, 6, 0x9AB0A8, 0xDCECE4, 0xCCE0D8, 0xEAF6F0);
+                for (var x = 0; x < 32; x++)
+                foreach (var y in (int[])[1, 2, 29, 30]) { Put(x, y, 0x58C8B0); Put(y, x, 0x58C8B0); }
+                for (var i = 0; i < 200; i++)
+                {
+                    var (a, r) = (i / 200f * MathF.Tau * 2.5f, 1.5f + i / 200f * 10);
+                    Put((int)MathF.Round(15.5f + r * MathF.Cos(a)), (int)MathF.Round(15.5f + r * MathF.Sin(a)), 0x2AA890, true);
+                }
+                Orb(16, 16, 2, 0xC8FFE4, true);
+                break;
             case Tile.Lueur:
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)

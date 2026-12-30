@@ -118,6 +118,9 @@ public enum Block : ushort
     PontDeLumiere = 179,
     LanterneEteinte = 200,
     AutelDorrun = 201,
+    AutelYshael = 202,
+    AutelOume = 203,
+    AutelSeil = 204,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -167,6 +170,8 @@ public enum Tile
     TalismanCuir, TalismanLunargent, TalismanAmbre,
     ReliqueDorrun,
     AutelDorrun,
+    AutelYshael, AutelOume, AutelSeil,
+    ReliqueYshael, ReliqueOume, ReliqueSeil,
 }
 
 public sealed record BlockInfo(
@@ -260,6 +265,9 @@ public static class Blocks
             Extra = [Kit.TileOf(Kit.Families[2], Mat.Cristal), Kit.TileOf(Kit.Families[8], Mat.GrandesDalles)],
             Light = 12,
         },
+        ShrineAltarBlock(Block.AutelYshael, "Autel d'Yshael", "la Renarde aux neuf lanternes enchante", Tile.AutelYshael, 1, Mat.GrandesDalles),
+        ShrineAltarBlock(Block.AutelOume, "Autel d'Oumé", "la Mère des eaux calmes enchante", Tile.AutelOume, 4, Mat.Polie),
+        ShrineAltarBlock(Block.AutelSeil, "Autel de Séïl", "Celle qui porte le vent enchante", Tile.AutelSeil, 7, Mat.Polie),
         new(Block.Lueur, "Flamme de clarté", "Née du don de Clarté ; éclaire la nuit.",
             Shape.Boxes, false, false, true, Tile.Lueur, Tile.Lueur, Tile.Lueur),
         Cube(Block.TroncVoute, "Bois de voûte", "Arbres colossaux de la jungle ; arme la cape de veilleur.",
@@ -341,6 +349,15 @@ public static class Blocks
         [new(0.18f, 0.4f, 0.18f, 0.82f, 0.52f, 0.82f), new(0.42f, 0, 0.42f, 0.58f, 0.4f, 0.58f),
          new(0.18f, 0.52f, 0.72f, 0.82f, 1, 0.82f)];
     private static readonly Box[] BedBoxes = [new(0, 0.15f, 0, 1, 0.5f, 1)];
+
+    /// <summary>L'autel d'une divinité : la même forme, sa texture et ses matières.</summary>
+    private static BlockInfo ShrineAltarBlock(Block id, string name, string god, Tile tile, int family, Mat foot) =>
+        new(id, name, $"Clic droit : {god} contre une offrande. Incassable.", Shape.Boxes, true, false, false, tile, tile, tile)
+        {
+            Shapes = DorrunAltarBoxes,
+            Extra = [Kit.TileOf(Kit.Families[family], Mat.Cristal), Kit.TileOf(Kit.Families[family], foot)],
+            Light = 12,
+        };
 
     // L'autel de Dorrun : des degrés de granit, un bloc trapu, une large table et quatre cristaux aux angles.
     private static readonly Box[] DorrunAltarBoxes =
