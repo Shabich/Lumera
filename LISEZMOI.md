@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.39.0 : les quatre sanctuaires.** Trois nouveaux monuments, douze armes, des dizaines d'objets, le chat, des musiques et des combats plus vivants.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.40.0 : les abysses.** Les grands fonds, le jeu par Internet, la carte-boussole, l'eau qui coule et les parures qu'on voit portées.
 
 ## Lancer le jeu
 
