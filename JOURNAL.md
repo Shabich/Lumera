@@ -399,3 +399,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Essai d'endurance (course de 200 s, environ 3 000 blocs, plein écran) : mémoire stable vers 750 Mo, 15 images lentes sur 19 418, 98 images/s en moyenne, aucune erreur.
 - Essai à deux jeux sur un seul Mac après les changements de la nuit : connexion, échange et fusion d'un chunk, aucune erreur.
 - Coup du bras refait à la façon des jeux de blocs (coude en arrière ; coup de poing vers le centre à vide, coup de haut en bas avec un objet). Compilé, pas encore vu en mouvement.
+- Toutes les créatures sont tuables (sauf ton compagnon), avec des butins au hasard : viande, cuir, plumes, écailles, crocs. Testé par dotnet test, pas encore vu en jeu.
