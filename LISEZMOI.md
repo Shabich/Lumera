@@ -186,7 +186,7 @@ la montre en bleu-vert).
 - **Lanternes pendantes** : casse-les pour le **nectar**, qui rend la sève des dons.
 - **Balancin** : clic droit avec une baie-lanterne, il te rapporte du nectar.
 - **Cape de veilleur** (établi : 6 lianes, 3 duvets, 2 bois de voûte) : garde-la dans ton sac et tiens
-  Espace en tombant pour planer.
+  Espace en tombant pour planer quelques secondes.
 
 Elle apparaît dans le terrain que tu n'as pas encore modifié : tes constructions restent intactes.
 
@@ -289,6 +289,32 @@ De grandes plaines d'eau peu profonde qui renvoient le ciel, semées d'îlots, d
 nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et clique droit sur une
 **carpe-lune** pour la pêcher, puis fais-la griller au four.
 
+## Capes, bottes et talismans
+
+Quatre qualités de chaque, toutes fabriquées à l'établi : commun (cuir ou liane), peu commun (lunargent),
+rare (cristal, ambre, pierre-plume), très rare (écaille du dragon). Il suffit de les avoir dans le sac, et
+seul le meilleur de chaque sorte compte.
+
+- **Capes** : moins de dégâts, et on plane 4, 8, 15 puis 30 secondes. La réserve se recharge au sol.
+- **Bottes** : moins de dégâts, et on court plus longtemps (14 à 45 secondes, contre 8 sans bottes).
+- **Talismans** : ils éclairent autour de toi la nuit et sous terre. Celui de braise protège aussi de la lave.
+
+## Armes, outils et chasse
+
+- Trois **épées** (bois, pierre, lunargent) frappent bien plus fort qu'à la main.
+- Les outils et les armes **s'usent** : une petite barre passe du vert au rouge, puis l'objet casse.
+- **Toutes les créatures** peuvent être vaincues, sauf ton compagnon. Elles laissent au hasard de la viande,
+  du cuir, des plumes, des écailles ou des crocs.
+- Les **plantes-mâchoires** sont géantes : ne t'approche pas de leurs gueules.
+
+## Le sanctuaire de Dorrun et les enchantements
+
+Rare et lointain : un géant de pierre endormi, taillé dans une montagne, signalé par une colonne de lumière.
+Les Orunes en parlent et le marquent sur ta carte après un échange. À l'autel, fais un clic droit avec un
+outil ou une arme et laisse une offrande : **Endurance** (il s'use moins vite) ou **Creuse-montagne** (la
+pioche casse la pierre plus vite). Trois niveaux ; le troisième demande une relique qu'on ne trouve pas encore.
+Les sanctuaires des trois autres peuples viendront plus tard.
+
 ## Commandes
 
 | Touche | Action |
@@ -313,6 +339,7 @@ nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et c
 ## Ce qui n'est pas encore là
 - Invitations par Epic, changement d'hôte automatique.
 - Boss, créatures légendaires, cinématiques.
+- Les sanctuaires des Kitsas, des Nélis et des Aïrans, et les reliques.
 
 ## Pour développer
 - Il faut Godot 4.7 version **.NET** et le SDK .NET.
