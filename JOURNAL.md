@@ -408,3 +408,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - La Plante-mâchoire est une grande plante en volume : elle se balance, tourne ses têtes, ouvre les gueules et claque. Vue en photo, pas encore en mouvement ni dans une vraie jungle en plein écran. On la casse en visant son pied.
 - Usure des armes et des outils avec une barre verte, jaune, rouge. À la prochaine publication il FAUT monter la version (messages réseau changés). Gestes réels pas encore essayés.
 - Capes, bottes et talismans en quatre qualités, tous fabricables (seul le meilleur de chaque sorte compte). Icônes vues en photo ; les effets pas encore essayés en jouant. Monter la version à la prochaine publication.
+- Capes : planer de 4 à 30 s selon la rareté. Bottes : moins de dégâts. Talisman : il éclaire. Enchantements de Dorrun (Endurance, Creuse-montagne) à l'autel. Pas encore essayés en jouant.
