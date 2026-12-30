@@ -5,28 +5,18 @@ using Lumera.Core.Net;
 
 namespace Lumera.Game;
 
-/// <summary>Les écrans : accueil, pause, rejoindre, commandes, options.</summary>
+/// <summary>Les écrans : accueil, pause, rejoindre. Les options sont dans OptionsMenu.cs.</summary>
 public sealed partial class Main
 {
     /// <summary>
     /// Un écran : le fond, puis une fenêtre qui s'adapte à la taille du jeu (elle défile si la place manque).
-    /// Renvoie la colonne où poser le contenu.
+    /// Renvoie la colonne où poser le contenu. Sur l'accueil (« home »), pas de fenêtre autour.
     /// </summary>
-    private VBoxContainer Screen(string? title, int width, bool left = false)
+    private VBoxContainer Screen(string? title, int width, bool home = false)
     {
         ClearMenu();
-        if (_game is null)
-        {
-            var picture = new TextureRect
-            {
-                Texture = GD.Load<Texture2D>("res://fond.jpg"),
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-            };
-            picture.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-            _menu.AddChild(picture);
-        }
-        var veil = new ColorRect { Color = _game is null ? new Color(0.04f, 0.04f, 0.1f, left ? 0.15f : 0.55f) : new Color(0, 0, 0, 0.5f) };
+        if (_game is null) _scenery.Visible = true;
+        var veil = new ColorRect { Color = _game is null ? new Color(0.03f, 0.03f, 0.1f, home ? 0.08f : 0.45f) : new Color(0.02f, 0.02f, 0.07f, 0.58f) };
         veil.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _menu.AddChild(veil);
 
@@ -35,21 +25,27 @@ public sealed partial class Main
         _menu.AddChild(scroll);
         var margin = new MarginContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         foreach (var side in (string[])["left", "right", "top", "bottom"])
-            margin.AddThemeConstantOverride("margin_" + side, side == "left" && left ? 70 : 24);
+            margin.AddThemeConstantOverride("margin_" + side, 20);
         scroll.AddChild(margin);
         var panel = new PanelContainer
         {
             // Le thème ne traverse pas le calque : on le pose sur la fenêtre elle-même.
             Theme = GetWindow().Theme,
-            SizeFlagsHorizontal = left ? Control.SizeFlags.ShrinkBegin : Control.SizeFlags.ShrinkCenter,
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
         };
-        panel.AddThemeStyleboxOverride("panel", Theming.Window());
+        panel.AddThemeStyleboxOverride("panel", home ? new StyleBoxEmpty() : Theming.Window());
         margin.AddChild(panel);
         var box = new VBoxContainer { CustomMinimumSize = new Vector2(width, 0) };
-        box.AddThemeConstantOverride("separation", 9);
+        box.AddThemeConstantOverride("separation", 10);
         panel.AddChild(box);
-        if (title is not null) box.AddChild(Centered(Theming.Title(title)));
+        if (title is not null)
+        {
+            var heading = Centered(Theming.Title(title));
+            heading.AddThemeFontSizeOverride("font_size", 28);
+            box.AddChild(heading);
+            box.AddChild(new HSeparator());
+        }
         return box;
     }
 
@@ -73,13 +69,16 @@ public sealed partial class Main
         if (inGame) _game!.Paused = true;
         Input.MouseMode = Input.MouseModeEnum.Visible;
 
-        var box = Screen(null, 360, left: !inGame);
+        var box = Screen(null, 420, home: !inGame);
         _onHome = !inGame;
-        var title = Centered(new Label { Text = inGame ? "Pause" : "Lumera" });
-        title.AddThemeFontSizeOverride("font_size", inGame ? 34 : 68);
-        title.AddThemeColorOverride("font_color", Theming.Turquoise);
-        box.AddChild(title);
-        if (!inGame) box.AddChild(Note("Le monde des Veilleurs", 16));
+        if (inGame)
+        {
+            var pause = Centered(new Label { Text = "Pause" });
+            pause.AddThemeFontSizeOverride("font_size", 36);
+            pause.AddThemeColorOverride("font_color", Theming.Turquoise);
+            box.AddChild(pause);
+        }
+        else AddLogo(box);
         if (message is not null)
             box.AddChild(new Label { Text = message, HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart });
 
@@ -95,8 +94,8 @@ public sealed partial class Main
 
         if (!inGame)
         {
-            AddButton(box, "Mes mondes", () => ShowWorlds());
-            AddButton(box, "Rejoindre un ami", ShowJoin);
+            AddMedium(box, "Mes mondes", () => ShowWorlds());
+            AddMedium(box, "Rejoindre un ami", ShowJoin);
         }
         else if (_game!.Session is HostSession host)
         {
@@ -111,16 +110,54 @@ public sealed partial class Main
         }
 
         var grid = new GridContainer { Columns = 2 };
+        grid.AddThemeConstantOverride("h_separation", 10);
+        grid.AddThemeConstantOverride("v_separation", 10);
         box.AddChild(grid);
-        AddWide(grid, "Mon apparence", ShowSkin);
-        AddWide(grid, "Mon compagnon", () => ShowCompanion());
-        AddWide(grid, "Amis", () => ShowFriends());
-        AddWide(grid, "Options", ShowOptions);
-        AddWide(grid, "Commandes", () => ShowControls());
+        AddMedium(grid, "Mon apparence", ShowSkin);
+        AddMedium(grid, "Mon compagnon", () => ShowCompanion());
+        AddMedium(grid, "Amis", () => ShowFriends());
+        AddMedium(grid, "Commandes", () => ShowControls());
 
-        if (_game?.Session is ClientSession) AddButton(box, "Quitter la partie", Leave);
-        else AddButton(box, inGame ? "Sauvegarder et quitter" : "Quitter", Quit);
-        box.AddChild(Note($"Version {GameInfo.Version}", 12));
+        var last2 = new HBoxContainer();
+        last2.AddThemeConstantOverride("separation", 10);
+        box.AddChild(last2);
+        AddMedium(last2, "Options", () => ShowOptions());
+        if (!inGame) AddMedium(last2, "Quitter", Quit);
+        else if (_game!.Session is ClientSession) AddMedium(box, "Quitter la partie", Leave);
+        else AddMedium(box, "Sauvegarder et quitter", Quit);
+
+        // La version, discrète, dans un coin.
+        var version = new Label { Text = $"Lumera {GameInfo.Version}", Theme = GetWindow().Theme };
+        version.AddThemeFontSizeOverride("font_size", 13);
+        version.AddThemeColorOverride("font_outline_color", new Color("05060f"));
+        version.AddThemeConstantOverride("outline_size", 4);
+        version.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomLeft);
+        version.GrowVertical = Control.GrowDirection.Begin;
+        (version.OffsetLeft, version.OffsetBottom) = (12, -8);
+        _menu.AddChild(version);
+    }
+
+    /// <summary>Le titre de l'accueil.</summary>
+    private static void AddLogo(Container box)
+    {
+        var title = Centered(new Label { Text = "LUMERA" });
+        title.AddThemeFontOverride("font", new FontVariation { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = 1.3f, SpacingGlyph = 8 });
+        title.AddThemeFontSizeOverride("font_size", 92);
+        title.AddThemeColorOverride("font_color", new Color("8ff7e6"));
+        title.AddThemeColorOverride("font_outline_color", new Color("141036"));
+        title.AddThemeConstantOverride("outline_size", 18);
+        title.AddThemeColorOverride("font_shadow_color", new Color(0.02f, 0.01f, 0.1f, 0.55f));
+        title.AddThemeConstantOverride("shadow_offset_y", 9);
+        title.AddThemeConstantOverride("shadow_offset_x", 0);
+        title.AddThemeConstantOverride("shadow_outline_size", 18);
+        box.AddChild(title);
+        var under = Centered(new Label { Text = "◆  Le monde des Veilleurs  ◆" });
+        under.AddThemeFontSizeOverride("font_size", 18);
+        under.AddThemeColorOverride("font_color", Theming.Gold);
+        under.AddThemeColorOverride("font_outline_color", new Color("141036"));
+        under.AddThemeConstantOverride("outline_size", 8);
+        box.AddChild(under);
+        box.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10) });
     }
 
     private void ShowJoin()
@@ -137,135 +174,6 @@ public sealed partial class Main
         AddButton(box, "Retour", () => ShowMenu());
     }
 
-    private void ShowControls(Act? waiting = null)
-    {
-        var box = Screen("Commandes", 760);
-        box.AddChild(Note(waiting is { } asked
-            ? $"Appuie sur la touche pour « {Bindings.Label(asked)} » (Échap : annuler)"
-            : "Clique sur une touche pour la changer."));
-        var grid = new GridContainer { Columns = 4 };
-        grid.AddThemeConstantOverride("h_separation", 18);
-        grid.AddThemeConstantOverride("v_separation", 6);
-        box.AddChild(grid);
-        var keys = Bindings.Load(_settings.Keys);
-        foreach (var act in Enum.GetValues<Act>())
-        {
-            grid.AddChild(new Label { Text = Bindings.Label(act) });
-            // Le nom écrit sur la touche de ce clavier-ci.
-            var name = act == Act.Map && keys[act] == (long)Key.M ? "M" : KeyName((Key)keys[act]);
-            AddWide(grid, waiting == act ? "…" : name, () =>
-            {
-                ShowControls(act);
-                _rebinding = act;
-            });
-        }
-        box.AddChild(Note("Clic gauche maintenu : casser · clic droit : poser, semer, ouvrir, manger · molette ou 1 à 9 : objet\n" +
-                          "Sauter deux fois : voler ou redescendre · F11 : plein écran · Échap : menu"));
-        AddButton(box, "Touches d'origine", () =>
-        {
-            SaveKeys(new Bindings());
-            ShowControls();
-        });
-        AddButton(box, "Retour", () => ShowMenu());
-    }
-
-    private static string KeyName(Key physical) =>
-        OS.GetKeycodeString(DisplayServer.KeyboardGetKeycodeFromPhysical(physical)) switch
-        {
-            "Space" => "Espace", "Shift" => "Maj", "Comma" => ",", "Semicolon" => ";", "Up" => "Flèche haut",
-            "Down" => "Flèche bas", "Left" => "Flèche gauche", "Right" => "Flèche droite", "Enter" => "Entrée",
-            var other => other,
-        };
-
-    private void ShowOptions()
-    {
-        var box = Screen("Options", 760);
-        _onOptions = true;
-        var columns = new HBoxContainer();
-        columns.AddThemeConstantOverride("separation", 26);
-        box.AddChild(columns);
-        VBoxContainer Column()
-        {
-            var column = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-            column.AddThemeConstantOverride("separation", 9);
-            columns.AddChild(column);
-            return column;
-        }
-        var screen = Column();
-        var comfort = Column();
-
-        void Choice(Container into, string title, (string Text, bool Chosen, Func<Settings> Pick)[] choices)
-        {
-            into.AddChild(Centered(new Label { Text = title }));
-            var row = new HBoxContainer();
-            into.AddChild(row);
-            foreach (var (text, chosen, pick) in choices)
-                AddWide(row, chosen ? $"● {text}" : text, () =>
-                {
-                    Apply(pick());
-                    ShowOptions();
-                });
-        }
-        Choice(screen, "Qualité", [.. new[] { (Quality.Bas, "Basse"), (Quality.Moyen, "Moyenne"), (Quality.Eleve, "Élevée") }
-            .Select(q => (q.Item2, _settings.Quality == q.Item1, (Func<Settings>)(() => _settings.With(q.Item1))))]);
-        Choice(screen, "Textures", [.. new[] { (1, "Unies"), (16, "16×16"), (32, "32×32") }
-            .Select(t => (t.Item2, _settings.TextureSize == t.Item1,
-                (Func<Settings>)(() => _settings with { TextureSize = t.Item1 })))]);
-        Choice(screen, "Minicarte", [
-            ("Affichée", _settings.Minimap, () => _settings with { Minimap = true }),
-            ("Cachée", !_settings.Minimap, () => _settings with { Minimap = false }),
-        ]);
-        Choice(screen, "Premiers pas", [
-            ("Affichés", _settings.Guide, () => _settings with { Guide = true }),
-            ("Cachés", !_settings.Guide, () => _settings with { Guide = false }),
-        ]);
-
-        void Slide(Container into, string text, HSlider bar, Func<int, string> caption, Func<int, Settings> pick, Action applied)
-        {
-            var label = Centered(new Label { Text = text });
-            bar.ValueChanged += value =>
-            {
-                _settings = pick((int)value);
-                _settings.Save(SettingsFile);
-                label.Text = caption((int)value);
-                applied();
-            };
-            into.AddChild(label);
-            into.AddChild(bar);
-        }
-        Slide(screen, $"Distance d'affichage : {_settings.Radius}",
-            new HSlider { MinValue = Settings.MinRadius, MaxValue = Settings.MaxRadius, Value = _settings.Radius },
-            v => $"Distance d'affichage : {v}", v => _settings with { Radius = v },
-            () => { if (_game is not null) _game.Radius = _settings.Radius; });
-        foreach (var (title, current, pick) in new (string, int, Func<int, Settings>)[]
-        {
-            ("Sons", _settings.Effects, v => _settings with { Effects = v }),
-            ("Musique", _settings.Music, v => _settings with { Music = v }),
-        })
-            Slide(screen, $"{title} : {current} %", new HSlider { MinValue = 0, MaxValue = 100, Step = 5, Value = current },
-                v => $"{title} : {v} %", pick, () => _game?.SetVolumes(_settings.Effects, _settings.Music));
-
-        Choice(comfort, "Plein écran", [
-            ("Oui", _settings.Fullscreen, () => _settings with { Fullscreen = true }),
-            ("Non", !_settings.Fullscreen, () => _settings with { Fullscreen = false }),
-        ]);
-        Choice(comfort, "Netteté", [
-            ("Auto", _settings.Sharpness == 0, () => _settings with { Sharpness = 0 }),
-            ("Maximale", _settings.Sharpness == 100, () => _settings with { Sharpness = 100 }),
-            ("Moyenne", _settings.Sharpness == 67, () => _settings with { Sharpness = 67 }),
-            ("Légère", _settings.Sharpness == 50, () => _settings with { Sharpness = 50 }),
-        ]);
-        Slide(comfort, $"Champ de vision : {_settings.Fov}°",
-            new HSlider { MinValue = Settings.MinFov, MaxValue = Settings.MaxFov, Step = 5, Value = _settings.Fov },
-            v => $"Champ de vision : {v}°", v => _settings with { Fov = v },
-            () => { if (_game is not null) _game.Fov = _settings.Fov; });
-        Slide(comfort, $"Vitesse de la souris : {_settings.Mouse} %",
-            new HSlider { MinValue = Settings.MinMouse, MaxValue = Settings.MaxMouse, Step = 5, Value = _settings.Mouse },
-            v => $"Vitesse de la souris : {v} %", v => _settings with { Mouse = v },
-            () => { if (_game is not null) _game.MouseSpeed = _settings.Mouse / 100f; });
-        AddButton(box, "Retour", () => ShowMenu());
-    }
-
     private static void AddWide(Container box, string text, Action action)
     {
         var button = new Button { Text = text, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -273,10 +181,18 @@ public sealed partial class Main
         box.AddChild(button);
     }
 
+    private static void AddMedium(Container box, string text, Action action)
+    {
+        var button = new Button { Text = text, CustomMinimumSize = new Vector2(0, 46), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        button.AddThemeFontSizeOverride("font_size", 18);
+        button.Pressed += action;
+        box.AddChild(button);
+    }
+
     /// <summary>Le bouton principal d'un écran.</summary>
     private static void AddBig(Container box, string text, Action action)
     {
-        var button = new Button { Text = text, CustomMinimumSize = new Vector2(0, 54) };
+        var button = new Button { Text = text, CustomMinimumSize = new Vector2(0, 58), SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true };
         button.AddThemeFontSizeOverride("font_size", 24);
         button.AddThemeColorOverride("font_color", Theming.Gold);
         button.Pressed += action;

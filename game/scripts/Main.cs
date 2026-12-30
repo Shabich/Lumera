@@ -10,6 +10,8 @@ namespace Lumera.Game;
 public sealed partial class Main : Node
 {
     private readonly CanvasLayer _menu = new() { Layer = 10 };
+    /// <summary>Le paysage de l'accueil : gardé d'un écran à l'autre, pour que l'animation continue.</summary>
+    private readonly Scenery _scenery = new() { Visible = false };
     private BlockMaterials _materials = null!;
     private Game? _game;
     private Settings _settings = new();
@@ -41,7 +43,10 @@ public sealed partial class Main : Node
         _playerName = _settings.Name;
         _materials = new BlockMaterials(_settings.TextureSize);
         ApplyMotion();
+        // Avant le premier bouton : il faut l'entendre naître.
+        AddChild(new UiSounds { Volume = () => _settings.Effects / 100f });
         AddChild(_menu);
+        _menu.AddChild(_scenery);
         _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
 
         var args = AutoCapture.Parse(OS.GetCmdlineUserArgs());
@@ -52,7 +57,8 @@ public sealed partial class Main : Node
         else if (args.Menu)
         {
             ShowMenu();
-            if (args.Settings) ShowOptions();
+            // --onglet=son : ouvrir un onglet précis des options.
+            if (args.Settings) ShowOptions(Enum.TryParse<Tab>(Argument("onglet"), true, out var tab) ? tab : Tab.Graphismes);
             if (args.Controls) ShowControls();
             if (args.Worlds) ShowWorlds();
             if (args.NewWorld) ShowNewWorld();
@@ -80,9 +86,14 @@ public sealed partial class Main : Node
             {
                 if (args.Host is not null) OpenToFriends(args.Host);
                 AddChild(new AutoCapture(game, args));
+                // --pause=1 : photographier l'écran de pause par-dessus le monde.
+                if (Argument("pause") is not null) ShowMenu();
             }
         }
     }
+
+    private static string? Argument(string name) => OS.GetCmdlineUserArgs()
+        .FirstOrDefault(a => a.StartsWith($"--{name}="))?.Split('=', 2)[1];
 
     /// <summary>Ouvre la partie en cours. Renvoie un message d'erreur, ou null.</summary>
     private string? OpenToFriends(string code)
@@ -533,7 +544,9 @@ public sealed partial class Main : Node
     {
         _onHome = _onOptions = false;
         _rebinding = null;
-        foreach (var child in _menu.GetChildren()) child.QueueFree();
+        _scenery.Visible = false;
+        foreach (var child in _menu.GetChildren())
+            if (child != _scenery) child.QueueFree();
     }
 
     /// <summary>La touche pressée devient celle de l'action choisie ; Échap annule.</summary>
@@ -566,7 +579,7 @@ public sealed partial class Main : Node
             var window = GetWindow();
             // F11 est retenu comme le réglage.
             Apply(_settings with { Fullscreen = window.Mode != Window.ModeEnum.Fullscreen });
-            if (_onOptions) ShowOptions();
+            if (_onOptions) ShowOptions(_tab);
         }
         else if (_game is not null && key.Keycode == Key.Escape)
         {

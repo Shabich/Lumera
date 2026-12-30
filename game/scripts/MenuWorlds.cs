@@ -8,14 +8,34 @@ public sealed partial class Main
 {
     private void ShowWorlds(string? editing = null, bool removing = false)
     {
-        var box = Screen("Mes mondes", 620);
-        foreach (var world in WorldCatalog.List(WorldsFolder))
+        var box = Screen("Mes mondes", 760);
+        var worlds = WorldCatalog.List(WorldsFolder);
+
+        // La liste défile seule : « Nouveau monde » et « Retour » restent toujours visibles.
+        var scroll = new ScrollContainer
         {
+            CustomMinimumSize = new Vector2(0, 430),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        box.AddChild(scroll);
+        var list = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        list.AddThemeConstantOverride("separation", 8);
+        scroll.AddChild(list);
+        if (worlds.Count == 0) list.AddChild(Note("Aucun monde pour l'instant. Crée le premier !", 18));
+
+        foreach (var world in worlds)
+        {
+            var card = new PanelContainer();
+            card.AddThemeStyleboxOverride("panel", Theming.Slot(world.Folder == editing ? Theming.Turquoise : new Color("39427a"), new Color("11152f"), 8));
+            list.AddChild(card);
             var row = new HBoxContainer();
-            box.AddChild(row);
+            row.AddThemeConstantOverride("separation", 10);
+            card.AddChild(row);
+            row.AddChild(new WorldBadge(world.Meta.Seed ^ WorldCatalog.SeedFrom(world.Folder)));
+
             if (world.Folder == editing && !removing)
             {
-                var field = new LineEdit { Text = world.Name, MaxLength = WorldCatalog.MaxName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+                var field = new LineEdit { Text = world.Name, MaxLength = WorldCatalog.MaxName, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
                 row.AddChild(field);
                 void Done()
                 {
@@ -23,55 +43,107 @@ public sealed partial class Main
                     ShowWorlds();
                 }
                 field.TextSubmitted += _ => Done();
-                AddButton(row, "Valider", Done);
-                AddButton(row, "Annuler", () => ShowWorlds());
+                AddRowButton(row, "Valider", Done);
+                AddRowButton(row, "Annuler", () => ShowWorlds());
                 continue;
             }
             if (world.Folder == editing)
             {
-                box.AddChild(Note($"Retirer « {world.Name} » de la liste ? Il est rangé dans le dossier « mondes-retires », pas effacé."));
-                AddWide(row, "Oui, le retirer", () =>
+                var question = new Label
+                {
+                    Text = $"Retirer « {world.Name} » de la liste ?\nIl est rangé dans « mondes-retires », pas effacé.",
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart,
+                };
+                question.AddThemeFontSizeOverride("font_size", 14);
+                row.AddChild(question);
+                AddRowButton(row, "Oui, le retirer", () =>
                 {
                     WorldCatalog.Remove(WorldsFolder, world.Folder);
                     ShowWorlds();
                 });
-                AddWide(row, "Non, le garder", () => ShowWorlds());
+                AddRowButton(row, "Non, le garder", () => ShowWorlds());
                 continue;
             }
-            AddWide(row, $"{world.Name}  ·  {world.LastPlayed:dd/MM HH:mm}", () => Play(world.Folder));
+
+            var about = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+            about.AddThemeConstantOverride("separation", 2);
+            row.AddChild(about);
+            var name = new Label { Text = world.Name, ClipText = true };
+            name.AddThemeFontSizeOverride("font_size", 20);
+            about.AddChild(name);
+            var mode = (world.Meta.Options ?? new WorldOptions()).Mode == GameMode.Creatif ? "Créatif" : "Survie";
+            var details = new Label { Text = $"{mode}  ·  joué le {world.LastPlayed:dd/MM/yyyy à HH:mm}", ClipText = true };
+            details.AddThemeFontSizeOverride("font_size", 13);
+            details.AddThemeColorOverride("font_color", new Color("9aa0c8"));
+            about.AddChild(details);
+
+            var play = AddRowButton(row, "Jouer", () => Play(world.Folder));
+            play.AddThemeColorOverride("font_color", Theming.Gold);
             var address = AddressFile(Path.Combine(WorldsFolder, world.Folder));
             if (File.Exists(address))
                 // Déjà membre : l'identité suffit, pas de code à retaper.
-                AddButton(row, "Rejoindre", () =>
+                AddRowButton(row, "Rejoindre", () =>
                 {
                     if (_connecting is not null || _joining is not null) return;
                     (_address, _code) = (File.ReadAllText(address), "");
                     Connect();
                 });
-            AddButton(row, "Renommer", () => ShowWorlds(world.Folder));
-            AddButton(row, "Retirer", () => ShowWorlds(world.Folder, removing: true));
+            AddRowButton(row, "Renommer", () => ShowWorlds(world.Folder));
+            AddRowButton(row, "Retirer", () => ShowWorlds(world.Folder, removing: true));
         }
 
-        AddBig(box, "Nouveau monde", ShowNewWorld);
-        AddButton(box, "Retour", () => ShowMenu());
+        var bottom = new HBoxContainer();
+        bottom.AddThemeConstantOverride("separation", 10);
+        box.AddChild(bottom);
+        AddBig(bottom, "Nouveau monde", ShowNewWorld);
+        AddBig(bottom, "Retour", () => ShowMenu());
+    }
+
+    private static Button AddRowButton(Container row, string text, Action action)
+    {
+        var button = new Button { Text = text, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
+        button.Pressed += action;
+        row.AddChild(button);
+        return button;
     }
 
     /// <summary>Tout ce qu'on choisit avant de créer : le mode, le paysage, les créatures.</summary>
     private void ShowNewWorld()
     {
-        var box = Screen("Nouveau monde", 720);
+        var box = Screen("Nouveau monde", 760);
         var (name, seed, chosen) = ("", "", new WorldOptions());
-        AddField(box, "Nom du monde", name, text => name = text);
-        AddField(box, "Graine (facultatif : un mot ou un nombre)", seed, text => seed = text);
+        var fields = new HBoxContainer();
+        fields.AddThemeConstantOverride("separation", 10);
+        box.AddChild(fields);
+        AddField(fields, "Nom du monde", name, text => name = text);
+        AddField(fields, "Graine (facultatif : un mot ou un nombre)", seed, text => seed = text);
+        foreach (var field in fields.GetChildren().OfType<LineEdit>()) field.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
 
-        var mode = new OptionButton { FocusMode = Control.FocusModeEnum.None };
-        mode.AddItem("Survie : récolter, fabriquer, se nourrir");
-        mode.AddItem("Créatif : voler, tout avoir, rien ne blesse");
-        mode.ItemSelected += i => chosen = chosen with { Mode = (GameMode)i };
-        box.AddChild(mode);
+        // Le mode : deux grandes cartes, une seule allumée.
+        var modes = new HBoxContainer();
+        modes.AddThemeConstantOverride("separation", 10);
+        box.AddChild(modes);
+        var group = new ButtonGroup();
+        foreach (var (mode, text) in new[]
+        {
+            (GameMode.Survie, "Survie\nrécolter, fabriquer, se nourrir"),
+            (GameMode.Creatif, "Créatif\nvoler, tout avoir, rien ne blesse"),
+        })
+        {
+            var card = new Button
+            {
+                Text = text, ToggleMode = true, ButtonGroup = group, ButtonPressed = chosen.Mode == mode,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 64),
+            };
+            var lit = Theming.Slot(Theming.Turquoise, new Color("1f5f66"), 10);
+            card.AddThemeStyleboxOverride("pressed", lit);
+            card.AddThemeStyleboxOverride("hover_pressed", lit);
+            card.Toggled += on => { if (on) chosen = chosen with { Mode = mode }; };
+            modes.AddChild(card);
+        }
 
         var columns = new HBoxContainer();
-        columns.AddThemeConstantOverride("separation", 30);
+        columns.AddThemeConstantOverride("separation", 34);
         box.AddChild(columns);
         GridContainer Column(string title)
         {
@@ -79,26 +151,33 @@ public sealed partial class Main
             columns.AddChild(column);
             column.AddChild(Centered(Theming.Title(title)));
             var grid = new GridContainer { Columns = 2 };
-            grid.AddThemeConstantOverride("v_separation", 6);
+            grid.AddThemeConstantOverride("v_separation", 4);
             column.AddChild(grid);
             return grid;
         }
         static void Row(GridContainer grid, string label, Control control)
         {
-            grid.AddChild(new Label { Text = label, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
+            grid.AddChild(new Label { Text = label, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 36), VerticalAlignment = VerticalAlignment.Center });
+            control.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
             grid.AddChild(control);
         }
-        static OptionButton Pick(string[] choices, int current, Action<int> set)
+        static Button Pick(string[] choices, int current, Action<int> set)
         {
-            var button = new OptionButton { FocusMode = Control.FocusModeEnum.None };
-            foreach (var choice in choices) button.AddItem(choice);
-            button.Selected = current;
-            button.ItemSelected += i => set((int)i);
+            // Un clic passe à la valeur suivante : plus rapide qu'une liste à dérouler.
+            var button = new Button { Text = choices[current], CustomMinimumSize = new Vector2(150, 0) };
+            var style = (StyleBoxFlat)Theming.Slot(new Color("454f8a"), new Color("272d58"), 4);
+            button.AddThemeStyleboxOverride("normal", style);
+            button.Pressed += () =>
+            {
+                current = (current + 1) % choices.Length;
+                button.Text = choices[current];
+                set(current);
+            };
             return button;
         }
         static CheckButton Switch(Action<bool> set)
         {
-            var button = new CheckButton { ButtonPressed = true, FocusMode = Control.FocusModeEnum.None };
+            var button = new CheckButton { ButtonPressed = true, FocusMode = Control.FocusModeEnum.None, SizeFlagsHorizontal = Control.SizeFlags.ShrinkEnd };
             button.Toggled += on => set(on);
             return button;
         }
@@ -118,13 +197,51 @@ public sealed partial class Main
         Row(life, "Vie marine", Switch(on => chosen = chosen with { SeaLife = on }));
         Row(life, "Monstres de la nuit et des ombres", Switch(on => chosen = chosen with { Shadows = on }));
 
-        AddBig(box, "Créer et jouer", () => Play(WorldCatalog.Create(WorldsFolder, name, seed, chosen)));
-        AddButton(box, "Retour", () => ShowWorlds());
+        var bottom = new HBoxContainer();
+        bottom.AddThemeConstantOverride("separation", 10);
+        box.AddChild(bottom);
+        AddBig(bottom, "Retour", () => ShowWorlds());
+        AddBig(bottom, "Créer et jouer", () => Play(WorldCatalog.Create(WorldsFolder, name, seed, chosen)));
     }
 
     private void Play(string folder)
     {
         // Les réglages ne servent qu'à la création : un monde existant garde les siens.
         if (Start(folder, null, _settings.Radius, new WorldOptions()) is not null) Resume();
+    }
+}
+
+/// <summary>La petite vignette d'un monde : un paysage dont les couleurs viennent de sa graine.</summary>
+public sealed partial class WorldBadge : Control
+{
+    private readonly long _seed;
+
+    public WorldBadge(long seed)
+    {
+        _seed = seed;
+        CustomMinimumSize = new Vector2(64, 64);
+        SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        MouseFilter = MouseFilterEnum.Ignore;
+        ClipContents = true;
+    }
+
+    public override void _Draw()
+    {
+        var random = new Random(unchecked((int)(_seed ^ (_seed >> 32))));
+        var sky = random.NextSingle();
+        DrawRect(new Rect2(0, 0, 64, 64), Color.FromHsv(sky, 0.45f, 0.45f));
+        DrawRect(new Rect2(0, 30, 64, 34), Color.FromHsv(sky, 0.35f, 0.65f));
+        DrawCircle(new Vector2(12 + random.Next(40), 15), 7, new Color("fff1c2"));
+        var land = 0.22f + random.NextSingle() * 0.3f;
+        foreach (var (level, color) in new[] { (36, Color.FromHsv(land, 0.4f, 0.5f)), (47, Color.FromHsv(land, 0.55f, 0.36f)) })
+        {
+            var y = level;
+            for (var x = 0; x < 64; x += 8)
+            {
+                y = Math.Clamp(y + random.Next(-1, 2) * 4, level - 8, level + 8);
+                DrawRect(new Rect2(x, y, 8, 64 - y), color);
+                DrawRect(new Rect2(x, y, 8, 3), color.Lightened(0.25f));
+            }
+        }
     }
 }
