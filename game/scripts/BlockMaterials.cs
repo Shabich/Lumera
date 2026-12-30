@@ -34,8 +34,19 @@ public sealed class BlockMaterials
         // Les huit premières plantes de décor ondulent aussi.
         Solid.SetShaderParameter("couche_flore", (float)Tile.Fougere);
         Solid.SetShaderParameter("couche_algue", (float)Tile.Algue);
+        var plants = new int[32];
+        foreach (var block in System.Enum.GetValues<Block>())
+            if (Blocks.Get(block) is { Shape: Shape.Cross } info)
+                plants[(int)info.Side >> 5] |= 1 << ((int)info.Side & 31);
+        Solid.SetShaderParameter("plantes", plants);
         Load(textureSize);
     }
+
+    private static readonly Shader Flat = GD.Load<Shader>("res://shaders/blocs.gdshader");
+
+    /// <summary>Choisit la version du shader : avec ou sans ombres portées (les réglages restent).</summary>
+    public void UseShadows(bool shadows) =>
+        Solid.Shader = shadows ? GD.Load<Shader>("res://shaders/blocs_ombres.gdshader") : Flat;
 
     /// <summary>Recharge les textures du monde : 32, 16 ou 1 (couleurs unies).</summary>
     public void Load(int textureSize)

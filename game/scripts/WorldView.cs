@@ -310,6 +310,7 @@ public sealed partial class WorldView : Node3D
     {
         view.Solid = Apply(view.Solid, solid, _materials.Solid, key);
         view.Water = Apply(view.Water, water, _materials.Water, key);
+        if (view.Water is not null) view.Water.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
 
     private MeshInstance3D? Apply(MeshInstance3D? node, MeshData data, Material material, SectionKey key)
