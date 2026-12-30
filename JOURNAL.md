@@ -432,3 +432,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Golem-montagne : abandonné à la demande de l'utilisateur (30/12), après deux essais refusés. Ne pas y revenir sans demande.
 - Monument du golem endormi retiré du jeu à la demande de l'utilisateur (la créature golem-montagne reste, pour les légendaires).
 - Fée-dragon en huit couleurs (la rouge retirée), baleine solide ; icônes 3D des parures dans le sac.
+- Créatures hors légendaires : toutes apparaissent, ont sons, animations et fiche (vie, dégâts, lieu, butin) dans la galerie.
