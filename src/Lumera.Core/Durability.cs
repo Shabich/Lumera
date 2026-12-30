@@ -21,14 +21,21 @@ public static class Durability
         _ => 0,
     };
 
+    /// <summary>La même chose pour un objet précis : « Endurance » le fait durer 2, 3 ou 4 fois plus.</summary>
+    public static int MaxUses(int item, int enchant) =>
+        MaxUses(item) * (1 + Enchants.Level(enchant, Enchantment.Endurance));
+
     /// <summary>Une usure reçue du réseau ou d'un fichier est-elle possible pour cet objet ?</summary>
-    public static bool IsValid(int item, int wear) => wear == 0 || wear > 0 && wear < MaxUses(item);
+    public static bool IsValid(int item, int wear, int enchant = 0) =>
+        wear == 0 || wear > 0 && wear < MaxUses(item, enchant);
 
     /// <summary>Ramène une usure impossible dans les limites (vieux fichier, fichier modifié à la main).</summary>
-    public static int Clamp(int item, int wear) => Math.Clamp(wear, 0, Math.Max(0, MaxUses(item) - 1));
+    public static int Clamp(int item, int wear, int enchant = 0) =>
+        Math.Clamp(wear, 0, Math.Max(0, MaxUses(item, enchant) - 1));
 
     /// <summary>Ce qu'il reste, de 1 (neuf) à presque 0.</summary>
-    public static float Left(int item, int wear) => MaxUses(item) is > 0 and var max ? 1 - (float)wear / max : 1;
+    public static float Left(int item, int wear, int enchant = 0) =>
+        MaxUses(item, enchant) is > 0 and var max ? 1 - (float)wear / max : 1;
 
     /// <summary>Les outils qui s'usent en cassant un bloc ou en frappant une créature.</summary>
     public static bool Strikes(int item) =>

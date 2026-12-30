@@ -15,6 +15,15 @@ public sealed partial class Hands : Node3D
     private readonly Node3D _holder = new();
     private readonly MeshInstance3D _arm;
     private Node3D? _item;
+    /// <summary>L'objet tenu est enchanté : un reflet passe dessus.</summary>
+    public bool Enchanted;
+    private double _shimmer;
+    private readonly StandardMaterial3D _shine = new()
+    {
+        ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+    };
     private int _shown = -1;
     private double _swing = 1, _raise = 1, _walk, _eat = 1;
     private float _pace;
@@ -84,6 +93,13 @@ public sealed partial class Hands : Node3D
         _pace = Mathf.MoveToward(_pace, Math.Clamp(speed / 4.3f, 0, 1.4f), (float)delta * 6);
         _walk += delta * 9 * _pace;
         _paint.AlbedoColor = light;
+        _shimmer += delta;
+        if (_item?.GetChildOrNull<MeshInstance3D>(0) is { } part)
+        {
+            var glow = 0.14f + 0.1f * Mathf.Sin((float)_shimmer * 2.4f);
+            _shine.AlbedoColor = new Color(0.62f, 0.42f, 1f, glow);
+            part.MaterialOverlay = Enchanted && !Eating ? _shine : null;
+        }
 
         var bob = new Vector3(Mathf.Cos((float)_walk) * 0.018f, -Mathf.Abs(Mathf.Sin((float)_walk)) * 0.022f, 0) * _pace;
         bob.Y -= (1 - (float)_raise) * 0.6f;

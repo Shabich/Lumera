@@ -57,16 +57,16 @@ public sealed partial class Game
                 Job.Memoire => ("Kitsa conteuse", "Nos lanternes se sont perdues autour du village. En rapporterais-tu trois ?"),
                 _ => ("Kitsa bâtisseur", "Le bois de voûte garde bien la lumière."),
             };
-        Trade(kitsa, title, words, Village.Offers(job, village.People));
+        Trade(kitsa, title, words, Village.Offers(job, village.People), village.People);
     }
 
-    private void Trade(Creature who, string title, string words, IReadOnlyList<Recipe> offers)
+    private void Trade(Creature who, string title, string words, IReadOnlyList<Recipe> offers, People? people = null)
     {
         _sounds.PlayAt(Sounds.Voice(who.Species), new Vector3((float)who.X, (float)who.Y + 1, (float)who.Z));
         _hud.Announce(words);
         _chest = null;
         _hud.ShowChest(null);
-        _hud.ShowOffers($"Échanges · {title}", offers);
+        _hud.ShowOffers($"Échanges · {title}", offers, people);
         _hud.TogglePanel();
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }

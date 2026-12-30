@@ -33,6 +33,8 @@ public static class Items
     /// <summary>Les parures des autres rangs (voir <see cref="Gear"/>).</summary>
     public const int CapeLunargent = 1036, CapeCristal = 1037, CapeCarmine = 1038, BottesCuir = 1039, BottesLunargent = 1040,
         BottesCarmine = 1041, TalismanCuir = 1042, TalismanLunargent = 1043, TalismanAmbre = 1044;
+    /// <summary>L'offrande du plus haut niveau d'enchantement ; ses gardiens viendront plus tard.</summary>
+    public const int ReliqueDorrun = 1045;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -94,6 +96,7 @@ public static class Items
             new(Plume, "Plume", "Légère, laissée par les bêtes à ailes.", Tile.Plume),
             new(Ecailles, "Écaille", "Laissée par les reptiles et les poissons.", Tile.Ecailles),
             new(Croc, "Croc", "Une dent ou une corne, trophée de chasse.", Tile.Croc),
+            new(ReliqueDorrun, "Relique de Dorrun", "Une tête de pierre qui dort depuis toujours. Offrande pour un enchantement de niveau III.", Tile.ReliqueDorrun, 16),
             new(Cape, "Cape de veilleur", "Commun. Dans ton sac : tiens Espace en tombant pour planer ; les coups font 5 % moins mal.", Tile.Cape, 1),
             new(CapeLunargent, "Cape de lunargent", "Peu commun. Dans ton sac : tu planes plus lentement (Espace), les coups font 10 % moins mal.", Tile.CapeLunargent, 1),
             new(CapeCristal, "Cape de cristal", "Rare. Dans ton sac : tu planes encore plus longtemps (Espace), les coups font 15 % moins mal.", Tile.CapeCristal, 1),
@@ -133,13 +136,15 @@ public static class Items
         _ => (0.05, ToolKind.None, 0),
     };
 
-    public static double BreakSeconds(Block block, int heldItem)
+    public static double BreakSeconds(Block block, int heldItem, int enchant = 0)
     {
         var (hardness, tool, required) = Mining(block);
         var held = All.GetValueOrDefault(heldItem);
         var tier = held is not null && held.Tool == tool && tool != ToolKind.None ? held.Tier : 0;
         // Sans l'outil nécessaire, c'est long et on ne récupère rien.
-        return tier < required ? hardness * 3 : hardness / (1 + tier * 1.5);
+        var seconds = tier < required ? hardness * 3 : hardness / (1 + tier * 1.5);
+        // « Creuse-montagne » : sur ce qui se creuse à la pioche.
+        return tool == ToolKind.Pickaxe && tier > 0 ? seconds / Enchants.MiningSpeed(enchant) : seconds;
     }
 
     /// <summary>Ce que l'on récupère en cassant ce bloc avec cet objet en main.</summary>

@@ -208,17 +208,19 @@ public sealed class WorldStorage
 /// <summary>Format binaire d'un chunk, commun à la sauvegarde et (plus tard) au réseau.</summary>
 public static class ChunkCodec
 {
-    // La version 3 ajoute l'usure des outils rangés dans les coffres. Un chunk sans outil usé reste en version 2.
-    private const byte Version = 3, PlainVersion = 2;
+    // La version 3 ajoute l'usure des outils rangés dans les coffres, la 4 leurs enchantements.
+    // Un chunk sans rien de tout cela reste en version 2.
+    private const byte Version = 4, WornVersion = 3, PlainVersion = 2;
 
     public static byte[] Encode(Chunk chunk)
     {
         var output = new MemoryStream();
-        var worn = chunk.Chests.Values.Any(slots => slots.Any(s => s?.Wear > 0));
+        var enchanted = chunk.Chests.Values.Any(slots => slots.Any(s => s is { Enchant: not 0 }));
+        var worn = enchanted || chunk.Chests.Values.Any(slots => slots.Any(s => s?.Wear > 0));
         using (var w = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true))
         {
             w.Write(WorldStorage.ChunkMagic);
-            w.Write(worn ? Version : PlainVersion);
+            w.Write(enchanted ? Version : worn ? WornVersion : PlainVersion);
             w.Write(chunk.Pos.X);
             w.Write(chunk.Pos.Z);
             w.Write(chunk.ModifiedUtcMs);
@@ -238,6 +240,7 @@ public static class ChunkCodec
                     body.Write((short)(stack?.Item ?? 0));
                     body.Write((byte)(stack?.Count ?? 0));
                     if (worn) body.Write((short)(stack?.Wear ?? 0));
+                    if (enchanted) body.Write((ushort)(stack?.Enchant ?? 0));
                 }
             }
         }
@@ -262,7 +265,7 @@ public static class ChunkCodec
             var sections = new Section[WorldConst.SectionCount];
             for (var i = 0; i < sections.Length; i++) sections[i] = Section.Read(body);
             var chunk = new Chunk(pos, sections) { ModifiedUtcMs = modified };
-            if (version >= 2) ReadChests(body, chunk, version >= 3);
+            if (version >= 2) ReadChests(body, chunk, version >= WornVersion, version >= Version);
             return chunk;
         }
         catch (EndOfStreamException e)
@@ -271,7 +274,7 @@ public static class ChunkCodec
         }
     }
 
-    private static void ReadChests(BinaryReader r, Chunk chunk, bool worn)
+    private static void ReadChests(BinaryReader r, Chunk chunk, bool worn, bool enchanted)
     {
         var count = r.ReadInt32();
         if (count is < 0 or > 4096) throw new InvalidDataException("Trop de coffres.");
@@ -284,10 +287,12 @@ public static class ChunkCodec
             {
                 int item = r.ReadInt16(), amount = r.ReadByte();
                 int wear = worn ? r.ReadInt16() : 0;
+                int enchant = enchanted ? r.ReadUInt16() : 0;
                 if (amount == 0) continue;
                 if (!Items.IsKnown(item) || amount > Items.Get(item).MaxStack)
                     throw new InvalidDataException("Objet invalide dans un coffre.");
-                slots[i] = new Stack(item, amount, Durability.Clamp(item, wear));
+                enchant = Enchants.Clamp(item, enchant);
+                slots[i] = new Stack(item, amount, Durability.Clamp(item, wear, enchant), enchant);
             }
             chunk.Chests[(x, y, z)] = slots;
         }

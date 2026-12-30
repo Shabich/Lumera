@@ -41,7 +41,7 @@ public sealed partial class Hud : CanvasLayer
     private VBoxContainer _bottom = null!;
 
     public required Func<Station, bool> Near { get; init; }
-    public bool PanelOpen => _inventory.Visible;
+    public bool PanelOpen => _inventory.Visible || AltarOpen;
 
     public Hud(BlockMaterials materials, Bag bag) => (_materials, _bag) = (materials, bag);
 
@@ -143,6 +143,7 @@ public sealed partial class Hud : CanvasLayer
             Cooked = () => Cooked?.Invoke(),
         };
         root.AddChild(_inventory);
+        AddAltar(root);
     }
 
     /// <summary>L'apparence du joueur, montrée dans son sac.</summary>
@@ -282,10 +283,11 @@ public sealed partial class Hud : CanvasLayer
         {
             var stack = _bag.Slots[i];
             _hotbar[i].Show(stack is null ? null : _materials.IconOf(stack.Item), stack?.Count ?? 0, "", i == _selected,
-                stack is null ? 1 : Durability.Left(stack.Item, stack.Wear));
+                stack is null ? 1 : Durability.Left(stack.Item, stack.Wear, stack.Enchant), stack is { Enchant: not 0 });
         }
         ShowName(_bag.Slots[_selected] is { } held ? Items.Get(held.Item).Name : "");
         _inventory.Refresh();
+        _altar.Refresh();
     }
 
     /// <summary>Le nom de l'objet tenu apparaît quand on en change, puis s'efface.</summary>
@@ -305,7 +307,8 @@ public sealed partial class Hud : CanvasLayer
     public void ShowChest(Stack?[]? slots) => _inventory.ShowChest(slots);
 
     /// <summary>Les échanges d'un habitant prennent la place du livre de recettes ; null les retire.</summary>
-    public void ShowOffers(string? who, IReadOnlyList<Recipe>? offers) => _inventory.ShowOffers(who, offers);
+    public void ShowOffers(string? who, IReadOnlyList<Recipe>? offers, People? people = null) =>
+        _inventory.ShowOffers(who, offers, people);
 
     public void TogglePanel()
     {

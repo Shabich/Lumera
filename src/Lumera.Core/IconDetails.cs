@@ -413,6 +413,17 @@ public static partial class Textures
                 s.Ball(14.5f, 18.5f, 2, 2, 0xD8F4FF, true);
                 foreach (var (x, y) in ((int, int)[])[(16, 11), (16, 29), (7, 20), (25, 20)]) s.Ball(x, y, 1.4f, 1.4f, 0x8FFFF0, true);
                 break;
+            case Tile.ReliqueDorrun:
+                // Une tête de pierre aux yeux clos, sur son socle, avec sa rune qui veille.
+                s.Polygon([(7, 27), (25, 27), (27, 31), (5, 31)], (x, y) => y == 27 ? 0x8A8078 : 0x5A524E);
+                s.Ball(16, 16, 10, 12, 0xA89890);
+                s.Bar(7, 11, 25, 11, 3, 0x7A6C68);
+                s.Bar(10, 16, 14, 17, 1.6f, 0x3A2E30);
+                s.Bar(18, 17, 22, 16, 1.6f, 0x3A2E30);
+                s.Bar(16, 16, 16, 21, 2.4f, 0xC0B0A4);
+                s.Bar(12, 24, 20, 24, 1.4f, 0x5A4A48);
+                s.Polygon([(16, 4), (19, 7), (16, 10), (13, 7)], (x, _) => x < 16 ? 0xC8FFF4 : 0x38E8D0, true);
+                break;
             case Tile.TalismanAmbre:
                 Cord(0xFFD658, 0xA87828);
                 for (var i = 0; i < 8; i++)

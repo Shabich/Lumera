@@ -165,6 +165,7 @@ public enum Tile
     // Les parures des autres rangs (les trois premières sont Cape, BottesPlume et Talisman).
     CapeLunargent, CapeCristal, CapeCarmine, BottesCuir, BottesLunargent, BottesCarmine,
     TalismanCuir, TalismanLunargent, TalismanAmbre,
+    ReliqueDorrun,
 }
 
 public sealed record BlockInfo(

@@ -129,7 +129,7 @@ public sealed class WearTests
         using var client = await ClientSession.ConnectAsync("127.0.0.1", server.Port, "ABCD2345", "Brume");
         var guest = new World(3);
         var bag = new Bag();
-        client.Received += (item, n, wear) => bag.Add(item, n, wear);
+        client.Received += (item, n, wear, enchant) => bag.Add(item, n, wear, enchant);
         void Until(Func<bool> done)
         {
             var watch = Stopwatch.StartNew();

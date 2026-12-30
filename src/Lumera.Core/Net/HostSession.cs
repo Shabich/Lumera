@@ -326,6 +326,7 @@ public sealed class HostSession : Session
         var first = type == Msg.Open ? 0 : r.ReadInt32();
         var second = type == Msg.Deposit ? r.ReadInt32() : 0;
         var wear = type == Msg.Deposit ? r.ReadInt32() : 0;
+        var enchant = type == Msg.Deposit ? r.ReadInt32() : 0;
         var player = guest.Player!;
         // Le coffre d'un navire se trouve là où le navire est.
         var (x, y, z) = _world.ChestSpot(p);
@@ -334,14 +335,15 @@ public sealed class HostSession : Session
 
         if (type == Msg.Deposit)
         {
-            if (!Items.IsKnown(first) || second is <= 0 or > 64 || !Durability.IsValid(first, wear)) throw new InvalidDataException("Objet invalide.");
-            var left = reachable ? _world.Deposit(p, first, second, wear) : second;
-            if (left > 0) guest.Link.Send(GiveMessage(first, left, wear));
+            if (!Items.IsKnown(first) || second is <= 0 or > 64 || !Enchants.IsValid(first, enchant) ||
+                !Durability.IsValid(first, wear, enchant)) throw new InvalidDataException("Objet invalide.");
+            var left = reachable ? _world.Deposit(p, first, second, wear, enchant) : second;
+            if (left > 0) guest.Link.Send(GiveMessage(first, left, wear, enchant));
             if (left < second) Publish(p, contentOnly: true);
         }
         else if (type == Msg.Take && reachable && _world.Withdraw(p, first) is { } stack)
         {
-            guest.Link.Send(GiveMessage(stack.Item, stack.Count, stack.Wear));
+            guest.Link.Send(GiveMessage(stack.Item, stack.Count, stack.Wear, stack.Enchant));
             Publish(p, contentOnly: true);
         }
         if (reachable && _world.ChestAt(p) is { } slots) guest.Link.Send(ChestMessage(p, slots));
@@ -365,15 +367,15 @@ public sealed class HostSession : Session
 
     private static byte[] FarmMessage(Livestock farm) => Protocol.Build(Msg.Farm, w => w.WriteFarm(farm.All));
 
-    private static byte[] GiveMessage(int item, int count, int wear = 0) =>
-        Protocol.Build(Msg.Give, w => { w.Write(item); w.Write(count); w.Write(wear); });
+    private static byte[] GiveMessage(int item, int count, int wear = 0, int enchant = 0) =>
+        Protocol.Build(Msg.Give, w => { w.Write(item); w.Write(count); w.Write(wear); w.Write(enchant); });
 
     private byte[] ChestMessage(BlockPos p, Stack?[] slots) => Protocol.Build(Msg.Chest, w =>
     {
         w.Write(p);
         _world.TryGet(p.Chunk, out var chunk);
         w.Write(chunk.ModifiedUtcMs);
-        foreach (var s in slots) { w.Write(s?.Item ?? 0); w.Write(s?.Count ?? 0); w.Write(s?.Wear ?? 0); }
+        foreach (var s in slots) { w.Write(s?.Item ?? 0); w.Write(s?.Count ?? 0); w.Write(s?.Wear ?? 0); w.Write(s?.Enchant ?? 0); }
     });
 
     private void ReadManifest(Guest guest, BinaryReader r)
