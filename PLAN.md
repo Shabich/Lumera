@@ -24,12 +24,12 @@
 - [x] 7. Amis et invitations avec Epic (à essayer à deux, voir `A_FAIRE.md`)
 - [ ] 8. Reliefs, îles, lumières, effets, carte
       (fait : carte, pluie, sous l'eau, biomes Clairières, Jungle, Canyons, Pics de Brume, Lacs Miroirs,
-      Profondeurs ; reste : vie des océans, contenu des îles flottantes)
+      Profondeurs ; contenu des îles flottantes fait ; à juger en jouant)
 - [ ] 9. Montures, magie, créatures, survie
       (fait : fée-dragon, drake, basilic, orque, dragon carmin, 3 dons, trajets sur cerf et baleine ; reste :
       motifs du lien ; fait : rattrapage en chute, force du lien au profil)
 - [ ] 10. Villages, coopération, boss
-      (fait : village kitsa ; fait : Nélis, Orunes, Aïrans, ruines ; reste : lieux rares, boss)
+      (fait : village kitsa ; fait : Nélis, Orunes, Aïrans, ruines ; trois lieux rares de plus ; boss mis de côté à la demande)
 - [ ] 11. Sons, finitions, mises à jour, exports
       (fait : sons, mises à jour signées, exports ; reste : visage de Lumera, cinématiques, finitions)
 
@@ -56,7 +56,7 @@ La galerie commence dès l'étape 1 et grandit avec le jeu.
 6. [x] Interfaces belles et qui s'adaptent à la taille de la fenêtre : inventaire, coffre, établi, four, barre rapide.
 7. [x] Menus améliorés (accueil, pause, réglages).
 8. [ ] Finir les points 1 et 2 (four allumé, lit, lanternes, shaders renforcés).
-9. [ ] Canyons, lacs, océans et reliefs au niveau de détail des îles volantes.
+9. [x] Canyons, lacs, océans et reliefs au niveau de détail des îles volantes (nouveaux mondes ; à juger en jouant).
 10. [x] Une belle capture de chaque paysage, à voir sans ouvrir le jeu, et tenue à jour à chaque changement.
 
 ## Demandes du 2026-12-29, soir : le jeu complet

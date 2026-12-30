@@ -1338,6 +1338,14 @@ public sealed partial class Game : Node3D
             return;
         }
 
+        // De même pour les lampes du catalogue : bougies, lampadaires, braseros, appliques, suspensions.
+        if (Held == 0 && Kit.Switched(target) is { } lamp)
+        {
+            Edit(hit.Block, lamp);
+            _sounds.Play(Sound.Poser);
+            return;
+        }
+
         if (Kit.SwingOf(target, _yaw) is { } swing)
         {
             var turned = target == swing.Closed ? swing.Open : swing.Closed;

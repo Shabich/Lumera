@@ -15,7 +15,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
 
     /// <summary>
     /// La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons, 3 avec les filons en couches,
-    /// 4 avec les abysses.
+    /// 4 avec les abysses, 5 avec le décor des falaises, des eaux et des îles.
     /// Gardée par chaque monde.
     /// </summary>
     public int Relief { get; } = relief;
@@ -26,6 +26,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         var height = NaturalHeight(x, z);
         if (_searching > 0) return height;
         if (Options.Structures) height = RareLand(x, z, height);
+        if (HasDecor && Options.Structures) height = HavenLand(x, z, height);
         // Seuls les plans qui remodèlent le paysage comptent ici.
         foreach (var plan in Plans)
             if (plan.ShapesLand && ShrineIn(ShrineIndex(x), ShrineIndex(z), plan.God) is { } s && plan.Zone.Covers(x - s.X, z - s.Z))
@@ -152,22 +153,29 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
             if (Options.Caves) PlaceCavern(chunk, x, z, wx, wz, h - crust);
         }
 
+        var around = HasDecor ? new Around(this, ground, ox, oz) : default;
+        if (HasDecor) DressCliffs(chunk, ox, oz, around);
         // Les filons après les cavernes : ils ne remplacent que de la roche, et affleurent sur ses parois.
         if (veins) PlaceOres(chunk, ground);
         if (Options.Caves) PlaceGrottoes(chunk, ox, oz);
         if (Options.Structures) DressShrineLands(chunk, ox, oz, ground);
+        if (HasDecor) PlaceMeadowDecor(chunk, ox, oz);
         PlaceTrees(chunk, ox, oz);
         PlaceGiantTrees(chunk, ox, oz);
         PlaceArches(chunk, ox, oz);
         PlaceCanyonDecor(chunk, ox, oz);
+        if (HasDecor) PlaceCanyonWonders(chunk, ox, oz);
         if (Options.Structures) PlaceLakeStones(chunk, ox, oz);
         PlaceStacks(chunk, ox, oz);
+        if (HasDecor) PlaceWaterDecor(chunk, ox, oz);
         PlaceMist(chunk, ox, oz);
         PlaceIslands(chunk, ox, oz);
         PlaceSkyNests(chunk, ox, oz);
+        if (HasDecor) PlaceSkyWonders(chunk, ox, oz);
         if (Options.Structures) PlaceRuins(chunk, ox, oz);
         PlaceDeep(chunk, ox, oz);
         if (Options.Structures) PlaceRarePlaces(chunk, ox, oz);
+        if (HasDecor && Options.Structures) PlaceHavens(chunk, ox, oz);
         PlaceSeaWonders(chunk, ox, oz);
         PlaceFlora(chunk, ox, oz);
         PlaceDetails(chunk, ox, oz);

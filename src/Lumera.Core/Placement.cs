@@ -14,6 +14,7 @@ public sealed partial class TerrainGenerator
         if (InVillage(x, z) || NearRuin(x, z) || ShrineKeepsClear(x, z) || ShrineView(x, z)) return true;
 
         static int Cell(int a, int size) => (int)Math.Floor(a / (double)size);
+        if (HasDecor && NearHaven(x, z, 0)) return true;
         if (NearDeep(x, z, 14)) return true;
 
         var (ax, az) = (Cell(x, AltarCell), Cell(z, AltarCell));
