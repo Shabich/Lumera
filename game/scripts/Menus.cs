@@ -111,7 +111,7 @@ public sealed partial class Main
 
         AddMedium(box, "Options", () => ShowOptions());
         if (_game.Session is ClientSession) AddMedium(box, "Quitter la partie", Leave);
-        else AddMedium(box, "Sauvegarder et quitter", Quit);
+        else AddMedium(box, "Sauvegarder et quitter", Leave);
         AddVersion();
     }
 

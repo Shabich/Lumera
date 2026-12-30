@@ -688,7 +688,7 @@ public sealed partial class Main : Node
         if (what == NotificationWMCloseRequest) Quit();
     }
 
-    /// <summary>Un invité quitte la partie de son ami et revient à l'accueil.</summary>
+    /// <summary>Quitte la partie (sauvegardée) et revient à l'accueil.</summary>
     private void Leave()
     {
         CloseGame();
