@@ -74,23 +74,34 @@ public sealed partial class Game
     }
 
     /// <summary>Les villages déjà vus : leur centre figure sur la carte explorée.</summary>
-    private IEnumerable<(double X, double Z, Color Color)> VillageMarks()
+    private IEnumerable<MapMark> VillageMarks()
     {
         var (vx, vz) = ((int)Math.Floor(_body.X / 256), (int)Math.Floor(_body.Z / 256));
         for (var dz = -2; dz <= 2; dz++)
         for (var dx = -2; dx <= 2; dx++)
             if (_world.Generator.VillageIn(vx + dx, vz + dz) is { } v && _map.ColorAt(v.X, v.Z) != WorldMap.Unknown)
-                yield return (v.X, v.Z, new Color("f2a446"));
+                yield return new($"village:{v.X}:{v.Z}", v.People switch
+                {
+                    People.Kitsa => "Village des Kitsas",
+                    People.Neli => "Village des Nélis",
+                    People.Orune => "Village des Orunes",
+                    _ => "Village des Airans",
+                }, v.X, v.Z, new Color("f2a446"));
     }
 
     /// <summary>Les navires déjà vus : bleu pour les marchands et les pêcheurs, rouge pour les pirates.</summary>
-    private IEnumerable<(double X, double Z, Color Color)> ShipMarks()
+    private IEnumerable<MapMark> ShipMarks()
     {
         foreach (var s in _world.Generator.ShipsAround(_body.X, _body.Z, 4))
         {
             var pose = s.PoseAt(_world.SailTime);
             if (_map.ColorAt((int)pose.X, (int)pose.Z) != WorldMap.Unknown)
-                yield return (pose.X, pose.Z, s.Kind == ShipKind.Pirate ? new Color("ff4040") : new Color("6ad0ff"));
+                yield return new($"navire:{s.X}:{s.Z}", s.Kind switch
+                {
+                    ShipKind.Pirate => "Navire pirate",
+                    ShipKind.Marchand => "Navire marchand",
+                    _ => "Bateau de pêche",
+                }, pose.X, pose.Z, s.Kind == ShipKind.Pirate ? new Color("ff4040") : new Color("6ad0ff"));
         }
     }
 
@@ -98,14 +109,14 @@ public sealed partial class Game
     private (int, int) _secretsAt = (int.MinValue, 0);
 
     /// <summary>Les lieux cachés apparaissent une fois leur terrain vu : violet sous terre, rose pour un nid.</summary>
-    private IEnumerable<(double X, double Z, Color Color)> SecretMarks()
+    private IEnumerable<MapMark> SecretMarks()
     {
         var here = ((int)Math.Floor(_body.X / 96), (int)Math.Floor(_body.Z / 96));
         if (here != _secretsAt)
             (_secretsAt, _secrets) = (here, _world.Generator.SecretsNear(_body.X, _body.Z).ToList());
         foreach (var (x, z, nest) in _secrets)
             if (_map.ColorAt(x, z) != WorldMap.Unknown)
-                yield return (x, z, nest ? new Color("ff6a9c") : new Color("9b6cff"));
+                yield return new($"secret:{x}:{z}", nest ? "Nid caché" : "Lieu souterrain", x, z, nest ? new Color("ff6a9c") : new Color("9b6cff"));
     }
 
     /// <summary>Test : se place au bord du village le plus proche du départ, ou devant un Kitsa.</summary>

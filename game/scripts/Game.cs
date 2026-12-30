@@ -105,6 +105,7 @@ public sealed partial class Game : Node3D
         _camera.Near = 0.05f;
         AddChild(_outline);
         AddChild(_hud);
+        StartWaypoints();
         _environment.GlowIntensity = 0.55f;
         _environment.GlowBloom = 0.02f;
         _environment.GlowHdrThreshold = 0.92f;
@@ -352,30 +353,6 @@ public sealed partial class Game : Node3D
         if (_world.TryGet(pos, out var chunk)) _map.Update(chunk);
     }
 
-    /// <summary>Les repères de la carte : les amis et le lit.</summary>
-    private IEnumerable<(double X, double Z, Color Color)> Marks()
-    {
-        if (_home is { } home) yield return (home.X + 0.5, home.Z + 0.5, new Color("f2c46d"));
-        foreach (var village in VillageMarks()) yield return village;
-        foreach (var ship in ShipMarks()) yield return ship;
-        foreach (var secret in SecretMarks()) yield return secret;
-        foreach (var shrine in ShrineMarks()) yield return shrine;
-        if (Session is null) yield break;
-        foreach (var other in Session.Others.Values) yield return (other.X, other.Z, new Color("38e8d0"));
-    }
-
-    private void DrawMaps(double delta)
-    {
-        _sinceMap += delta;
-        if (_sinceMap < 0.2) return;
-        _sinceMap = 0;
-        _hud.DrawMaps(_map, _body.X, _body.Z, _yaw, Marks());
-    }
-
-    public bool MapOpen => _hud.MapOpen;
-    public void ToggleMap() => _hud.ToggleMap();
-    public bool Minimap { set => _hud.MinimapVisible = value; }
-
     /// <summary>Applique un réglage graphique en cours de partie.</summary>
     public void Redraw() => _view.RedrawAll();
 
@@ -520,6 +497,7 @@ public sealed partial class Game : Node3D
         session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
         session.Notice += text => _hud.Announce(text);
         session.Chatted += _hud.Chat.Add;
+        session.WaypointShared += ReceiveWaypoint;
     }
 
     private void OnMerged(ChunkPos pos)
@@ -1375,12 +1353,19 @@ public sealed partial class Game : Node3D
             GetViewport().SetInputAsHandled();
             return;
         }
-        if (e is InputEventKey { Pressed: true, Echo: false } bag && Keys.Of((long)bag.PhysicalKeycode) == Act.Bag)
+        if (e is InputEventKey { Pressed: true, Echo: false } bag && !MapOpen && Keys.Of((long)bag.PhysicalKeycode) == Act.Bag)
         {
             ToggleInventory();
             return;
         }
-        if (_hud.PanelOpen) return;
+        if (e is InputEventKey { Pressed: true, Echo: false } mark && (!_hud.PanelOpen || MapOpen) && Keys.Of((long)mark.PhysicalKeycode) == Act.Mark)
+        {
+            // La lettre de cette touche ne doit pas tomber dans la saisie du nom.
+            GetViewport().SetInputAsHandled();
+            MarkHere();
+            return;
+        }
+        if (_hud.PanelOpen && !MapOpen) return;
         // M est à droite du L sur un clavier français, d'où les deux positions.
         if (e is InputEventKey { Pressed: true, Echo: false } map && (Keys.Of((long)map.PhysicalKeycode) == Act.Map ||
                 map.PhysicalKeycode == Key.Semicolon && Keys[Act.Map] == (long)Key.M))
@@ -1388,12 +1373,7 @@ public sealed partial class Game : Node3D
             ToggleMap();
             return;
         }
-        if (_hud.MapOpen && e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel)
-        {
-            _hud.ZoomMap(wheel.ButtonIndex == MouseButton.WheelUp ? 0.5 : 2);
-            _sinceMap = 1;
-            return;
-        }
+        if (MapOpen) return;
         if (e is InputEventMouseMotion motion && Pointer.Mode == Input.MouseModeEnum.Captured)
         {
             _yaw -= motion.Relative.X * 0.0025f * MouseSpeed;

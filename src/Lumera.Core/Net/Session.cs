@@ -65,6 +65,12 @@ public abstract class Session : IDisposable
     public event Action<ChatLine>? Chatted;
     protected void OnChat(ChatLine line) => Chatted?.Invoke(line);
 
+    /// <summary>Un ami nous envoie un de ses repères (son nom, puis le repère).</summary>
+    public event Action<string, Waypoint>? WaypointShared;
+    protected void OnWaypoint(string from, Waypoint point) => WaypointShared?.Invoke(from, point);
+    /// <summary>Le joueur local envoie un de ses repères aux amis.</summary>
+    public abstract void ShareWaypoint(Waypoint point);
+
     /// <summary>Le joueur local écrit un message.</summary>
     public abstract void Say(string text);
     /// <summary>Le joueur local s'est évanoui : les autres en sont prévenus.</summary>

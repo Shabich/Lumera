@@ -1,7 +1,7 @@
 namespace Lumera.Core;
 
 /// <summary>Ce que l'on peut faire avec une touche.</summary>
-public enum Act { Forward, Back, Left, Right, Jump, Run, Descend, Fly, Bag, Map, Magic, NextGift, Whistle, Dismount, Friends, View }
+public enum Act { Forward, Back, Left, Right, Jump, Run, Descend, Fly, Bag, Map, Magic, NextGift, Whistle, Dismount, Friends, View, Mark }
 
 /// <summary>
 /// Les touches choisies. Les codes sont ceux de Godot, lus par la position sur le clavier :
@@ -17,6 +17,7 @@ public sealed class Bindings
         ("Avancer", 'W'), ("Reculer", 'S'), ("À gauche", 'A'), ("À droite", 'D'), ("Sauter, monter", Space), ("Courir", Shift),
         ("Descendre en vol", 'C'), ("Voler", 'F'), ("Sac et recettes", 'E'), ("Carte", 'M'), ("Magie", 'R'), ("Don suivant", 'T'),
         ("Siffler son compagnon", 'G'), ("Descendre de monture", 'X'), ("Voir les amis", Tab), ("Changer de vue", 'V'),
+        ("Poser un repère", 'B'),
     ];
 
     private readonly long[] _keys = [.. Table.Select(t => t.Key)];
