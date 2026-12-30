@@ -54,6 +54,11 @@ public sealed partial class TerrainGenerator
         x - s.X >= DorrunPlan.MinX - margin && x - s.X <= DorrunPlan.MaxX + margin &&
         z - s.Z >= DorrunPlan.MinZ - margin && z - s.Z <= DorrunPlan.MaxZ + margin;
 
+    /// <summary>La longue trouée devant le parvis : aucun arbre ne cache le géant à qui arrive par le sud.</summary>
+    private bool ShrineView(int x, int z, int extra = 0) =>
+        ShrineIn(ShrineIndex(x), ShrineIndex(z)) is { } s &&
+        z - s.Z > DorrunPlan.MaxZ && z - s.Z < 150 + extra * 3 && Math.Abs(x - s.X) < 22 + extra + (z - s.Z - DorrunPlan.MaxZ) / 5;
+
     private Shrine? FindShrine(int cx, int cz)
     {
         for (var i = 0; i < ShrineTries; i++)
@@ -64,7 +69,7 @@ public sealed partial class TerrainGenerator
             var z = cz * ShrineCell + ShrineMargin + (int)((r >> 16) % (ShrineCell - 2 * ShrineMargin));
             // Pas sous les pieds de ceux qui arrivent : le voyage fait partie du lieu.
             if ((long)x * x + (long)z * z < 500 * 500) continue;
-            if (ShrineGround(x, z) is { } ground && Alone(x, z)) return new(x, ground, z);
+            if (ShrineGround(x, z) is { } ground && OpenSky(x, ground, z) && Alone(x, z)) return new(x, ground, z);
         }
         return null;
     }
@@ -95,6 +100,18 @@ public sealed partial class TerrainGenerator
             if (Canyon(px, pz) > 0.3 || Mist(px, pz) > 0.3 || Lake(px, pz) > 0.3 || IsJungle(px, pz)) return null;
         }
         return ground;
+    }
+
+    /// <summary>Aucune île du ciel au-dessus des pics.</summary>
+    private bool OpenSky(int x, int ground, int z)
+    {
+        static int Cell(int a) => (int)Math.Floor(a / (double)IslandCell);
+        for (var cz = Cell(z - 140); cz <= Cell(z + 120); cz++)
+        for (var cx = Cell(x - 120); cx <= Cell(x + 120); cx++)
+            if (IslandIn(cx, cz) is { } i && i.Top - i.Depth - 10 < ground + DorrunPlan.MaxY + 4 &&
+                Math.Abs(i.X - x) < i.Radius + 66 && Math.Abs(i.Z - z) < i.Radius + 78)
+                return false;
+        return true;
     }
 
     /// <summary>Ni village, ni lieu rare, ni profondeurs à proximité.</summary>
@@ -134,7 +151,7 @@ public sealed partial class TerrainGenerator
                 if (plan[lx, y, lz] is var b and not DorrunPlan.Keep)
                     chunk.Set(x, g + y, z, (Block)b);
             // Sous la montagne, le jour n'entre pas : les braseros font la lumière.
-            if (DorrunPlan.Roofed(lx, lz) is var roof and > 0) ground[z * 16 + x] = Math.Max(ground[z * 16 + x], g + roof);
+            ground[z * 16 + x] = plan.Shade(lx, lz, ground[z * 16 + x], g);
         }
     }
 
@@ -144,6 +161,6 @@ public sealed partial class TerrainGenerator
         var height = HeightAt(x, z);
         if (ShrineIn(ShrineIndex(x), ShrineIndex(z)) is not { } s) return height;
         int lx = x - s.X, lz = z - s.Z;
-        return DorrunPlan.Covers(lx, lz) && DorrunPlan.Roofed(lx, lz) is var roof and > 0 ? Math.Max(height, s.Ground + roof) : height;
+        return DorrunPlan.Covers(lx, lz) ? DorrunPlan.Instance.Shade(lx, lz, height, s.Ground) : height;
     }
 }

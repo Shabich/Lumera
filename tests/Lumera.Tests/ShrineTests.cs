@@ -90,6 +90,20 @@ public sealed class ShrineTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void UnMondeSauvegardeGardeLaSalleDansLOmbreEtLeParvisAuJour()
+    {
+        var g = new TerrainGenerator(1, 2);
+        var s = First(g);
+        // Un chunk relu du disque recalcule son sol : il doit donner la même ombre qu'à la génération.
+        foreach (var (x, z) in ((int, int)[])[(s.Altar.X, s.Altar.Z), (s.X + 20, s.Z + 20), (s.X - 33, s.Z + 2)])
+        {
+            var chunk = g.Generate(ChunkPos.Of(x, z));
+            Assert.Equal(chunk.Ground(g)[(z & 15) * 16 + (x & 15)], g.ShadeHeightAt(x, z));
+        }
+        Assert.True(g.ShadeHeightAt(s.X + 20, s.Z + 20) <= s.Ground);
+    }
+
+    [Fact]
     public void SansConstructionsPasDeSanctuaire()
     {
         var g = new TerrainGenerator(1, 2, new WorldOptions { Structures = false });

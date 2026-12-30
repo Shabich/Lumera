@@ -8,9 +8,9 @@ namespace Lumera.Core;
 /// </summary>
 internal sealed class DorrunPlan
 {
-    public const int MinX = -60, MaxX = 60, MinZ = -74, MaxZ = 52, MaxY = 92;
+    public const int MinX = -60, MaxX = 60, MinZ = -74, MaxZ = 52, MaxY = 114;
     public const int AltarX = 0, AltarY = 3, AltarZ = -49;
-    public const int SummitY = 90, SummitZ = -36;
+    public const int SummitY = 105, SummitZ = -38;
     /// <summary>« Ne rien toucher » : le terrain reste tel quel.</summary>
     public const ushort Keep = ushort.MaxValue;
 
@@ -36,6 +36,14 @@ internal sealed class DorrunPlan
     }
 
     public ushort this[int x, int y, int z] => _cells[Index(x, y, z)];
+
+    /// <summary>
+    /// La hauteur à partir de laquelle le jour éclaire cette colonne : sous la montagne, la voûte ;
+    /// ailleurs, le dallage, même là où le parvis a entaillé une colline.
+    /// </summary>
+    public int Shade(int x, int z, int terrain, int ground) =>
+        Roofed(x, z) is var roof and > 0 ? Math.Max(terrain, ground + roof)
+        : this[x, 0, z] != Keep ? Math.Min(terrain, ground) : terrain;
 
     private static int Index(int x, int y, int z) => (y * Depth + z - MinZ) * Width + x - MinX;
 
@@ -150,6 +158,7 @@ internal sealed class DorrunPlan
         Beard();
         Hands();
         _carvingGiant = false;
+        NightLights();
         Entrance();
         Hall();
         Approach();
@@ -178,9 +187,15 @@ internal sealed class DorrunPlan
         if (z > front) h = 0;
         else if (z > front - 9) h *= 1 - 0.34 * Sq((z - front + 9) / 9.0);
         h = Math.Max(h, spur);
+        // Trois pics déchiquetés dominent l'arche : de loin, c'est bien une montagne.
+        foreach (var (px, pz, tall, wide) in ((int, int, int, int)[])[(-29, -36, 104, 25), (27, -44, 96, 24), (-4, -52, 90, 26), (41, -30, 80, 16), (-45, -40, 76, 18)])
+        {
+            var d = Math.Sqrt(Sq(x - px) + Sq(z - pz)) / wide;
+            if (d < 1 && z < -8) h = Math.Max(h, tall * (1 - d * d * 0.55 - d * 0.2));
+        }
         if (h <= 0) return 0;
         var rough = (Noise.Value2(Seed + 10, x, z, 15) - 32768) / 3600 + (Noise.Value2(Seed + 11, x, z, 6) - 32768) / 9000;
-        return Math.Clamp((int)h + rough, 0, 86);
+        return Math.Clamp((int)h + rough, 0, 106);
     }
 
     private void Mountain()
@@ -210,10 +225,14 @@ internal sealed class DorrunPlan
                 : far is >= 180 and <= 220 ? K(Vallees, "Mosaïque")
                 : (x + 64) % 8 == 0 || (z + 80) % 8 == 0 ? K(Brume, "Briques")
                 : Roll(x, 0, z, 12) < 9 ? K(Brume, "Briques moussues") : K(Brume, "Grandes dalles");
-            Set(x, 0, z, floor);
+            var edge = z == MaxZ && a > 3 || z > -7 && (a == 37 || z > 30 && a >= 37 - (z - 30) * 2 / 3);
+            Set(x, 0, z, edge ? K(Canyon, "Frise") : floor);
+            if (edge && z > 8) Set(x, 1, z, z % 8 == 0 ? K(Vallees, "Socle de colonne") : K(Vallees, "Muret (briques)"));
+            if (edge && z > 8 && z % 8 == 0) Set(x, 2, z, K(Canyon, "Brasero"));
             // Pas plus haut que 78 : on ne rogne pas la pointe des îles du ciel.
             for (var y = 1; y <= 78; y++)
             {
+                if (y <= 2 && edge && z > 8) continue;
                 // La montagne garde ses flancs : on ne dégage que ce qui est à l'air.
                 if (y <= Crest(x, z) && a > 34) continue;
                 Set(x, y, z, Block.Air);
@@ -356,7 +375,7 @@ internal sealed class DorrunPlan
     private void Torso()
     {
         // La poitrine s'élargit vers les épaules ; sa coupe est un carré très arrondi.
-        static double Half(int y) => 13 + (y - 22) * 0.24;
+        static double Half(int y) => 11.5 + (y - 22) * 0.2;
         for (var y = 21; y <= 48; y++)
         {
             var belt = y is >= 29 and <= 31;
@@ -376,7 +395,7 @@ internal sealed class DorrunPlan
         Ball(0, 30, 2.5, 1.8, 1.6, 1, (_, _, _) => Block.AmbreBraise);
         foreach (var s in (int[])[-1, 1])
         {
-            Ball(s * 20, 45, -8, 9, 7.5, 8.5, Robe);
+            Ball(s * 20, 45, -8, 8, 7, 8, Robe);
             // Les épaulières de granit, cerclées d'or.
             Ball(s * 22, 49, -8, 8.5, 4.5, 8, (x, y, z) => y <= 47 ? Gold(x, y, z) : Skin(x, y, z));
         }
@@ -389,9 +408,9 @@ internal sealed class DorrunPlan
     {
         foreach (var s in (int[])[-1, 1])
         {
-            Limb((s * 24, 44, -8), (s * 28, 27, -3), 6, 5.2, (x, y, z, t) => t > 0.86 ? Gold(x, y, z) : Robe(x, y, z));
-            Ball(s * 28, 26, -3, 5.4, 5.4, 5.4, Skin);
-            Limb((s * 28, 25, -2), (s * 16, 8, 21), 4.8, 4.2,
+            Limb((s * 25, 44, -8), (s * 29, 27, -3), 5.4, 4.8, (x, y, z, t) => t > 0.84 || t is > 0.34 and < 0.44 ? Gold(x, y, z) : Robe(x, y, z));
+            Ball(s * 29, 26, -3, 5.4, 5.4, 5.4, Skin);
+            Limb((s * 29, 25, -2), (s * 18, 9, 20), 4.8, 4.8,
                 (x, y, z, t) => t is > 0.8 and < 0.93 ? Gold(x, y, z) : Skin(x, y, z));
         }
     }
@@ -484,39 +503,68 @@ internal sealed class DorrunPlan
         {
             void Stone(int a, int y, int z) => Set(s * a, y, z, Skin(s * a, y, z));
             // La paume posée à plat, les bords arrondis.
-            for (var z = 19; z <= 29; z++)
-            for (var a = 7; a <= 21; a++)
-            for (var y = 1; y <= 7; y++)
+            for (var z = 18; z <= 31; z++)
+            for (var a = 8; a <= 27; a++)
+            for (var y = 1; y <= 10; y++)
             {
-                if (y >= 6 && (a is 7 or 21 || z is 19 or 29) || y == 7 && (a < 10 || a > 18 || z < 22 || z > 27)) continue;
+                if (y >= 8 && (a is 8 or 27 || z is 18 or 31) || y == 9 && (a < 11 || a > 24 || z < 21) || y == 10 && (a < 13 || a > 22 || z < 23 || z > 28)) continue;
                 Stone(a, y, z);
             }
-            // Quatre doigts, les phalanges marquées, un ongle au bout.
-            foreach (var (from, length) in ((int, int)[])[(7, 36), (11, 39), (15, 38), (19, 34)])
+            // Quatre doigts bien séparés : phalanges en gradins, ongle pâle au bout.
+            foreach (var (from, length) in ((int, int)[])[(8, 41), (13, 45), (18, 44), (23, 39)])
             {
-                for (var z = 30; z <= length; z++)
-                for (var a = from; a <= from + 2; a++)
-                for (var y = 1; y <= 5; y++)
+                for (var z = 32; z <= length; z++)
+                for (var a = from; a <= from + 3; a++)
+                for (var y = 1; y <= 8; y++)
                 {
-                    var tall = z <= 32 ? 5 : z == length ? 2 : z >= length - 2 ? 3 : 4;
-                    if (y > tall) continue;
+                    var tall = z <= 35 ? 7 : z >= length - 2 ? 4 : 6;
+                    var edge = a == from || a == from + 3;
+                    if (y > tall - (edge ? 1 : 0) || z == length && (edge || y > 2)) continue;
                     Stone(a, y, z);
                 }
-                Set(s * (from + 1), 4, length - 1, K(Ciel, "Dalle (pierre polie)"));
-                Set(s * (from + 1), 4, length - 2, K(Ciel, "Dalle (pierre polie)"));
-                Set(s * (from + 1), 6, 30, Skin(from, 5, 30));
+                // La jointure, renflée et cerclée.
+                for (var a = from; a <= from + 3; a++) Set(s * a, a == from || a == from + 3 ? 7 : 8, 33, K(Vallees, "Grandes dalles"));
+                foreach (var a in (int[])[from + 1, from + 2])
+                {
+                    Set(s * a, 4, length - 1, K(Vallees, "Carrelage"));
+                    Set(s * a, 4, length - 2, K(Vallees, "Carrelage"));
+                }
             }
             // Le pouce, le long du chemin.
-            for (var z = 21; z <= 31; z++)
+            for (var z = 21; z <= 36; z++)
             for (var a = 5; a <= 7; a++)
-            for (var y = 1; y <= (z > 28 ? 2 : 3); y++)
+            for (var y = 1; y <= (z > 32 ? 3 : 5); y++)
+            {
+                if (y == 5 && a != 6 || z == 36 && (y > 2 || a != 6)) continue;
                 Stone(a, y, z);
-            // La bague.
-            for (var a = 11; a <= 13; a++)
-            for (var y = 1; y <= 5; y++)
-                Set(s * a, y, 33, Gold(a, y, 33));
-            Set(s * 12, 6, 33, Block.AmbreBraise);
+            }
+            // La bague d'or et son ambre.
+            for (var a = 13; a <= 16; a++)
+            for (var y = 1; y <= 6; y++)
+            {
+                if (y == 6 && a is 13 or 16) continue;
+                Set(s * a, y, 37, Gold(a, y, 37));
+            }
+            Set(s * 14, 7, 37, Block.AmbreBraise);
+            Set(s * 15, 7, 37, Block.AmbreBraise);
         }
+    }
+
+    /// <summary>Les feux posés sur le géant : la nuit, son visage sort de l'ombre.</summary>
+    private void NightLights()
+    {
+        // Sur les épaules et les genoux : chaque feu repose sur la première pierre sous lui.
+        foreach (var (x, z, from) in ((int, int, int)[])[(14, -2, 58), (22, -4, 58), (13, 5, 36)])
+        foreach (var s in (int[])[-1, 1])
+        {
+            var y = from;
+            while (y > 1 && Get(s * x, y - 1, z) == Block.Air) y--;
+            Set(s * x, y, z, K(Canyon, "Brasero"));
+        }
+        // Et des cristaux autour de l'auréole.
+        foreach (var (x, y) in ((int, int)[])[(13, 50), (15, 59), (13, 68), (7, 74)])
+        foreach (var s in (int[])[-1, 1])
+            Set(s * x, y, -15, K(Canyon, "Grappe de cristaux"));
     }
 
     // ----- L'entrée et la salle -----
@@ -660,16 +708,18 @@ internal sealed class DorrunPlan
             for (var y = 4; y <= 14; y++) Set(s * 13, y, -52, K(Canyon, "Bannière"));
         }
         // Le grand disque du dieu, au fond : des anneaux d'ambre autour d'un cœur de cristal.
-        for (var y = 3; y <= 21; y++)
+        for (var y = 4; y <= 22; y++)
         for (var x = -10; x <= 10; x++)
         {
-            var d = Math.Sqrt(x * x + (y - 12) * (y - 12));
+            var d = Math.Sqrt(x * x + (y - 13) * (y - 13));
             if (d > 10) continue;
             Set(x, y, -53, d >= 9 ? K(Canyon, "Frise") : d >= 7.5 ? K(Ciel, "Pierre polie")
-                : d >= 6 ? K(Canyon, "Pierre gravée") : d >= 3.5 ? K(Canyon, "Mosaïque") : d >= 2 ? Block.AmbreBraise : Block.CristalAzur);
-            var (bx, by) = (Math.Abs(x), Math.Abs(y - 12));
+                : d >= 6 ? K(Canyon, "Pierre gravée") : d >= 3.5 ? K(Canyon, "Mosaïque") : d >= 2 ? Block.AmbreBraise : Block.Lanterne);
+            var (bx, by) = (Math.Abs(x), Math.Abs(y - 13));
             if (d is >= 3.5 and < 9 && (bx == 0 || by == 0 || bx == by)) Set(x, y, -52, K(Canyon, "Panneau sculpté"));
         }
+        // Une stèle d'obsidienne détache l'autel du grand disque.
+        Box(-2, 2, 3, 6, -52, -52, (x, y, _) => Math.Abs(x) == 2 || y == 6 ? K(Canyon, "Frise") : K(Fonds, "Grandes dalles"));
     }
 
     // ----- L'allée -----
@@ -692,9 +742,9 @@ internal sealed class DorrunPlan
                 Set(s * 4, 2, z, K(Canyon, "Brasero"));
             }
             // De grands feux sur le parvis, et quelques blocs tombés.
-            Box(Math.Min(s * 27, s * 29), Math.Max(s * 27, s * 29), 1, 3, 18, 20, (x, y, z) => y == 3 ? K(Canyon, "Frise") : K(Vallees, "Briques"));
-            Set(s * 28, 4, 19, K(Canyon, "Brasero"));
-            Set(s * 26, 1, 34, K(Vallees, "Rocher"));
+            Box(Math.Min(s * 32, s * 34), Math.Max(s * 32, s * 34), 1, 3, 30, 32, (x, y, z) => y == 3 ? K(Canyon, "Frise") : K(Vallees, "Briques"));
+            Set(s * 33, 4, 31, K(Canyon, "Brasero"));
+            Set(s * 29, 1, 40, K(Vallees, "Rocher"));
             Set(s * 30, 1, 8, K(Brume, "Rocher", 1));
         }
     }
@@ -714,13 +764,14 @@ internal sealed class DorrunPlan
             var patch = Noise.Value3(Seed + 30, x, y, z, 6);
             if (_giant[i])
             {
-                if (Blocks.IsOpaque((Block)b) && patch > 41000 && b != (ushort)Block.AmbreBraise)
-                    Set(x, y, z, patch > 46000 ? Block.Mousse : Block.PierreMoussue);
+                var hand = y <= 11 && z >= 18 && Math.Abs(x) >= 5;
+                if (!hand && Blocks.IsOpaque((Block)b) && patch > 45000 && b != (ushort)Block.AmbreBraise)
+                    Set(x, y, z, patch > 52000 ? Block.Mousse : Block.PierreMoussue);
                 continue;
             }
             if (!IsRock((Block)b)) continue;
             // Les sommets blanchissent, les replats verdissent.
-            if (y > 68 + patch / 6000) Set(x, y, z, K(Ciel, "Pierre brute"));
+            if (y > 74 + patch / 6000) Set(x, y, z, K(Ciel, "Pierre brute"));
             else if (patch > 22000) Set(x, y, z, y > 45 ? Block.Mousse : Block.Herbe);
         }
     }
@@ -737,7 +788,7 @@ internal sealed class DorrunPlan
             var r = Noise.Hash(Seed + 31, cx, 0, cz);
             int x = cx + (int)(r % 3) - 1, z = cz + (int)((r >> 4) % 3) - 1;
             if ((r >> 8) % 100 >= 55 || Math.Abs(x) < 46 && z > -16) continue;
-            var top = MaxY - 12;
+            var top = MaxY - 14;
             while (top > 0 && Get(x, top, z) == Block.Air) top--;
             if (top is < 2 or > 66 || Get(x, top, z) is not (Block.Herbe or Block.Mousse)) continue;
             var tall = 4 + (int)((r >> 16) % 5);
@@ -756,15 +807,15 @@ internal sealed class DorrunPlan
     /// <summary>Le grand cristal d'ambre du sommet, d'où monte la colonne de lumière.</summary>
     private void Summit()
     {
-        Box(-4, 4, 74, 84, SummitZ - 4, SummitZ + 4, (x, y, z) => Rock(x, y, z));
-        Box(-5, 5, 85, 85, SummitZ - 5, SummitZ + 5, K(Canyon, "Frise"));
-        Box(-3, 3, 86, 86, SummitZ - 3, SummitZ + 3, K(Vallees, "Grandes dalles"));
-        Box(-1, 1, 87, 90, SummitZ - 1, SummitZ + 1, Block.AmbreBraise);
-        Set(0, 91, SummitZ, K(Canyon, "Grappe de cristaux"));
+        Box(-4, 4, 74, 99, SummitZ - 4, SummitZ + 4, (x, y, z) => Rock(x, y, z));
+        Box(-5, 5, 100, 100, SummitZ - 5, SummitZ + 5, K(Canyon, "Frise"));
+        Box(-3, 3, 101, 101, SummitZ - 3, SummitZ + 3, K(Vallees, "Grandes dalles"));
+        Box(-1, 1, 102, 105, SummitZ - 1, SummitZ + 1, Block.AmbreBraise);
+        Set(0, 106, SummitZ, K(Canyon, "Grappe de cristaux"));
         foreach (var (x, z) in ((int, int)[])[(-3, -3), (3, -3), (-3, 3), (3, 3)])
         {
-            Set(x, 87, SummitZ + z, K(Vallees, "Colonnette"));
-            Set(x, 88, SummitZ + z, K(Canyon, "Brasero"));
+            Set(x, 102, SummitZ + z, K(Vallees, "Colonnette"));
+            Set(x, 103, SummitZ + z, K(Canyon, "Brasero"));
         }
     }
 }
