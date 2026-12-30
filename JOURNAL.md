@@ -409,3 +409,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Usure des armes et des outils avec une barre verte, jaune, rouge. À la prochaine publication il FAUT monter la version (messages réseau changés). Gestes réels pas encore essayés.
 - Capes, bottes et talismans en quatre qualités, tous fabricables (seul le meilleur de chaque sorte compte). Icônes vues en photo ; les effets pas encore essayés en jouant. Monter la version à la prochaine publication.
 - Capes : planer de 4 à 30 s selon la rareté. Bottes : moins de dégâts. Talisman : il éclaire. Enchantements de Dorrun (Endurance, Creuse-montagne) à l'autel. Pas encore essayés en jouant.
+- Courir fatigue : 8 s sans bottes, de 14 à 45 s avec, puis ça se recharge. Testé par dotnet test, pas encore en jouant.
