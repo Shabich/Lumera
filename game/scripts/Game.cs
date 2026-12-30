@@ -173,8 +173,15 @@ public sealed partial class Game : Node3D
     }
 
     /// <summary>Test : remplit le sac et ouvre l'inventaire.</summary>
-    public void ShowTestInventory()
+    public void ShowTestInventory(bool wearables = false)
     {
+        // --inventory=2 : toutes les pièces qui se portent, pour juger leurs icônes.
+        if (wearables)
+        {
+            foreach (var item in ItemIcons.Items) _bag.Add(item, 1);
+            _hud.TogglePanel();
+            return;
+        }
         foreach (var (item, count) in new[] { ((int)Block.Tronc, 12), ((int)Block.Pierre, 20), ((int)Block.AmbreBraise, 3),
                      (Items.PiocheBois, 1), (Items.Baton, 8), ((int)Block.Planches, 30), (Items.Houe, 1),
                      (Items.Graines, 6), (Items.Ble, 5), (Items.Galette, 2) })

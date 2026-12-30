@@ -17,14 +17,15 @@ internal static class Parures
         : w.Legs == 0 ? ([0.68f, 1.6f], 2.55)
         : ([0f, 2.05f], 2.55);
 
-    public static object Card(string id, string name, string role, Worn worn)
+    /// <param name="sac">L'adresse de l'icône du sac ; null pour une tenue complète.</param>
+    public static object Card(string id, string name, string role, Worn worn, string? sac = null)
     {
         var (focus, angle) = Framing(worn);
         return new
         {
             id, kind = "Armures et parures", name, role, version = GameInfo.Version, shape = "Creature",
             top = "", side = "", bottom = "", older = Array.Empty<object>(),
-            species = nameof(Species.Veilleur), variant = 0, porte = worn.Code, focus, angle, before = (string?)null,
+            species = nameof(Species.Veilleur), sac, variant = 0, porte = worn.Code, focus, angle, before = (string?)null,
         };
     }
 

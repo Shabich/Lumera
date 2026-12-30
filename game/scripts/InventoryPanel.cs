@@ -59,6 +59,9 @@ public sealed partial class SlotButton : Button
         _wear.Left = left;
         _glint.Visible = enchanted;
         Icon = icon;
+        TextureFilter = BlockMaterials.FilterFor(icon);
+        // Le filtre ne concerne que l'image : les chiffres restent nets.
+        _count.TextureFilter = TextureFilterEnum.Nearest;
         _count.Text = count > 1 ? count.ToString() : "";
         TooltipText = tip;
         var look = selected ? 1 : 0;
@@ -448,7 +451,11 @@ public sealed partial class InventoryPanel : Control
         for (var i = 0; i < _slots.Length; i++) Fill(_slots[i], _materials, i == _picked ? null : _bag.Slots[i], i == _picked);
         var held = _picked >= 0 ? _bag.Slots[_picked] : null;
         _cursor.Visible = held is not null;
-        if (held is not null) _cursor.Texture = _materials.IconOf(held.Item);
+        if (held is not null)
+        {
+            _cursor.Texture = _materials.IconOf(held.Item);
+            _cursor.TextureFilter = BlockMaterials.FilterFor(_cursor.Texture);
+        }
         _cursorWear.Left = held is null ? 1 : Durability.Left(held.Item, held.Wear, held.Enchant);
         _hint.Text = _chest is not null
             ? "Clic : prendre dans le coffre, ou y ranger."
