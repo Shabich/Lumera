@@ -4,5 +4,5 @@ uniform vec4 talisman;
 
 float lueur_talisman(vec3 p) {
 	if (talisman.w <= 0.0) return 0.0;
-	return 0.85 * (1.0 - smoothstep(0.2, 1.0, distance(p, talisman.xyz) / talisman.w));
+	return 0.62 * (1.0 - smoothstep(0.2, 1.0, distance(p, talisman.xyz) / talisman.w));
 }
