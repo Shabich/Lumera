@@ -27,7 +27,7 @@ public sealed partial class Game : Node3D
     /// <summary>1 = vitesse normale de la souris.</summary>
     public float MouseSpeed { get; set; } = 1;
     /// <summary>L'apparence du joueur (réglage « Look ») ; à donner une fois la partie ouverte.</summary>
-    public int Appearance { set => _hud.SetAppearance(value); }
+    public int Appearance { set { _look = value; _hud.SetAppearance(value); } }
     private readonly Godot.Environment _environment = new()
     {
         BackgroundMode = Godot.Environment.BGMode.Sky,

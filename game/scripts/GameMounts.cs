@@ -20,6 +20,15 @@ public sealed partial class Game
     private int _trialCreature;
     private Vector3 _trialStart;
     private bool _behind = true;
+    /// <summary>Notre personnage, montré en selle quand on se voit de dos.</summary>
+    private CreatureView? _riderView;
+    private (int Look, int Worn) _riderDress;
+    private int _look;
+    private bool _wasRiding;
+
+    private bool Riding => _body.Mount is not null || _ride is not null;
+    /// <summary>En selle, la vue passe derrière (V pour revenir aux yeux).</summary>
+    private bool SeenFromBehind => Riding && _behind;
     private Farewell? _farewell;
     private CreatureView? _farewellView;
 
@@ -227,6 +236,7 @@ public sealed partial class Game
             _body.Flying || Saddles.Flies(riding) || _body.Gliding ? Anim.Vol
             : _body.Climbing ? Anim.Marche
             : MovingKeys ? Anim.Fuite : Anim.Repos, delta, RideLook);
+        ShowRider(delta);
         UpdateFarewell(delta);
         var walking = _walker.Body;
         Show(ref _walkerView, _walker.Present ? walking.Species : null,
@@ -240,6 +250,31 @@ public sealed partial class Game
             Session.Mounting = new(riding, shown?.Species, (float)at.X, (float)at.Y, (float)at.Z, at.Yaw, at.Anim,
                 (byte)(_farewell is not null ? _farewellLook : riding is not null ? RideLook : _companion?.Look ?? 0));
         }
+    }
+
+    private void ShowRider(double delta)
+    {
+        // Chaque fois qu'on monte, on se voit sur sa bête.
+        if (Riding && !_wasRiding) _behind = true;
+        _wasRiding = Riding;
+        var dress = (_look, _worn.Code);
+        if (_riderView is not null && (!SeenFromBehind || dress != _riderDress))
+        {
+            _riderView.QueueFree();
+            _riderView = null;
+        }
+        if (!SeenFromBehind) return;
+        if (_riderView is null)
+        {
+            _riderDress = dress;
+            _riderView = new CreatureView(Species.Veilleur, variant: _look, worn: dress.Code);
+            AddChild(_riderView);
+        }
+        // Assis comme les amis en selle ; en balade, le corps est déjà sur le dos de la bête.
+        var lift = _body.Mount is null ? 0 : Saddle(_body.Mount) - SaddleHeight * 0.7f;
+        _riderView.Position = new Vector3((float)_body.X, (float)_body.Y + lift - 0.25f, (float)_body.Z);
+        _riderView.Rotation = new Vector3(0, _yaw, 0);
+        _riderView.Animate(Anim.Repos, delta);
     }
 
     /// <summary>La robe de la monture : la bête de l'épreuve, sinon le compagnon.</summary>
@@ -289,18 +324,22 @@ public sealed partial class Game
     {
         var eye = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
         _camera.Rotation = new Vector3(_pitch, _yaw, 0);
-        if (_body.Mount is null)
+        if (!Riding)
         {
             _camera.Position = eye;
             return;
         }
-        eye.Y += Saddle(_body.Mount);
+        if (_body.Mount is not null) eye.Y += Saddle(_body.Mount);
         if (_behind)
         {
             // Recule tant qu'aucun bloc ne gêne.
             var back = new Basis(Quaternion.FromEuler(_camera.Rotation)).Z;
             var free = 0f;
-            while (free < 6)
+            // Un peu plus haut que la tête, pour voir le cavalier et sa monture.
+            // Les montures volantes sont larges : on recule davantage pour les voir en entier.
+            var wide = Saddles.Flies(_body.Mount);
+            eye.Y += wide ? 2.2f : 0.8f;
+            while (free < (wide ? 10.5f : 7))
             {
                 var at = eye + back * (free + 0.4f);
                 if (_world.PeekAt(at.X, at.Y, at.Z) is not { } b || Blocks.IsOpaque(b)) break;

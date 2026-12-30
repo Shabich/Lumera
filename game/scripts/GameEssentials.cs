@@ -182,7 +182,7 @@ public sealed partial class Game
         var zoom = _zooming && Held == Items.LongueVue && !Paused && !_hud.PanelOpen && Input.IsMouseButtonPressed(MouseButton.Right);
         _zooming = zoom;
         _camera.Fov = Mathf.Lerp(_camera.Fov, zoom ? 18 : _fov, (float)Math.Min(1, delta * 12));
-        _hands.Visible = !zoom && !_filming;
+        _hands.Visible = !zoom && !_filming && !SeenFromBehind;
 
         _hud.SetInstrument(Held switch
         {
