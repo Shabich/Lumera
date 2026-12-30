@@ -223,7 +223,7 @@ public sealed partial class AltarPanel : Control
         _offer.Disabled = refusal is not null;
         _condition.Text = refusal ?? "Ce qui est donné à la montagne ne revient pas : l'enchantement est définitif.";
         _condition.AddThemeColorOverride("font_color", refusal is null ? Soft : Red);
-        if (wanted == 3 && !full)
+        if (wanted == Enchants.MaxLevel && !full && _bag.Count(Items.ReliqueDorrun) == 0)
             _condition.Text = "Niveau III : les reliques de Dorrun ne sont pas encore trouvables. Leurs gardiens viendront plus tard.";
     }
 

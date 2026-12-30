@@ -33,7 +33,7 @@ public sealed partial class Game
         _bag.Slots[1] = new Stack(Items.EpeePierre, 1);
         _bag.Add((int)Kit.Find(Kit.Families.Length - 2, "Pierre ciselée").First, 40);
         _bag.Add((int)Block.Lunargent, 9);
-        _bag.Add((int)Block.Cristal, 5);
+        _bag.Add((int)Block.Cristal, 8);
         _bag.Add(Items.Croc, 7);
         _bag.Helped.Add(People.Orune);
         // Un premier niveau déjà accordé : on voit le reflet et la suite.
