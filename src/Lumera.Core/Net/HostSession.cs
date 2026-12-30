@@ -15,6 +15,10 @@ public sealed class HostSession : Session
         /// <summary>Arrivé par Internet : le code d'invitation ne suffit pas, il faut être membre ou ami.</summary>
         public bool Outside;
         public Veilleur? Player;
+        /// <summary>Où le joindre s'il prend la relève ; null tant qu'il ne l'a pas dit.</summary>
+        public Peer? Reach;
+        /// <summary>Il a eu tout le monde au moins une fois : bon successeur.</summary>
+        public bool Complete;
         /// <summary>Quand il s'est couché pour la dernière fois.</summary>
         public long? LayDown;
         /// <summary>Date de la version de chaque chunk que possède l'invité (absent = terrain généré).</summary>
@@ -77,6 +81,105 @@ public sealed class HostSession : Session
         _dates = world.ModifiedIndex();
         _listener = new TcpListener(address, port);
         _listener.Start();
+        ListenPort = Port;
+    }
+
+    /// <summary>Combien de relèves ce monde a connues depuis que la partie est ouverte.</summary>
+    public int Epoch { get; set; }
+    /// <summary>Ce qu'il faut pour nous retrouver.</summary>
+    public int ListenPort { get; set; }
+    public string OnlineId { get; set; } = "";
+
+    private readonly HashSet<string> _missing = [];
+    /// <summary>Ceux qui sont partis sans au revoir (ou qu'on attend après une relève).</summary>
+    public IReadOnlyCollection<string> Missing => _missing;
+    /// <summary>Depuis quand le premier d'entre eux manque.</summary>
+    public long MissingSinceUtcMs { get; private set; }
+    public bool Has(string key) => _guests.Any(g => g.Player is not null && g.Key == key);
+
+    /// <summary>On attend ce joueur : tant qu'il n'est pas là, on regarde s'il n'est pas ailleurs.</summary>
+    public void Expect(string key, long? sinceUtcMs = null)
+    {
+        if (_missing.Count == 0) MissingSinceUtcMs = sinceUtcMs ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _missing.Add(key);
+    }
+
+    /// <summary>
+    /// Ceux qui sont vraiment encore là : au réveil d'une veille, les liaisons mortes ne comptent pas quand
+    /// on se compare à une autre partie.
+    /// </summary>
+    public int LiveGuests => _guests.Count(g => g.Player is not null && !g.Link.Closed &&
+        DateTime.UtcNow - g.Heard < TimeSpan.FromSeconds(10));
+
+    private string WorldId => _world.Storage?.Meta.Id ?? "";
+    /// <summary>La dernière liste de relève envoyée.</summary>
+    public Succession? LastPlan { get; private set; }
+    private string _planShown = "";
+    private DateTime _lastPlanTime;
+
+    /// <summary>
+    /// Qui prend la suite, dans l'ordre : d'abord ceux qui ont toute la copie, puis le plus ancien arrivé.
+    /// L'ordre ne bouge donc presque jamais.
+    /// </summary>
+    public Succession Plan() => new(Epoch, WorldId,
+        new Peer(_identity.PublicKey, _self.Name, "", ListenPort, OnlineId),
+        _guests.Where(g => g.Player is not null && g.Reach is not null)
+            .OrderByDescending(g => g.Complete).ThenBy(g => g.Player!.Id).Select(g => g.Reach!).ToList());
+
+    private void SharePlan()
+    {
+        var plan = Plan();
+        var shown = string.Join('|', plan.Everyone.Select(p => p.ToString()).Concat(Members.All.Select(m => m.ToString())));
+        if (shown == _planShown && DateTime.UtcNow - _lastPlanTime < TimeSpan.FromSeconds(5)) return;
+        (_planShown, _lastPlanTime, LastPlan) = (shown, DateTime.UtcNow, plan);
+        Broadcast(Protocol.Build(Msg.Plan, w =>
+        {
+            plan.Write(w);
+            w.WriteMembers(Members.All);
+        }));
+        // Les animaux d'élevage aussi : le successeur doit tous les connaître.
+        ShareFarm();
+    }
+
+    private bool _left;
+
+    /// <summary>
+    /// Dit au revoir : la relève peut commencer tout de suite. <paramref name="rival"/> : la partie que nos
+    /// invités doivent rejoindre à la place d'une relève.
+    /// </summary>
+    public void Farewell(Peer? rival = null, long? splitSince = null)
+    {
+        if (_left) return;
+        _left = true;
+        var plan = Plan();
+        LastPlan = plan;
+        var message = Protocol.Build(Msg.Goodbye, w =>
+        {
+            plan.Write(w);
+            w.Write(rival is not null);
+            if (rival is null) return;
+            rival.Write(w);
+            w.Write(splitSince ?? 0);
+        });
+        var guests = _guests.Where(g => g.Player is not null).ToList();
+        foreach (var guest in guests)
+        {
+            guest.Link.Send(message);
+            guest.Link.CloseAfterSending();
+            _guests.Remove(guest);
+        }
+        // Le programme va peut-être se fermer : on laisse au message le temps de partir.
+        if (guests.Count == 0) return;
+        var until = DateTime.UtcNow + TimeSpan.FromMilliseconds(500);
+        while (DateTime.UtcNow < until && guests.Any(g => g.Link.Waiting > 0)) Thread.Sleep(5);
+        Thread.Sleep(30);
+    }
+
+    /// <summary>Pour les essais : la partie disparaît sans prévenir.</summary>
+    public void Abandon()
+    {
+        _left = true;
+        Dispose();
     }
 
     /// <summary>
@@ -132,6 +235,8 @@ public sealed class HostSession : Session
 
     public override void Poll(double timeOfDay)
     {
+        // La partie vient d'être fermée (on en rejoint une autre) : plus rien à faire.
+        if (_left) return;
         _timeOfDay = timeOfDay;
         while (_listener.Pending())
         {
@@ -181,13 +286,22 @@ public sealed class HostSession : Session
             _lastTime = DateTime.UtcNow;
             Broadcast(Protocol.Build(Msg.Time, w => { w.Write(timeOfDay); w.Write(Rain); w.Write(_world.SailTime); }));
         }
+        SharePlan();
     }
 
     private void Greet(ILink link, bool outside = false)
     {
         var guest = new Guest(link) { Outside = outside };
         _guests.Add(guest);
-        guest.Link.Send(Protocol.Build(Msg.Challenge, w => w.WriteBytes(guest.Nonce)));
+        guest.Link.Send(Protocol.Build(Msg.Challenge, w =>
+        {
+            w.WriteBytes(guest.Nonce);
+            // Ce qui permet de départager deux parties du même monde.
+            w.Write(Epoch);
+            w.Write((byte)(LiveGuests + 1));
+            w.Write(Claim.Tag(WorldId));
+            w.Write(Claim.Tag(_identity.PublicKey));
+        }));
     }
 
     private void Handle(Guest guest, byte[] message, double timeOfDay)
@@ -275,6 +389,21 @@ public sealed class HostSession : Session
                     throw new InvalidDataException("Tir invalide.");
                 Fire?.Invoke(guest.Player!, weapon, aim, charge, charm);
                 break;
+            case Msg.Reach:
+                var port = r.ReadInt32();
+                var online = r.ReadString();
+                if (port is <= 0 or > 65535 || online.Length > 100) throw new InvalidDataException("Adresse invalide.");
+                // L'adresse vient de la liaison, jamais du message.
+                guest.Reach = guest.Link switch
+                {
+                    Connection direct => new Peer(guest.Key, guest.Player!.Name, direct.RemoteAddress, port, online),
+                    PeerLink relayed => new Peer(guest.Key, guest.Player!.Name, "", port, relayed.Peer),
+                    _ => null,
+                };
+                break;
+            case Msg.Bye:
+                Drop(guest, gone: true);
+                break;
             case Msg.Stance:
                 r.ReadInt32(); // le numéro annoncé par l'invité est ignoré
                 var stance = r.ReadByte();
@@ -353,7 +482,7 @@ public sealed class HostSession : Session
         // Il revient après une coupure : son ancien personnage, resté là, s'en va.
         if (member)
             foreach (var ghost in _guests.Where(g => g != guest && g.Player is not null && g.Key == key).ToArray())
-                Drop(ghost);
+                Drop(ghost, gone: true);
 
         string? reason = null;
         if (!same)
@@ -380,6 +509,7 @@ public sealed class HostSession : Session
         }
 
         guest.Key = key;
+        _missing.Remove(key);
         // Ajouté une seule fois : la prochaine fois, plus besoin de code.
         if (!known) Members.Add(key, name);
         var player = new Veilleur { Id = _nextId++, Name = name, Look = look, X = _self.X, Y = _self.Y, Z = _self.Z };
@@ -430,15 +560,28 @@ public sealed class HostSession : Session
             if (!Items.IsKnown(first) || second is <= 0 or > 64 || !Enchants.IsValid(first, enchant) ||
                 !Durability.IsValid(first, wear, enchant)) throw new InvalidDataException("Objet invalide.");
             var left = reachable ? _world.Deposit(p, first, second, wear, enchant) : second;
-            if (left > 0) guest.Link.Send(GiveMessage(first, left, wear, enchant));
+            // Une seule réponse : le coffre et ce qui n'a pas tenu arrivent ensemble, ou pas du tout.
+            var content = reachable && _world.ChestAt(p) is { } now ? ChestBody(p, now) : null;
+            guest.Link.Send(Protocol.Build(Msg.Stored, w =>
+            {
+                w.Write(left > 0);
+                if (left > 0) { w.Write(first); w.Write(left); w.Write(wear); w.Write(enchant); }
+                content?.Invoke(w);
+            }));
             if (left < second) Publish(p, contentOnly: true);
         }
         else if (type == Msg.Take && reachable && _world.Withdraw(p, first) is { } stack)
         {
-            guest.Link.Send(GiveMessage(stack.Item, stack.Count, stack.Wear, stack.Enchant));
+            // Les objets et le coffre vidé voyagent dans le même message.
+            var content = ChestBody(p, _world.ChestAt(p)!);
+            guest.Link.Send(Protocol.Build(Msg.Give, w =>
+            {
+                w.Write(stack.Item); w.Write(stack.Count); w.Write(stack.Wear); w.Write(stack.Enchant);
+                content(w);
+            }));
             Publish(p, contentOnly: true);
         }
-        if (reachable && _world.ChestAt(p) is { } slots) guest.Link.Send(ChestMessage(p, slots));
+        else if (reachable && _world.ChestAt(p) is { } slots) guest.Link.Send(ChestMessage(p, slots));
         OnChest(p);
     }
 
@@ -446,7 +589,14 @@ public sealed class HostSession : Session
     public void Expel(string key)
     {
         Members.Remove(key);
-        foreach (var guest in _guests.Where(g => g.Key == key).ToArray()) Drop(guest);
+        _missing.Remove(key);
+        foreach (var guest in _guests.Where(g => g.Key == key).ToArray())
+        {
+            // Dit pourquoi : il ne doit pas se mettre à chercher un successeur.
+            guest.Link.Send(Protocol.Build(Msg.Refuse, w => w.Write("Tu as été retiré de ce monde.")));
+            guest.Link.CloseAfterSending();
+            Drop(guest, gone: true, keepLink: true);
+        }
     }
 
     /// <summary>Le jeu de l'hôte décide de l'effet d'un geste envers un animal.</summary>
@@ -462,13 +612,15 @@ public sealed class HostSession : Session
     private static byte[] GiveMessage(int item, int count, int wear = 0, int enchant = 0) =>
         Protocol.Build(Msg.Give, w => { w.Write(item); w.Write(count); w.Write(wear); w.Write(enchant); });
 
-    private byte[] ChestMessage(BlockPos p, Stack?[] slots) => Protocol.Build(Msg.Chest, w =>
+    private byte[] ChestMessage(BlockPos p, Stack?[] slots) => Protocol.Build(Msg.Chest, ChestBody(p, slots));
+
+    private Action<BinaryWriter> ChestBody(BlockPos p, Stack?[] slots) => w =>
     {
         w.Write(p);
         _world.TryGet(p.Chunk, out var chunk);
         w.Write(chunk.ModifiedUtcMs);
         foreach (var s in slots) { w.Write(s?.Item ?? 0); w.Write(s?.Count ?? 0); w.Write(s?.Wear ?? 0); w.Write(s?.Enchant ?? 0); }
-    });
+    };
 
     private void ReadManifest(Guest guest, BinaryReader r)
     {
@@ -483,11 +635,26 @@ public sealed class HostSession : Session
             if (!pos.InRange) throw new InvalidDataException("Chunk hors du monde.");
             if (Protocol.PlausibleDate(date)) guest.Has[pos] = date;
         }
-        if (!r.ReadBoolean()) return;
+        var complete = r.ReadBoolean();
+        // Après une coupure, il dit depuis quand nos deux parties ont pu diverger.
+        var since = r.BaseStream.Position < r.BaseStream.Length ? r.ReadInt64() : 0;
+        if (!complete) return;
         guest.ManifestDone = true;
+        var overruled = new List<ChunkPos>();
         foreach (var (pos, date) in guest.Has)
-            if (date > _dates.GetValueOrDefault(pos))
+            // Changé des deux côtés pendant la séparation : notre version gagne, même plus ancienne. Seul
+            // celui qui revient a alors des gestes à annuler, et rien ne se retrouve en double.
+            if (since > 0 && _dates.GetValueOrDefault(pos) is var mine && mine > since && mine != date)
+                overruled.Add(pos);
+            else if (date > _dates.GetValueOrDefault(pos))
                 guest.Wanted.Add(pos);
+        foreach (var batch in overruled.Chunk(Protocol.ManifestBatch))
+            guest.Link.Send(Protocol.Build(Msg.Overruled, w =>
+            {
+                w.Write(batch.Length);
+                foreach (var p in batch) { w.Write(p.X); w.Write(p.Z); }
+            }));
+        foreach (var pos in overruled) guest.Has.Remove(pos);
         // Ce que l'invité a déjà, ou qu'il va recevoir de nous : notre version devient la sienne.
         var common = new List<ChunkPos>();
         foreach (var (pos, date) in _dates)
@@ -717,6 +884,8 @@ public sealed class HostSession : Session
             guest.Behind.Sort((a, b) => Distance(b).CompareTo(Distance(a)));
         }
 
+        if (guest.Behind.Count == 0 && guest.Loading is null && guest.Wanted.Count == 0 && since < 250) guest.Complete = true;
+
         var started = Stopwatch.GetTimestamp();
         for (var count = 0; count < 2 && guest.Behind.Count > 0;)
         {
@@ -905,13 +1074,15 @@ public sealed class HostSession : Session
                 guest.Link.Send(message);
     }
 
-    private void Drop(Guest guest)
+    /// <param name="gone">Parti pour de bon (au revoir, expulsion) : inutile de le chercher.</param>
+    private void Drop(Guest guest, bool gone = false, bool keepLink = false)
     {
         if (guest.Gone) return;
         guest.Gone = true;
-        guest.Link.Dispose();
+        if (!keepLink) guest.Link.Dispose();
         _guests.Remove(guest);
         if (guest.Player is not { } player) return;
+        if (!gone) Expect(guest.Key, new DateTimeOffset(guest.Heard).ToUnixTimeMilliseconds());
         Others.Remove(player.Id);
         Broadcast(Protocol.Build(Msg.Left, w => w.Write(player.Id)));
         Relay(ChatLine.System($"{player.Name} a quitté le rêve."));
@@ -919,6 +1090,7 @@ public sealed class HostSession : Session
 
     public override void Dispose()
     {
+        Farewell();
         _listener.Stop();
         foreach (var guest in _guests) guest.Link.Dispose();
         foreach (var source in _sources) source.Dispose();

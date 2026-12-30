@@ -12,7 +12,7 @@ public sealed class OnlineTests
     private const long Seed = 5;
 
     /// <summary>Le faux « nuage » : les boîtes de réception et les salons de chacun.</summary>
-    private sealed class Cloud
+    internal sealed class Cloud
     {
         public readonly Dictionary<string, FakeOnline> Players = [];
         public readonly Dictionary<string, OnlineLobby> Lobbies = [];
@@ -20,7 +20,7 @@ public sealed class OnlineTests
         public readonly Dictionary<string, IReadOnlyDictionary<string, string>> Badges = [];
     }
 
-    private sealed class FakeOnline : IOnline
+    internal sealed class FakeOnline : IOnline
     {
         private readonly Cloud _cloud;
         private readonly Queue<(string, byte[])> _inbox = new();

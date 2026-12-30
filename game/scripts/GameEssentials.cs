@@ -35,11 +35,11 @@ public sealed partial class Game
         if (Creative || _bag.Slots[_slot] is not { } stack) return;
         var rest = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
         _bag.Slots[_slot] = rest;
-        if (Session is not { Connected: true }) _bag.Note(chunk, stack.Item, -1);
+        NoteDeed(chunk, stack.Item, -1);
         if (rest is null)
         {
             _bag.Slots[_slot] = new Stack(into, 1);
-            if (Session is not { Connected: true }) _bag.Note(chunk, into, 1);
+            NoteDeed(chunk, into, 1);
             _hud.Refresh();
         }
         else Gain(chunk, into, 1);

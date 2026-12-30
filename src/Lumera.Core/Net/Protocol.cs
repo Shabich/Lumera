@@ -41,6 +41,12 @@ public enum Msg : byte
     Waypoint,    // invité → hôte : un repère partagé ; hôte → invités : nom de l'ami et repère
     Flow,        // hôte → invité : comme Block, pour l'eau ou la lave qui coule
     Wear,        // dans les deux sens : numéro et parures portées
+    Reach,       // invité → hôte : port et identifiant en ligne où le joindre s'il prend la relève
+    Plan,        // hôte → invité : liste de relève et membres du monde
+    Goodbye,     // hôte → invité : je pars (liste de relève, et chez qui aller s'il y a lieu)
+    Bye,         // invité → hôte : je pars, pas besoin de me chercher
+    Overruled,   // hôte → invité : sur ces chunks, modifiés des deux côtés, ma version l'emporte
+    Stored,      // hôte → invité : rangement traité (coffre, et ce qui n'a pas tenu)
 }
 
 public static class Protocol
@@ -57,6 +63,9 @@ public static class Protocol
     /// <summary>Une date trop loin dans le futur ferait gagner un chunk pour toujours : on la refuse.</summary>
     /// <summary>Sans un seul message pendant ce temps, la liaison est considérée comme perdue.</summary>
     public static readonly TimeSpan Silence = TimeSpan.FromSeconds(45);
+
+    /// <summary>Quand une relève est prête, l'invité n'attend pas si longtemps un hôte muet (il parle toutes les 2 s).</summary>
+    public static readonly TimeSpan HostSilence = TimeSpan.FromSeconds(20);
 
     public static bool PlausibleDate(long modifiedUtcMs) =>
         modifiedUtcMs > 0 && modifiedUtcMs <= DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 2 * MaxClockGapMs;

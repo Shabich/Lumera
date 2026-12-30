@@ -22,6 +22,10 @@ public sealed partial class Main : Node
     private Act? _rebinding;
     private string _address = "";
     private string _code = "";
+    private Relay? _relay;
+    private NetPaths? _paths;
+    /// <summary>Avec quelle identité on a rejoint (les essais à deux en créent une pour l'invité).</summary>
+    private Identity? _guestIdentity;
     private Task<ClientSession>? _connecting;
     private ClientSession? _joining;
     private double _joinWait;
@@ -118,8 +122,11 @@ public sealed partial class Main : Node
         try
         {
             var world = _game!.World;
-            _game.Join(new HostSession(world, _playerName, code, IPAddress.Any, Protocol.DefaultPort,
-                _identity, new Members(MembersFile(world.Storage!.Folder)), look: _settings.Look));
+            var relay = _relay ?? Watch(_game);
+            var host = new HostSession(world, _playerName, code, IPAddress.Any, Protocol.DefaultPort,
+                _identity, relay.Members, look: _settings.Look);
+            _game.Join(host);
+            relay.Start(host);
             return null;
         }
         catch (SocketException)
@@ -133,8 +140,9 @@ public sealed partial class Main : Node
         _onlineJoin = false;
         var (text, port) = Friends.Address(_address);
         // Deux fenêtres d'essai sur le même ordinateur ne doivent pas partager la même identité.
+        _guestIdentity = _auto is null ? _identity : Identity.Create();
         _connecting = ClientSession.ConnectAsync(text, port, _code.ToUpperInvariant(), _playerName,
-            _auto is null ? _identity : Identity.Create(), look: _settings.Look);
+            _guestIdentity, look: _settings.Look);
         ShowWaiting("Connexion…", CancelJoin);
     }
 
@@ -221,6 +229,7 @@ public sealed partial class Main : Node
                 return;
             }
             _game?.Save();
+            CloseRelay();
             using var script = Installer.Start(Path.Combine(DataFolder, "maj"), System.Environment.ProcessId,
                 install.Result, Installer.Target(OS.GetExecutablePath()), relaunch: true);
             GD.Print("RESULTAT mise à jour prête");
@@ -265,13 +274,54 @@ public sealed partial class Main : Node
             }
         }
 
-        if (_game?.Session is ClientSession { Ended: { } reason })
+        RelayStep();
+    }
+
+    /// <summary>La relève de l'hôte et le retour chez la bonne partie, pour le monde ouvert.</summary>
+    private Relay Watch(Game game, Identity? identity = null)
+    {
+        var folder = game.World.Storage!.Folder;
+        var members = new Members(MembersFile(folder));
+        _paths = new NetPaths(IPAddress.Any, Protocol.DefaultPort)
         {
-            _game.Save();
-            _game.QueueFree();
-            _game = null;
-            Fail(reason);
-        }
+            Badge = () => _online!.Friends.Badge(_online.Online.UserId),
+            Online = _online?.Online,
+        };
+        _relay = new Relay(game.World, identity ?? _identity, _playerName, _settings.Look, members, _paths,
+            Path.Combine(folder, "releve.json"));
+        _relay.Notice += game.Announce;
+        _relay.Switched += game.Rejoin;
+        _relay.SplitStarted += game.StartSplit;
+        game.Provisional = () => _relay?.Provisional == true;
+        return _relay;
+    }
+
+    private void RelayStep()
+    {
+        if (_game is null || _relay is null) return;
+        _paths!.Online = _online?.Online;
+        _relay.Update();
+        _game.Frozen = _relay.Migrating;
+        if (_relay.Lost is not { } reason) return;
+        CloseGame();
+        Fail(reason);
+    }
+
+    /// <summary>Sauvegarde, dit au revoir aux autres et ferme la partie.</summary>
+    private void CloseGame()
+    {
+        _game?.Save();
+        CloseRelay();
+        _game?.QueueFree();
+        _game = null;
+    }
+
+    private void CloseRelay()
+    {
+        // La relève ferme aussi la session.
+        if (_relay is not null) _relay.Dispose();
+        else _game?.Session?.Dispose();
+        _relay = null;
     }
 
     private void Fail(string message)
@@ -323,6 +373,7 @@ public sealed partial class Main : Node
         AddChild(_game);
         Tune(_game);
         _game.Join(client);
+        Watch(_game, _onlineJoin ? _identity : _guestIdentity).Start(client);
         if (_auto is null) Resume();
         else
         {
@@ -383,6 +434,8 @@ public sealed partial class Main : Node
         _game = new Game(world, _materials, radius);
         AddChild(_game);
         Tune(_game);
+        // Un monde qu'on hébergeait : la partie continue peut-être chez quelqu'un.
+        if (File.Exists(Path.Combine(world.Storage!.Folder, "releve.json"))) Watch(_game);
         return _game;
     }
 
@@ -638,9 +691,7 @@ public sealed partial class Main : Node
     /// <summary>Un invité quitte la partie de son ami et revient à l'accueil.</summary>
     private void Leave()
     {
-        _game?.Save();
-        _game?.QueueFree();
-        _game = null;
+        CloseGame();
         ShowMenu();
     }
 
@@ -649,6 +700,7 @@ public sealed partial class Main : Node
     private void Quit()
     {
         _game?.Save();
+        CloseRelay();
         GetTree().Quit();
     }
 }

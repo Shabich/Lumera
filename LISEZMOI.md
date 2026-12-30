@@ -39,6 +39,35 @@ monde « Rêve de … »). Quand vous vous retrouvez, les deux copies **fusionne
 
 N'importe lequel des deux peut être l'hôte la fois suivante.
 
+### Si l'hôte s'en va : la relève
+
+La partie continue toute seule, sans menu. Un autre joueur ouvre sa copie et les autres le rejoignent ;
+un message à l'écran dit ce qui se passe.
+
+- **Qui prend la suite ?** L'hôte envoie à tous la même liste : d'abord ceux qui ont déjà reçu tout le
+  monde, puis le plus ancien arrivé. Si le premier n'y arrive pas, c'est le suivant.
+- **Combien de temps ?** Si l'hôte quitte le jeu normalement, quelques secondes. Si sa liaison coupe,
+  chacun essaie d'abord de le retrouver : compte 10 s sur le même réseau, 25 s par Internet, et jusqu'à
+  20 s de plus s'il reste muet sans couper.
+- Pendant ce temps, tu peux marcher et regarder, mais pas casser, poser ni ouvrir de coffre.
+- **Seuls les membres du monde** peuvent prendre la suite ou rejoindre.
+- **L'ancien hôte revient :** il rouvre son monde, le jeu voit que la partie continue chez un autre et
+  l'y emmène. Les deux copies fusionnent. Le jeu ne cherche que pendant les 2 premières minutes ; ensuite,
+  rejoins la partie comme d'habitude.
+- **Si deux parties du même monde se sont ouvertes** (réseau coupé entre vous), elles se retrouvent toutes
+  seules : celle qui a le plus de joueurs reste. Un carré de 16×16 blocs modifié des deux côtés prend la
+  version de la partie qui reste, et ceux qui la rejoignent voient leur sac corrigé : rien n'est en double.
+
+Limites :
+
+- un joueur arrivé à l'instant n'a pas encore tout le monde : ce qui lui manque revient quand l'ancien
+  hôte revient ;
+- l'eau ou la lave en train de couler peut s'arrêter, et les créatures sauvages repartent de zéro ;
+- par Internet, retrouver une deuxième partie ouverte peut prendre une à deux minutes ;
+- par adresse IP à travers Internet, le successeur doit lui aussi avoir redirigé son port : sinon, seuls
+  ceux du même réseau (ou les amis par Internet) peuvent le joindre ;
+- la correction du sac après deux parties séparées n'est pas gardée si tu fermes le jeu entre-temps.
+
 ## Se parler
 
 Appuie sur **Entrée** pour écrire un message, en bas à gauche de l'écran. **Entrée** l'envoie, **Échap** ferme sans envoyer.

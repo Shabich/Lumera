@@ -7,6 +7,9 @@ public sealed record Welcome(
     long Seed, double X, double Y, double Z, double Time, string WorldId, string HostName, List<Member> Members, int Relief = 1,
     WorldOptions? Options = null, double? Sail = null);
 
+/// <summary>Comment on a perdu l'hôte : pas du tout (refus, erreur), coupure, ou au revoir.</summary>
+public enum Loss { None, Cut, Goodbye }
+
 /// <summary>Côté invité. Le monde n'existe qu'après le message de bienvenue (il faut la graine).</summary>
 public sealed class ClientSession : Session
 {
@@ -20,6 +23,30 @@ public sealed class ClientSession : Session
     public string? Ended { get; private set; }
     /// <summary>Dernière heure du jour annoncée par l'hôte.</summary>
     public double? HostTime { get; set; }
+
+    public Loss Loss { get; private set; }
+    /// <summary>Une partie nous a répondu au bout de la liaison.</summary>
+    internal bool Answered { get; private set; }
+    /// <summary>La dernière liste de relève reçue.</summary>
+    public Succession? Plan { get; private set; }
+    /// <summary>L'hôte nous envoie chez cette autre partie, et depuis quand nous étions séparés.</summary>
+    public Peer? Redirect { get; private set; }
+    public long? SplitSince { get; private set; }
+    public event Action<Succession, IReadOnlyList<Member>>? PlanReceived;
+    /// <summary>L'identité qu'on doit trouver au bout (relève) ; null : n'importe quel hôte qui prouve la sienne.</summary>
+    internal string? Expected { get; set; }
+    /// <summary>Date du dernier message de l'hôte.</summary>
+    public long HeardUtcMs => new DateTimeOffset(_heard).ToUnixTimeMilliseconds();
+
+    /// <summary>Rangements et prises pas encore confirmés par l'hôte.</summary>
+    private readonly Queue<(BlockPos At, Stack Stack)> _storing = new();
+
+    /// <summary>Ce qu'on a sorti d'un coffre (l'hôte le confirme) : le coffre et les objets.</summary>
+    public event Action<BlockPos, Stack>? Withdrawn;
+
+    /// <summary>Dit à l'hôte où nous joindre si nous prenons sa suite.</summary>
+    public void Announce(int port, string onlineId) =>
+        _link.Send(Protocol.Build(Msg.Reach, w => { w.Write(port); w.Write(onlineId); }));
 
     private readonly Identity _identity;
     private readonly byte[] _nonce = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
@@ -65,7 +92,8 @@ public sealed class ClientSession : Session
 
     public override bool Connected => Ended is null;
 
-    public void Attach(World world)
+    /// <param name="splitSince">Après une coupure : depuis quand l'autre partie a pu changer ces chunks.</param>
+    public void Attach(World world, long? splitSince = null)
     {
         if (Welcome is null || world.Seed != Welcome.Seed || world.Generator.Relief != Welcome.Relief ||
             world.Generator.Chosen != Welcome.Options)
@@ -87,6 +115,7 @@ public sealed class ClientSession : Session
                 w.Write(batch.Count);
                 foreach (var (pos, date) in batch) { w.Write(pos.X); w.Write(pos.Z); w.Write(date); }
                 w.Write(sent >= index.Count);
+                if (splitSince is { } since) w.Write(since);
             }));
         } while (sent < index.Count);
     }
@@ -99,11 +128,16 @@ public sealed class ClientSession : Session
         if (Ended is not null) return;
         // Tant que le monde n'est pas créé, on s'arrête après la bienvenue : la suite attend dans la file.
         var started = Stopwatch.GetTimestamp();
+        var drained = false;
         for (var i = 0; i < 200 && (Welcome is null || _world is not null); i++)
         {
             // Beaucoup de chunks d'un coup : le reste attend l'image suivante, dans le même ordre.
             if (i > 0 && Stopwatch.GetElapsedTime(started).TotalMilliseconds > MessageBudgetMs) break;
-            if (!_link.TryReceive(out var message)) break;
+            if (!_link.TryReceive(out var message))
+            {
+                drained = true;
+                break;
+            }
             _heard = DateTime.UtcNow;
             try { Handle(message); }
             catch (Exception e) when (e is InvalidDataException or EndOfStreamException or IOException or System.Text.Json.JsonException)
@@ -113,8 +147,11 @@ public sealed class ClientSession : Session
             if (Ended is not null) return;
         }
         // Un hôte en veille ne ferme rien : sans nouvelles, on le dit au lieu de rester dans un monde figé.
-        var silent = _world is not null && DateTime.UtcNow - _heard > Protocol.Silence;
-        if (silent || _link.Closed && (Welcome is null || _world is not null)) End("La liaison avec l'hôte est coupée.");
+        var patience = Plan is { Next.Count: > 0 } ? Protocol.HostSilence : Protocol.Silence;
+        var silent = _world is not null && DateTime.UtcNow - _heard > patience;
+        // Coupée : on lit d'abord tout ce qui est arrivé (l'au revoir est en dernier).
+        if (silent || _link.Closed && (Welcome is null || drained && _world is not null))
+            End("La liaison avec l'hôte est coupée.", _world is null ? Loss.None : Loss.Cut);
     }
 
     private void Handle(byte[] message)
@@ -122,7 +159,12 @@ public sealed class ClientSession : Session
         using var r = new BinaryReader(new MemoryStream(message));
         var type = (Msg)r.ReadByte();
         if (type == Msg.Refuse) { End(r.ReadString()); return; }
-        if (type == Msg.Challenge && Welcome is null) { Hello(r.ReadExact(64)); return; }
+        if (type == Msg.Challenge && Welcome is null)
+        {
+            Answered = true;
+            Hello(r.ReadExact(64));
+            return;
+        }
         if (type == Msg.Welcome)
         {
             _id = r.ReadInt32();
@@ -135,7 +177,8 @@ public sealed class ClientSession : Session
             var worldId = Guid.TryParseExact(r.ReadString(), "N", out var id) ? id.ToString("N") : "";
             var hostName = Protocol.CleanName(r.ReadString());
             var hostKey = r.ReadString();
-            if (!Identity.Verify(hostKey, Protocol.Proof("hote", _nonce), r.ReadExact(200)))
+            if (!Identity.Verify(hostKey, Protocol.Proof("hote", _nonce), r.ReadExact(200)) ||
+                Expected is not null && hostKey != Expected)
             {
                 End("L'hôte n'a pas pu prouver son identité.");
                 return;
@@ -200,27 +243,52 @@ public sealed class ClientSession : Session
                 for (var i = 0; i < common; i++) OnShared(new ChunkPos(r.ReadInt32(), r.ReadInt32()));
                 break;
             case Msg.Give:
-                int item = r.ReadInt32(), amount = r.ReadInt32(), used = r.ReadInt32(), charm = r.ReadInt32();
-                if (!Items.IsKnown(item) || amount is <= 0 or > 64 || !Enchants.IsValid(item, charm) ||
-                    !Durability.IsValid(item, used, charm))
-                    throw new InvalidDataException("Objet invalide.");
-                OnReceived(item, amount, used, charm);
+                var given = ReadStack(r);
+                // Sorti d'un coffre : son nouveau contenu arrive dans le même message, rien ne peut s'intercaler.
+                if (r.BaseStream.Position < r.BaseStream.Length)
+                {
+                    var emptied = ReadChest(r);
+                    OnReceived(given.Item, given.Count, given.Wear, given.Enchant);
+                    Withdrawn?.Invoke(emptied, given);
+                }
+                else OnReceived(given.Item, given.Count, given.Wear, given.Enchant);
+                break;
+            case Msg.Stored:
+                if (!_storing.TryDequeue(out var stored)) throw new InvalidDataException("Rangement inattendu.");
+                var back = r.ReadBoolean() ? ReadStack(r) : null;
+                if (r.BaseStream.Position < r.BaseStream.Length) ReadChest(r);
+                if (back is null) break;
+                OnReceived(back.Item, back.Count, back.Wear, back.Enchant);
+                Withdrawn?.Invoke(stored.At, back);
                 break;
             case Msg.Chest:
-                var at = r.ReadPos();
-                var date = r.ReadInt64();
-                var content = new Stack?[Lumera.Core.Chunk.ChestSlots];
-                for (var i = 0; i < content.Length; i++)
+                ReadChest(r);
+                break;
+            case Msg.Plan:
+                var plan = Succession.Read(r);
+                var roll = r.ReadMembers();
+                // L'hôte est là où nous l'avons trouvé.
+                if (_link is Connection direct)
+                    plan = plan with { Host = plan.Host with { Address = direct.RemoteAddress } };
+                Plan = plan;
+                PlanReceived?.Invoke(plan, roll);
+                break;
+            case Msg.Goodbye:
+                var last = Succession.Read(r);
+                if (r.ReadBoolean())
                 {
-                    int id = r.ReadInt32(), n = r.ReadInt32(), wear = r.ReadInt32(), enchant = r.ReadInt32();
-                    if (n == 0) continue;
-                    if (!Items.IsKnown(id) || n < 0 || n > Items.Get(id).MaxStack ||
-                        !Enchants.IsValid(id, enchant) || !Durability.IsValid(id, wear, enchant))
-                        throw new InvalidDataException("Coffre invalide.");
-                    content[i] = new Stack(id, n, wear, enchant);
+                    Redirect = Peer.Read(r);
+                    var since = r.ReadInt64();
+                    if (since > 0) SplitSince = since;
                 }
-                _world.ReceiveChest(at, content, date);
-                OnChest(at);
+                if (_link is Connection known) last = last with { Host = last.Host with { Address = known.RemoteAddress } };
+                Plan = last;
+                End("L'hôte a quitté la partie.", Loss.Goodbye);
+                break;
+            case Msg.Overruled:
+                var overruled = r.ReadInt32();
+                if (overruled is < 0 or > Protocol.ManifestBatch) throw new InvalidDataException("Liste invalide.");
+                for (var i = 0; i < overruled; i++) OnOverruled(new ChunkPos(r.ReadInt32(), r.ReadInt32()));
                 break;
             case Msg.Farm:
                 Farm?.Merge(r.ReadFarm());
@@ -319,6 +387,33 @@ public sealed class ClientSession : Session
         }
     }
 
+    private static Stack ReadStack(BinaryReader r)
+    {
+        int item = r.ReadInt32(), amount = r.ReadInt32(), used = r.ReadInt32(), charm = r.ReadInt32();
+        return Items.IsKnown(item) && amount is > 0 and <= 64 && Enchants.IsValid(item, charm) &&
+            Durability.IsValid(item, used, charm)
+            ? new Stack(item, amount, used, charm) : throw new InvalidDataException("Objet invalide.");
+    }
+
+    private BlockPos ReadChest(BinaryReader r)
+    {
+        var at = r.ReadPos();
+        var date = r.ReadInt64();
+        var content = new Stack?[Lumera.Core.Chunk.ChestSlots];
+        for (var i = 0; i < content.Length; i++)
+        {
+            int id = r.ReadInt32(), n = r.ReadInt32(), wear = r.ReadInt32(), enchant = r.ReadInt32();
+            if (n == 0) continue;
+            if (!Items.IsKnown(id) || n < 0 || n > Items.Get(id).MaxStack ||
+                !Enchants.IsValid(id, enchant) || !Durability.IsValid(id, wear, enchant))
+                throw new InvalidDataException("Coffre invalide.");
+            content[i] = new Stack(id, n, wear, enchant);
+        }
+        _world!.ReceiveChest(at, content, date);
+        OnChest(at);
+        return at;
+    }
+
     /// <summary>Les projectiles racontés par l'hôte.</summary>
     public IReadOnlyList<Shot> Shots { get; private set; } = [];
 
@@ -369,8 +464,12 @@ public sealed class ClientSession : Session
 
     public void OpenChest(BlockPos p) => _link.Send(Protocol.Build(Msg.Open, w => w.Write(p)));
 
-    public void Deposit(BlockPos p, int item, int count, int wear = 0, int enchant = 0) =>
+    public void Deposit(BlockPos p, int item, int count, int wear = 0, int enchant = 0)
+    {
+        // Gardé jusqu'à la réponse : si l'hôte disparaît avant, les objets reviennent au sac.
+        _storing.Enqueue((p, new Stack(item, count, wear, enchant)));
         _link.Send(Protocol.Build(Msg.Deposit, w => { w.Write(p); w.Write(item); w.Write(count); w.Write(wear); w.Write(enchant); }));
+    }
 
     public void Take(BlockPos p, int slot) =>
         _link.Send(Protocol.Build(Msg.Take, w => { w.Write(p); w.Write(slot); }));
@@ -378,11 +477,44 @@ public sealed class ClientSession : Session
     public override void LocalMove(double x, double y, double z, float yaw) =>
         _link.Send(MoveMessage(_id, x, y, z, yaw, Held, Mounting));
 
-    private void End(string reason)
+    private void End(string reason, Loss loss = Loss.None)
     {
-        Ended ??= reason;
+        if (Ended is not null) return;
+        Ended = reason;
+        Loss = loss;
+        _link.Dispose();
+        // Les bêtes et les tirs de l'hôte disparaissent avec lui.
+        (Wild, Shots) = ([], []);
+        // L'hôte n'a pas confirmé : les objets reviennent, et notre coffre (sans eux) devient le plus récent.
+        var pending = _storing.ToArray();
+        _storing.Clear();
+        foreach (var (at, stack) in pending)
+        {
+            _world?.Touch(at.Chunk);
+            OnReceived(stack.Item, stack.Count, stack.Wear, stack.Enchant);
+            Withdrawn?.Invoke(at, stack);
+        }
+    }
+
+    public override void Dispose()
+    {
+        // Un vrai départ : l'hôte n'aura pas à nous chercher.
+        if (Ended is null && Welcome is not null && !_link.Closed)
+        {
+            _link.Send(Protocol.Build(Msg.Bye));
+            _link.CloseAfterSending();
+            if (_link is Connection)
+            {
+                // Le programme va peut-être se fermer : on laisse à l'au revoir le temps de partir.
+                var until = DateTime.UtcNow + TimeSpan.FromMilliseconds(200);
+                while (DateTime.UtcNow < until && _link.Waiting > 0) Thread.Sleep(2);
+                Thread.Sleep(10);
+                return;
+            }
+        }
         _link.Dispose();
     }
 
-    public override void Dispose() => _link.Dispose();
+    /// <summary>Pour les essais : la liaison tombe sans prévenir.</summary>
+    public void Abandon() => _link.Dispose();
 }

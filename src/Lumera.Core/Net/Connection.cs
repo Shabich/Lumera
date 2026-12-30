@@ -19,6 +19,8 @@ public sealed class Connection : ILink
     private volatile bool _closed;
 
     public bool Closed => _closed;
+    /// <summary>L'adresse de l'autre, pour pouvoir le rappeler.</summary>
+    public string RemoteAddress { get; }
     /// <summary>Messages pas encore partis : permet de ne pas noyer une liaison lente.</summary>
     public int Waiting => _outgoing.Reader.Count;
     public void AllowUpTo(int bytes) => _maxIncoming = bytes;
@@ -28,6 +30,8 @@ public sealed class Connection : ILink
         _client = client;
         _maxIncoming = maxIncoming;
         client.NoDelay = true;
+        var address = (client.Client.RemoteEndPoint as System.Net.IPEndPoint)?.Address;
+        RemoteAddress = address is null ? "" : (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString();
         var stream = client.GetStream();
         _ = ReadLoop(stream);
         _ = WriteLoop(stream);
