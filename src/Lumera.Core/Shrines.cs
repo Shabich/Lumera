@@ -19,7 +19,7 @@ public sealed record Shrine(int X, int Ground, int Z)
 public sealed partial class TerrainGenerator
 {
     public const int ShrineCell = 1536;
-    private const int ShrineMargin = 224, ShrineTries = 500;
+    private const int ShrineMargin = 224, ShrineTries = 1200;
 
     private readonly ConcurrentDictionary<(int, int), Shrine?> _shrines = new();
 
