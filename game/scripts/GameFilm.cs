@@ -26,13 +26,16 @@ public partial class Game
         _body.Flying = true;
         _flight = new Flight(N(2), N(3), N(4), N(5), N(6), _body.Y, N(7));
         // Chacun sa place autour de nous : devant à gauche, à droite, en haut derrière, au loin.
-        Vector3[] places = [new(-7, 1, -5), new(8, 3, -2), new(-10, 5, 4), new(6, -2, 7), new(2, 7, -14), new(-14, -1, -10)];
+        Vector3[] places = [new(-15, 2, -17), new(17, 6, -13), new(-20, 9, 4), new(13, -3, -27), new(2, 12, -32), new(-28, 0, -20)];
         var names = p[1].Split('+', StringSplitOptions.RemoveEmptyEntries);
         for (var i = 0; i < names.Length && i < places.Length; i++)
         {
-            var view = new CreatureView(Enum.Parse<Species>(names[i]));
+            var species = Enum.Parse<Species>(names[i]);
+            var view = new CreatureView(species);
             AddChild(view);
-            _flight.Escort.Add((view, places[i]));
+            // Les grands dragons restent au large, sinon ils bouchent la vue ; les petites bêtes s'approchent.
+            var near = species is Species.FeeDragon or Species.Dragon ? 1.25f : 0.55f;
+            _flight.Escort.Add((view, places[i] * near));
         }
         Fly(0);
     }

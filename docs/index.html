@@ -36,6 +36,10 @@ h2{color:var(--or);font-size:32px;margin-bottom:24px}
 .signe{font-size:36px;color:var(--or)}
 .colonnes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
 .boite{background:var(--carte);border-radius:14px;padding:20px} .boite h3{margin-bottom:8px}
+.montures{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+.montures figure{background:var(--carte);border-radius:14px;overflow:hidden}
+.montures img{display:block;width:100%;height:auto}
+.montures figcaption{padding:14px 18px}
 footer{text-align:center;color:var(--doux);padding:40px 20px;font-size:14px}
 </style>
 </head>
@@ -48,6 +52,15 @@ footer{text-align:center;color:var(--doux);padding:40px 20px;font-size:14px}
 <p>Le jeu te plaît ? <a href="https://github.com/Shabich/Lumera">Laisse une ⭐ sur GitHub</a>, ça aide à le faire connaître.</p>
 <div id="version">Version 0.44.0, en cours de développement · gratuit · <a href="https://github.com/Shabich/Lumera/releases">toutes les versions</a></div>
 </header>
+<section>
+<h2>Vole, nage, galope</h2>
+<p class="chapo">Apprivoise une créature et <b>monte sur son dos</b>. Seize montures : on galope dans les forêts, on traverse les nuages, on plonge jusqu’aux fonds marins. Un coup de sifflet, et ton compagnon revient.</p>
+<div class="montures">
+<figure><img src="img/monture-dragon.jpg" alt="Un cavalier sur une fée-dragon verte au-dessus des collines" width="960" height="540" loading="lazy"><figcaption><b>La fée-dragon.</b> La plus grande : ses ailes couvrent une clairière, et son souffle te défend.</figcaption></figure>
+<figure><img src="img/monture-raie.jpg" alt="Un cavalier sur une raie des nuages entre des pitons rocheux" width="960" height="540" loading="lazy"><figcaption><b>Dans le ciel.</b> Raie des nuages, lion ailé, aigle-tonnerre : chacun sa façon de voler.</figcaption></figure>
+<figure><img src="img/monture-mer.jpg" alt="Un cavalier sur une raie manteau colorée sous l’eau" width="960" height="540" loading="lazy"><figcaption><b>Sous la mer.</b> Raie manteau, tortue marine, dauphin-comète : les abysses deviennent accessibles.</figcaption></figure>
+</div>
+</section>
 <section>
 <h2>Le monde appartient à tous ceux qui y jouent</h2>
 <p class="chapo">Pas de serveur à louer, pas d’ordinateur qui doit rester allumé. Chaque joueur garde <b>sa propre copie</b> du monde, et <b>n’importe lequel peut l’héberger</b>. Quand les copies se retrouvent, elles se mettent d’accord toutes seules.</p>
