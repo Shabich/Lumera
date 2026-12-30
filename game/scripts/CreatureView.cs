@@ -146,13 +146,19 @@ public sealed partial class CreatureView : Node3D
     {
         if (Meshes.TryGetValue((species, variant, limb, glow, thread), out var known)) return known;
         var model = Creatures.Get(species, variant);
-        var pivot = Vec(model.Pivots[limb]);
+        return Meshes[(species, variant, limb, glow, thread)] =
+            Merge(model.Triangles.Where(t => t.Limb == limb), Vec(model.Pivots[limb]), glow, thread);
+    }
+
+    /// <summary>Fond des triangles en une seule forme autour d'un pivot ; null s'il n'y en a aucun.</summary>
+    internal static ArrayMesh? Merge(IEnumerable<Tri> tris, Vector3 pivot, bool glow, int? thread = null)
+    {
         var vertices = new List<Vector3>();
         var colors = new List<Color>();
         var indices = new List<int>();
-        foreach (var tri in model.Triangles)
+        foreach (var tri in tris)
         {
-            if (tri.Limb != limb || tri.Glow != glow) continue;
+            if (tri.Glow != glow) continue;
             Vector3 a = Vec(tri.A), b = Vec(tri.B), c = Vec(tri.C);
             // Ombre fixe selon l'orientation, comme pour les blocs ; ce qui luit reste uni.
             var shade = glow ? 1f : Shading.Shade(System.Numerics.Vector3.Cross(tri.B - tri.A, tri.C - tri.A));
@@ -177,7 +183,7 @@ public sealed partial class CreatureView : Node3D
             mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays);
             mesh.SurfaceSetMaterial(0, glow ? Shining : Plain);
         }
-        return Meshes[(species, variant, limb, glow, thread)] = mesh;
+        return mesh;
     }
 
     private static Color Rgb(int c) => new(((c >> 16) & 255) / 255f, ((c >> 8) & 255) / 255f, (c & 255) / 255f);

@@ -23,6 +23,8 @@ public enum Sound
     VoixEcumeur, VoixCapitaineEcumeur,
     // Les sensations : coup reçu, coup donné, bloc qu'on frappe, repas, boisson.
     Aie, Impact, Toc, Croque, Gorgee,
+    // La plante-mâchoire qui referme ses gueules.
+    Claquement,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -47,6 +49,7 @@ public static partial class Sounds
         Sound.MusiqueNuit => "Thème de Lumera, nuit",
         Sound.Aie => "Coup reçu", Sound.Impact => "Coup porté", Sound.Toc => "Bloc frappé",
         Sound.Croque => "Bouchée", Sound.Gorgee => "Gorgée",
+        Sound.Claquement => "Claquement de mâchoires",
         _ => VoiceName(s),
     };
 
@@ -208,6 +211,8 @@ public static partial class Sounds
         Sound.Toc => Mix(0.09, 5000, (m, r) => { m.Noise(r, 0, 0.05, 1500, 80); m.Tone(0, 0.08, 170, 120, 0.8, 50); }),
         Sound.Croque => Mix(0.14, 7000, (m, r) => { m.Noise(r, 0, 0.05, 2400, 45); m.Noise(r, 0.05, 0.07, 1100, 40); }),
         Sound.Gorgee => Mix(0.2, 6000, (m, r) => { m.Tone(0, 0.09, 260, 520, 1, 18); m.Tone(0.09, 0.09, 220, 460, 0.7, 20); m.Noise(r, 0, 0.1, 600, 30); }),
+        // Un coup sec de dents, puis le bruit mou de la chair.
+        Sound.Claquement => Mix(0.24, 9000, (m, r) => { m.Noise(r, 0, 0.04, 3800, 90); m.Tone(0, 0.07, 520, 190, 1, 55); m.Noise(r, 0.03, 0.12, 800, 30); m.Tone(0.02, 0.2, 130, 70, 0.7, 20); }),
         _ => MakeVoice(s),
     };
 

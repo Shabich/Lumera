@@ -16,6 +16,7 @@ public sealed partial class WorldView : Node3D
     {
         public int Version;
         public MeshInstance3D? Solid, Water;
+        public Dictionary<BlockPos, SnapPlantView>? Plants;
     }
 
     /// <summary>Selon la machine : on laisse deux cœurs à l'affichage et au reste.</summary>
@@ -311,6 +312,7 @@ public sealed partial class WorldView : Node3D
         view.Solid = Apply(view.Solid, solid, _materials.Solid, key);
         view.Water = Apply(view.Water, water, _materials.Water, key);
         if (view.Water is not null) view.Water.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        PlacePlants(key, view, solid.Plants);
     }
 
     private MeshInstance3D? Apply(MeshInstance3D? node, MeshData data, Material material, SectionKey key)
@@ -377,6 +379,7 @@ public sealed partial class WorldView : Node3D
             var view = _sections[key];
             view.Solid?.QueueFree();
             view.Water?.QueueFree();
+            PlacePlants(key, view, []);
             _sections.Remove(key);
         }
         _lit.RemoveWhere(k => Far(k.Pos));
