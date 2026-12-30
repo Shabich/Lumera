@@ -69,9 +69,9 @@ Il faut compter une quinzaine de minutes pour tout.
 - Les objets plats tenus en main (nourriture, seaux, pigments…) sont bien plus petits, dans le coin.
   Les cadres, tableaux et panneaux se voient de face. L'arc bandé ne cache plus le viseur.
 - Le conseil des premiers pas ne recouvre plus les messages.
+- Les blocs fins (torche, échelle, tapis, cadre, plantes…) se visent sur leur vraie forme : on peut viser
+  derrière eux, et le cadre de visée épouse ce qu'on vise.
 
 ## Ce qui reste à voir
-- Les blocs fins (torche, échelle, tapis, cadre) se visent comme un cube entier : on les accroche parfois
-  en voulant viser derrière.
 - Non essayé ici : le jeu à deux, les montures et compagnons, les échanges avec les habitants, les navires,
   les sons à l'oreille (les essais sont muets).

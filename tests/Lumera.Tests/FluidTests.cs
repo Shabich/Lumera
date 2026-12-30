@@ -160,6 +160,39 @@ public class FluidTests
     }
 
     [Fact]
+    public void WaterStillFlowingResumesWhenTheWorldIsOpenedAgain()
+    {
+        var folder = Directory.CreateTempSubdirectory("lumera-eau-").FullName;
+        try
+        {
+            var world = new World(1, WorldStorage.OpenOrCreate(folder, 1));
+            for (var x = -4; x <= 12; x++)
+            for (var z = -4; z <= 4; z++)
+            for (var y = -1; y <= 1; y++)
+                world.SetBlock(At(x, y, z), y < 0 ? Block.Pierre : Block.Air);
+            Run(world);
+            world.SetBlock(At(0, 0, 0), Block.Eau);
+            world.Fluids.Tick(FluidSim.WaterDelay + 0.01);
+            Assert.True(world.Fluids.Pending > 0);
+            Assert.Equal(Block.Air, Get(world, 5, 0, 0));
+            world.Save();
+
+            var again = new World(1, WorldStorage.OpenOrCreate(folder, 1));
+            // Rien n'est chargé : la suite attend le chunk.
+            Assert.Equal(0, Run(again));
+            for (var x = -2; x <= 1; x++)
+            for (var z = -2; z <= 1; z++)
+                again.GetOrCreate(new ChunkPos(At(x * 16, 0, z * 16).Chunk.X, At(x * 16, 0, z * 16).Chunk.Z));
+            Run(again);
+            Assert.True(Fluids.IsWaterFlow(Get(again, 5, 0, 0)));
+            Assert.Equal(0, again.Fluids.Pending);
+            again.Save();
+            Assert.False(File.Exists(Path.Combine(folder, "fluids.json")));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
     public void YouCanBuildInFlowingWater()
     {
         var world = Floor();

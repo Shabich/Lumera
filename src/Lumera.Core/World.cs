@@ -24,6 +24,7 @@ public sealed class World
         Generator = new TerrainGenerator(seed, storage?.Meta.Relief ?? 1, storage?.Meta.Options);
         Storage = storage;
         Fluids = new FluidSim(this);
+        Fluids.Restore(storage?.LoadFluids() ?? []);
         _clock = utcNowMs ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     }
 
@@ -34,13 +35,17 @@ public sealed class World
     /// <summary>Lit la version sauvegardée, sinon génère. Peut être appelé depuis un fil secondaire.</summary>
     public Chunk Create(ChunkPos pos) => Storage?.Load(pos) ?? Generator.Generate(pos);
 
-    public void Insert(Chunk chunk) => _chunks.TryAdd(chunk.Pos, chunk);
+    public void Insert(Chunk chunk)
+    {
+        if (_chunks.TryAdd(chunk.Pos, chunk)) Fluids.Loaded(chunk.Pos);
+    }
 
     public Chunk GetOrCreate(ChunkPos pos)
     {
         if (_chunks.TryGetValue(pos, out var c)) return c;
         c = Create(pos);
         _chunks[pos] = c;
+        Fluids.Loaded(pos);
         return c;
     }
 
@@ -236,6 +241,7 @@ public sealed class World
     public void SaveLater()
     {
         foreach (var pos in _unsaved.ToArray()) QueueChunk(pos);
+        Storage?.SaveFluids(Fluids.Unfinished());
     }
 
     private void QueueChunk(ChunkPos pos)

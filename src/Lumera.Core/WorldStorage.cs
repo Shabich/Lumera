@@ -191,6 +191,23 @@ public sealed class WorldStorage
     public void SavePlayer(PlayerState state) =>
         WriteAtomic(Path.Combine(_root, "player.json"), JsonSerializer.SerializeToUtf8Bytes(state));
 
+    private string FluidsPath => Path.Combine(_root, "fluids.json");
+
+    /// <summary>L'eau et la lave qui n'ont pas fini de couler. Le plus souvent : rien, donc pas de fichier.</summary>
+    public void SaveFluids(List<int[]> cells)
+    {
+        if (cells.Count > 0) WriteAtomic(FluidsPath, JsonSerializer.SerializeToUtf8Bytes(cells));
+        else if (File.Exists(FluidsPath)) File.Delete(FluidsPath);
+    }
+
+    public List<int[]> LoadFluids()
+    {
+        if (!File.Exists(FluidsPath)) return [];
+        try { return JsonSerializer.Deserialize<List<int[]>>(File.ReadAllBytes(FluidsPath)) ?? []; }
+        // Au pire, un ruisseau reste figé : le monde s'ouvre quand même.
+        catch (Exception e) when (e is JsonException or IOException) { return []; }
+    }
+
     /// <summary>Écrit à côté puis renomme : une coupure de courant ne laisse pas un fichier à moitié écrit.</summary>
     internal static void WriteAtomic(string path, byte[] data)
     {

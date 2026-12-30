@@ -68,6 +68,21 @@ public sealed partial class Wildlife
         return (c.X - Math.Sin(c.Yaw) * half, c.Y + top * 0.65, c.Z - Math.Cos(c.Yaw) * half);
     }
 
+    /// <summary>Vrai si la boule, partie de sa gueule tournée vers la cible, l'atteindrait sans rencontrer de mur.</summary>
+    public static bool LineOfFire(Func<BlockPos, Block?> blockAt, Creature c, double x, double y, double z)
+    {
+        var (half, _, top) = Hitbox(c.Species);
+        double flat = Math.Max(0.01, Math.Sqrt((x - c.X) * (x - c.X) + (z - c.Z) * (z - c.Z)));
+        double fx = c.X + (x - c.X) / flat * half, fy = c.Y + top * 0.65, fz = c.Z + (z - c.Z) / flat * half;
+        double dx = x - fx, dy = y + 1.1 - fy, dz = z - fz;
+        var far = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        for (var t = 0.0; t < far - MonsterShot.Touch; t += 0.25)
+            if (blockAt(new((int)Math.Floor(fx + dx * t / far), (int)Math.Floor(fy + dy * t / far), (int)Math.Floor(fz + dz * t / far))) is { } b &&
+                Blocks.IsSolid(b))
+                return false;
+        return true;
+    }
+
     /// <summary>Vrai si aucun bloc plein ne sépare la créature de la poitrine de sa victime.</summary>
     public static bool Sees(Func<BlockPos, Block?> blockAt, Creature c, double x, double y, double z)
     {

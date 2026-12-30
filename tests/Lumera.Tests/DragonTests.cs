@@ -92,4 +92,33 @@ public sealed class DragonTests
             Assert.All(m.Triangles, t => Assert.True(m.Pivots.ContainsKey(t.Limb) && float.IsFinite(t.A.X + t.B.Y + t.C.Z), m.Name));
             Assert.InRange(m.Triangles.Count, 12, 90_000);
         });
+
+    [Fact]
+    public void LeDragonSePoseSurLesToitsEtNonATravers()
+    {
+        var world = new World(1);
+        var n = Enumerable.Range(-40, 81).SelectMany(cz => Enumerable.Range(-40, 81).Select(cx => world.Generator.NeedleIn(cx, cz)))
+            .First(n => n is { } v && world.Generator.IsMist(v.X, v.Z))!.Value;
+        // Une immense terrasse bien au-dessus du relief d'origine.
+        for (var cz = (n.Z - 144) >> 4; cz <= (n.Z + 144) >> 4; cz++)
+        for (var cx = (n.X - 144) >> 4; cx <= (n.X + 144) >> 4; cx++)
+        {
+            var chunk = new Chunk(new ChunkPos(cx, cz));
+            for (var z = 0; z < 16; z++)
+            for (var x = 0; x < 16; x++) chunk.Set(x, 270, z, Block.Pierre);
+            world.Insert(chunk);
+        }
+        var wild = new Wildlife(new Random(3));
+        var player = new Presence(0, n.X, 250, n.Z, 0);
+        Creature? dragon = null;
+        var landed = false;
+        for (var i = 0; i < 20_000 && !landed; i++)
+        {
+            wild.Update(world, [player], false, 0.1);
+            dragon ??= wild.All.FirstOrDefault(c => c.Species == Species.Dragon);
+            landed = dragon is not null && dragon.Anim != Anim.Vol;
+        }
+        Assert.True(landed);
+        Assert.Equal(271, dragon!.Y);
+    }
 }

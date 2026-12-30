@@ -883,7 +883,7 @@ public sealed partial class Game : Node3D
 
         var hit = Target();
         _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen;
-        if (hit is { } h) _outline.Position = new Vector3(h.Block.X, h.Block.Y, h.Block.Z);
+        if (hit is { } h) FrameTarget(h.Block);
 
         if (_bag.Reclaim()) _hud.Refresh();
         _sinceSave += delta;
@@ -1330,14 +1330,8 @@ public sealed partial class Game : Node3D
     /// <summary>À quelle hauteur (0 à 1) le regard touche le côté du bloc visé.</summary>
     private double AimHeight(RayHit hit)
     {
-        var eye = _body.Y + PlayerBody.EyeHeight;
         var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
-        double Plane(double from, float speed, int cell) =>
-            Math.Abs(speed) < 1e-5 ? double.MaxValue : (cell - from) / speed;
-        var t = hit.Previous.X != hit.Block.X
-            ? Plane(_body.X, d.X, Math.Max(hit.Previous.X, hit.Block.X))
-            : Plane(_body.Z, d.Z, Math.Max(hit.Previous.Z, hit.Block.Z));
-        return eye + d.Y * t - hit.Block.Y;
+        return _body.Y + PlayerBody.EyeHeight + d.Y * hit.Distance - hit.Block.Y;
     }
 
     /// <summary>La marche haute de l'escalier est du côté vers lequel on regarde.</summary>
@@ -1548,6 +1542,23 @@ public sealed partial class Game : Node3D
     }
 
     private readonly WhaleDeck _deck = new();
+
+    /// <summary>Le cadre de visée épouse ce qu'on vise : petit autour d'une torche, plat sur un tapis.</summary>
+    private void FrameTarget(BlockPos p)
+    {
+        Vector3 low = Vector3.Zero, high = Vector3.One;
+        if (_world.Peek(p) is { } block)
+        {
+            var boxes = Raycast.Targets(_world.Peek, p, block).ToList();
+            if (boxes.Count > 0)
+            {
+                low = new(boxes.Min(b => b.X0), boxes.Min(b => b.Y0), boxes.Min(b => b.Z0));
+                high = new(boxes.Max(b => b.X1), boxes.Max(b => b.Y1), boxes.Max(b => b.Z1));
+            }
+        }
+        _outline.Position = new Vector3(p.X, p.Y, p.Z) + low;
+        _outline.Scale = high - low;
+    }
 
     private static MeshInstance3D BuildOutline()
     {

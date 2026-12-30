@@ -4,7 +4,11 @@ using System.Threading.Channels;
 
 namespace Lumera.Core.Net;
 
-/// <summary>Une liaison TCP. La lecture et l'écriture se font en arrière-plan : le jeu n'attend jamais.</summary>
+/// <summary>
+/// Une liaison TCP. La lecture et l'écriture se font en arrière-plan : le jeu n'attend jamais.
+/// Chaque attente porte « ConfigureAwait(false) » : sans lui, la suite reviendrait sur le fil qui a ouvert la
+/// liaison (celui du jeu, une fois par image ; dans les essais, un fil parfois occupé pendant des secondes).
+/// </summary>
 public sealed class Connection : IDisposable
 {
     private readonly TcpClient _client;
@@ -45,13 +49,13 @@ public sealed class Connection : IDisposable
         {
             while (!_stop.IsCancellationRequested)
             {
-                await stream.ReadExactlyAsync(header, _stop.Token);
+                await stream.ReadExactlyAsync(header, _stop.Token).ConfigureAwait(false);
                 var length = BitConverter.ToInt32(header);
                 if (length < 1 || length > _maxIncoming) break;
                 var body = new byte[length];
-                await stream.ReadExactlyAsync(body, _stop.Token);
+                await stream.ReadExactlyAsync(body, _stop.Token).ConfigureAwait(false);
                 _incoming.Enqueue(body);
-                while (_incoming.Count > 2000 && !_stop.IsCancellationRequested) await Task.Delay(5, _stop.Token);
+                while (_incoming.Count > 2000 && !_stop.IsCancellationRequested) await Task.Delay(5, _stop.Token).ConfigureAwait(false);
             }
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or SocketException) { }
@@ -62,8 +66,8 @@ public sealed class Connection : IDisposable
     {
         try
         {
-            await foreach (var message in _outgoing.Reader.ReadAllAsync(_stop.Token))
-                await stream.WriteAsync(message, _stop.Token);
+            await foreach (var message in _outgoing.Reader.ReadAllAsync(_stop.Token).ConfigureAwait(false))
+                await stream.WriteAsync(message, _stop.Token).ConfigureAwait(false);
         }
         catch (Exception e) when (e is IOException or ObjectDisposedException or OperationCanceledException or SocketException) { }
         _closed = true;
