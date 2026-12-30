@@ -35,6 +35,9 @@ public enum Msg : byte
     Struck,      // hôte → invité : un coup a porté sur une créature (recul, ou mort)
     Sign,        // dans les deux sens : le texte d'un panneau
     Tend,        // invité → hôte : de la rosée de croissance à cet endroit
+    Shoot,       // invité → hôte : une arme part (arme, direction, puissance, enchantement)
+    Shots,       // hôte → invité : les projectiles proches
+    Stance,      // dans les deux sens : numéro et posture (rien, arme bandée, pavois levé)
 }
 
 public static class Protocol

@@ -1,82 +1,207 @@
+using System.Numerics;
+
 namespace Lumera.Core;
 
-/// <summary>Ce que devient un projectile : il file encore, il touche, ou il s'écrase (mur ou fin de course).</summary>
-public enum ShotFate { Flying, Hit, Gone }
-
-/// <summary>
-/// La boule lancée par un tireur : elle vole tout droit vers l'endroit visé au départ.
-/// Un mur l'arrête, et un pas de côté suffit à l'éviter.
-/// </summary>
+/// <summary>Un projectile en vol, ou planté. <see cref="Weapon"/> dit ce qui l'a lancé.</summary>
 public sealed class Shot
 {
-    public const double Speed = 14, Touch = 0.7;
-    /// <summary>Secondes entre deux tirs ; un tir qui touche fait les dégâts de tout cet intervalle.</summary>
-    public const double Volley = 1.1;
+    public required int Id { get; init; }
+    public required int Weapon { get; init; }
+    public required int Owner { get; init; }
+    public double X, Y, Z;
+    public float VX, VY, VZ;
+    public bool Stuck, Returning;
+    public double Age;
+    internal int Damage, Looting;
+    internal readonly HashSet<int> Touched = [];
+}
 
-    public double X { get; private set; }
-    public double Y { get; private set; }
-    public double Z { get; private set; }
-    private readonly double _dx, _dy, _dz;
-    private double _left;
+/// <summary>Ce qu'un projectile rapporte à son tireur (ou à qui le ramasse).</summary>
+public readonly record struct ShotGain(int Owner, int Item, Interaction Result);
 
-    private Shot(double x, double y, double z, double dx, double dy, double dz, double range) =>
-        (X, Y, Z, _dx, _dy, _dz, _left) = (x, y, z, dx, dy, dz, range);
+/// <summary>Les projectiles : l'hôte (ou le joueur seul) les fait voler et juge ce qu'ils touchent.</summary>
+public sealed partial class Wildlife
+{
+    public const int MaxShots = 64;
+    public const double ArrowSeconds = 60, TetherSeconds = 1, DiscOut = 0.55;
 
-    /// <summary>Tire du point de départ vers la poitrine visée ; la course continue un peu au-delà.</summary>
-    public static Shot Aim((double X, double Y, double Z) from, (double X, double Y, double Z) to)
+    private readonly List<Shot> _shots = [];
+    private readonly Dictionary<int, double> _reload = [];
+    private readonly List<ShotGain> _gains = [];
+    private int _nextShot = 1;
+    private double _shotClock;
+
+    public IReadOnlyList<Shot> Shots => _shots;
+
+    /// <summary>Ce que les projectiles ont rapporté depuis le dernier appel.</summary>
+    public List<ShotGain> TakeGains()
     {
-        double dx = to.X - from.X, dy = to.Y - from.Y, dz = to.Z - from.Z;
-        var far = Math.Max(0.01, Math.Sqrt(dx * dx + dy * dy + dz * dz));
-        return new(from.X, from.Y, from.Z, dx / far, dy / far, dz / far, far + 5);
+        var taken = _gains.ToList();
+        _gains.Clear();
+        return taken;
     }
 
-    /// <summary>Avance la boule. (px, py, pz) : les pieds de celui qu'elle peut toucher, là où il est maintenant.</summary>
-    public ShotFate Fly(Func<BlockPos, Block?> blockAt, double px, double py, double pz, double dt)
+    /// <summary>Lance un projectile depuis les yeux du tireur. Faux : arme inconnue, trop tôt, ou déjà en vol.</summary>
+    public bool Fire(Presence shooter, int weapon, Vector3 direction, double charge, int enchant = 0)
     {
-        for (var way = Speed * dt; way > 0; way -= 0.25)
+        if (Arms.Of(weapon) is not { Shoots: true } arm || _shots.Count >= MaxShots) return false;
+        var length = direction.Length();
+        if (!float.IsFinite(length) || length < 1e-3f || !double.IsFinite(charge)) return false;
+        charge = Math.Clamp(charge, 0, 1);
+        if (arm.Draw > 0 && charge < Arms.MinCharge) return false;
+        // Une marge : le réseau peut rapprocher deux tirs.
+        if (_reload.TryGetValue(shooter.Id, out var last) && _shotClock - last < arm.Cooldown * 0.7) return false;
+        if (Arms.Returns(arm.Kind) && _shots.Any(s => s.Owner == shooter.Id && s.Weapon == weapon)) return false;
+        _reload[shooter.Id] = _shotClock;
+        var d = direction / length;
+        var speed = (float)(arm.Speed * (arm.Draw > 0 ? 0.35 + 0.65 * charge : 1));
+        _shots.Add(new Shot
         {
-            var step = Math.Min(0.25, way);
-            (X, Y, Z) = (X + _dx * step, Y + _dy * step, Z + _dz * step);
-            double ux = X - px, uz = Z - pz, uy = Y - Math.Clamp(Y, py + 0.2, py + 1.6);
-            if (ux * ux + uy * uy + uz * uz < Touch * Touch) return ShotFate.Hit;
-            if (blockAt(new((int)Math.Floor(X), (int)Math.Floor(Y), (int)Math.Floor(Z))) is { } b && Blocks.IsSolid(b))
-                return ShotFate.Gone;
-            if ((_left -= step) <= 0) return ShotFate.Gone;
+            Id = _nextShot++, Weapon = weapon, Owner = shooter.Id,
+            X = shooter.X, Y = shooter.Y + PlayerBody.EyeHeight - 0.15, Z = shooter.Z,
+            VX = d.X * speed, VY = d.Y * speed, VZ = d.Z * speed,
+            Damage = Arms.ShotDamage(arm, charge), Looting = Enchants.Level(enchant, Enchantment.ButinGenereux),
+        });
+        return true;
+    }
+
+    public void StepShots(World world, IReadOnlyList<Presence> players, double dt)
+    {
+        _lastWorld = world;
+        _shotClock += dt;
+        for (var i = _shots.Count - 1; i >= 0; i--)
+            if (!Fly(world, _shots[i], players, dt))
+                _shots.RemoveAt(i);
+    }
+
+    /// <summary>Un instant de vol ; faux quand le projectile disparaît.</summary>
+    private bool Fly(World world, Shot s, IReadOnlyList<Presence> players, double dt)
+    {
+        var arm = Arms.Of(s.Weapon)!;
+        s.Age += dt;
+        Presence? owner = null;
+        foreach (var p in players)
+            if (p.Id == s.Owner)
+                owner = p;
+        if (s.Returning || s.Stuck && Arms.Returns(arm.Kind))
+        {
+            if (owner is not { } o) return false;
+            // Planté, il attend un instant avant que la liane ne tire.
+            if (s.Stuck && s.Age < TetherSeconds) return true;
+            (s.Stuck, s.Returning) = (false, true);
+            var to = new Vector3((float)(o.X - s.X), (float)(o.Y + 1.2 - s.Y), (float)(o.Z - s.Z));
+            var far = to.Length();
+            var step = (float)(Math.Max(arm.Speed, 22) * dt);
+            if (far <= step + 0.8f || s.Age > 12) return false;
+            var back = to / far;
+            (s.VX, s.VY, s.VZ) = (back.X * step / (float)dt, back.Y * step / (float)dt, back.Z * step / (float)dt);
+            (s.X, s.Y, s.Z) = (s.X + back.X * step, s.Y + back.Y * step, s.Z + back.Z * step);
+            // Le volant coupe aussi au retour.
+            if (arm.Kind == ArmKind.Disc) Cut(s, arm, players);
+            return true;
         }
-        return ShotFate.Flying;
+        if (s.Stuck)
+        {
+            if (s.Age > 0.4)
+                foreach (var p in players)
+                    if (Math.Abs(p.X - s.X) < 1.3 && Math.Abs(p.Z - s.Z) < 1.3 && s.Y > p.Y - 1 && s.Y < p.Y + 2.2)
+                    {
+                        _gains.Add(new(p.Id, Arms.Fleche, new(false, Arms.Fleche, 1, null!)));
+                        return false;
+                    }
+            return s.Age < ArrowSeconds;
+        }
+        if (arm.Kind == ArmKind.Disc && s.Age > DiscOut) { s.Returning = true; return true; }
+        if (s.Age > 8) return Lost(s, arm);
+
+        // Par petits pas : rien n'est traversé.
+        var speed = Math.Sqrt(s.VX * s.VX + s.VY * s.VY + s.VZ * s.VZ);
+        var steps = Math.Clamp((int)Math.Ceiling(speed * dt / 0.25), 1, 40);
+        var part = dt / steps;
+        for (var n = 0; n < steps; n++)
+        {
+            s.VY -= (float)(arm.Gravity * part);
+            double x = s.X + s.VX * part, y = s.Y + s.VY * part, z = s.Z + s.VZ * part;
+            if (world.PeekAt(x, y, z) is not { } block) return Lost(s, arm);
+            if (Blocks.IsSolid(block))
+            {
+                if (arm.Kind == ArmKind.Pot) { Burst(s, arm, players, null); return false; }
+                if (arm.Kind == ArmKind.Disc) { s.Returning = true; return true; }
+                if (arm.Kind is not (ArmKind.Bow or ArmKind.Harpoon)) return false;
+                (s.Stuck, s.Age) = (true, 0);
+                (s.X, s.Y, s.Z) = (s.X + s.VX * part * 0.5, s.Y + s.VY * part * 0.5, s.Z + s.VZ * part * 0.5);
+                return true;
+            }
+            (s.X, s.Y, s.Z) = (x, y, z);
+            if (s.Damage <= 0) continue;
+            if (arm.Kind == ArmKind.Disc) { Cut(s, arm, players); continue; }
+            if (Touching(s) is not { } hit) continue;
+            if (arm.Kind == ArmKind.Pot) { Burst(s, arm, players, hit); return false; }
+            Wound(s, hit, s.Damage, arm.Kind == ArmKind.Blowpipe);
+            if (arm.Kind == ArmKind.Harpoon) { s.Returning = true; return true; }
+            // La flèche retombe souvent, à ramasser.
+            if (arm.Kind == ArmKind.Bow && random.NextDouble() < 0.6)
+            {
+                (s.VX, s.VY, s.VZ, s.Damage) = (0, 0, 0, 0);
+                return true;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    private bool Lost(Shot s, Arm arm)
+    {
+        if (!Arms.Returns(arm.Kind)) return false;
+        s.Returning = true;
+        return true;
+    }
+
+    private Creature? Touching(Shot s)
+    {
+        foreach (var c in _creatures)
+        {
+            if (!CanBeStruck(c) || s.Touched.Contains(c.Id)) continue;
+            var (half, bottom, top) = Hitbox(c.Species);
+            var scale = c.Young ? 0.6f : 1;
+            var wide = half * scale + 0.15;
+            if (Math.Abs(s.X - c.X) < wide && Math.Abs(s.Z - c.Z) < wide &&
+                s.Y > c.Y + bottom * scale - 0.15 && s.Y < c.Y + top * scale + 0.15)
+                return c;
+        }
+        return null;
+    }
+
+    private void Cut(Shot s, Arm arm, IReadOnlyList<Presence> players)
+    {
+        if (s.Touched.Count < 4 && Touching(s) is { } hit) Wound(s, hit, s.Damage, false);
+    }
+
+    private void Burst(Shot s, Arm arm, IReadOnlyList<Presence> players, Creature? direct)
+    {
+        var caught = _creatures.Where(c => CanBeStruck(c) && (c == direct || IsMonster(c.Species)) &&
+            (c.X - s.X) * (c.X - s.X) + (c.Y + 0.8 - s.Y) * (c.Y + 0.8 - s.Y) + (c.Z - s.Z) * (c.Z - s.Z) < Arms.PotRadius * Arms.PotRadius ||
+            c == direct).ToList();
+        foreach (var c in caught)
+            // Le recul part du point d'éclatement.
+            Wound(s, c, s.Damage, false, new Presence(-1, s.X, s.Y, s.Z, 0));
+    }
+
+    private void Wound(Shot s, Creature c, int damage, bool sleep, Presence? from = null)
+    {
+        s.Touched.Add(c.Id);
+        // « De qui » : derrière la créature dans le sens du tir, pour le recul. -1 : personne ne l'a encore montré chez soi.
+        var push = from ?? new Presence(-1, c.X - s.VX, c.Y, c.Z - s.VZ, 0);
+        var result = Damage(c, damage, s.Looting, push, sleep ? 0.2 : 1);
+        _gains.Add(new(s.Owner, 0, result));
+        if (sleep && _creatures.Contains(c) && Health(c.Species) < 20 && c.Aboard is null)
+            (c.Dozing, c.Anger, c.Anim) = (Arms.SleepSeconds, 0, Anim.Repos);
     }
 }
 
-public sealed partial class Wildlife
+public sealed partial class Creature
 {
-    /// <summary>L'attaque à distance en cours de cette créature ; null si elle ne tire pas.</summary>
-    public static Menace? Shooting(Creature c)
-    {
-        var menace = c.Anim switch
-        {
-            Anim.Curieux => Monsters.GetValueOrDefault(c.Species),
-            Anim.Riposte => Ripostes.GetValueOrDefault(c.Species),
-            _ => null,
-        };
-        return menace is { Tactic: Tactic.Shoot } ? menace : null;
-    }
-
-    /// <summary>D'où part son tir : devant elle, à la hauteur de sa tête (haut pour un dragon, bas pour une salamandre).</summary>
-    public static (double X, double Y, double Z) Muzzle(Creature c)
-    {
-        var (half, _, top) = Hitbox(c.Species);
-        return (c.X - Math.Sin(c.Yaw) * half, c.Y + top * 0.65, c.Z - Math.Cos(c.Yaw) * half);
-    }
-
-    /// <summary>Vrai si aucun bloc plein ne sépare la créature de la poitrine de sa victime.</summary>
-    public static bool Sees(Func<BlockPos, Block?> blockAt, Creature c, double x, double y, double z)
-    {
-        double dx = x - c.X, dy = y + 1.2 - (c.Y + 0.8), dz = z - c.Z;
-        var far = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-        for (var t = 0.2; t < far - 0.2; t += 0.2)
-            if (blockAt(new((int)Math.Floor(c.X + dx * t / far), (int)Math.Floor(c.Y + 0.8 + dy * t / far), (int)Math.Floor(c.Z + dz * t / far))) is { } b &&
-                Blocks.IsOpaque(b))
-                return false;
-        return true;
-    }
+    /// <summary>Secondes de sommeil qui restent (dard de sarbacane).</summary>
+    internal double Dozing;
+    public bool Asleep => Dozing > 0;
 }

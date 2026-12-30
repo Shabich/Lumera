@@ -464,8 +464,11 @@ public sealed partial class Game : Node3D
             if (!Creative && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out var menace) && menace.Tactic != Tactic.Shoot &&
                 Wildlife.Sees(_world.PeekAfloat, animal, _body.X, _body.Y, _body.Z))
             {
+                var blocked = Guarding(animal.X, animal.Z);
+                if (blocked) menace = Arms.Shielded(menace);
                 Wildlife.Afflict(animal, menace, _vitals, _body, _world.PeekAfloat, delta);
-                Ouch(new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z));
+                if (blocked) Parry();
+                else Ouch(new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z));
                 if (menace.Steals && _plunder <= 0)
                 {
                     _plunder = 6;
@@ -493,7 +496,11 @@ public sealed partial class Game : Node3D
     {
         Session = session;
         session.Farm = _wildlife.Farm;
-        if (session is HostSession host) host.Interact = InteractFor;
+        if (session is HostSession host)
+        {
+            host.Interact = InteractFor;
+            host.Fire = (v, weapon, aim, charge, enchant) => _wildlife.Fire(new Presence(v.Id, v.X, v.Y, v.Z, v.Held), weapon, aim, charge, enchant);
+        }
         (session as ClientSession)?.SendFarm();
         session.BlockChanged += p =>
         {
@@ -564,7 +571,8 @@ public sealed partial class Game : Node3D
                 avatar.Position = target;
                 AddChild(avatar);
             }
-            avatar.Hold(other.Held, _materials);
+            avatar.Hold(Out(other.Held, id) ? 0 : other.Held, _materials);
+            avatar.Stance = other.Stance;
             // La hauteur de selle ajoutée à l'image précédente ne compte pas dans le déplacement.
             if (_seated.Remove(id, out var lift)) avatar.Position -= new Vector3(0, lift, 0);
             var moving = avatar.Position.DistanceTo(target);
@@ -598,10 +606,12 @@ public sealed partial class Game : Node3D
         }
         // Avant la liste des animaux : une morte doit être racontée avant de disparaître.
         ShowBlows();
+        UpdateArms(delta);
         if (Session is HostSession host && (_sinceShare += delta) >= 0.1)
         {
             _sinceShare = 0;
             host.ShareCreatures(_wildlife.All);
+            host.ShareShots(_wildlife.Shots);
         }
 
         var all = Session is ClientSession client ? client.Wild : _wildlife.All;
@@ -645,13 +655,13 @@ public sealed partial class Game : Node3D
     }
 
     /// <summary>L'animal visé, s'il est devant le bloc visé.</summary>
-    private Creature? TargetCreature()
+    private Creature? TargetCreature(float reach = Reach)
     {
         var eye = new Vector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
         var direction = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
-        var best = Reach;
+        var best = reach;
         if (Target() is { } block)
-            best = eye.DistanceTo(new Vector3(block.Block.X + 0.5f, block.Block.Y + 0.5f, block.Block.Z + 0.5f));
+            best = Math.Min(best, eye.DistanceTo(new Vector3(block.Block.X + 0.5f, block.Block.Y + 0.5f, block.Block.Z + 0.5f)));
         // Ni frapper ni parler à travers la coque d'un navire.
         if (ShipAhead() is { } hull) best = hull.Distance;
         Creature? found = null;
@@ -850,7 +860,7 @@ public sealed partial class Game : Node3D
         _previous = (_body.X, _body.Z);
         _hands.Fov = _camera.Fov;
         _hands.Enchanted = _bag.Slots[_slot] is { Enchant: not 0 };
-        _hands.Update(delta, Held, _body.OnGround && delta > 0 ? (float)(moved / delta) : 0, _handLight);
+        _hands.Update(delta, Out(Held, MyId) ? 0 : Held, _body.OnGround && delta > 0 ? (float)(moved / delta) : 0, _handLight);
         UpdateSky();
 
         var hit = Target();
@@ -910,8 +920,13 @@ public sealed partial class Game : Node3D
         Live(delta);
 
         _actionCooldown -= delta;
-        if (Input.MouseMode != Input.MouseModeEnum.Captured) return;
-        if (Input.IsMouseButtonPressed(MouseButton.Left))
+        if (Input.MouseMode != Input.MouseModeEnum.Captured)
+        {
+            LowerArms();
+            return;
+        }
+        if (ArmControl(delta)) StopAiming();
+        else if (Input.IsMouseButtonPressed(MouseButton.Left))
         {
             _hands.Swing();
             Mine(delta);
@@ -925,6 +940,14 @@ public sealed partial class Game : Node3D
                 Use();
             }
         }
+    }
+
+    /// <summary>Pendant qu'on manie une arme, on ne creuse pas.</summary>
+    private void StopAiming()
+    {
+        _mining = null;
+        _mined = 0;
+        _fxNode?.HideCracks();
     }
 
     private void StopMining()
@@ -941,12 +964,13 @@ public sealed partial class Game : Node3D
     {
         if (_actionCooldown <= 0 && Petrify()) return;
         // Devant une créature, le clic gauche frappe (les compagnons exceptés).
-        if (TargetCreature() is { } prey && prey != _walker.Body && prey.Id != _ride?.CreatureId && Wildlife.CanBeStruck(prey))
+        if (!Out(Held, MyId) && TargetCreature(Arms.ReachOf(Held)) is { } prey && prey != _walker.Body && prey.Id != _ride?.CreatureId && Wildlife.CanBeStruck(prey))
         {
             StopMining();
             if (_actionCooldown > 0) return;
-            _actionCooldown = 0.45;
+            _actionCooldown = Arms.CooldownOf(Held);
             ShowStrike(prey);
+            ArmStrike(Held);
             Hit(prey);
             return;
         }

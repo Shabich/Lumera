@@ -152,7 +152,7 @@ public sealed class SpeciesTests
 
     private static ShotFate Fire(Func<BlockPos, Block?> blocks, double px, double pz)
     {
-        var shot = Shot.Aim((0.5, 301.5, 0.5), (8.5, 301.1, 0.5));
+        var shot = MonsterShot.Aim((0.5, 301.5, 0.5), (8.5, 301.1, 0.5));
         var fate = ShotFate.Flying;
         while (fate == ShotFate.Flying) fate = shot.Fly(blocks, px, 300, pz, 1.0 / 30);
         return fate;

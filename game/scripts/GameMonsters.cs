@@ -10,7 +10,7 @@ public partial class Game
     private double _volley, _sticky, _stickyLeft;
 
     /// <summary>Une boule en vol ; Menace est null quand elle vise un ami (chez nous, ce n'est qu'une image).</summary>
-    private readonly List<(Shot Shot, MeshInstance3D View, Menace? Menace, Vector3 From)> _shots = [];
+    private readonly List<(MonsterShot Shot, MeshInstance3D View, Menace? Menace, Vector3 From)> _orbs = [];
 
     private void Volleys(double delta)
     {
@@ -22,7 +22,7 @@ public partial class Game
             _body.Hamper(_sticky);
         }
         if ((_volley -= delta) > 0) return;
-        _volley = Shot.Volley;
+        _volley = MonsterShot.Volley;
         foreach (var animal in Wild)
         {
             if (Wildlife.Shooting(animal) is not { } menace) continue;
@@ -36,7 +36,7 @@ public partial class Game
                         (x, y, z, best, me) = (o.X, o.Y, o.Z, Flat(animal, o.X, o.Z), false);
             if (best > (menace.Reach + 2) * (menace.Reach + 2)) continue;
             var (fx, fy, fz) = Wildlife.Muzzle(animal);
-            var shot = Shot.Aim((fx, fy, fz), (x, y + 1.1, z));
+            var shot = MonsterShot.Aim((fx, fy, fz), (x, y + 1.1, z));
             var color = new Color(((uint)menace.Shot << 8) | 0xFF);
             var view = new MeshInstance3D
             {
@@ -48,7 +48,7 @@ public partial class Game
                 Position = new Vector3((float)fx, (float)fy, (float)fz),
             };
             AddChild(view);
-            _shots.Add((shot, view, me ? menace : null, new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z)));
+            _orbs.Add((shot, view, me ? menace : null, new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z)));
         }
     }
 
@@ -56,9 +56,9 @@ public partial class Game
 
     private void FlyShots(double delta)
     {
-        for (var i = _shots.Count - 1; i >= 0; i--)
+        for (var i = _orbs.Count - 1; i >= 0; i--)
         {
-            var (shot, view, menace, from) = _shots[i];
+            var (shot, view, menace, from) = _orbs[i];
             // Celle qui vise un ami s'écrase sur lui, sans nous blesser.
             var (x, y, z) = (_body.X, _body.Y, _body.Z);
             if (menace is null && Session is not null && Session.Others.Count > 0)
@@ -71,7 +71,7 @@ public partial class Game
             if (fate == ShotFate.Flying) continue;
             Fx.Spray(view.Position, Vector3.Up, ((StandardMaterial3D)view.MaterialOverride).AlbedoColor, 2.5f, 0.6f);
             view.QueueFree();
-            _shots.RemoveAt(i);
+            _orbs.RemoveAt(i);
             if (fate == ShotFate.Hit && menace is not null && !Creative) Struck(menace, from);
         }
     }
@@ -79,8 +79,11 @@ public partial class Game
     /// <summary>Un tir nous atteint : ses dégâts et ses effets d'un coup.</summary>
     private void Struck(Menace menace, Vector3 from)
     {
-        _vitals.Hurt(Shot.Volley * menace.Damage);
-        _vitals.Weaken(Shot.Volley * menace.Hunger, Shot.Volley * menace.Choke, menace.Venom);
+        // Le pavois levé face au tireur arrête l'essentiel du coup.
+        var blocked = Guarding(from.X, from.Z);
+        if (blocked) menace = Arms.Shielded(menace);
+        _vitals.Hurt(MonsterShot.Volley * menace.Damage);
+        _vitals.Weaken(MonsterShot.Volley * menace.Hunger, MonsterShot.Volley * menace.Choke, menace.Venom);
         if (menace.Slow < 1) (_sticky, _stickyLeft) = (menace.Slow, 1.2);
         if (menace.Push != 0)
         {
@@ -88,6 +91,7 @@ public partial class Game
             _body.Shove(_world.PeekAfloat, away.X, away.Z);
         }
         if (menace.Lift) _body.Toss(7);
-        Ouch(from);
+        if (blocked) Parry();
+        else Ouch(from);
     }
 }

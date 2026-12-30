@@ -42,10 +42,19 @@ public sealed partial class AutoCapture : Node
         /// <summary>--mort=Espece,Espece : des créatures devant le joueur, vaincues --age secondes avant la capture.</summary>
         public string? Deaths { get; init; }
         public double Age { get; init; }
-        /// <summary>--tir=Espece,Espece : des tireurs devant le joueur, frappés une fois ; la capture les montre en pleine attaque.</summary>
+        /// <summary>--attaque=Espece,Espece : des tireurs devant le joueur, frappés une fois ; la capture les montre en pleine attaque.</summary>
         public string? Shooters { get; init; }
         /// <summary>--essentiels=1 (exposition) ou 2 (blocs teints), avec les nouveaux objets dans le sac.</summary>
         public int Essentials { get; init; }
+        /// <summary>--arme=N : l'arme numéro N en main ; --pose=1 (bandée) ou 2 (pavois levé).</summary>
+        public int? Arm { get; init; }
+        public int Pose { get; init; }
+        /// <summary>--amiarme=N : un ami qui tient l'arme N, dans la posture --pose.</summary>
+        public int? FriendArm { get; init; }
+        /// <summary>--tir=1 : tire une fois juste avant la capture.</summary>
+        public bool Fire { get; init; }
+        /// <summary>--arsenal=1 : tout l'arsenal dans le sac.</summary>
+        public bool Arsenal { get; init; }
     }
 
     public static Options? Parse(string[] args)
@@ -64,14 +73,14 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Shrine = map.ContainsKey("sanctuaire") ? Number("sanctuaire", 0) : null, ShrinePitch = map.ContainsKey("pitch") ? (float)Number("pitch", 0) : null, ShrineView = map.GetValueOrDefault("vue"), God = Lumera.Core.Gods.Named(map.GetValueOrDefault("dieu") ?? "")?.God ?? Lumera.Core.God.Dorrun, Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Offering = map.ContainsKey("autel"), Offerings = map.ContainsKey("offrandes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1), Chat = (int)Number("chat", 0), Deaths = map.GetValueOrDefault("mort"), Shooters = map.GetValueOrDefault("tir"), Age = Number("age", 1.2), Essentials = (int)Number("essentiels", 0) };
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Shrine = map.ContainsKey("sanctuaire") ? Number("sanctuaire", 0) : null, ShrinePitch = map.ContainsKey("pitch") ? (float)Number("pitch", 0) : null, ShrineView = map.GetValueOrDefault("vue"), God = Lumera.Core.Gods.Named(map.GetValueOrDefault("dieu") ?? "")?.God ?? Lumera.Core.God.Dorrun, Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Offering = map.ContainsKey("autel"), Offerings = map.ContainsKey("offrandes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1), Chat = (int)Number("chat", 0), Deaths = map.GetValueOrDefault("mort"), Shooters = map.GetValueOrDefault("attaque"), Age = Number("age", 1.2), Essentials = (int)Number("essentiels", 0), Arm = map.ContainsKey("arme") ? (int)Number("arme", 0) : null, Pose = (int)Number("pose", 0), FriendArm = map.ContainsKey("amiarme") ? (int)Number("amiarme", 0) : null, Fire = map.ContainsKey("tir"), Arsenal = map.ContainsKey("arsenal") };
     }
 
     private readonly Game _game;
     private readonly Options _options;
     private readonly List<double> _frames = [];
     private double _elapsed, _ready = -1;
-    private bool _played, _talked, _struck;
+    private bool _played, _talked, _struck, _fired;
 
     public AutoCapture(Game game, Options options) => (_game, _options) = (game, options);
 
@@ -163,6 +172,9 @@ public sealed partial class AutoCapture : Node
                 if (_options.Facings) _game.TestFacings();
                 if (_options.Echos) _game.TestEchos();
                 if (_options.Friend > 0) _game.TestFriend(_options.Friend);
+                if (_options.Arsenal) _game.GiveArsenal();
+                if (_options.Arm is { } arm) _game.TestArm(arm, _options.Pose);
+                if (_options.FriendArm is { } held) _game.TestArmFriend(held, _options.Pose);
                 if (_options.Map) _game.ToggleMap();
                 if (_options.Chest) _game.OpenTestChest();
                 if (_options.Inventory) _game.ShowTestInventory();
@@ -191,6 +203,12 @@ public sealed partial class AutoCapture : Node
         }
         // La fenêtre d'essai n'a pas la main : sans ceci, le jeu resterait en pause.
         if (_options.Deaths is not null || _options.Shooters is not null) _game.Paused = false;
+        if (_options.Fire && !_fired && _elapsed - _ready > _options.Wait - 0.25)
+        {
+            _game.Paused = false;
+            _game.TestShoot();
+            _fired = true;
+        }
         if (_options.Dig) _game.TestMine(delta);
         if (_options.Talk && !_talked && _elapsed - _ready > _options.Wait - 1)
         {

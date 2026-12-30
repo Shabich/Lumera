@@ -145,16 +145,53 @@ public sealed partial class Wildlife
         var (looting, held) = (Math.Min(Enchants.MaxLevel, blow / LootingStep), blow % LootingStep);
         var name = Creatures.Get(c.Species).Name;
         if (!CanBeStruck(c)) return new(false, 0, 0, $"{name} accompagne quelqu'un.");
-        var monster = Monsters.TryGetValue(c.Species, out var menace);
-        var armored = monster ? menace!.Armored : Ripostes.TryGetValue(c.Species, out var back) && back.Armored;
+        var armored = Monsters.TryGetValue(c.Species, out var menace) ? menace.Armored : Ripostes.TryGetValue(c.Species, out var back) && back.Armored;
         // On compte en demi-coups : un outil vaut le double d'une main, une épée bien davantage.
         var tool = held is >= Items.PiocheBois and <= Items.HachePierre;
         var blade = Items.IsKnown(held) && Items.Get(held) is { Tool: ToolKind.Sword } sword ? sword.Tier : 0;
-        c.Wounds += blade > 0 ? 4 + 2 * blade : tool ? 4 : armored ? 1 : 2;
+        var arm = Arms.Of(held);
+        var halves = arm?.Melee ?? (blade > 0 ? 4 + 2 * blade : tool ? 4 : armored ? 1 : 2);
+        if (arm?.Kind == ArmKind.Dagger && by is { } from && Arms.Behind(c, from.X, from.Z)) halves *= 3;
+        // Les autres touchés sont choisis avant que le recul ne déplace la cible.
+        var others = arm is { Kind: ArmKind.Maul or ArmKind.Scythe } ? Around(c, arm, by) : [];
+        var result = Damage(c, halves, looting, by, arm?.Knock ?? 1);
+        foreach (var other in others)
+        {
+            // By = -1 : celui qui frappe n'a pas encore montré ce coup chez lui.
+            var also = Damage(other, arm!.Kind == ArmKind.Maul ? halves / 2 : halves, looting, by is { } b ? b with { Id = -1 } : null, arm.Knock);
+            if (also.Loot is { Length: > 0 } loot) result = result with { Loot = [.. result.Loot ?? [], .. loot], Message = also.Message };
+        }
+        return result;
+    }
+
+    /// <summary>Ceux que touchent aussi la masse (autour de la cible) et la faux (devant soi) : les monstres, ou ses semblables.</summary>
+    private List<Creature> Around(Creature target, Arm arm, Presence? by) => _creatures
+        .Where(o => o != target && CanBeStruck(o) && (IsMonster(o.Species) || o.Species == target.Species) && Math.Abs(o.Y - target.Y) < 2.5 &&
+            (arm.Kind == ArmKind.Maul
+                ? (o.X - target.X) * (o.X - target.X) + (o.Z - target.Z) * (o.Z - target.Z) < Arms.MaulRadius * Arms.MaulRadius
+                : by is { } p && InArc(p, target, o, arm.Reach)))
+        .Take(6).ToList();
+
+    private static bool InArc(Presence from, Creature target, Creature other, float reach)
+    {
+        double ax = target.X - from.X, az = target.Z - from.Z, bx = other.X - from.X, bz = other.Z - from.Z;
+        double a = Math.Sqrt(ax * ax + az * az), b = Math.Sqrt(bx * bx + bz * bz);
+        // Un arc de 70° de chaque côté de la cible.
+        return b <= reach && a > 0.05 && b > 0.05 && (ax * bx + az * bz) / (a * b) > 0.34;
+    }
+
+    /// <summary>Inflige des demi-coups : recul, puis mort, fuite ou riposte.</summary>
+    private Interaction Damage(Creature c, int halves, int looting, Presence? by, double knock)
+    {
+        var name = Creatures.Get(c.Species).Name;
+        var monster = IsMonster(c.Species);
+        // Un coup réveille.
+        c.Dozing = 0;
+        c.Wounds += halves;
         var dies = c.Wounds >= Health(c.Species) * 2;
-        Struck(c, by, dies);
+        Struck(c, by, dies, knock);
         // Les chasseurs de nuit, paisibles de jour, se défendent quand on les frappe.
-        if (!dies && monster && menace!.NightOnly) c.Anger = Grudge;
+        if (!dies && Monsters.TryGetValue(c.Species, out var menace) && menace.NightOnly) c.Anger = Grudge;
         if (!dies) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);
         return Slay(c, name, looting);
     }

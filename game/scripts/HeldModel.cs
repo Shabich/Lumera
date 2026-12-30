@@ -9,7 +9,7 @@ namespace Lumera.Game;
 /// </summary>
 public static class HeldModel
 {
-    private enum Grip { Block, Tool, Plant, Thing, Can }
+    private enum Grip { Block, Tool, Plant, Thing, Can, Bow, Shield }
 
     private static readonly System.Collections.Generic.Dictionary<(int, Material), (Mesh Mesh, Grip Grip, float Size, Vector3 Anchor, Vector3 Middle)> Known = [];
 
@@ -18,7 +18,33 @@ public static class HeldModel
         Items.Baton, Items.PiocheBois, Items.PiochePierre, Items.PiocheLunargent, Items.HacheBois, Items.HachePierre,
         Items.Houe, Items.Filet, Items.Flute, Items.Grappin, Items.EpeeBois, Items.EpeePierre, Items.EpeeLunargent,
         Items.PelleBois, Items.PellePierre, Items.PelleLunargent, Items.CanneAPeche, (int)Block.Torche,
+        Arms.Harpon, Arms.Dague, Arms.Masse, Arms.Fouet, Arms.Faux, Arms.BatonEclats, Arms.Sarbacane, Arms.Fleche, Arms.Dard,
     ];
+
+    /// <summary>Les grandes armes paraissent plus longues en main, la dague plus courte.</summary>
+    private static float Length(int item) => item switch { Arms.Harpon => 1.4f, Arms.Faux => 1.2f, Arms.Masse => 1.15f, Arms.Dague => 0.72f, _ => 1 };
+
+    /// <summary>Dans sa propre main : la taille et le décalage qui gardent chaque arme entière à l'écran.</summary>
+    private static (float Scale, Vector3 Shift) Own(int item) => item switch
+    {
+        Arms.Arc => (1, new Vector3(-0.1f, 0.06f, 0)),
+        Arms.Harpon => (0.95f, new Vector3(-0.04f, -0.09f, 0)),
+        Arms.Faux => (0.92f, new Vector3(-0.07f, -0.06f, 0)),
+        Arms.Masse => (0.9f, new Vector3(-0.02f, -0.05f, 0)),
+        Arms.Dague => (0.72f, Vector3.Zero),
+        Arms.Pavois => (0.95f, new Vector3(-0.14f, 0.13f, 0)),
+        Arms.Sarbacane or Arms.BatonEclats or Arms.Fouet => (0.9f, new Vector3(-0.03f, -0.04f, 0)),
+        Arms.Fronde or Arms.Volant or Arms.PotBraise => (0.6f, new Vector3(-0.03f, 0, 0)),
+        _ => (1, Vector3.Zero),
+    };
+
+    /// <summary>L'arc debout, ventre vers <paramref name="belly"/> (l'icône a son bois en diagonale).</summary>
+    private static Basis Stand(Vector3 along, Vector3 belly)
+    {
+        const float H = 0.70710678f;
+        var icon = new Basis(new Vector3(H, H, 0), new Vector3(-H, H, 0), Vector3.Back);
+        return new Basis(along, belly, along.Cross(belly)) * icon.Transposed();
+    }
 
     /// <param name="others">Vrai pour la main d'un autre joueur, à l'échelle de son personnage.</param>
     public static Node3D Build(int item, BlockMaterials materials, StandardMaterial3D paint, bool others = false)
@@ -36,10 +62,13 @@ public static class HeldModel
             {
                 Grip.Block => (Turn(Vector3.Up, 45), Vector3.Zero, 0.4f * size / 0.105f),
                 Grip.Can => (Turn(Vector3.Up, 148), Vector3.Zero, 0.4f),
+                Grip.Bow => (Stand(Vector3.Up, new Vector3(-0.8f, 0, -0.6f)), new Vector3(0, 0.07f, 0), 0.6f),
+                Grip.Shield => (Turn(Vector3.Up, -18), new Vector3(0.03f, -0.02f, 0), 0.56f),
                 // Ramené un peu vers l'intérieur, pour que la lame reste entière à l'écran.
                 _ => (Turn(Vector3.Up, -90) * Turn(Vector3.Back, 25), new Vector3(-0.8f, 4.8f, 1.13f) / 16, 0.62f),
             };
-            part.Transform = new Transform3D(turned.Scaled(Vector3.One * scale), moved) * new Transform3D(Basis.Identity, -middle);
+            var own = Own(item);
+            part.Transform = new Transform3D(turned.Scaled(Vector3.One * scale * own.Scale), moved + own.Shift) * new Transform3D(Basis.Identity, -middle);
         }
         else
         {
@@ -49,9 +78,13 @@ public static class HeldModel
                 Grip.Block => (Basis.Identity, new Vector3(0, -0.01f, -0.04f)),
                 Grip.Tool => (Turn(Vector3.Right, -90) * Turn(Vector3.Up, -90) * Turn(Vector3.Back, 45), Vector3.Zero),
                 Grip.Can => (Turn(Vector3.Up, 80), new Vector3(0, -0.01f, -0.04f)),
+                // Bras baissé, l'arc est couché vers l'avant ; bras tendu, il se dresse.
+                Grip.Bow => (Stand(Vector3.Forward, Vector3.Down), Vector3.Zero),
+                // Le pavois face au monde, devant le poing.
+                Grip.Shield => (Turn(Vector3.Up, 180), new Vector3(0, 0.01f, -0.025f)),
                 _ => (Turn(Vector3.Right, -28) * Turn(Vector3.Up, -90), new Vector3(0, 0.012f, 0)),
             };
-            part.Transform = new Transform3D(turned.Scaled(Vector3.One * size * 3.1f), moved * 3.1f) * new Transform3D(Basis.Identity, -anchor);
+            part.Transform = new Transform3D(turned.Scaled(Vector3.One * size * 3.1f * Length(item)), moved * 3.1f) * new Transform3D(Basis.Identity, -anchor);
         }
         root.AddChild(part);
         return root;
@@ -79,15 +112,17 @@ public static class HeldModel
         }
         if (item == Items.Arrosoir) return (Can(paint), Grip.Can, 0.14f, new Vector3(0.45f, 0.08f, 0.5f), new Vector3(0.5f, 0.4f, 0.5f));
         var tile = Items.Get(item).Icon;
-        var grip = Tools.Contains(item) ? Grip.Tool
+        var grip = item == Arms.Arc ? Grip.Bow : item == Arms.Pavois ? Grip.Shield : Tools.Contains(item) ? Grip.Tool
             : Items.AsBlock(item) is { } plant && Blocks.Get(plant).Shape == Shape.Cross ? Grip.Plant
             : Grip.Thing;
-        var (mesh, held) = Sprite(Textures.Draw(tile).Color, grip == Grip.Tool, paint);
-        return (mesh, grip, grip switch { Grip.Tool => 0.23f, Grip.Plant => 0.19f, _ => 0.14f }, held, Vector3.Zero);
+        var (mesh, held) = Sprite(Textures.Draw(tile).Color, grip == Grip.Tool, paint, item == Arms.Harpon ? 8 : item == Arms.Dague ? 2 : 3);
+        // L'arc et le pavois se tiennent par le milieu.
+        if (grip is Grip.Bow or Grip.Shield) held = Vector3.Zero;
+        return (mesh, grip, grip switch { Grip.Tool => 0.23f, Grip.Bow => 0.23f, Grip.Shield => 0.22f, Grip.Plant => 0.19f, _ => 0.14f }, held, Vector3.Zero);
     }
 
     /// <summary>L'icône devient un objet : chaque pixel est un petit cube. Renvoie aussi où le saisir.</summary>
-    private static (Mesh, Vector3) Sprite(Image32 image, bool tool, StandardMaterial3D paint)
+    public static (Mesh, Vector3) Sprite(Image32 image, bool tool, StandardMaterial3D paint, int grasp = 3)
     {
         const int Size = Image32.Size;
         bool Full(int x, int y) => x is >= 0 and < Size && y is >= 0 and < Size && image.Rgba[(y * Size + x) * 4 + 3] >= 128;
@@ -119,7 +154,7 @@ public static class HeldModel
         {
             // Le bas du manche est le coin en bas à gauche ; la main le tient un peu plus haut.
             (px, py) = full.MaxBy(p => p.Y - p.X);
-            (px, py) = (px + 3, py - 3);
+            (px, py) = (px + grasp, py - grasp);
         }
         else
         {

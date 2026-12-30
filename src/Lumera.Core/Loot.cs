@@ -126,8 +126,8 @@ public sealed partial class Wildlife
     private static readonly IReadOnlyDictionary<Species, Loot[]> Extras = new Dictionary<Species, Loot[]>
     {
         [Species.Rodeur] = [Fang(0.2)],
-        [Species.Ecumeur] = [Of(Items.Galette, 0.3), Hide(0.2)],
-        [Species.CapitaineEcumeur] = [Gem(Block.Lunargent, 0.8, 1, 3), Of(Items.Rappel, 0.3)],
+        [Species.Ecumeur] = [Of(Items.Galette, 0.3), Hide(0.2), Of(Arms.Fleche, 0.5, 2, 6)],
+        [Species.CapitaineEcumeur] = [Gem(Block.Lunargent, 0.8, 1, 3), Of(Items.Rappel, 0.3), Of(Arms.PotBraise, 0.6, 2, 4)],
         [Species.BrameNuit] = [Hide(0.4), Fang(0.3)],
         [Species.ChauveSouris] = [Fang(0.2)],
         [Species.AraigneeTisseuse] = [Fang(0.3)],

@@ -192,6 +192,8 @@ public enum Tile
     EnduitBlanc, EnduitGris, EnduitNoir, EnduitBraise, EnduitOrange, EnduitMiel, EnduitMousse, EnduitLagon, EnduitAzur, EnduitNuit, EnduitViolet, EnduitRose,
     LaineBlanc, LaineGris, LaineNoir, LaineBraise, LaineOrange, LaineMiel, LaineMousse, LaineLagon, LaineAzur, LaineNuit, LaineViolet, LaineRose,
     VerreTeintBlanc, VerreTeintGris, VerreTeintNoir, VerreTeintBraise, VerreTeintOrange, VerreTeintMiel, VerreTeintMousse, VerreTeintLagon, VerreTeintAzur, VerreTeintNuit, VerreTeintViolet, VerreTeintRose,
+    // L'arsenal (icônes dans ArmIcons.cs).
+    ArcVeilleur, Fleche, Harpon, Dague, Masse, Pavois, Fronde, Galet, Sarbacane, Dard, Volant, BatonEclats, Eclat, PotBraise, Fouet, Faux,
 }
 
 public sealed record BlockInfo(

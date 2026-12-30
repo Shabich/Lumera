@@ -59,7 +59,8 @@ public static class Enchants
     {
         Enchantment.Endurance => "outils et armes",
         Enchantment.CreuseMontagne => "pioches",
-        Enchantment.ButinGenereux or Enchantment.SeveDouce => "épées",
+        Enchantment.ButinGenereux => "épées et armes",
+        Enchantment.SeveDouce => "épées et armes de mêlée",
         Enchantment.MainHeureuse => "pioches et haches",
         Enchantment.LongSouffle => "talismans",
         Enchantment.PasDuVent => "bottes",
@@ -80,7 +81,8 @@ public static class Enchants
         {
             Enchantment.Endurance => Durability.MaxUses(item) > 0,
             Enchantment.CreuseMontagne => tool == ToolKind.Pickaxe,
-            Enchantment.ButinGenereux or Enchantment.SeveDouce => tool == ToolKind.Sword,
+            Enchantment.ButinGenereux => tool is ToolKind.Sword or ToolKind.Weapon or ToolKind.Ranged,
+            Enchantment.SeveDouce => tool is ToolKind.Sword or ToolKind.Weapon,
             Enchantment.MainHeureuse => tool is ToolKind.Pickaxe or ToolKind.Axe,
             Enchantment.LongSouffle => Gear.Talismans.Contains(item),
             Enchantment.PasDuVent => Gear.Bootses.Contains(item),
