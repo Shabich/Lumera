@@ -1251,7 +1251,7 @@ public sealed partial class Game
     /// <summary>Chaque objet en main, photographié puis rangé sur une planche.</summary>
     private async Task TrialHeld()
     {
-        var items = Items.List.Where(i => i.Id >= Items.Baton).Select(i => i.Id)
+        var items = Items.List.Where(i => i.Id >= Items.Baton && i.Id < Kit.FirstId).Select(i => i.Id)
             .Concat(new[] { Block.Torche, Block.Echafaudage, Block.Tonneau, Block.Panneau, Block.Cadre, Block.FeuDeCamp, Block.Gateau, Block.PousseArbre,
                 Block.PorteFermee, Block.Lit, Block.Coffre, Block.Verre, Block.Pierre, Block.Lanterne, Block.HerbeLueur, Block.Coquillage }.Select(b => (int)b))
             .Concat([(int)Essentials.Painting(0, 0), (int)Essentials.Carpet(1), (int)Essentials.PlasterStair(2), (int)Essentials.PlasterSlab(4),
