@@ -71,7 +71,7 @@ public sealed partial class Game
         }
         if (what == "mat")
         {
-            var w = First<Wreck>(104, 60, g.WreckIn, w => w.Kind == WreckKind.GrandMat && w.Floor + 38 > sea + 3);
+            var w = First<Wreck>(104, 60, g.WreckIn, w => w.Kind == WreckKind.GrandMat && w.Floor > sea - 30 && w.Floor < sea - 14);
             From(w.X + 16, sea + 6, w.Z + 14, w.X, sea, w.Z);
             return;
         }
@@ -84,7 +84,7 @@ public sealed partial class Game
             if (new[] { (0, 0), (20, 0), (-20, 0), (0, 20), (0, -20), (0, -34) }.Any(d => g.SeaZoneAt(x + d.Item1, z + d.Item2) != zone) || g.AbyssReserved(x, z - 16, 6)) continue;
             var floor = g.HeightAt(x, z);
             var there = g.HeightAt(x, z - 18);
-            var up = Math.Min(sea - 2, Math.Max(floor, there) + 9);
+            var up = Math.Min(sea - 2, Math.Max(floor, there) + (zone == SeaZone.Varech ? 17 : 9));
             From(x + 0.5, up, z + 0.5, x, there + 3, z - 18);
             return;
         }

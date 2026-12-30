@@ -83,12 +83,14 @@ public static partial class Creatures
         {
             var t = i / 16f;
             var a = -0.5f + t * MathF.Tau * 1.25f;
-            var radius = 0.5f * (1 - t * 0.82f);
-            var size = 0.56f * (1 - t * 0.72f);
+            var radius = 0.56f * (1 - t * 0.78f);
+            var size = 0.46f * (1 - t * 0.68f);
             var k = i;
-            m.Box(Limb.Body, At(0, 0.8f + MathF.Sin(a) * radius, 0.1f + MathF.Cos(a) * radius), At(size * 0.86f - i * 0.003f, size, size),
-                px => (px.X + k * 3) % 7 < 2 ? Brown : (px.Y + px.X / 3) % 5 == 0 ? Amber : (Paint)Cream);
+            // De larges bandes, un anneau sur deux, pour que la spirale se lise de loin ; le flanc se creuse au centre.
+            m.Box(Limb.Body, At(0, 0.8f + MathF.Sin(a) * radius, 0.1f + MathF.Cos(a) * radius), At(0.5f - i * 0.022f, size, size),
+                px => px.X == 0 || px.Y == 0 ? Brown : k % 3 == 0 ? Amber : (Paint)Cream);
         }
+        m.Box(Limb.Body, At(0, 0.8f, 0.1f), At(0.12f, 0.42f, 0.42f), px => (px.X + px.Y) % 3 == 0 ? Amber : (Paint)Brown);
         m.Box(Limb.Body, At(0, 0.8f, 0.1f), At(0.34f, 0.1f, 0.1f), Shine(0xFFF0D0));
         // La tête, l'œil et la couronne de filaments.
         Pivot(m, At(0, 0.55f, -0.3f), Limb.Head);

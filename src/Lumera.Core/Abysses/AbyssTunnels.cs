@@ -53,7 +53,7 @@ public sealed partial class TerrainGenerator
                 low = Math.Min(low, h + 1);
             }
             // Sur un fond assez égal : un dôme perché sur un haut socle aurait l'air d'un donjon.
-            if (!fits || floor - low > 7 || floor + SeaStation.Rise + 3 > WorldConst.SeaLevel || Lake(x, z) > 0.2) continue;
+            if (!fits || floor - low > 7 || floor + SeaStation.Rise + 3 > WorldConst.SeaLevel || Lake(x, z) > 0.2 || NearStack(x, z, 14)) continue;
             return new SeaStation(x, floor, z, r);
         }
         return null;
@@ -74,7 +74,7 @@ public sealed partial class TerrainGenerator
             for (var dx = -5; dx <= 6; dx++)
                 floor = Math.Max(floor, HeightAt(x + dx, z + dz) + 1);
             if (floor + 7 > WorldConst.SeaLevel || floor - HeightAt(x, z) > 4) return null;
-            return NearStation(x, z, 24) || NearGallery(x, z, 10) ? null : new SeaRefuge(x, floor, z, r);
+            return NearStation(x, z, 24) || NearGallery(x, z, 10) || NearStack(x, z, 8) ? null : new SeaRefuge(x, floor, z, r);
         });
     }
 
@@ -167,7 +167,7 @@ public sealed partial class TerrainGenerator
     public bool AbyssReserved(int x, int z, int margin)
     {
         if (!HasAbysses || !Options.Structures) return false;
-        if (NearStation(x, z, 13 + margin) || NearGallery(x, z, 3 + margin)) return true;
+        if (NearStation(x, z, 13 + margin) || NearGallery(x, z, 3 + margin) || NearStack(x, z, margin)) return true;
         for (var j = CellOf(z - margin - 8, RefugeCell); j <= CellOf(z + margin + 8, RefugeCell); j++)
         for (var i = CellOf(x - margin - 8, RefugeCell); i <= CellOf(x + margin + 8, RefugeCell); i++)
             if (RefugeIn(i, j) is { } f && Math.Abs(f.X - x) <= 7 + margin && Math.Abs(f.Z - z) <= 7 + margin) return true;

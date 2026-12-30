@@ -93,8 +93,8 @@ public static class MonumentSurvey
         Progress = $"Comptage des monuments : 0 monde sur {Seeds.Length}…";
         Parallel.For(0, Seeds.Length, i =>
         {
-            // Relief 2 : celui des nouveaux mondes.
-            var generator = new TerrainGenerator(Seeds[i], 2);
+            // Le relief des nouveaux mondes.
+            var generator = new TerrainGenerator(Seeds[i], TerrainGenerator.SeaRelief);
             var sites = generator.MonumentSites(-Half, -Half, Half, Half).ToList();
             var area = Enum.GetValues<Surface>().ToDictionary(s => s, _ => 0);
             for (var z = -Half + AreaStep / 2; z < Half; z += AreaStep)

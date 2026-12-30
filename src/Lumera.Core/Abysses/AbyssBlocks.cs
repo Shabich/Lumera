@@ -6,6 +6,18 @@ namespace Lumera.Core;
 /// </summary>
 public static class Abysses
 {
+    // Cinq tubes de hauteurs différentes, comme un petit orgue.
+    private static readonly Box[] Organ =
+    [
+        new(0.10f, 0, 0.14f, 0.34f, 0.62f, 0.38f), new(0.38f, 0, 0.30f, 0.64f, 0.95f, 0.56f), new(0.68f, 0, 0.16f, 0.88f, 0.44f, 0.36f),
+        new(0.18f, 0, 0.60f, 0.40f, 0.40f, 0.82f), new(0.62f, 0, 0.62f, 0.86f, 0.74f, 0.86f),
+    ];
+    // Une perle ronde, faite de trois boîtes croisées.
+    private static readonly Box[] Pearl =
+    [
+        new(0.12f, 0.12f, 0.24f, 0.88f, 0.76f, 0.76f), new(0.24f, 0.12f, 0.12f, 0.76f, 0.76f, 0.88f), new(0.24f, 0, 0.24f, 0.76f, 0.88f, 0.76f),
+    ];
+
     public const int FirstId = 500, EndId = 530;
 
     public static bool Is(Block b) => (int)b >= FirstId && (int)b < EndId;
@@ -39,12 +51,12 @@ public static class Abysses
         yield return Cube(Block.BulbeVarech, "Bulbe-lanterne", "La vessie lumineuse du varech géant.", Tile.BulbeVarech, 9);
         yield return Cube(Block.CorailCerveau, "Corail-cerveau", "De lents méandres de pierre vivante.", Tile.CorailCerveau);
         yield return Cube(Block.CorailLueur, "Corail-lueur", "Un corail qui éclaire les forêts des fonds.", Tile.CorailLueur, 8);
-        yield return new(Block.CorailTube, "Corail en orgue", "Des tubes dressés comme un petit orgue.", Shape.Boxes, false, false, true,
-            Tile.CorailTube, Tile.CorailTube, Tile.CorailTube);
+        yield return new BlockInfo(Block.CorailTube, "Corail en orgue", "Des tubes dressés comme un petit orgue.", Shape.Boxes, false, false, true,
+            Tile.CorailTube, Tile.CorailTube, Tile.CorailTube) { Shapes = Organ };
         yield return Cube(Block.Nacre, "Nacre", "La chair pâle des coquilles géantes.", Tile.Nacre);
         yield return Cube(Block.NacreRose, "Nacre rose", "Le creux des coquilles géantes.", Tile.NacreRose);
-        yield return new(Block.PerleGeante, "Perle géante", "Née au creux d'un bénitier géant : on la récolte, elle éclaire.", Shape.Boxes,
-            false, false, true, Tile.PerleGeante, Tile.PerleGeante, Tile.PerleGeante) { Light = 10 };
+        yield return new BlockInfo(Block.PerleGeante, "Perle géante", "Née au creux d'un bénitier géant : on la récolte, elle éclaire.", Shape.Boxes,
+            false, false, true, Tile.PerleGeante, Tile.PerleGeante, Tile.PerleGeante) { Light = 10, Shapes = Pearl };
         yield return Cube(Block.PaveNacre, "Pavé de nacre", "Le sol des galeries des fonds.", Tile.PaveNacre);
         yield return Cube(Block.BriqueAbysse, "Brique des abysses", "La maçonnerie sombre des bâtisseurs des fonds.", Tile.BriqueAbysse);
         yield return new(Block.VerreDesFonds, "Verre des fonds", "Un verre épais et clair, fait pour les galeries sous la mer.", Shape.Cube,

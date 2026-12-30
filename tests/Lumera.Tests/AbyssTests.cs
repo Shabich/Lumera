@@ -164,6 +164,47 @@ public sealed class AbyssTests(ITestOutputHelper output)
         Assert.True(shallow > 0 && mid > 0 && deep > 0);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    public void LesAbyssesSePeuplentDansLEau(long seed)
+    {
+        var folder = Directory.CreateTempSubdirectory("lumera-abysses-").FullName;
+        try
+        {
+            var world = new World(seed, WorldStorage.OpenOrCreate(folder, seed));
+            Assert.True(world.Generator.Relief >= TerrainGenerator.SeaRelief);
+            var s = Spiral<SeaStation>(world.Generator.StationIn, 14).First();
+            for (var cz = -5; cz <= 5; cz++)
+            for (var cx = -5; cx <= 5; cx++)
+                world.GetBlock(new BlockPos(s.X + cx * 16, 1, s.Z + cz * 16));
+            var life = new Wildlife(new Random(4));
+            var me = new Presence(0, s.X, s.Floor + 1, s.Z, 0);
+            for (var i = 0; i < 2400; i++) life.Update(world, [me], false, 0.05);
+            var deep = life.All.Where(c => Wildlife.Homes.TryGetValue(c.Species, out var h) && h.Land == Land.Abyss).ToList();
+            output.WriteLine($"graine {seed} : {string.Join(", ", deep.Select(c => c.Species))}");
+            Assert.True(deep.Select(c => c.Species).Distinct().Count() >= 3);
+            Assert.All(deep, c => Assert.False(Blocks.IsSolid(world.GetBlock(
+                new BlockPos((int)Math.Floor(c.X), (int)Math.Floor(c.Y + 0.5), (int)Math.Floor(c.Z)))), $"{c.Species} dans la roche"));
+        }
+        finally { Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public void LaGaleriePeutRebatirChaqueConstructionDesFonds()
+    {
+        var g = Sea(1);
+        var sites = g.MonumentSites(-1600, -1600, 1600, 1600).Where(m => m.Kind >= MonumentKind.StationAbysses)
+            .GroupBy(m => m.Kind).Select(k => k.First()).ToList();
+        Assert.Equal(7, sites.Count);
+        Assert.All(sites, m =>
+        {
+            var blocks = g.Blueprint(m);
+            output.WriteLine($"{m.Kind} : {blocks.Count} blocs");
+            Assert.True(blocks.Count > 60, $"{m.Kind} : {blocks.Count} blocs");
+        });
+    }
+
     [Fact]
     public void LesMondesDAvantNOntNiAbyssesNiMerCreusee()
     {

@@ -67,7 +67,7 @@ public sealed partial class TerrainGenerator
             if (high - low > (depth >= 13 ? 7 : 9)) continue;
             // Le grand mât doit sortir de l'eau : il ne s'échoue pas trop profond.
             if (kind == WreckKind.GrandMat && depth > 30) kind = WreckKind.Galion;
-            if (NearStation(x, z, 34) || NearGallery(x, z, 18)) continue;
+            if (NearStation(x, z, 34) || NearGallery(x, z, 18) || NearStack(x, z, 10)) continue;
             if (InVillage(x, z) || NearShrine(x, z, 30) || NearRare(x, z, 30)) continue;
             var refuge = false;
             for (var j = CellOf(z - 26, RefugeCell); j <= CellOf(z + 26, RefugeCell) && !refuge; j++)

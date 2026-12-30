@@ -90,7 +90,7 @@ public sealed partial class TerrainGenerator
                 if (reef > 39000)
                 {
                     // Des mamelons de corail, jamais à fleur d'eau.
-                    var rise = Math.Min((reef - 39000) / 3000 + (int)((h >> 16) % 2), Math.Max(0, depth - 4));
+                    var rise = AbyssReserved(wx, wz, 2) ? 0 : Math.Min((reef - 39000) / 3000 + (int)((h >> 16) % 2), Math.Max(0, depth - 4));
                     for (var k = 1; k <= rise; k++)
                         Plant((Noise.Hash(Seed + 312, wx, k, wz) % 31) switch { 0 => Block.CorailLueur, < 11 => Block.CorailCerveau, < 14 => Block.NacreRose, _ => Block.Recif }, k);
                     if (h % 100 < 72) Plant(CoralPlants[(h >> 20) % CoralPlants.Length], rise + 1);
