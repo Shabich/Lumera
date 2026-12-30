@@ -86,6 +86,10 @@ public abstract class Session : IDisposable
 
     protected void OnShared(ChunkPos p) => ChunkShared?.Invoke(p);
 
+    /// <summary>Après une séparation, l'autre partie l'emporte sur ce chunk : nos gestes dessus sont à annuler.</summary>
+    public event Action<ChunkPos>? Overruled;
+    protected void OnOverruled(ChunkPos p) => Overruled?.Invoke(p);
+
     protected void OnBlock(BlockPos p) => BlockChanged?.Invoke(p);
     protected void OnChunk(ChunkPos p) => ChunkReplaced?.Invoke(p);
     protected void OnNotice(string text) => Notice?.Invoke(text);

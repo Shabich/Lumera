@@ -199,7 +199,8 @@ public sealed class World
         return stack;
     }
 
-    private void Touch(ChunkPos pos)
+    /// <summary>Notre version de ce chunk devient la plus récente.</summary>
+    public void Touch(ChunkPos pos)
     {
         var chunk = GetOrCreate(pos);
         chunk.ModifiedUtcMs = Math.Max(_clock(), chunk.ModifiedUtcMs + 1);

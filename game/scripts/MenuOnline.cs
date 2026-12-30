@@ -51,7 +51,7 @@ public sealed partial class Main
     private void CloseOnline()
     {
         if (_online is null) return;
-        _game?.Session?.Dispose();
+        CloseRelay();
         _online.Online.Dispose();
         Lumera.Eos.EosService.Shutdown();
     }
@@ -69,6 +69,7 @@ public sealed partial class Main
         friends.MyName = _playerName;
         var host = _game?.Session as HostSession;
         friends.Open = host is not null;
+        friends.Extra = () => _relay?.Card() ?? [];
         // Qui peut entrer chez nous : les membres de ce monde et nos amis, seulement quand la partie est ouverte.
         _online.Door.Allowed = host is null ? null : key => host.Members.Contains(key) || friends.IsFriend(key);
         if (host is null) _listening = null;

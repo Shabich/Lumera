@@ -325,6 +325,7 @@ public sealed partial class Game : Node3D
         _bag.Slots[index] = null;
         if (Session is ClientSession client)
         {
+            NoteDeed(p.Chunk, stack.Item, -stack.Count, stack.Wear, stack.Enchant);
             client.Deposit(p, stack.Item, stack.Count, stack.Wear, stack.Enchant);
             _hud.Refresh();
             return;
@@ -336,7 +337,7 @@ public sealed partial class Game : Node3D
 
     private void NoteChest(BlockPos p, int item, int delta, int wear, int enchant)
     {
-        if (Session is not { Connected: true } && delta != 0) _bag.Note(p.Chunk, item, delta, wear, enchant);
+        NoteDeed(p.Chunk, item, delta, wear, enchant);
         (Session as HostSession)?.LocalChest(p);
         _hud.Refresh();
     }
@@ -347,7 +348,11 @@ public sealed partial class Game : Node3D
     {
         var lost = _bag.Add(item, count, wear, enchant);
         // Sac plein : retour dans le coffre ouvert, sinon mis de côté jusqu'à ce qu'il y ait de la place.
-        if (lost > 0 && _chest is { } p && Session is ClientSession client) client.Deposit(p, item, lost, wear, enchant);
+        if (lost > 0 && _chest is { } p && Session is ClientSession { Ended: null } client)
+        {
+            NoteDeed(p.Chunk, item, -lost, wear, enchant);
+            client.Deposit(p, item, lost, wear, enchant);
+        }
         else if (lost > 0)
         {
             _bag.Keep(item, lost, wear, enchant);
@@ -482,6 +487,49 @@ public sealed partial class Game : Node3D
 
     private int Held => _bag.Slots[_slot]?.Item ?? 0;
 
+    /// <summary>Une autre partie du même monde existe peut-être (voir <see cref="Relay.Provisional"/>).</summary>
+    public Func<bool>? Provisional { get; set; }
+
+    private bool _frozen;
+    /// <summary>L'hôte change : on peut marcher et regarder, mais ne rien poser ni prendre.</summary>
+    public bool Frozen
+    {
+        get => _frozen;
+        set
+        {
+            if (value && !_frozen)
+            {
+                StopMining();
+                LowerArms();
+                if (_hud.PanelOpen && !Paused) ToggleInventory();
+            }
+            _frozen = value;
+        }
+    }
+
+    public void StartSplit() => _bag.StartSplit();
+
+    /// <summary>La partie continue avec une autre session : les autres veilleurs sont à redessiner.</summary>
+    public void Rejoin(Session session)
+    {
+        foreach (var (id, avatar) in _avatars.ToArray())
+        {
+            avatar.QueueFree();
+            ForgetOther(id);
+        }
+        _avatars.Clear();
+        _seated.Clear();
+        Join(session);
+    }
+
+    /// <summary>Note un geste sur un chunk, au cas où la fusion l'annulerait.</summary>
+    private void NoteDeed(ChunkPos chunk, int item, int delta, int wear = 0, int enchant = 0)
+    {
+        if (delta == 0) return;
+        if (Session is not { Connected: true }) _bag.Note(chunk, item, delta, wear, enchant);
+        else if (Provisional?.Invoke() == true) _bag.NoteSplit(chunk, item, delta, wear, enchant);
+    }
+
     public void Join(Session session)
     {
         Session = session;
@@ -507,7 +555,16 @@ public sealed partial class Game : Node3D
         session.ChunkShared += _bag.Share;
         session.Received += Receive;
         if (session is HostSession hosting) hosting.Slept += () => Time = 0.27;
-        if (session is ClientSession joined) joined.Refused += Undo;
+        if (session is ClientSession joined)
+        {
+            joined.Refused += Undo;
+            joined.Withdrawn += (p, s) => NoteDeed(p.Chunk, s.Item, s.Count, s.Wear, s.Enchant);
+        }
+        session.Overruled += p =>
+        {
+            _bag.Overrule(p);
+            _hud.Refresh();
+        };
         session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
         session.Notice += text => _hud.Announce(text);
         session.Chatted += _hud.Chat.Add;
@@ -946,7 +1003,7 @@ public sealed partial class Game : Node3D
         Live(delta);
 
         _actionCooldown -= delta;
-        if (Pointer.Mode != Input.MouseModeEnum.Captured)
+        if (Frozen || Pointer.Mode != Input.MouseModeEnum.Captured)
         {
             LowerArms();
             return;
@@ -1144,7 +1201,7 @@ public sealed partial class Game : Node3D
     {
         var lost = _bag.Add(item, count);
         if (lost > 0) _hud.Announce("Ton sac est plein.");
-        if (Session is not { Connected: true } && count > lost) _bag.Note(chunk, item, count - lost);
+        if (count > lost) NoteDeed(chunk, item, count - lost);
         _hud.Refresh();
     }
 
@@ -1153,7 +1210,7 @@ public sealed partial class Game : Node3D
         if (Creative) return;
         var stack = _bag.Slots[_slot]!;
         _bag.Slots[_slot] = stack.Count > 1 ? stack with { Count = stack.Count - 1 } : null;
-        if (Session is not { Connected: true }) _bag.Note(chunk, stack.Item, -1);
+        NoteDeed(chunk, stack.Item, -1);
         _sounds.Play(Sound.Poser);
         _hud.Refresh();
     }
@@ -1389,6 +1446,8 @@ public sealed partial class Game : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (Paused || _hud.Chat.IsOpen || Writing) return;
+        // Pendant la relève, seul le regard répond.
+        if (Frozen && e is not InputEventMouseMotion) return;
         if (!_hud.PanelOpen && e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Enter or Key.KpEnter })
         {
             OpenChat();

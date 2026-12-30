@@ -171,25 +171,47 @@ public sealed class Bag
     /// <summary>Une recette apparaît dans le livre dès qu'on a eu l'un de ses ingrédients.</summary>
     public bool Knows(Recipe recipe) => recipe.Needs.Any(n => Discovered.Contains(n.Item));
 
+    /// <summary>
+    /// Les gestes faits pendant que deux parties du même monde ont pu exister : annulés seulement si, au
+    /// retour, l'hôte dit que sa version du chunk l'emporte. Gardés le temps de la partie.
+    /// </summary>
+    private readonly Dictionary<ChunkPos, Dictionary<int, int>> _split = [];
+    private readonly Dictionary<ChunkPos, List<Stack>> _splitLent = [];
+
     /// <summary>Note un changement fait hors connexion : +1 récolté, -1 posé.</summary>
-    public void Note(ChunkPos chunk, int item, int delta, int wear = 0, int enchant = 0)
+    public void Note(ChunkPos chunk, int item, int delta, int wear = 0, int enchant = 0) =>
+        Note(Ledger, Lent, chunk, item, delta, wear, enchant);
+
+    /// <summary>Le même, en ligne, quand une autre partie tient peut-être le même monde.</summary>
+    public void NoteSplit(ChunkPos chunk, int item, int delta, int wear = 0, int enchant = 0) =>
+        Note(_split, _splitLent, chunk, item, delta, wear, enchant);
+
+    /// <summary>Une nouvelle séparation commence : les gestes d'avant sont communs à tous.</summary>
+    public void StartSplit()
+    {
+        _split.Clear();
+        _splitLent.Clear();
+    }
+
+    private static void Note(Dictionary<ChunkPos, Dictionary<int, int>> ledger, Dictionary<ChunkPos, List<Stack>> lending,
+        ChunkPos chunk, int item, int delta, int wear, int enchant)
     {
         if (delta < 0 && (wear > 0 || enchant != 0))
         {
-            if (!Lent.TryGetValue(chunk, out var lent)) Lent[chunk] = lent = [];
+            if (!lending.TryGetValue(chunk, out var lent)) lending[chunk] = lent = [];
             lent.Add(new Stack(item, 1, wear, enchant));
         }
-        else if (delta > 0 && Lent.TryGetValue(chunk, out var back))
+        else if (delta > 0 && lending.TryGetValue(chunk, out var back))
         {
             var found = back.FindIndex(s => s.Item == item && s.Wear == wear && s.Enchant == enchant);
             if (found >= 0) back.RemoveAt(found);
         }
-        if (!Ledger.TryGetValue(chunk, out var entry)) Ledger[chunk] = entry = [];
+        if (!ledger.TryGetValue(chunk, out var entry)) ledger[chunk] = entry = [];
         entry[item] = entry.GetValueOrDefault(item) + delta;
         if (entry[item] == 0) entry.Remove(item);
         if (entry.Count > 0) return;
-        Ledger.Remove(chunk);
-        Lent.Remove(chunk);
+        ledger.Remove(chunk);
+        lending.Remove(chunk);
     }
 
     /// <summary>Le chunk est désormais commun aux deux copies : rien à annuler.</summary>
@@ -200,10 +222,15 @@ public sealed class Bag
     }
 
     /// <summary>La version d'un autre remplace la nôtre : on annule nos effets sur l'inventaire.</summary>
-    public void Revert(ChunkPos chunk)
+    public void Revert(ChunkPos chunk) => Undo(Ledger, Lent, chunk);
+
+    /// <summary>L'autre partie l'emporte sur ce chunk : on annule ce qu'on y a fait pendant la séparation.</summary>
+    public void Overrule(ChunkPos chunk) => Undo(_split, _splitLent, chunk);
+
+    private void Undo(Dictionary<ChunkPos, Dictionary<int, int>> ledger, Dictionary<ChunkPos, List<Stack>> lending, ChunkPos chunk)
     {
-        if (!Ledger.Remove(chunk, out var entry)) return;
-        Lent.Remove(chunk, out var lent);
+        if (!ledger.Remove(chunk, out var entry)) return;
+        lending.Remove(chunk, out var lent);
         foreach (var (item, delta) in entry)
         {
             if (delta > 0)

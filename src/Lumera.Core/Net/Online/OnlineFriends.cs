@@ -70,6 +70,8 @@ public sealed class OnlineFriends
     public string MyName { get; set; } = "";
     /// <summary>Notre partie est ouverte.</summary>
     public bool Open { get; set; }
+    /// <summary>Ce que la partie ouverte ajoute à la fiche (voir <see cref="Relay.Card"/>).</summary>
+    public Func<Dictionary<string, string>>? Extra { get; set; }
     public IReadOnlyList<OnlineFriend> All => _friends;
     /// <summary>Augmente à chaque changement visible : l'écran sait qu'il faut se redessiner.</summary>
     public int Revision { get; private set; }
@@ -139,6 +141,8 @@ public sealed class OnlineFriends
         };
         foreach (var (key, value) in Badge(userId)) card[key] = value;
         if (Open) Split(card, "INV", string.Concat(_invited.Order()));
+        if (Open && Extra is { } extra)
+            foreach (var (key, value) in extra()) card[key] = value;
         return card;
     }
 
