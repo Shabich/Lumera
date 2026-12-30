@@ -117,6 +117,7 @@ public enum Block : ushort
     RelaisEcho = 167,
     PontDeLumiere = 179,
     LanterneEteinte = 200,
+    AutelDorrun = 201,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -250,6 +251,8 @@ public static class Blocks
         Shaped(Block.Lit, "Lit de veilleur", "Clic droit : ton rêve te ramènera ici.", Tile.LitDessus),
         new(Block.Autel, "Autel des veilleurs", "Clic droit : il enseigne un don. Incassable.",
             Shape.Boxes, true, false, false, Tile.Autel, Tile.Autel, Tile.Autel),
+        new(Block.AutelDorrun, "Autel de Dorrun", "Clic droit : le Dormeur de pierre enchante contre une offrande. Incassable.",
+            Shape.Boxes, true, false, false, Tile.Autel, Tile.Autel, Tile.Autel),
         new(Block.Lueur, "Flamme de clarté", "Née du don de Clarté ; éclaire la nuit.",
             Shape.Boxes, false, false, true, Tile.Lueur, Tile.Lueur, Tile.Lueur),
         Cube(Block.TroncVoute, "Bois de voûte", "Arbres colossaux de la jungle ; arme la cape de veilleur.",
@@ -351,7 +354,7 @@ public static class Blocks
         Block.Table => TableBoxes,
         Block.Chaise => ChairBoxes,
         Block.Lit => BedBoxes,
-        Block.Autel => AltarBoxes,
+        Block.Autel or Block.AutelDorrun => AltarBoxes,
         Block.Lueur => GlowBoxes,
         Block.LanternePerdue => GlowBoxes,
         Block.Nenuphar => LilyBoxes,
