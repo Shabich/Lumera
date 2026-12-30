@@ -392,3 +392,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Correction de mes mesures : --vivants laissait le jeu en pause (aucun animal). Avec --alive, en plein écran (3440x1440), distance 12 : 101 à 130 images par seconde, pire 1 % de 68 à 120.
 - Version 0.36.0 publiée (exportée, lancée sur une copie d'ancien monde et sur un monde neuf, sans erreur).
 - Chasse aux bugs : rechargement à bord, recul contre une cloison, butin volé perdu en quittant, monture volante emportée, grappin à travers la coque, compagnon laissé derrière. Restent (mineurs) : frapper à travers une cloison de navire, vue de derrière à travers la coque, invité qui rejoint un hôte à bord.
+- Jeu à plusieurs : compression des chunks bien plus rapide, écriture sur disque à côté, messages et envois limités par image. Banc de mesure à 7 amis sur une seule machine : image de l'hôte de 13 ms à moins de 1 ms en moyenne (pire 56 ms à 7 ms). Pas essayé avec deux machines.
