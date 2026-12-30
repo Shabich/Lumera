@@ -38,6 +38,10 @@ public sealed partial class TerrainGenerator
                 if (h > WorldConst.SeaLevel + 9) return null;
                 if (h < WorldConst.SeaLevel) water++;
             }
+            // Ni grande muraille de roche à l'horizon proche : la Mère doit dominer le paysage.
+            for (var dz = -160; dz <= 160; dz += 40)
+            for (var dx = -160; dx <= 160; dx += 40)
+                if (g.NaturalHeight(x + dx, z + dz) > WorldConst.SeaLevel + 34) return null;
             // Le dallage un bloc au-dessus de la surface.
             return (x, WorldConst.SeaLevel + 1, z, water);
         }

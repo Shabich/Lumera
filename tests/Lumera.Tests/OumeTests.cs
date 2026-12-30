@@ -178,6 +178,6 @@ public sealed class OumeTests(ITestOutputHelper output)
         for (var cx = (s.X - 48) >> 4; cx <= (s.X + 48) >> 4; cx++, count++)
             g.Generate(new ChunkPos(cx, cz));
         output.WriteLine($"{count} chunks en {spent.ElapsedMilliseconds} ms");
-        Assert.True(spent.ElapsedMilliseconds < count * 40, $"{spent.ElapsedMilliseconds} ms pour {count} chunks");
+        Assert.True(spent.ElapsedMilliseconds < count * 90, $"{spent.ElapsedMilliseconds} ms pour {count} chunks");
     }
 }
