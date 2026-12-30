@@ -328,7 +328,10 @@ public sealed partial class TerrainGenerator
                     if (!castle) return rib ? Block.TroncSombre : null;
                     if ((int)Math.Round(y) == h.Depth + 2 && ((int)Math.Round(u) & 1) == 0) return Block.VerreDesFonds;
                 }
-                return Math.Abs(y - h.Depth) < 0.5 ? Block.TroncSombre : Block.BoisEpave;
+                // Des sabords ouverts, et des préceintes claires et sombres qui soulignent les flancs.
+                if (h.Depth > 4 && (int)Math.Round(y) == h.Depth - 2 && ((int)Math.Round(u) + 60) % 5 == 2) return null;
+                if (Math.Abs(y - h.Depth) < 0.5) return Block.TroncSombre;
+                return ((int)Math.Round(y) - h.Depth + 60) % 3 == 0 ? Block.Planches : Block.BoisEpave;
             }
             var deck = Math.Abs(y - h.Depth) < 0.5 || castle && Math.Abs(y - rail) < 0.5 || Math.Abs(y - h.Depth * 0.5) < 0.5 && h.Depth > 4 && seed < 26000;
             // Le pont est percé, et l'écoutille reste ouverte.
