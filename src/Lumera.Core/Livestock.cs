@@ -37,9 +37,15 @@ public sealed class Livestock
 
     public bool Put(FarmAnimal animal)
     {
+        if (!Keep(animal)) return false;
+        Save();
+        return true;
+    }
+
+    private bool Keep(FarmAnimal animal)
+    {
         if (!IsValid(animal) || (Full && !_all.ContainsKey(animal.Id))) return false;
         _all[animal.Id] = animal;
-        Save();
         return true;
     }
 
@@ -47,9 +53,12 @@ public sealed class Livestock
     public void Merge(IEnumerable<FarmAnimal> others)
     {
         var limit = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 4 * 60 * 1000;
+        var changed = false;
         foreach (var a in others)
             if (a.UpdatedUtcMs <= limit && (Find(a.Id) is not { } mine || a.UpdatedUtcMs > mine.UpdatedUtcMs))
-                Put(a);
+                changed |= Keep(a);
+        // Le fichier n'est écrit qu'une fois, pas une fois par animal.
+        if (changed) Save();
     }
 
     private void Save()

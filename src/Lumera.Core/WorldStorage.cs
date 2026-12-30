@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Text.Json;
 
@@ -76,13 +77,65 @@ public sealed class WorldStorage
 
     private string ChunkPath(ChunkPos p) => Path.Combine(_root, "chunks", $"c.{p.X}.{p.Z}.lmc");
 
-    public void Save(Chunk chunk) => WriteAtomic(ChunkPath(chunk.Pos), ChunkCodec.Encode(chunk));
+    // Forcer l'écriture sur le disque prend plusieurs millisecondes par fichier : les chunks attendent ici
+    // qu'un fil secondaire les écrive. « Load » regarde d'abord dans cette file.
+    private readonly ConcurrentDictionary<ChunkPos, byte[]> _pending = new();
+    private readonly object _writing = new();
+    private int _writer;
+
+    public void Save(Chunk chunk)
+    {
+        _pending[chunk.Pos] = ChunkCodec.Encode(chunk);
+        Flush();
+    }
+
+    /// <summary>Copie le chunk tout de suite et l'écrit un peu après, sans faire attendre le jeu.</summary>
+    public void Queue(Chunk chunk)
+    {
+        _pending[chunk.Pos] = ChunkCodec.Encode(chunk);
+        if (Interlocked.Exchange(ref _writer, 1) == 1) return;
+        Task.Run(() =>
+        {
+            do
+            {
+                try { Flush(); }
+                // Le chunk reste dans la file : la prochaine sauvegarde réessaie et signalera l'erreur.
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    _writer = 0;
+                    return;
+                }
+                _writer = 0;
+            } while (!_pending.IsEmpty && Interlocked.Exchange(ref _writer, 1) == 0);
+        });
+    }
+
+    /// <summary>Écrit tout ce qui attend encore ; au retour, c'est sur le disque.</summary>
+    public void Flush()
+    {
+        // Un seul fil écrit à la fois ; on rend la main entre deux fichiers.
+        foreach (var pos in _pending.Keys)
+            lock (_writing)
+                if (_pending.TryGetValue(pos, out var data))
+                {
+                    WriteAtomic(ChunkPath(pos), data);
+                    // Une version plus récente arrivée entre-temps reste dans la file.
+                    _pending.TryRemove(KeyValuePair.Create(pos, data));
+                }
+    }
+
+    /// <summary>Vrai si ce chunk a une version sauvegardée.</summary>
+    public bool Has(ChunkPos pos) => _pending.ContainsKey(pos) || File.Exists(ChunkPath(pos));
 
     public Chunk? Load(ChunkPos pos)
     {
         var path = ChunkPath(pos);
-        if (!File.Exists(path)) return null;
-        var chunk = ChunkCodec.Decode(File.ReadAllBytes(path));
+        if (!_pending.TryGetValue(pos, out var data))
+        {
+            if (!File.Exists(path)) return null;
+            data = File.ReadAllBytes(path);
+        }
+        var chunk = ChunkCodec.Decode(data);
         if (chunk.Pos != pos) throw new InvalidDataException($"Le fichier {path} contient un autre chunk.");
         return chunk;
     }
@@ -90,6 +143,7 @@ public sealed class WorldStorage
     /// <summary>Chunks sauvegardés et date de leur dernière modification (lue dans l'en-tête seul).</summary>
     public IEnumerable<(ChunkPos Pos, long Modified)> SavedChunks()
     {
+        Flush();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(_root, "chunks"), "c.*.lmc"))
         {
             var parts = Path.GetFileName(file).Split('.');
@@ -106,6 +160,7 @@ public sealed class WorldStorage
     /// <summary>Copie de secours de tout le monde, à côté du dossier des mondes. Garde les 5 dernières.</summary>
     public string Backup()
     {
+        Flush();
         var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(_root))!;
         var folder = Path.Combine(Path.GetDirectoryName(parent) ?? parent, "backups", Path.GetFileName(_root));
         var target = Path.Combine(folder, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff"));

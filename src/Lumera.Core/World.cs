@@ -42,7 +42,8 @@ public sealed class World
 
     public void Unload(ChunkPos pos)
     {
-        if (_unsaved.Contains(pos)) SaveChunk(pos);
+        // Appelé en plein jeu : l'écriture sur le disque se fait à côté.
+        if (_unsaved.Contains(pos)) QueueChunk(pos);
         // Sans sauvegarde (invité), un chunk modifié reste en mémoire : le terrain généré ne le remplacerait pas.
         if (Storage is null && _chunks.TryGetValue(pos, out var c) && c.IsModified) return;
         _chunks.Remove(pos);
@@ -132,6 +133,10 @@ public sealed class World
         return index;
     }
 
+    /// <summary>Vrai si ce chunk porte des changements (en mémoire ou sauvegardés) : sans lire tout le monde.</summary>
+    public bool IsKept(ChunkPos pos) =>
+        _chunks.TryGetValue(pos, out var c) && c.IsModified || Storage?.Has(pos) == true;
+
     /// <summary>Sauvegarde puis copie le monde, avant qu'une fusion ne le change.</summary>
     public void Backup()
     {
@@ -187,17 +192,25 @@ public sealed class World
 
     public int UnsavedCount => _unsaved.Count;
 
+    /// <summary>Tout est sur le disque au retour (pour quitter, ou avant une copie de secours).</summary>
     public void Save()
     {
-        foreach (var pos in _unsaved.ToArray()) SaveChunk(pos);
+        SaveLater();
+        Storage?.Flush();
     }
 
-    private void SaveChunk(ChunkPos pos)
+    /// <summary>Pour la sauvegarde automatique : le jeu ne s'arrête pas le temps d'écrire.</summary>
+    public void SaveLater()
+    {
+        foreach (var pos in _unsaved.ToArray()) QueueChunk(pos);
+    }
+
+    private void QueueChunk(ChunkPos pos)
     {
         if (Storage is null) return;
         var chunk = _chunks[pos];
         chunk.Compact();
-        Storage.Save(chunk);
+        Storage.Queue(chunk);
         _unsaved.Remove(pos);
     }
 }

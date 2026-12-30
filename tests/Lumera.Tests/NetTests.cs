@@ -174,6 +174,42 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task UnChunkEnregistreMaisPasChargeArriveChezLInvite()
+    {
+        var folder = Directory.CreateTempSubdirectory("lumera-pas-charge").FullName;
+        try
+        {
+            var p = new BlockPos(2, 300, 2);
+            var before = new World(Seed, WorldStorage.OpenOrCreate(folder, Seed, newRelief: 1));
+            before.Place(p, Block.Lanterne);
+            before.Unload(p.Chunk); // écriture en arrière-plan : la relecture doit déjà la voir
+            Assert.Equal(Block.Lanterne, before.GetBlock(p));
+            before.Save();
+
+            var world = new World(Seed, WorldStorage.OpenOrCreate(folder, Seed));
+            using var host = new HostSession(world, "Hôte", "ABCD2345", IPAddress.Loopback, 0);
+            using var client = await ClientSession.ConnectAsync("127.0.0.1", host.Port, "ABCD2345", "Brume");
+            var guest = new World(Seed);
+            var attached = false;
+            var watch = Stopwatch.StartNew();
+            while (guest.Peek(p) != Block.Lanterne)
+            {
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), "délai dépassé " + client.Ended);
+                host.Poll(0.3);
+                client.Poll(0.3);
+                if (!attached && client.Welcome is not null)
+                {
+                    client.Attach(guest);
+                    attached = true;
+                }
+                Thread.Sleep(2);
+            }
+            Assert.False(world.TryGet(p.Chunk, out _)); // l'hôte n'a pas eu besoin de le charger
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
     public async Task LesModificationsVontDansLesDeuxSens()
     {
         var (client, world) = await Join();
