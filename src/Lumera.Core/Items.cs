@@ -1,6 +1,6 @@
 namespace Lumera.Core;
 
-public enum ToolKind { None, Pickaxe, Axe, Hoe, Water, Sword, Shovel, Shears }
+public enum ToolKind { None, Pickaxe, Axe, Hoe, Water, Sword, Shovel, Shears, Weapon, Ranged, Shield }
 
 /// <summary>Un objet. Les blocs gardent leur numéro ; les autres objets commencent à 1000.</summary>
 public sealed record ItemInfo(
@@ -143,6 +143,7 @@ public static class Items
         ]);
         for (var c = 0; c < Essentials.Colors; c++)
             items.Add(new(Pigment + c, $"Pigment {Essentials.ColorNames[c]}", "Sert à teindre l'enduit, la laine et le verre.", Tile.PigmentBlanc + c));
+        items.AddRange(Arms.Items());
         return items.ToDictionary(i => i.Id);
     }
 

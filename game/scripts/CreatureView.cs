@@ -20,6 +20,8 @@ public sealed partial class CreatureView : Node3D
 
     private Node3D? _item;
     private int _holding;
+    /// <summary>0 : rien ; 1 : arme bandée ; 2 : pavois levé.</summary>
+    public byte Stance;
     private static readonly StandardMaterial3D HeldPaint = Paint();
 
     /// <summary>Ce qu'un veilleur a dans la main droite ; 0 pour rien.</summary>
@@ -152,7 +154,14 @@ public sealed partial class CreatureView : Node3D
             node.Visible = Creatures.Visible(_model.Species, limb, anim);
             // Le bras qui tient quelque chose se relève un peu devant.
             var lift = limb == Limb.ArmR && _item is not null ? 0.45f : 0;
-            node.Rotation = node.Rotation.Lerp(new Vector3(pose.Pitch * (lift > 0 ? 0.4f : 1) + lift, pose.Yaw, pose.Roll), blend);
+            var wanted = new Vector3(pose.Pitch * (lift > 0 ? 0.4f : 1) + lift, pose.Yaw, pose.Roll);
+            // Le bras armé se tend pour viser, ou monte le pavois.
+            if (limb == Limb.ArmR && _item is not null && Stance != 0) wanted = new Vector3(Stance == 1 ? 1.5f : 1.0f, 0, 0);
+            node.Rotation = node.Rotation.Lerp(wanted, blend);
+            // Le pavois reste debout quel que soit l'angle du bras.
+            // Le harpon levé, lui, pointe vers l'avant.
+            if (limb == Limb.ArmR && _item is not null && (_holding == Arms.Pavois || _holding == Arms.Harpon))
+                _item.Rotation = new Vector3(_holding == Arms.Pavois || Stance == 1 ? -node.Rotation.X : 0, 0, 0);
         }
     }
 

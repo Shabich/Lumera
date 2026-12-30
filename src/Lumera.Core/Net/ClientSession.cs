@@ -274,6 +274,26 @@ public sealed class ClientSession : Session
                 // Morte : on ne la vise plus, sans attendre la prochaine liste.
                 if (died) Wild = Wild.Where(c => c.Id != hitId).ToList();
                 break;
+            case Msg.Shots:
+                var shotCount = r.ReadInt32();
+                if (shotCount is < 0 or > Wildlife.MaxShots) throw new InvalidDataException("Trop de projectiles.");
+                var flying = new List<Shot>(shotCount);
+                for (var i = 0; i < shotCount; i++)
+                {
+                    int sid = r.ReadInt32(), launched = r.ReadInt32(), owner = r.ReadInt32();
+                    float sx = r.ReadSingle(), sy = r.ReadSingle(), sz = r.ReadSingle(), vx = r.ReadSingle(), vy = r.ReadSingle(), vz = r.ReadSingle();
+                    var stuck = r.ReadBoolean();
+                    if (Arms.Of(launched) is null || !float.IsFinite(sx + sy + sz + vx + vy + vz))
+                        throw new InvalidDataException("Projectile invalide.");
+                    flying.Add(new Shot { Id = sid, Weapon = launched, Owner = owner, X = sx, Y = sy, Z = sz, VX = vx, VY = vy, VZ = vz, Stuck = stuck });
+                }
+                Shots = flying;
+                break;
+            case Msg.Stance:
+                var who = r.ReadInt32();
+                var pose = r.ReadByte();
+                if (Others.TryGetValue(who, out var posed) && pose <= 2) posed.Stance = pose;
+                break;
             case Msg.Time:
                 var time = r.ReadDouble();
                 if (double.IsFinite(time)) HostTime = Math.Abs(time % 1);
@@ -286,6 +306,15 @@ public sealed class ClientSession : Session
                 break;
         }
     }
+
+    /// <summary>Les projectiles racontés par l'hôte.</summary>
+    public IReadOnlyList<Shot> Shots { get; private set; } = [];
+
+    public void Shoot(int weapon, System.Numerics.Vector3 aim, float charge, int enchant) =>
+        _link.Send(Protocol.Build(Msg.Shoot, w => { w.Write(weapon); w.Write(aim.X); w.Write(aim.Y); w.Write(aim.Z); w.Write(charge); w.Write(enchant); }));
+
+    public override void SetStance(byte stance) =>
+        _link.Send(Protocol.Build(Msg.Stance, w => { w.Write(_id); w.Write(stance); }));
 
     /// <summary>Les coups racontés par l'hôte, à montrer (le jeu vide la liste).</summary>
     public readonly List<Blow> Blows = [];

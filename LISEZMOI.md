@@ -331,6 +331,32 @@ seul le meilleur de chaque sorte compte.
   du cuir, des plumes, des écailles ou des crocs.
 - Les **plantes-mâchoires** sont géantes : ne t'approche pas de leurs gueules.
 
+## L'arsenal
+
+Douze armes, chacune avec sa façon de se battre. Elles se fabriquent à l'établi (le livre de
+recettes les montre) ; certaines s'échangent aussi dans les villages.
+
+| Arme | Comment ça marche | Recette |
+| --- | --- | --- |
+| Arc de veilleur | garde le clic droit, relâche : une flèche part en cloche. Les flèches plantées se ramassent. | 3 bâtons, 3 lianes |
+| Harpon à liane | porte loin au contact ; clic droit maintenu puis relâché : il part, la liane le ramène | 2 bâtons, 1 lunargent, 2 lianes |
+| Dague de croc | très rapide, courte ; trois fois plus forte dans le dos | 2 crocs, 1 bâton |
+| Masse d'Orune | lente ; envoie loin et blesse les monstres autour | 6 pierres, 1 lunargent, 2 bâtons |
+| Pavois de planches | clic droit maintenu : arrête les trois quarts des coups venus de face (et le venin), mais on marche lentement | 6 planches, 1 liane |
+| Fronde kitsa | clic droit maintenu puis relâché : un galet en cloche | 3 lianes, 1 cuir |
+| Sarbacane nélis | un dard qui endort la créature 8 secondes (pas les plus grosses) ; un coup la réveille | 3 roseaux |
+| Volant aïran | il file, traverse jusqu'à 4 créatures et revient dans la main | 2 plumes, 2 pierres-plumes, 1 planche |
+| Bâton d'éclats | un trait de lumière tout droit, qui use un éclat de cristal | 2 bâtons, 3 cristaux, 1 lunargent |
+| Pot de braise | on le jette, il éclate et blesse tous les monstres autour | 1 ambre de braise, 1 champignon-phare (3 pots) |
+| Fouet de liane | longue portée ; tire la créature vers toi | 4 lianes, 1 bâton |
+| Faux des blés-lune | fauche tous les monstres devant toi | 3 pierres, 1 croc, 2 bâtons |
+
+Munitions : flèches (1 bâton, 1 plume, 1 pierre : 6), galets (1 pierre : 8), dards (1 roseau,
+1 herbe-lueur : 6), éclats (1 cristal : 8). En créatif, rien ne se dépense ni ne s'use.
+
+Les enchantements des autels : « Butin généreux » va sur les épées et toutes les armes, « Sève
+douce » sur les épées et les armes de mêlée, « Endurance » sur tout ce qui s'use.
+
 ## Les sanctuaires et les enchantements
 
 Quatre sanctuaires rares, chacun signalé par une colonne de lumière à la couleur de sa divinité. Après un
