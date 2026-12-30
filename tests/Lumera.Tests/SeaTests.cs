@@ -221,11 +221,11 @@ public sealed class RarePlaceTests
     }
 
     [Fact]
-    public void LArbreMondeLeCimetiereEtLeGolemSeConstruisent()
+    public void LArbreMondeEtLeCimetiereSeConstruisent()
     {
         var generator = new TerrainGenerator(1);
         var places = new List<TerrainGenerator.RarePlace> { generator.WorldTree };
-        foreach (var kind in new[] { RareKind.Cimetiere, RareKind.GolemMontagne })
+        foreach (var kind in new[] { RareKind.Cimetiere })
             places.Add((from z in Enumerable.Range(-4, 9)
                         from x in Enumerable.Range(-4, 9)
                         let p = generator.RareIn(x, z)

@@ -430,3 +430,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - L'eau et la lave coulent (seulement après un geste du joueur). Pas essayé à deux machines.
 - Parures visibles sur le personnage (jeu et galerie en 3D). Pas essayé à deux fenêtres.
 - Golem-montagne : abandonné à la demande de l'utilisateur (30/12), après deux essais refusés. Ne pas y revenir sans demande.
+- Monument du golem endormi retiré du jeu à la demande de l'utilisateur (la créature golem-montagne reste, pour les légendaires).

@@ -42,7 +42,6 @@ public static class MonumentSurvey
         [MonumentKind.SanctuaireSeil] = ("Sanctuaire de Séïl", "La couronne d'îles volantes, la déesse ailée et sa roue à voiles.", null),
         [MonumentKind.ArbreMonde] = ("Arbre-Monde", "L'arbre unique du monde, avec son escalier et son sanctuaire du cœur.", "arbre-monde"),
         [MonumentKind.Cimetiere] = ("Cimetière de baleines célestes", "Trois squelettes immenses, leurs crânes et leur mémorial.", null),
-        [MonumentKind.GolemMontagne] = ("Golem-montagne endormi", "Un colosse couché qu'on escalade ; on entre par la bouche jusqu'à son cœur.", null),
         [MonumentKind.Temple] = ("Temple des Veilleurs", "Un temple à degrés repris par la jungle.", null),
         [MonumentKind.Colosse] = ("Colosse du Veilleur endormi", "Une tête géante aux yeux clos, son anneau brisé et ses mains, au-dessus d'un parvis flottant.", "ruine-des-veilleurs"),
         [MonumentKind.CiteEngloutie] = ("Cité engloutie", "Un parvis, une colonnade et une rotonde au fond de la mer.", null),

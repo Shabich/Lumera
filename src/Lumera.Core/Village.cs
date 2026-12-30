@@ -93,7 +93,7 @@ public sealed partial class TerrainGenerator
 
     /// <summary>Le village de cette case de 256×256, s'il y a là assez de jungle.</summary>
     public Village? VillageIn(int vx, int vz) =>
-        // Un village au sol ne se bâtit pas sur un golem ou des ossements.
+        // Un village au sol ne se bâtit pas sur des ossements.
         VillageSite(vx, vz) is { } v && (v.People == People.Airan || !NearRare(v.X, v.Z, VillageRadius + 8)) ? v : null;
 
     private Village? VillageSite(int vx, int vz)

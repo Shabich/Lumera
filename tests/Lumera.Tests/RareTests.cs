@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
-/// <summary>Le golem endormi et le cimetière de baleines : posés à plat, et toujours les mêmes.</summary>
+/// <summary>Le cimetière de baleines : posé à plat, et toujours le même.</summary>
 public class RareTests
 {
     private static TerrainGenerator.RarePlace First(TerrainGenerator generator, RareKind kind) =>
@@ -14,8 +14,6 @@ public class RareTests
          select p).First();
 
     [Theory]
-    [InlineData(1, RareKind.GolemMontagne, 30)]
-    [InlineData(2, RareKind.GolemMontagne, 30)]
     [InlineData(1, RareKind.Cimetiere, 36)]
     [InlineData(2, RareKind.Cimetiere, 36)]
     public void LeSolEstPlatSousLeMonument(int seed, RareKind kind, int reach)
@@ -28,7 +26,6 @@ public class RareTests
     }
 
     [Theory]
-    [InlineData(RareKind.GolemMontagne)]
     [InlineData(RareKind.Cimetiere)]
     public void LeMonumentEstToujoursLeMeme(RareKind kind)
     {

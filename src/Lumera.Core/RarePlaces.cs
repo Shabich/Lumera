@@ -1,10 +1,9 @@
 namespace Lumera.Core;
 
-public enum RareKind { ArbreMonde, Cimetiere, GolemMontagne }
+public enum RareKind { ArbreMonde, Cimetiere }
 
 /// <summary>
-/// Les lieux rares : l'arbre-monde (unique), les cimetières de baleines célestes et les golems-montagnes
-/// endormis, qu'on escalade et dont on peut rejoindre le cœur. Tout en nombres entiers.
+/// Les lieux rares : l'arbre-monde (unique) et les cimetières de baleines célestes. Tout en nombres entiers.
 /// </summary>
 public sealed partial class TerrainGenerator
 {
@@ -47,28 +46,28 @@ public sealed partial class TerrainGenerator
         return true;
     }
 
-    /// <summary>Le cimetière ou le golem de cette case de 1024×1024, ou null.</summary>
+    /// <summary>Le cimetière de cette case de 1024×1024, ou null.</summary>
     public RarePlace? RareIn(int rx, int rz) =>
         _rare.TryGetValue((rx, rz), out var known) ? known : _rare.GetOrAdd((rx, rz), SearchRare(rx, rz));
 
-    /// <summary>Vrai à moins de <paramref name="margin"/> blocs du terrain d'un cimetière ou d'un golem.</summary>
+    /// <summary>Vrai à moins de <paramref name="margin"/> blocs du terrain d'un cimetière.</summary>
     private bool NearRare(int x, int z, int margin)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)RareCell);
         if (RareIn(Cell(x), Cell(z)) is not { } p) return false;
-        var reach = (p.Kind == RareKind.Cimetiere ? 56 : 40) + margin;
+        var reach = 56 + margin;
         return Math.Abs(x - p.X) < reach && Math.Abs(z - p.Z) < reach;
     }
 
     /// <summary>
     /// Le sol d'un lieu rare : plat sous le monument, puis raccordé en douceur au paysage. Sans cela
-    /// les os et les poings flotteraient d'un côté et s'enfonceraient de l'autre.
+    /// les os flotteraient d'un côté et s'enfonceraient de l'autre.
     /// </summary>
     private int RareLand(int x, int z, int height)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)RareCell);
         if (RareIn(Cell(x), Cell(z)) is not { } p) return height;
-        var (flat, edge) = p.Kind == RareKind.Cimetiere ? (62, 86) : (45, 70);
+        const int flat = 62, edge = 86;
         long dx = x - p.X, dz = z - p.Z, d2 = dx * dx + dz * dz;
         if (d2 >= (edge + 5) * (edge + 5)) return height;
         // Un bord irrégulier : la clairière ne doit pas se voir comme un cercle tracé au compas.
@@ -98,7 +97,8 @@ public sealed partial class TerrainGenerator
     {
         if (!Options.Structures) return null;
         var r = Noise.Hash(Seed + 101, rx, 0, rz);
-        var kind = r % 2 == 0 ? RareKind.Cimetiere : RareKind.GolemMontagne;
+        // Une case sur deux seulement : les cimetières restent là où ils étaient.
+        if (r % 2 != 0) return null;
         // Plusieurs essais dans la case : il faut un terrain sec et pas trop haut.
         for (var i = 0; i < 8; i++)
         {
@@ -109,7 +109,7 @@ public sealed partial class TerrainGenerator
             if (ground is <= 196 or >= 240 || Canyon(x, z) > 0.3 || Mist(x, z) > 0.3 ||
                 IsJungle(x, z, ground) || IsJungle(x + 40, z, NaturalHeight(x + 40, z)) || IsJungle(x - 40, z, NaturalHeight(x - 40, z))) continue;
             if (Math.Abs(x - WorldTree.X) < 200 && Math.Abs(z - WorldTree.Z) < 200) continue;
-            return new(kind, x, ground, z);
+            return new(RareKind.Cimetiere, x, ground, z);
         }
         return null;
     }
@@ -125,10 +125,7 @@ public sealed partial class TerrainGenerator
 
         if (Touches(WorldTree)) BuildWorldTree(chunk, ox, oz, WorldTree);
         if (RareIn(Cell(ox), Cell(oz)) is { } place && Touches(place))
-        {
-            if (place.Kind == RareKind.Cimetiere) WhaleGraveyard(chunk, ox, oz, place);
-            else SleepingGolem(chunk, ox, oz, place);
-        }
+            WhaleGraveyard(chunk, ox, oz, place);
     }
 
     /// <summary>Remplit un ellipsoïde ; le choix du bloc peut dépendre de la case (null : on ne touche pas).</summary>

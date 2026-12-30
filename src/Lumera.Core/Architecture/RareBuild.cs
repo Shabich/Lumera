@@ -105,34 +105,6 @@ public sealed partial class TerrainGenerator
         }
     }
 
-    /// <summary>Le petit autel des veilleurs sur le dos du golem, et le cœur orné.</summary>
-    private void GolemShrine(Chunk chunk, int ox, int oz, RarePlace p)
-    {
-        // Comme sur la bête : deux montants et un linteau, assez petits pour ne pas cacher la montagne.
-        var a = Plan(chunk, ox, oz, WatcherKit, p.X - 2, p.Ground + 1 + (_golem ??= Golem()).Top(-2, -5), p.Z - 5);
-        foreach (var x in new[] { -2, 2 })
-        for (var y = 0; y <= 2; y++)
-            a.Put(x, y, 0, "Colonne cannelée");
-        for (var x = -3; x <= 3; x++) a.Put(x, 3, 0, "Dalle (pierre polie)");
-        a.Put(0, 2, 0, "Lanterne suspendue");
-        a.Put(0, 0, 0, "Vasque");
-
-        // Autour du cœur, à l'intérieur.
-        var heart = Plan(chunk, ox, oz, WatcherKit, p.X, p.Ground, p.Z - 1);
-        foreach (var (x, z) in new[] { (4, 4), (-4, 4), (4, -4), (-4, -4) })
-        {
-            heart.Put(x, 1, z, "Socle de colonne");
-            for (var y = 2; y <= 6; y++) heart.Put(x, y, z, "Colonne cannelée");
-            heart.Put(x, 7, z, "Chapiteau");
-        }
-        foreach (var x in new[] { -5, 5 })
-        {
-            heart.Put(x, 1, 0, "Brasero");
-            heart.Put(x, 1, 2, "Stèle gravée", x < 0 ? Architect.E : Architect.W);
-            heart.Put(x, 1, -2, "Stèle gravée", x < 0 ? Architect.E : Architect.W);
-        }
-    }
-
     /// <summary>Le mémorial au milieu du cimetière : un cercle de stèles et de lumières.</summary>
     private void WhaleMemorial(Chunk chunk, int ox, int oz, RarePlace p)
     {

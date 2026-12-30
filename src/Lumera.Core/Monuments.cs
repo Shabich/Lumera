@@ -3,7 +3,7 @@ namespace Lumera.Core;
 /// <summary>Toutes les constructions que le monde fait apparaître.</summary>
 public enum MonumentKind
 {
-    VillageKitsa, VillageNeli, VillageOrune, VillageAiran, SanctuaireDorrun, ArbreMonde, Cimetiere, GolemMontagne,
+    VillageKitsa, VillageNeli, VillageOrune, VillageAiran, SanctuaireDorrun, ArbreMonde, Cimetiere,
     Temple, Colosse, CiteEngloutie, Observatoire, NidDragons, Mine, Bibliotheque, SanctuaireCristal, NidGuivre,
     Autel, NavireMarchand, BarquePeche, NaviresPirate, Portique, Borne, SanctuaireYshael, SanctuaireOume, SanctuaireSeil,
     StationAbysses, RefugeBulles, Galion, Barque, GrandMat, VoilierDuCiel, Nef,
@@ -86,9 +86,7 @@ public sealed partial class TerrainGenerator
 
         foreach (var (cx, cz) in Cells(RareCell))
             if (RareIn(cx, cz) is { } p && In(p.X, p.Z))
-                yield return p.Kind == RareKind.Cimetiere
-                    ? new(MonumentKind.Cimetiere, p.X, p.Ground, p.Z, RareReach, (chunk, ox, oz) => WhaleGraveyard(chunk, ox, oz, p))
-                    : new(MonumentKind.GolemMontagne, p.X, p.Ground, p.Z, RareReach, (chunk, ox, oz) => SleepingGolem(chunk, ox, oz, p));
+                yield return new(MonumentKind.Cimetiere, p.X, p.Ground, p.Z, RareReach, (chunk, ox, oz) => WhaleGraveyard(chunk, ox, oz, p));
 
         foreach (var (cx, cz) in Cells(RuinCell))
             if (RuinIn(cx, cz) is { } ruin && In(ruin.X, ruin.Z))
