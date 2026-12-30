@@ -16,6 +16,8 @@ public sealed record NetPaths(System.Net.IPAddress Listen, int Port)
     public TimeSpan Watch { get; init; } = TimeSpan.FromSeconds(5);
     /// <summary>La même chose par Internet (le service limite les recherches).</summary>
     public TimeSpan OnlineWatch { get; init; } = TimeSpan.FromSeconds(30);
+    /// <summary>Quand l'hôte juge sa liaison mauvaise et passe la main.</summary>
+    public LinkRules Link { get; init; } = new();
 }
 
 /// <summary>Ouvre une liaison vers quelqu'un, par Internet : salon du joueur, puis liaison directe.</summary>

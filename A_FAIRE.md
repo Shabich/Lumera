@@ -11,6 +11,11 @@ Rien à changer là-bas.
    - chacun ouvre « Amis » et copie son **code ami** ; chacun ajoute le code de l'autre ;
    - l'un ouvre sa partie (pause, « Ouvrir aux amis »), puis « Amis », « Inviter » ;
    - l'autre, depuis l'accueil, « Jouer avec des amis », « Rejoindre ».
+   - essayer aussi la recherche : chacun copie son **pseudo#tag** (écran « Amis »), l'autre le colle
+     dans « Chercher un ami ». Il faut la même nouvelle version des deux côtés.
+   - à trois ou plus : vérifier que la partie continue bien quand l'hôte quitte. Le changement d'hôte
+     pour mauvaise connexion n'a été essayé qu'avec des retards simulés : s'il se déclenche sans raison,
+     ou pas du tout avec un hôte à la peine, me le dire.
 2. Sur Mac, si une fenêtre demande l'accès au **trousseau** pour Lumera (ou Godot), choisir
    « Toujours autoriser ». Le jeu reste figé tant qu'on n'a pas répondu. Elle peut revenir après une mise à jour.
 3. Ne jamais mettre `config/epic.json` dans le dépôt. Les clés sont désormais **dans le jeu téléchargé**

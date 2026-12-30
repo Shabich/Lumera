@@ -253,6 +253,10 @@ public sealed class ClientSession : Session
                 }
                 else OnReceived(given.Item, given.Count, given.Wear, given.Enchant);
                 break;
+            case Msg.Ping:
+                var question = r.ReadInt32();
+                _link.Send(Protocol.Build(Msg.Pong, w => w.Write(question)));
+                break;
             case Msg.Stored:
                 if (!_storing.TryDequeue(out var stored)) throw new InvalidDataException("Rangement inattendu.");
                 var back = r.ReadBoolean() ? ReadStack(r) : null;

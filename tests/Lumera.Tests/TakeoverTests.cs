@@ -103,6 +103,14 @@ public sealed class TakeoverTests : IDisposable
 
     private World Copy(string name) => new(Seed, WorldStorage.OpenOrCreate(Path.Combine(_root, "worlds", name), Seed, _id));
 
+    private LinkRules _link = new();
+
+    /// <summary>Toute liaison est jugée mauvaise, très vite : de quoi voir l'hôte passer la main.</summary>
+    private static readonly LinkRules Failing = new()
+    {
+        PingSeconds = 0.05, Bad = -1, Good = -2, BadSeconds = 1, Warmup = 1, NoticeSeconds = 0.3,
+    };
+
     private Player New(string name, Cloud? cloud = null)
     {
         var player = new Player
@@ -113,6 +121,7 @@ public sealed class TakeoverTests : IDisposable
             {
                 Turn = TimeSpan.FromSeconds(3), OnlineTurn = TimeSpan.FromSeconds(3),
                 Watch = TimeSpan.FromMilliseconds(100), OnlineWatch = TimeSpan.FromMilliseconds(100),
+                Link = _link,
             },
         };
         if (cloud is not null)
@@ -466,6 +475,53 @@ public sealed class TakeoverTests : IDisposable
         b.Quit();
         Until(() => a.Host!.GuestCount == 0);
         Assert.Empty(a.Host!.Missing);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UneLiaisonDurablementMauvaiseFaitPasserLaMainSansRienPerdre(bool internet)
+    {
+        _link = Failing;
+        var cloud = internet ? new Cloud() : null;
+        var a = Host("Aube", cloud);
+        var b = internet ? JoinOnline(a, "Brume", cloud!) : Join(a, "Brume");
+        var c = internet ? JoinOnline(a, "Cime", cloud!) : Join(a, "Cime");
+        Assert.True(a.World.Place(Chest, Block.Coffre));
+        a.World.Deposit(Chest, Stone, 10);
+        a.Host!.LocalEdit(Chest, Block.Coffre);
+        a.Host.LocalChest(Chest);
+        // Loin de tous : ce chunk doit quand même arriver chez le successeur avant le relais.
+        var far = new BlockPos(900, 300, -700);
+        Assert.True(a.World.Place(far, Block.Lanterne));
+        a.Host.LocalEdit(far, Block.Lanterne);
+
+        Until(() => a.Guest is { Ended: null, Welcome: not null } && !a.Relay.Migrating &&
+            new[] { b, c }.Count(p => p.Host is { GuestCount: 2 }) == 1);
+        var next = b.Host is not null ? b : c;
+        Everyone(next, a, next == b ? c : b);
+        Assert.Equal(1, next.Host!.Epoch);
+        Assert.Equal(10, InChest(next.World));
+        Assert.Equal(Block.Lanterne, next.World.GetBlock(far));
+        Assert.Contains(a.Notices, n => n.Contains("prend le relais"));
+        // Le nouvel hôte ne repasse pas la main aussitôt, même si tout reste lent.
+        For(3);
+        Assert.NotNull(next.Host);
+        Assert.Empty(next.Host!.Missing);
+    }
+
+    [Fact]
+    public void AvecUnSeulInviteOuDeBonnesLiaisonsLHoteReste()
+    {
+        _link = Failing;
+        var a = Host();
+        var b = Join(a, "Brume");
+        For(3);
+        Assert.NotNull(a.Host);
+        a.Host!.Rules = Failing with { Bad = 5, Good = 4 };
+        var c = Join(a, "Cime");
+        For(3);
+        Assert.True(Settled(a, b, c));
     }
 
     /// <summary>Tous ont la même liste : on renvoie ces joueurs dans l'ordre de la relève.</summary>

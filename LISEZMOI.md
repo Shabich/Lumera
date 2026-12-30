@@ -45,7 +45,12 @@ La partie continue toute seule, sans menu. Un autre joueur ouvre sa copie et les
 un message à l'écran dit ce qui se passe.
 
 - **Qui prend la suite ?** L'hôte envoie à tous la même liste : d'abord ceux qui ont déjà reçu tout le
-  monde, puis le plus ancien arrivé. Si le premier n'y arrive pas, c'est le suivant.
+  monde, les mieux reliés en premier (le jeu mesure le temps d'aller-retour avec chacun), puis le plus
+  ancien arrivé. Si le premier n'y arrive pas, c'est le suivant.
+- **Si la liaison de l'hôte faiblit durablement**, il passe la main tout seul, avec une courte pause. Il
+  faut tout cela : au moins deux invités, **tous** à plus d'un tiers de seconde pendant 45 secondes, et un
+  successeur qui a la dernière version de tout le monde. Jamais dans les 2 premières minutes, ni dans les
+  10 minutes qui suivent un changement d'hôte. L'ancien hôte reste dans la partie, comme invité.
 - **Combien de temps ?** Si l'hôte quitte le jeu normalement, quelques secondes. Si sa liaison coupe,
   chacun essaie d'abord de le retrouver : compte 10 s sur le même réseau, 25 s par Internet, et jusqu'à
   20 s de plus s'il reste muet sans couper.
@@ -63,6 +68,9 @@ Limites :
 - un joueur arrivé à l'instant n'a pas encore tout le monde : ce qui lui manque revient quand l'ancien
   hôte revient ;
 - l'eau ou la lave en train de couler peut s'arrêter, et les créatures sauvages repartent de zéro ;
+- le jeu ne mesure pas le débit directement : une connexion trop faible se voit au retard qu'elle cause ;
+  et il ne peut pas promettre que le nouvel hôte sera meilleur ;
+- l'hôte ne passe la main que si tout le monde est sur le même réseau local, ou tout le monde par Internet ;
 - par Internet, retrouver une deuxième partie ouverte peut prendre une à deux minutes ;
 - par adresse IP à travers Internet, le successeur doit lui aussi avoir redirigé son port : sinon, seuls
   ceux du même réseau (ou les amis par Internet) peuvent le joindre ;
@@ -117,6 +125,13 @@ Le détail des réglages est dans [CATALOGUE.md](CATALOGUE.md).
 - La première fois, ton ami entre avec le **code d'invitation**. Il est alors ajouté à la bande du monde.
 - Ensuite, plus de code : dans **Amis** (ou **Mes mondes**), bouton **Rejoindre** (l'hôte doit avoir ouvert
   aux amis, et avoir gardé la même adresse).
+- **Par Internet**, deux façons d'ajouter un ami, dans **Amis** :
+  - son **code ami** (12 lettres et chiffres) : colle-le, puis **Ajouter** ;
+  - son **pseudo et son tag**, par exemple `Alex#482913` : écris-le, puis **Chercher**, puis **Ajouter**.
+    Ton ami doit avoir le jeu ouvert (et connecté : écran « Amis » déjà affiché, ou au moins un ami
+    enregistré). Ton propre pseudo#tag est affiché au même endroit, avec un bouton **Copier**.
+    Si plusieurs joueurs répondent, demande-lui son code ami pour choisir le bon.
+- Trouver quelqu'un ne donne aucun droit : il faut l'ajouter, et qu'il t'ajoute aussi.
 - **Amis** : qui est dans la partie et à quelle distance, quelles parties sont ouvertes, retirer un ami.
   En jeu, la touche **Tab** montre où sont les autres.
 

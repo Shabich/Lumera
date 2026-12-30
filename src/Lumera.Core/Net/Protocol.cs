@@ -47,6 +47,8 @@ public enum Msg : byte
     Bye,         // invité → hôte : je pars, pas besoin de me chercher
     Overruled,   // hôte → invité : sur ces chunks, modifiés des deux côtés, ma version l'emporte
     Stored,      // hôte → invité : rangement traité (coffre, et ce qui n'a pas tenu)
+    Ping,        // hôte → invité : un numéro à renvoyer, pour mesurer la liaison
+    Pong,        // invité → hôte : ce numéro
 }
 
 public static class Protocol

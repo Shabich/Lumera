@@ -19,6 +19,9 @@ public sealed class HostSession : Session
         public Peer? Reach;
         /// <summary>Il a eu tout le monde au moins une fois : bon successeur.</summary>
         public bool Complete;
+        public readonly LinkMeter Meter = new();
+        /// <summary>Depuis quand il est entré (horloge de la partie).</summary>
+        public double Entered;
         /// <summary>Quand il s'est couché pour la dernière fois.</summary>
         public long? LayDown;
         /// <summary>Date de la version de chaque chunk que possède l'invité (absent = terrain généré).</summary>
@@ -118,13 +121,103 @@ public sealed class HostSession : Session
     private DateTime _lastPlanTime;
 
     /// <summary>
-    /// Qui prend la suite, dans l'ordre : d'abord ceux qui ont toute la copie, puis le plus ancien arrivé.
-    /// L'ordre ne bouge donc presque jamais.
+    /// Qui prend la suite, dans l'ordre : celui à qui on s'apprête à passer la main, puis ceux qui ont toute la
+    /// copie, les mieux reliés d'abord (par rangs larges), puis le plus ancien arrivé. L'ordre bouge donc peu.
     /// </summary>
     public Succession Plan() => new(Epoch, WorldId,
         new Peer(_identity.PublicKey, _self.Name, "", ListenPort, OnlineId),
         _guests.Where(g => g.Player is not null && g.Reach is not null)
-            .OrderByDescending(g => g.Complete).ThenBy(g => g.Player!.Id).Select(g => g.Reach!).ToList());
+            .OrderByDescending(g => g.Key == _preferred).ThenByDescending(g => g.Complete)
+            .ThenBy(g => g.Meter.Rank).ThenBy(g => g.Player!.Id).Select(g => g.Reach!).ToList());
+
+    private LinkRules _rules = new();
+    private Degradation _degradation = new(new LinkRules());
+    /// <summary>Quand juger la liaison, et passer la main.</summary>
+    public LinkRules Rules
+    {
+        get => _rules;
+        set => (_rules, _degradation) = (value, new Degradation(value));
+    }
+
+    private readonly Stopwatch _clock = Stopwatch.StartNew();
+    private double _lastPoll, _judged;
+    private string _preferred = "";
+    private double _preferredSince;
+    /// <summary>Notre liaison est durablement mauvaise : à qui passer la main, maintenant. Null sinon.</summary>
+    public Peer? HandOverTo { get; private set; }
+
+    private void Measure()
+    {
+        var now = _clock.Elapsed.TotalSeconds;
+        // Nous-mêmes figés (veille, gros chargement) : les réponses en attente ne disent rien de la liaison.
+        var stalled = now - _lastPoll > 1;
+        _lastPoll = now;
+        if (stalled)
+        {
+            foreach (var guest in _guests) guest.Meter.Forget();
+            _degradation.Reset();
+        }
+        foreach (var guest in _guests)
+            if (guest.Player is not null && guest.Meter.Ask(now, Rules.PingSeconds) is { } question)
+                guest.Link.Send(Protocol.Build(Msg.Ping, w => w.Write(question)));
+        if (now - _judged < Math.Min(0.5, Rules.PingSeconds)) return;
+        _judged = now;
+        HandOverTo = null;
+        // Un nouvel arrivant reçoit le monde : sa liaison est chargée, on ne le compte pas encore.
+        var delays = _guests.Where(g => g.Player is not null && g.Meter.Measured && now - g.Entered > Math.Min(60, Rules.Warmup))
+            .Select(g => g.Meter.Delay(now)).ToList();
+        var warm = now > (Epoch == 0 ? Rules.Warmup : Rules.WarmupAfterChange);
+        var next = _degradation.Update(delays, now) && warm && _missing.Count == 0 && SamePath()
+            ? _guests.Where(g => g.Player is not null && g.Reach is not null && g.Meter.Measured && Synced(g))
+                .OrderBy(g => g.Meter.Delay(now)).FirstOrDefault()
+            : null;
+        if (next is null)
+        {
+            _preferred = "";
+            return;
+        }
+        // D'abord annoncer le nouvel ordre : même celui qui manquerait notre au revoir saura chez qui aller.
+        // Celui qu'on a choisi reste choisi tant qu'il convient : les petites variations ne comptent pas.
+        if (_guests.FirstOrDefault(g => g.Key == _preferred && g.Reach is not null) is { } chosen)
+        {
+            if (now - _preferredSince >= Rules.NoticeSeconds && Synced(chosen) && chosen.Link.Waiting == 0)
+                HandOverTo = chosen.Reach;
+        }
+        else (_preferred, _preferredSince) = (next.Key, now);
+    }
+
+    /// <summary>Il a toute la dernière version du monde : rien ne se perdrait s'il la reprenait.</summary>
+    private bool Synced(Guest guest) =>
+        guest.ManifestDone && guest.Complete && guest.Wanted.Count == 0 && guest.Asked.Count == 0 && guest.Loading is null &&
+        guest.Deferred.Count == 0 && _dates.All(d => guest.Has.GetValueOrDefault(d.Key) >= d.Value);
+
+    /// <summary>
+    /// On ne passe la main que si le successeur est sûrement joignable par tous : tout le monde par Internet, ou
+    /// tout le monde sur le même réseau local.
+    /// </summary>
+    private bool SamePath()
+    {
+        var players = _guests.Where(g => g.Player is not null).ToList();
+        return players.All(g => g.Link is Connection direct && IsLocal(direct.RemoteAddress)) ||
+            OnlineId.Length > 0 && players.All(g => g.Link is PeerLink && g.Reach is { OnlineId.Length: > 0 });
+    }
+
+    public static bool IsLocal(string address)
+    {
+        if (!IPAddress.TryParse(address, out var ip)) return false;
+        if (IPAddress.IsLoopback(ip)) return true;
+        var b = ip.GetAddressBytes();
+        return b.Length == 4
+            ? b[0] == 10 || b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] is >= 16 and < 32 || b[0] == 169 && b[1] == 254
+            : ip.IsIPv6LinkLocal || (b[0] & 0xFE) == 0xFC;
+    }
+
+    /// <summary>Annonce pourquoi on part ; <see cref="Farewell"/> suit.</summary>
+    internal void TellHandOver(string name)
+    {
+        var text = $"La liaison de l'hôte faiblit : {name} prend le relais.";
+        Broadcast(Protocol.Build(Msg.Say, w => w.Write(text)));
+    }
 
     private void SharePlan()
     {
@@ -286,6 +379,7 @@ public sealed class HostSession : Session
             _lastTime = DateTime.UtcNow;
             Broadcast(Protocol.Build(Msg.Time, w => { w.Write(timeOfDay); w.Write(Rain); w.Write(_world.SailTime); }));
         }
+        Measure();
         SharePlan();
     }
 
@@ -400,6 +494,9 @@ public sealed class HostSession : Session
                     PeerLink relayed => new Peer(guest.Key, guest.Player!.Name, "", port, relayed.Peer),
                     _ => null,
                 };
+                break;
+            case Msg.Pong:
+                guest.Meter.Answer(r.ReadInt32(), _clock.Elapsed.TotalSeconds);
                 break;
             case Msg.Bye:
                 Drop(guest, gone: true);
@@ -537,6 +634,7 @@ public sealed class HostSession : Session
         }
         Broadcast(JoinedMessage(player));
         guest.Player = player;
+        guest.Entered = _clock.Elapsed.TotalSeconds;
         guest.Link.AllowUpTo(Protocol.MaxMessage);
         Others[player.Id] = player;
         Relay(ChatLine.System($"{player.Name} a rejoint le rêve."));

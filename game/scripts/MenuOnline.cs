@@ -16,6 +16,10 @@ public sealed partial class Main
     private Control? _friendsScreen;
     private (bool Ready, string Status, int Revision) _shown;
     private bool _onlineJoin;
+    /// <summary>La recherche par pseudo#tag, gardée quand l'écran se redessine.</summary>
+    private string _soughtText = "", _soughtNote = "";
+    private IReadOnlyList<FoundPlayer> _sought = [];
+    private bool _seeking;
 
     /// <summary>Démarre la connexion à Internet, une seule fois.</summary>
     private OnlineNode? Online()
@@ -105,6 +109,37 @@ public sealed partial class Main
         mine.AddChild(new Label { Text = $"Mon code ami : {OnlineFriends.Pretty(friends.MyCode)}" });
         AddButton(mine, "Copier", () => DisplayServer.ClipboardSet(OnlineFriends.Pretty(friends.MyCode)));
 
+        var handle = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        box.AddChild(handle);
+        handle.AddChild(new Label { Text = $"Mon pseudo : {friends.MyHandle}" });
+        AddButton(handle, "Copier", () => DisplayServer.ClipboardSet(friends.MyHandle));
+
+        var seek = new HBoxContainer();
+        box.AddChild(seek);
+        var sought = new LineEdit
+        {
+            PlaceholderText = "Chercher un ami : Alex#482913", Text = _soughtText,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        sought.TextChanged += text => _soughtText = text;
+        sought.TextSubmitted += _ => Seek(friends);
+        seek.AddChild(sought);
+        AddButton(seek, "Chercher", () => Seek(friends));
+        if (_soughtNote.Length > 0) box.AddChild(Note(_soughtNote, 16));
+        foreach (var player in _sought)
+        {
+            var row = new HBoxContainer();
+            box.AddChild(row);
+            row.AddChild(new Label
+            {
+                Text = $"{player.Name}#{player.Tag}  (code {OnlineFriends.Pretty(player.Code)})",
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true,
+            });
+            if (friends.All.Any(f => f.Code == player.Code)) row.AddChild(new Label { Text = "déjà ami" });
+            else AddButton(row, "Ajouter", () =>
+                ShowFriends(friends.Add(player.Code) ?? $"{player.Name} est ajouté. Il doit aussi t'ajouter."));
+        }
+
         var add = new HBoxContainer();
         box.AddChild(add);
         var field = new LineEdit { PlaceholderText = "Code d'un ami", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -143,6 +178,36 @@ public sealed partial class Main
             friends.Refresh();
             ShowFriends();
         });
+    }
+
+    private async void Seek(OnlineFriends friends)
+    {
+        if (_seeking) return;
+        _sought = [];
+        if (OnlineFriends.ParseHandle(_soughtText) is not { } handle)
+            _soughtNote = $"Écris le pseudo, un « # » et les {OnlineFriends.TagLength} chiffres.";
+        else
+        {
+            (_seeking, _soughtNote) = (true, "Recherche…");
+            Redraw();
+            var found = await friends.Lookup(handle.Name, handle.Tag);
+            _seeking = false;
+            _sought = found ?? [];
+            _soughtNote = found switch
+            {
+                null => "La recherche n'a pas abouti. Réessaie dans un instant.",
+                { Count: 0 } => "Personne trouvé. Ton ami doit avoir le jeu ouvert, avec l'écran « Amis » déjà affiché.",
+                { Count: 1 } => "Trouvé :",
+                _ => "Plusieurs joueurs : demande à ton ami son code ami pour choisir.",
+            };
+        }
+        Redraw();
+
+        void Redraw()
+        {
+            if (_friendsScreen is { } screen && IsInstanceValid(screen) && !screen.IsQueuedForDeletion() && screen.IsVisibleInTree())
+                ShowFriends();
+        }
     }
 
     /// <summary>Retire de tous les mondes les personnes désignées (et les déconnecte).</summary>

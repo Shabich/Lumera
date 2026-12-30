@@ -69,6 +69,9 @@ public sealed class OnlineTests
         public Task<IReadOnlyList<OnlineLobby>?> Find(IReadOnlyList<string> codes) => Task.FromResult<IReadOnlyList<OnlineLobby>?>(
             [.. _cloud.Lobbies.Values.Where(l => l.Owner != UserId && codes.Contains(l.Card["CODE"]))]);
 
+        public Task<IReadOnlyList<OnlineLobby>?> FindTag(string tag) => Task.FromResult<IReadOnlyList<OnlineLobby>?>(
+            [.. _cloud.Lobbies.Values.Where(l => l.Owner != UserId && l.Card.GetValueOrDefault("TAG") == tag)]);
+
         public Task<string?> Join(OnlineLobby lobby, IReadOnlyDictionary<string, string> badge)
         {
             _joined = lobby.Id;
@@ -386,4 +389,37 @@ public sealed class OnlineTests
         }
         finally { File.Delete(path); }
     }
+
+    [Fact]
+    public void OnTrouveUnAmiParSonPseudoEtSonTagSansRienLuiAccorder()
+    {
+        var cloud = new Cloud();
+        using Identity mine = Identity.Create(), theirs = Identity.Create(), liar = Identity.Create();
+        var me = new OnlineFriends(new FakeOnline(cloud, "moi"), mine) { MyName = "Aube" };
+        var alex = new OnlineFriends(new FakeOnline(cloud, "alex"), theirs) { MyName = "Alex" };
+        alex.Tick(30);
+        Assert.Equal(OnlineFriends.TagOf(theirs.PublicKey), alex.MyTag);
+        Assert.Matches("^Alex#[0-9]{6}$", alex.MyHandle);
+        // Un autre affiche le même pseudo et le même tag : sa clé dit autre chose, il est écarté.
+        var other = new FakeOnline(cloud, "faux");
+        var card = new OnlineFriends(other, liar) { MyName = "Alex" }.Card("faux");
+        card["TAG"] = alex.MyTag;
+        other.Publish(card);
+
+        var (name, tag) = OnlineFriends.ParseHandle($" alex #{alex.MyTag} ")!.Value;
+        var found = me.Lookup(name, tag).Result!;
+        var player = Assert.Single(found);
+        Assert.Equal((alex.MyCode, "Alex"), (player.Code, player.Name));
+        Assert.Empty(me.All);
+        Assert.False(me.IsFriend(theirs.PublicKey));
+        Assert.Empty(me.Lookup("Autre", tag).Result!);
+    }
+
+    [Theory]
+    [InlineData("Alex")]
+    [InlineData("#482913")]
+    [InlineData("Alex#4829")]
+    [InlineData("Alex#48291a")]
+    public void UneSaisieIncompleteNEstPasCherchee(string text) => Assert.Null(OnlineFriends.ParseHandle(text));
+
 }
