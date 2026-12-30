@@ -15,7 +15,7 @@ public sealed class Vitals
     public Gear Gear;
 
     /// <summary>Le souffle complet, en secondes : « Long souffle » l'allonge.</summary>
-    public double MaxAir => Breath * (1 + 0.5 * Gear.Breath);
+    public double MaxAir => Breath * (1 + 0.5 * Gear.Breath) * Gear.AirFactor;
 
     /// <summary>« Sève douce » : un coup porté rend un peu de vie.</summary>
     public void Heal(double amount)
@@ -76,7 +76,7 @@ public sealed class Vitals
             return true;
         }
         var value = item switch { Items.Baie => 3, Items.Galette => 9, Items.Nectar => 2, Items.PoissonGrille => 8, Items.ViandeCrue => 2, Items.ViandeCuite => 8,
-            Items.Pain => 7, Items.Brochette => 12, _ => 0 };
+            Items.Pain => 7, Items.Brochette => 12, Abysses.Salade => 6, _ => 0 };
         if (value == 0 || Food > Max - 1) return false;
         Food = Math.Min(Max, Food + value);
         return true;

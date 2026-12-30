@@ -5,7 +5,7 @@ public static class Rules
 {
     /// <summary>Blocs qui peuvent être posés dans le vide ou dans l'eau.</summary>
     private static bool Placeable(Block b) => (int)b >= Kit.FirstId || Resonance.Is(b) && Resonance.Read(b).Kind != Echo.Pont ||
-        Essentials.Is(b) && b != Block.Sentier && b != Block.FeuDeCampAllume || b is
+        Essentials.Is(b) && b != Block.Sentier && b != Block.FeuDeCampAllume || Abysses.Is(b) || b is
         Block.Herbe or Block.Terre or Block.Pierre or Block.Ardoise or Block.Sable or Block.Tronc or
         Block.Feuillage or Block.Planches or Block.HerbeLueur or Block.PierrePlume or Block.Lanterne or
         Block.Lunargent or Block.AmbreBraise or Block.Etabli or Block.Four or Block.Verre or

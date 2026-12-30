@@ -14,7 +14,8 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
     public long Seed { get; } = seed;
 
     /// <summary>
-    /// La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons, 3 avec les filons en couches.
+    /// La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons, 3 avec les filons en couches,
+    /// 4 avec les abysses.
     /// Gardée par chaque monde.
     /// </summary>
     public int Relief { get; } = relief;
@@ -49,7 +50,8 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         // Plat : les terres sont ramenées près d'une même hauteur ; les mers ne changent pas.
         if (Options.Relief == ReliefStyle.Plat && height > WorldConst.SeaLevel + 1)
             height = WorldConst.SeaLevel + 4 + (height - WorldConst.SeaLevel - 4) / 8;
-        return Math.Clamp(FloodLake(x, z, RaiseMist(x, z, CarveCanyon(x, z, height))), WorldConst.SeaLevel - 100, 290);
+        height = Math.Clamp(FloodLake(x, z, RaiseMist(x, z, CarveCanyon(x, z, height))), WorldConst.SeaLevel - 100, 290);
+        return HasAbysses ? DeepenSea(x, z, height) : height;
     }
 
     /// <summary>De grandes collines, des buttes à flancs raides et des vallons ; les côtes restent comme elles sont.</summary>
@@ -91,6 +93,8 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
             // Les flancs des aiguilles sont nus ; l'herbe tient en bas et aux sommets.
             var (needle, peak) = mist ? Needle(wx, wz) : default;
             var bare = needle > 2 && !peak;
+            // Sous la mer des abysses, les grottes restent profondes : une falaise de fosse ne les ouvre pas.
+            var crust = HasAbysses && h < WorldConst.SeaLevel - 6 ? 40 : 0;
             for (var y = 0; y <= h; y++)
             {
                 Block b;
@@ -106,11 +110,15 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
                         : !veins && Noise.Value3(Seed + 64, wx, y, wz, 3) > 57000 ? Block.Lunargent : Block.RocheBrume;
                 if (!veins && y > 0 && y < h - 4) b = Ore(b, wx, y, wz);
                 // Les grottes ne percent pas les aiguilles.
-                if (b != Block.CoeurDuMonde && y < h - 6 - (mist ? (int)needle + 12 : 0) && IsCave(wx, y, wz)) b = Block.Air;
+                if (b != Block.CoeurDuMonde && y < h - 6 - crust - (mist ? (int)needle + 12 : 0) && IsCave(wx, y, wz)) b = Block.Air;
                 chunk.Set(x, y, z, b);
             }
             for (var y = h + 1; y <= WorldConst.SeaLevel; y++) chunk.Set(x, y, z, Block.Eau);
-            if (!lake && h <= WorldConst.SeaLevel - 3) PlaceReef(chunk, x, z, wx, wz, h);
+            if (!lake && h <= WorldConst.SeaLevel - 3)
+            {
+                if (HasAbysses) PlaceSeaColumn(chunk, x, z, wx, wz, h);
+                else PlaceReef(chunk, x, z, wx, wz, h);
+            }
             if (lake)
             {
                 // Roseaux au bord des îlots, nénuphars sur l'eau.
@@ -141,7 +149,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
                 if (r < 3) chunk.Set(x, h + 1, z, Block.BleSauvage);
                 else if (r == 3) chunk.Set(x, h + 1, z, Block.BuissonBaies);
             }
-            if (Options.Caves) PlaceCavern(chunk, x, z, wx, wz, h);
+            if (Options.Caves) PlaceCavern(chunk, x, z, wx, wz, h - crust);
         }
 
         // Les filons après les cavernes : ils ne remplacent que de la roche, et affleurent sur ses parois.
@@ -160,12 +168,15 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         if (Options.Structures) PlaceRuins(chunk, ox, oz);
         PlaceDeep(chunk, ox, oz);
         if (Options.Structures) PlaceRarePlaces(chunk, ox, oz);
+        PlaceSeaWonders(chunk, ox, oz);
         PlaceFlora(chunk, ox, oz);
         PlaceDetails(chunk, ox, oz);
         if (Options.Structures) PlaceVillage(chunk, ox, oz);
         PlaceShips(chunk, ox, oz);
         PlaceAltar(chunk);
         if (Options.Structures) PlaceShrines(chunk, ox, oz, ground);
+        PlaceWrecks(chunk, ox, oz);
+        PlaceAirWorks(chunk, ox, oz);
         DropFloating(chunk);
         chunk.Compact();
         return chunk;

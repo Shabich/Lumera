@@ -22,6 +22,12 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
     public int Chest { get; init; }
     public int Legs { get; init; }
 
+    /// <summary>Les conques de souffle (rang 1 et 2) : on reste bien plus longtemps sous l'eau.</summary>
+    public static readonly IReadOnlyList<int> Conches = [Abysses.Conque, Abysses.GrandeConque];
+    private static readonly double[] ConchAir = [1, 3, 8];
+    public int Conch { get; init; }
+    public double AirFactor => ConchAir[Conch];
+
     public static Gear Of(IEnumerable<int> items)
     {
         int cape = 0, boots = 0, talisman = 0;
@@ -32,6 +38,8 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
             boots = Math.Max(boots, RankIn(Bootses, item));
             talisman = Math.Max(talisman, RankIn(Talismans, item));
         }
+        var conch = 0;
+        foreach (var item in items) conch = Math.Max(conch, RankIn(Conches, item));
         int helmet = 0, chest = 0, legs = 0;
         foreach (var item in items)
         {
@@ -39,7 +47,7 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
             chest = Math.Max(chest, RankIn(Chestplates, item));
             legs = Math.Max(legs, RankIn(Leggings, item));
         }
-        return new(cape, boots, talisman) { Helmet = helmet, Chest = chest, Legs = legs };
+        return new(cape, boots, talisman) { Helmet = helmet, Chest = chest, Legs = legs, Conch = conch };
     }
 
     /// <summary>« Long souffle » (talisman), « Pas du vent » (bottes) et « Grande voile » (cape) : niveaux 0 à 3.</summary>
