@@ -13,14 +13,13 @@ internal sealed partial class SeilDesign
     private const int StatueZ = -9;
     public const int WheelY = 44, WheelZ = -20, WheelRadius = 31;
 
-    private static Block Marble(int x, int y, int z) =>
-        Roll(x, y, z, 5) < 12 ? K(Ciel, "Petites briques") : K(Ciel, "Pierre polie");
+    private static Block Marble(int x, int y, int z) => K(Ciel, "Pierre polie");
 
-    private static Block Robe(int x, int y, int z) => K(Mer, "Pierre polie");
+    private static Block Robe(int x, int y, int z) => K(Brume, "Pierre polie");
 
     private static Block Gold => K(Canyon, "Frise");
 
-    private static Block Hair => K(Vallees, "Pierre polie");
+    private static Block Hair => K(Vallees, "Lambris");
 
     /// <summary>Un membre : un fuseau arrondi d'un point à un autre.</summary>
     private void Limb((double X, double Y, double Z) a, (double X, double Y, double Z) b, double ra, double rb, Func<int, int, int, double, Block> block)
@@ -84,7 +83,7 @@ internal sealed partial class SeilDesign
                 var v = (z + (x > 0 ? x * 0.12 : 0)) / deep;
                 if (u * u + v * v > 1.05) continue;
                 var fold = h < 20 && (x + 20 + h / 7) % 4 == 0 && v > 0.3;
-                Set(x, Sole + h, StatueZ + z, h == 0 ? Gold : h == 2 ? Gold : fold ? K(Ciel, "Pierre ciselée") : Robe(x, h, z));
+                Set(x, Sole + h, StatueZ + z, h == 0 ? Gold : h == 2 ? Gold : fold ? K(Brume, "Briques") : Robe(x, h, z));
             }
         }
         // La jambe droite avance sous l'étoffe.
@@ -131,15 +130,19 @@ internal sealed partial class SeilDesign
         const int Y = Sole + 6 * Head - 1;
         var z = StatueZ;
         foreach (var s in (int[])[-1, 1])
-            Limb((s * 3.4, Y, z), (s * 4.8, Y - 0.3, z), 1.6, 1.6, (x, y, q, _) => Marble(x, y, q));
-        // Droit (à l'ouest) : le coude dehors, la main au-dessus de la tête.
-        Limb((-5, Y - 0.3, z), (-11.5, Y - 1.5, z + 1.5), 1.55, 1.15, (x, y, q, t) => t < 0.28 ? Robe(x, y, q) : t > 0.9 ? Gold : Marble(x, y, q));
-        Limb((-11.5, Y - 1.5, z + 1.5), (-13.5, Y + 5, z + 3), 1.15, 0.85, (x, y, q, t) => t is > 0.75 and < 0.9 ? Gold : Marble(x, y, q));
-        Hand(-14, Y + 5, z + 3, up: true);
-        // Gauche : le long du corps, l'avant-bras vers l'avant.
-        Limb((5, Y - 0.3, z), (8.5, Y - 7.5, z + 0.5), 1.55, 1.15, (x, y, q, t) => t < 0.3 ? Robe(x, y, q) : t > 0.9 ? Gold : Marble(x, y, q));
-        Limb((8.5, Y - 7.5, z + 0.5), (9.5, Y - 12, z + 5), 1.15, 0.85, (x, y, q, t) => t is > 0.75 and < 0.9 ? Gold : Marble(x, y, q));
-        Hand(10, Y - 13, z + 5, up: false);
+            Limb((s * 3.4, Y, z), (s * 5, Y - 0.3, z + 0.5), 1.7, 1.7, (x, y, q, _) => Robe(x, y, q));
+        // Droit (à l'ouest) : le coude dehors, la main au-dessus de l'épaule, devant les ailes, et la lampe du vent.
+        // Des manches bleues, qui se détachent sur le blanc des ailes, et un large bracelet d'or.
+        Limb((-5, Y - 0.3, z + 0.5), (-11, Y - 1, z + 5), 1.75, 1.45, (x, y, q, _) => Robe(x, y, q));
+        Limb((-11, Y - 1, z + 5), (-12, Y + 6, z + 6), 1.45, 1.0, (x, y, q, t) => t > 0.78 ? Gold : t > 0.55 ? Marble(x, y, q) : Robe(x, y, q));
+        Hand(-13, Y + 6, z + 6, up: true);
+        Set(-12, Y + 10, z + 6, Gold);
+        Set(-12, Y + 11, z + 6, Block.AmbreBraise);
+        Set(-12, Y + 12, z + 6, K(Canyon, "Grappe de cristaux"));
+        // Gauche : le long du corps, l'avant-bras tendu vers le voyageur.
+        Limb((5, Y - 0.3, z + 0.5), (8.5, Y - 7.5, z + 2), 1.75, 1.45, (x, y, q, _) => Robe(x, y, q));
+        Limb((8.5, Y - 7.5, z + 2), (9.5, Y - 11, z + 8), 1.45, 1.0, (x, y, q, t) => t > 0.78 ? Gold : t > 0.55 ? Marble(x, y, q) : Robe(x, y, q));
+        Hand(10, Y - 12, z + 8, up: false);
     }
 
     /// <summary>Une main de trois quarts de tête : paume de deux blocs, quatre doigts fins et le pouce.</summary>
@@ -197,8 +200,9 @@ internal sealed partial class SeilDesign
         Set(0, Chin + 1, f, Stairs(Ciel, "pierre polie", North, true));
         Set(-1, Chin + 1, f, Stairs(Ciel, "pierre polie", North));
         Set(1, Chin + 1, f, Stairs(Ciel, "pierre polie", North));
-        // Les yeux mi-clos : une ombre sous la paupière, pas de grands yeux.
-        foreach (var x in (int[])[-1, 1]) Set(x, Chin + 3, f, Stairs(Ciel, "pierre polie", North, true));
+        // Les yeux mi-clos : une fine ombre sous la paupière, pas de grands yeux.
+        foreach (var x in (int[])[-1, 1]) Set(x, Chin + 3, f, K(Ciel, "Dalle (pierre polie)", 1));
+        foreach (var x in (int[])[-1, 1]) Set(x, Chin + 3, f - 1, K(Brume, "Pierre polie"));
         foreach (var x in (int[])[-2, 0, 2]) Set(x, Chin + 3, f, K(Ciel, "Pierre polie"));
         // Le nez droit.
         Set(0, Chin + 2, f + 1, Stairs(Ciel, "pierre polie", North));
@@ -217,9 +221,10 @@ internal sealed partial class SeilDesign
             if (cap || back || side) Set(x, y, z + q, Hair);
         }
         foreach (var x in (int[])[-2, 2]) Set(x, Chin + 5, f, Hair);
-        Limb((1, Chin + 4, z - 3), (9, Chin + 1, z - 4), 2.4, 1.6, (_, _, _, _) => Hair);
-        Limb((9, Chin + 1, z - 4), (15, Chin + 4, z - 3), 1.6, 0.7, (_, _, _, _) => Hair);
-        Limb((0, Chin + 2, z - 4), (5, Chin - 7, z - 6), 2.6, 1.0, (_, _, _, _) => Hair);
+        // La longue mèche que le vent emporte : derrière l'épaule, en retombant.
+        Limb((1, Chin + 4, z - 3), (6, Chin + 1, z - 4), 2.2, 1.7, (_, _, _, _) => Hair);
+        Limb((6, Chin + 1, z - 4), (9, Chin - 4, z - 4), 1.7, 0.8, (_, _, _, _) => Hair);
+        Limb((0, Chin + 2, z - 4), (3, Chin - 8, z - 5), 2.4, 1.0, (_, _, _, _) => Hair);
         // Le diadème et sa grande gemme.
         for (var x = -2; x <= 2; x++) Set(x, Chin + 5, f, Gold);
         Set(0, Chin + 5, f, Block.AmbreBraise);
@@ -245,7 +250,7 @@ internal sealed partial class SeilDesign
     /// <summary>Les ailes : le bord d'attaque monte très haut, les longues plumes retombent en éventail.</summary>
     private void Wings()
     {
-        const int Back = StatueZ - 4;
+        const int Back = StatueZ - 5;
         const int Root = Sole + 33;
         var white = K(Ciel, "Pierre polie");
         var shade = K(Ciel, "Grandes dalles");
@@ -278,25 +283,32 @@ internal sealed partial class SeilDesign
                 var k = Math.Min(2, (int)u);
                 var v = u - k;
                 var (x0, y0) = (bone[k].X + (bone[k + 1].X - bone[k].X) * v, bone[k].Y + (bone[k + 1].Y - bone[k].Y) * v);
-                Feather(s, x0, y0, x0 + 2 + i * 0.3, y0 - 9 + i * 0.3, Back + 1, 1.3, i % 2 == 0 ? shade : white, Gold);
+                Feather(s, x0, y0, x0 + 2 + i * 0.3, y0 - 9 + i * 0.3, Back + 1, 1.3, i % 2 == 0 ? shade : white, edge);
             }
             for (var k = 0; k < 3; k++)
                 Limb((s * bone[k].X, bone[k].Y, Back + 1), (s * bone[k + 1].X, bone[k + 1].Y, Back + 1), 1.6 - k * 0.25, 1.35 - k * 0.25,
                     (_, _, _, _) => white);
-            Set(s * 10, Root + 12, Back + 2, Block.AmbreBraise);
         }
     }
 
-    /// <summary>Le voile de Séïl : un long ruban d'étoffe qui part de sa main levée et flotte jusqu'à l'autre.</summary>
+    /// <summary>Le voile de Séïl : deux longs rubans bleus qui partent de ses mains et flottent au vent, sans la cacher.</summary>
     private void Ribbon()
     {
         const int Y = Sole + 6 * Head + 7;
-        ReadOnlySpan<(double X, double Y, double Z)> path =
+        Stream(
         [
-            (-24, Y - 13, StatueZ + 6), (-19, Y - 5, StatueZ + 6), (-14, Y, StatueZ + 3), (-9, Y - 7, StatueZ + 3),
-            (-6, Y - 17, StatueZ + 5), (1, Y - 24, StatueZ + 6), (7, Y - 27, StatueZ + 6), (10, Y - 22, StatueZ + 6),
-            (16, Y - 19, StatueZ + 4), (23, Y - 23, StatueZ + 3),
-        ];
+            (-14, Y, StatueZ + 3), (-19, Y - 3, StatueZ + 5), (-23, Y - 11, StatueZ + 6), (-21, Y - 20, StatueZ + 6),
+            (-15, Y - 26, StatueZ + 7), (-18, Y - 33, StatueZ + 6),
+        ]);
+        Stream(
+        [
+            (11, Y - 22, StatueZ + 6), (15, Y - 27, StatueZ + 7), (21, Y - 27, StatueZ + 6), (26, Y - 21, StatueZ + 5),
+            (31, Y - 23, StatueZ + 3),
+        ]);
+    }
+
+    private void Stream(ReadOnlySpan<(double X, double Y, double Z)> path)
+    {
         for (var i = 0; i + 1 < path.Length; i++)
         for (var k = 0; k <= 12; k++)
         {
@@ -305,9 +317,9 @@ internal sealed partial class SeilDesign
             var x = (int)Math.Round(a.X + (b.X - a.X) * t);
             var y = (int)Math.Round(a.Y + (b.Y - a.Y) * t);
             var z = (int)Math.Round(a.Z + (b.Z - a.Z) * t);
-            var tail = i == 0 && k < 6 || i == path.Length - 2 && k > 6;
-            Grow(x, y, z, K(Canyon, "Étoffe brodée"));
-            if (!tail) Grow(x, y - 1, z, K(Canyon, "Étoffe"));
+            var tail = i == path.Length - 2 && k > 6;
+            Grow(x, y, z, K(Ciel, "Étoffe"));
+            if (!tail) Grow(x, y - 1, z, K(Ciel, "Étoffe brodée"));
         }
     }
 
@@ -379,7 +391,7 @@ internal sealed partial class SeilDesign
         var changes = new List<(int X, int Y, int Z, Block B)>();
         ReadOnlySpan<(int X, int Z, int High)> sides = [(0, 1, 0), (1, 0, 3), (0, -1, 2), (-1, 0, 1)];
         var polished = (int)K(Ciel, "Pierre polie");
-        var robe = (int)K(Mer, "Pierre polie");
+        var robe = (int)K(Brume, "Pierre polie");
         var hair = (int)Hair;
         for (var y = Sole + 1; y <= Sole + 60; y++)
         for (var z = StatueZ - 8; z <= StatueZ + 9; z++)
@@ -389,8 +401,9 @@ internal sealed partial class SeilDesign
             // Le visage garde ses traits tels qu'ils ont été dessinés.
             if (Math.Abs(x) <= 2 && y >= Sole + 38 && y <= Sole + 46 && z >= StatueZ) continue;
             var id = (int)this[x, y, z];
-            var family = id == polished ? Ciel : id == robe ? Mer : id == hair ? Vallees : -1;
+            var family = id == polished ? Ciel : id == robe ? Brume : id == hair ? Vallees : -1;
             if (family < 0) continue;
+            var matter = family == Vallees ? "planches" : "pierre polie";
             var up = Free(x, y + 1, z);
             var down = Free(x, y - 1, z);
             if (up == down) continue;
@@ -402,8 +415,8 @@ internal sealed partial class SeilDesign
                     open++;
                     if (!Free(x - dx, y, z - dz)) high = h;
                 }
-            if (up && open >= 3) changes.Add((x, y, z, K(family, "Dalle (pierre polie)")));
-            else if (high >= 0) changes.Add((x, y, z, Stairs(family, "pierre polie", high, down)));
+            if (up && open >= 3) changes.Add((x, y, z, K(family, $"Dalle ({matter})")));
+            else if (high >= 0) changes.Add((x, y, z, Stairs(family, matter, high, down)));
         }
         foreach (var (x, y, z, b) in changes) Set(x, y, z, b);
     }

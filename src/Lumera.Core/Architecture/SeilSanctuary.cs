@@ -469,7 +469,7 @@ internal sealed partial class SeilDesign
                 var d = Math.Sqrt(x * x + z * z);
                 if (d > r || k > 0 && d < above - 1.2) continue;
                 if (k == 0 && d < 5.2) { Set(cx + x, y + 5, cz + z, (x + 40) % 3 == 0 ? K(Vallees, "Planches") : K(Ciel, "Planches")); continue; }
-                Set(cx + x, y + 5 + k, cz + z, k == 0 ? K(Mer, "Dalle (tuiles)") : K(Mer, x == 0 || z == 0 ? "Pierre polie" : "Tuiles"));
+                Set(cx + x, y + 5 + k, cz + z, k == 0 ? K(Brume, "Dalle (tuiles)") : K(Brume, x == 0 || z == 0 ? "Pierre polie" : "Tuiles"));
             }
         }
         Set(cx, y + 10, cz, K(Canyon, "Pilier"));
@@ -516,8 +516,8 @@ internal sealed partial class SeilDesign
         for (var x = -7; x <= 7; x++)
         {
             Set(cx + x, y + 10, cz + 5, K(Canyon, "Frise"));
-            Set(cx + x, y + 11, cz + 5, K(Mer, Math.Abs(x) == 7 ? "Tuiles" : "Dalle (tuiles)"));
-            if (Math.Abs(x) == 7) Set(cx + x, y + 12, cz + 5, K(Mer, "Dalle (tuiles)"));
+            Set(cx + x, y + 11, cz + 5, K(Brume, Math.Abs(x) == 7 ? "Tuiles" : "Dalle (tuiles)"));
+            if (Math.Abs(x) == 7) Set(cx + x, y + 12, cz + 5, K(Brume, "Dalle (tuiles)"));
         }
         Set(cx, y + 12, cz + 5, K(Canyon, "Grappe de cristaux"));
         Set(cx, y + 9, cz + 5, K(Canyon, "Lanterne suspendue"));
@@ -586,7 +586,7 @@ internal sealed partial class SeilDesign
         for (var k = 0; k <= 4; k++)
         for (var z = -4 + k; z <= 4 - k; z++)
         for (var x = -4 + k; x <= 4 - k; x++)
-            Set(cx + x, y + Floor + 5 + k, cz + z, K(Mer, k == 4 ? "Pierre polie" : Math.Max(Math.Abs(x), Math.Abs(z)) == 4 - k ? "Dalle (tuiles)" : "Tuiles"));
+            Set(cx + x, y + Floor + 5 + k, cz + z, K(Brume, k == 4 ? "Pierre polie" : Math.Max(Math.Abs(x), Math.Abs(z)) == 4 - k ? "Dalle (tuiles)" : "Tuiles"));
         Set(cx, y + Floor + 10, cz, K(Canyon, "Grappe de cristaux"));
         Set(cx, y + Floor + 4, cz, K(Canyon, "Lanterne suspendue"));
         Set(cx, y + Floor - 1, cz, K(Canyon, "Lanterne suspendue"));
