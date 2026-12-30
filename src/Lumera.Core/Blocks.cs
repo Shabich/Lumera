@@ -160,6 +160,7 @@ public enum Tile
     LanterneEteinte,
     // Le butin des créatures.
     ViandeCrue, ViandeCuite, Cuir, Plume, Ecailles, Croc,
+    EpeeBois, EpeePierre, EpeeLunargent,
 }
 
 public sealed record BlockInfo(

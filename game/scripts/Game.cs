@@ -152,6 +152,15 @@ public sealed partial class Game : Node3D
         Input.MouseMode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
+    /// <summary>Test : des armes, des outils et de quoi manger dans la barre du bas.</summary>
+    public void GiveWeapons()
+    {
+        var bar = new[] { (Items.EpeeLunargent, 1), (Items.EpeePierre, 1), (Items.EpeeBois, 1), (Items.PiocheLunargent, 1),
+            (Items.HachePierre, 1), (Items.ViandeCuite, 16), (Items.Baume, 8), ((int)Block.Lanterne, 32), ((int)Block.Planches, 64) };
+        for (var i = 0; i < bar.Length; i++) _bag.Slots[i] = new Stack(bar[i].Item1, bar[i].Item2);
+        _hud.Refresh();
+    }
+
     /// <summary>Test : remplit le sac et ouvre l'inventaire.</summary>
     public void ShowTestInventory()
     {

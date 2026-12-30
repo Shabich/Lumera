@@ -400,3 +400,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Essai à deux jeux sur un seul Mac après les changements de la nuit : connexion, échange et fusion d'un chunk, aucune erreur.
 - Coup du bras refait à la façon des jeux de blocs (coude en arrière ; coup de poing vers le centre à vide, coup de haut en bas avec un objet). Compilé, pas encore vu en mouvement.
 - Toutes les créatures sont tuables (sauf ton compagnon), avec des butins au hasard : viande, cuir, plumes, écailles, crocs. Testé par dotnet test, pas encore vu en jeu.
+- Trois épées (bois, pierre, lunargent) : fabriquées à l'établi, elles frappent plus fort. Option de test --armes=1.

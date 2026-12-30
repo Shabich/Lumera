@@ -16,7 +16,7 @@ public static class HeldModel
     private static readonly int[] Tools =
     [
         Items.Baton, Items.PiocheBois, Items.PiochePierre, Items.PiocheLunargent, Items.HacheBois, Items.HachePierre,
-        Items.Houe, Items.Filet, Items.Flute, Items.Grappin,
+        Items.Houe, Items.Filet, Items.Flute, Items.Grappin, Items.EpeeBois, Items.EpeePierre, Items.EpeeLunargent,
     ];
 
     /// <param name="others">Vrai pour la main d'un autre joueur, à l'échelle de son personnage.</param>

@@ -1,6 +1,6 @@
 namespace Lumera.Core;
 
-public enum ToolKind { None, Pickaxe, Axe, Hoe, Water }
+public enum ToolKind { None, Pickaxe, Axe, Hoe, Water, Sword }
 
 /// <summary>Un objet. Les blocs gardent leur numéro ; les autres objets commencent à 1000.</summary>
 public sealed record ItemInfo(
@@ -29,7 +29,7 @@ public static class Items
 
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
-        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019, Poisson = 1020, PoissonGrille = 1021, Filet = 1022, Grappin = 1023, Bottes = 1024, Flute = 1025, Diapason = 1026, ViandeCrue = 1027, ViandeCuite = 1028, Cuir = 1029, Plume = 1030, Ecailles = 1031, Croc = 1032;
+        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019, Poisson = 1020, PoissonGrille = 1021, Filet = 1022, Grappin = 1023, Bottes = 1024, Flute = 1025, Diapason = 1026, ViandeCrue = 1027, ViandeCuite = 1028, Cuir = 1029, Plume = 1030, Ecailles = 1031, Croc = 1032, EpeeBois = 1033, EpeePierre = 1034, EpeeLunargent = 1035;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -56,6 +56,9 @@ public static class Items
             new(PiocheLunargent, "Pioche de lunargent", "La plus rapide.", Tile.PiocheLunargent, 1, ToolKind.Pickaxe, 3),
             new(HacheBois, "Hache de bois clair", "Coupe le bois plus vite.", Tile.HacheBois, 1, ToolKind.Axe, 1),
             new(HachePierre, "Hache de pierre", "Coupe encore plus vite.", Tile.HachePierre, 1, ToolKind.Axe, 2),
+            new(EpeeBois, "Épée de bois clair", "Frappe bien plus fort qu'à la main.", Tile.EpeeBois, 1, ToolKind.Sword, 1),
+            new(EpeePierre, "Épée de pierre", "Une lame solide.", Tile.EpeePierre, 1, ToolKind.Sword, 2),
+            new(EpeeLunargent, "Épée de lunargent", "La meilleure lame.", Tile.EpeeLunargent, 1, ToolKind.Sword, 3),
             new(Houe, "Houe", "Clic droit sur l'herbe ou la terre pour labourer.", Tile.Houe, 1, ToolKind.Hoe, 1),
             new(Arrosoir, "Arrosoir", "Clic droit sur une terre labourée.", Tile.Arrosoir, 1, ToolKind.Water, 1),
             new(Graines, "Graines de blé-lune", "Clic droit sur une terre labourée pour semer.", Tile.Graines),

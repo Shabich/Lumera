@@ -226,8 +226,22 @@ public static partial class Textures
             s.Dot(18, 21, 0xFFFFFF, shine); s.Dot(14, 25, Tone(liquid, 1.4f), shine);
         }
 
+        // Une épée en diagonale : lame claire sur le dessus, garde en travers, poignée de cuir.
+        void Sword(int blade)
+        {
+            s.Bar(11, 21, 25, 7, 4.6f, blade);
+            s.Bar(24, 8, 29, 3, 2.4f, blade);
+            s.Bar(12, 19, 25, 6, 1.2f, Tone(blade, 1.35f));
+            s.Bar(5.5f, 17.5f, 14.5f, 26.5f, 2.8f, 0x9A7A34);
+            s.Bar(9, 23, 4, 28, 3, Leather);
+            s.Ball(3.5f, 28.5f, 2.2f, 2.2f, 0xD9B45A);
+        }
+
         switch (tile)
         {
+            case Tile.EpeeBois: Sword(WoodLight); break;
+            case Tile.EpeePierre: Sword(Stone); break;
+            case Tile.EpeeLunargent: Sword(Silver); break;
             case Tile.Baton:
                 s.Bar(6, 27, 26, 6, 3.6f, Wood);
                 s.Bar(17, 16, 14, 11, 1.8f, Wood);
