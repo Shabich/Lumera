@@ -225,6 +225,23 @@ public sealed class HostSession : Session
                 if (result.Message is { } text) guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write(text)));
                 ShareFarm();
                 break;
+            case Msg.Shoot:
+                var weapon = r.ReadInt32();
+                var aim = new System.Numerics.Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                var charge = r.ReadSingle();
+                var charm = r.ReadInt32();
+                if (!Items.IsKnown(weapon) || Arms.Of(weapon) is not { Shoots: true } || !Enchants.IsValid(weapon, charm) ||
+                    !float.IsFinite(aim.LengthSquared()) || !float.IsFinite(charge))
+                    throw new InvalidDataException("Tir invalide.");
+                Fire?.Invoke(guest.Player!, weapon, aim, charge, charm);
+                break;
+            case Msg.Stance:
+                r.ReadInt32(); // le numéro annoncé par l'invité est ignoré
+                var stance = r.ReadByte();
+                if (stance > 2) throw new InvalidDataException("Posture invalide.");
+                guest.Player!.Stance = stance;
+                Broadcast(StanceMessage(guest.Player.Id, stance), except: guest);
+                break;
             case Msg.Chat:
                 var said = r.ReadString();
                 // Le nom vient de la liaison, jamais du message.
@@ -674,6 +691,48 @@ public sealed class HostSession : Session
             }));
         }
     }
+
+    /// <summary>Le jeu de l'hôte fait partir le tir d'un invité.</summary>
+    public Action<Veilleur, int, System.Numerics.Vector3, float, int>? Fire;
+
+    public override void SetStance(byte stance) => Broadcast(StanceMessage(0, stance));
+
+    /// <summary>Ce qu'un tir a rapporté à un invité : objets, butin et message.</summary>
+    public void Reward(int playerId, Interaction result)
+    {
+        if (_guests.FirstOrDefault(g => g.Player?.Id == playerId) is not { } guest) return;
+        if (result.Count > 0) guest.Link.Send(GiveMessage(result.Item, result.Count));
+        foreach (var (item, count) in result.Loot ?? []) guest.Link.Send(GiveMessage(item, count));
+        if (result.Message is { } text) guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write(text)));
+    }
+
+    private bool _shotsShown;
+
+    /// <summary>Envoie à chacun les projectiles proches ; une dernière liste vide quand il n'y en a plus.</summary>
+    public void ShareShots(IReadOnlyList<Shot> shots)
+    {
+        if (shots.Count == 0 && !_shotsShown) return;
+        _shotsShown = shots.Count > 0;
+        foreach (var guest in _guests)
+        {
+            if (guest.Player is not { } player) continue;
+            var near = shots.Where(s => Math.Abs(s.X - player.X) < 96 && Math.Abs(s.Z - player.Z) < 96).ToList();
+            guest.Link.Send(Protocol.Build(Msg.Shots, w =>
+            {
+                w.Write(near.Count);
+                foreach (var s in near)
+                {
+                    w.Write(s.Id);
+                    w.Write(s.Weapon);
+                    w.Write(s.Owner);
+                    foreach (var value in (ReadOnlySpan<float>)[(float)s.X, (float)s.Y, (float)s.Z, s.VX, s.VY, s.VZ]) w.Write(value);
+                    w.Write(s.Stuck);
+                }
+            }));
+        }
+    }
+
+    private static byte[] StanceMessage(int id, byte stance) => Protocol.Build(Msg.Stance, w => { w.Write(id); w.Write(stance); });
 
     /// <summary>Envoie à chacun les animaux qui l'entourent.</summary>
     public void ShareCreatures(IReadOnlyList<Creature> creatures)

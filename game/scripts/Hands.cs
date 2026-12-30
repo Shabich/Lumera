@@ -25,6 +25,11 @@ public sealed partial class Hands : Node3D
         BlendMode = BaseMaterial3D.BlendModeEnum.Add,
     };
     private int _shown = -1;
+    /// <summary>L'arme est bandée (et de combien), ou le pavois est levé.</summary>
+    public bool Aiming, Guard;
+    public float Charge;
+    private float _aim, _raised;
+    private Node3D? _nocked;
     private double _swing = 1, _raise = 1, _walk, _eat = 1;
     private float _pace;
 
@@ -81,7 +86,8 @@ public sealed partial class Hands : Node3D
             if (_raise <= 0 || _shown < 0) Hold(item);
         }
         else _raise = Math.Min(1, _raise + delta * 7);
-        _swing = Math.Min(1, _swing + delta * 3.6);
+        // La masse et la faux s'abattent lentement, la dague pique vite.
+        _swing = Math.Min(1, _swing + delta * (item switch { Arms.Masse => 1.7, Arms.Faux => 2.4, Arms.Dague => 6, _ => 3.6 }));
         _eat = Math.Min(1, _eat + delta / EatSeconds);
         // Quatre bouchées (ou gorgées), une fois la main arrivée à la bouche.
         if (Eating && _bites < 4 && _eat >= 0.2 + _bites * 0.19)
@@ -141,7 +147,36 @@ public sealed partial class Hands : Node3D
                 : Turn(Vector3.Up, 55) * Turn(Vector3.Right, 10) * Turn(Vector3.Back, 25);
             held = held.InterpolateWith(new Transform3D(tilt.Basis, mouth), near);
         }
+        // Les postures d'arme : on glisse vers elles, et on en revient.
+        _aim = Mathf.MoveToward(_aim, Aiming ? 1 : 0, (float)delta * 7);
+        _raised = Mathf.MoveToward(_raised, Guard ? 1 : 0, (float)delta * 9);
+        if (_aim > 0)
+        {
+            var pose = item switch
+            {
+                // L'arc vient près du milieu et recule à mesure qu'on le bande.
+                Arms.Arc => At(0.2f, -0.24f, -0.72f + 0.08f * Charge),
+                // Le harpon se lève, pointe en avant.
+                Arms.Harpon => At(0.42f, -0.18f, -0.62f + 0.12f * Charge) * Turn(Vector3.Right, -48) * Turn(Vector3.Up, 6),
+                _ => At(0.52f + 0.06f * Charge, -0.36f, -0.68f + 0.08f * Charge) * Turn(Vector3.Right, 20 * Charge),
+            };
+            held = held.InterpolateWith(pose, Mathf.SmoothStep(0, 1, _aim));
+        }
+        // Le pavois se plante devant, sans cacher ce qu'on vise.
+        if (_raised > 0) held = held.InterpolateWith(At(0.33f, -0.47f, -0.68f) * Turn(Vector3.Up, 16), Mathf.SmoothStep(0, 1, _raised));
         _holder.Transform = view * held;
+        Nock(item, view * held);
+    }
+
+    /// <summary>La flèche posée sur la corde pendant qu'on bande l'arc.</summary>
+    private void Nock(int item, Transform3D hand)
+    {
+        if (_nocked is null)
+        {
+            AddChild(_nocked = FlyingModel.Build(Arms.Arc, _materials));
+        }
+        _nocked.Visible = item == Arms.Arc && Aiming && _item is not null;
+        if (_nocked.Visible) _nocked.Transform = hand * At(-0.04f, 0.06f, -0.2f + 0.16f * Charge) * Turn(Vector3.Up, 38) * Turn(Vector3.Right, 6).ScaledLocal(Vector3.One * 0.42f);
     }
 
     private static Transform3D At(float x, float y, float z) => new(Basis.Identity, new Vector3(x, y, z));

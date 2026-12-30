@@ -33,6 +33,9 @@ public enum Msg : byte
     Chat,        // invité → hôte : un texte ; hôte → invité : numéro, nom et texte
     Fainted,     // invité → hôte : je me suis évanoui
     Struck,      // hôte → invité : un coup a porté sur une créature (recul, ou mort)
+    Shoot,       // invité → hôte : une arme part (arme, direction, puissance, enchantement)
+    Shots,       // hôte → invité : les projectiles proches
+    Stance,      // dans les deux sens : numéro et posture (rien, arme bandée, pavois levé)
 }
 
 public static class Protocol

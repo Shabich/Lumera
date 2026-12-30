@@ -43,7 +43,11 @@ public partial class Game
             {
                 shot.QueueFree();
                 // La douleur arrive avec la boule, si le tireur vit encore et nous atteint bien.
-                if (Wild.Any(c => c.Id == animal.Id) && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out _)) Ouch(from);
+                if (Wild.Any(c => c.Id == animal.Id) && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out _))
+                {
+                    if (Guarding(from.X, from.Z)) Parry();
+                    else Ouch(from);
+                }
             }));
         }
     }

@@ -25,6 +25,8 @@ public enum Sound
     Aie, Impact, Toc, Croque, Gorgee,
     // La plante-mâchoire qui referme ses gueules.
     Claquement,
+    // Les armes.
+    BandeArc, TirArc, Lancer, Sarbacane, Eclair, Eclatement, CoupLourd, Parade, Fouet,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -50,6 +52,9 @@ public static partial class Sounds
         Sound.Aie => "Coup reçu", Sound.Impact => "Coup porté", Sound.Toc => "Bloc frappé",
         Sound.Croque => "Bouchée", Sound.Gorgee => "Gorgée",
         Sound.Claquement => "Claquement de mâchoires",
+        Sound.BandeArc => "Arc qu'on bande", Sound.TirArc => "Flèche tirée", Sound.Lancer => "Arme lancée",
+        Sound.Sarbacane => "Sarbacane", Sound.Eclair => "Trait d'éclats", Sound.Eclatement => "Pot qui éclate",
+        Sound.CoupLourd => "Coup de masse", Sound.Parade => "Coup arrêté par le pavois", Sound.Fouet => "Claquement du fouet",
         _ => VoiceName(s),
     };
 
@@ -213,6 +218,17 @@ public static partial class Sounds
         Sound.Gorgee => Mix(0.2, 6000, (m, r) => { m.Tone(0, 0.09, 260, 520, 1, 18); m.Tone(0.09, 0.09, 220, 460, 0.7, 20); m.Noise(r, 0, 0.1, 600, 30); }),
         // Un coup sec de dents, puis le bruit mou de la chair.
         Sound.Claquement => Mix(0.24, 9000, (m, r) => { m.Noise(r, 0, 0.04, 3800, 90); m.Tone(0, 0.07, 520, 190, 1, 55); m.Noise(r, 0.03, 0.12, 800, 30); m.Tone(0.02, 0.2, 130, 70, 0.7, 20); }),
+        // Le bois qui grince de plus en plus haut.
+        Sound.BandeArc => Mix(0.6, 4500, (m, r) => { for (var i = 0; i < 7; i++) m.Noise(r, i * 0.075, 0.035, 700 + i * 180, 70); m.Tone(0, 0.55, 90, 170, 0.5, 2); }),
+        // La corde qui claque, puis l'air.
+        Sound.TirArc => Mix(0.35, 9000, (m, r) => { m.Tone(0, 0.18, 260, 110, 1, 22); m.Tone(0, 0.09, 520, 300, 0.5, 40); m.Noise(r, 0.02, 0.25, 2800, 18); }),
+        Sound.Lancer => Mix(0.35, 6500, (m, r) => { m.Noise(r, 0, 0.32, 1400, 10); m.Tone(0, 0.25, 180, 420, 0.25, 9); }),
+        Sound.Sarbacane => Mix(0.18, 6000, (m, r) => { m.Noise(r, 0, 0.12, 5000, 35); m.Tone(0, 0.08, 620, 420, 0.4, 40); }),
+        Sound.Eclair => Mix(0.5, 7000, (m, _) => { m.Tone(0, 0.3, 880, 1760, 0.8, 9); m.Bell(0.02, 1479.98, 0.45, 0.6); m.Bell(0.08, 1975.5, 0.35, 0.3); }),
+        Sound.Eclatement => Mix(0.8, 11000, (m, r) => { m.Noise(r, 0, 0.5, 1200, 8); m.Tone(0, 0.5, 110, 45, 1, 8); m.Bell(0.03, 587.33, 0.7, 0.35); }),
+        Sound.CoupLourd => Mix(0.45, 12000, (m, r) => { m.Noise(r, 0, 0.14, 500, 22); m.Tone(0, 0.42, 95, 38, 1, 9); }),
+        Sound.Parade => Mix(0.3, 8000, (m, r) => { m.Noise(r, 0, 0.05, 1500, 70); m.Tone(0, 0.22, 330, 310, 0.9, 18); m.Tone(0, 0.16, 870, 850, 0.35, 26); }),
+        Sound.Fouet => Mix(0.3, 9000, (m, r) => { m.Noise(r, 0, 0.14, 900, 12); m.Noise(r, 0.13, 0.05, 7000, 80); }),
         _ => MakeVoice(s),
     };
 

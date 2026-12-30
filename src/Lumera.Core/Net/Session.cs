@@ -10,6 +10,8 @@ public sealed class Veilleur
     public float Yaw;
     public int Held;
     public Mounting Mounting;
+    /// <summary>0 : rien ; 1 : arme bandée ; 2 : pavois levé.</summary>
+    public byte Stance;
 }
 
 /// <summary>Ce qu'un joueur monte, et où est son compagnon resté à pied. Chacun gère le sien.</summary>
@@ -86,6 +88,9 @@ public abstract class Session : IDisposable
     public abstract void LocalEdit(BlockPos p, Block block);
 
     public abstract void LocalMove(double x, double y, double z, float yaw);
+
+    /// <summary>Notre posture change (arme bandée, pavois levé) : les autres la verront.</summary>
+    public abstract void SetStance(byte stance);
 
     public abstract void Dispose();
 

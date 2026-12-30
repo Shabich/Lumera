@@ -26,6 +26,8 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
         [
             new((int)Block.Liane, 3, [(Items.Duvet, 1)], Station.Hand),
             new(Items.Duvet, 1, [(Items.Nectar, 2)], Station.Hand),
+            new(Arms.Fronde, 1, [(Items.Duvet, 3)], Station.Hand),
+            new(Arms.Galet, 16, [(Items.Baie, 2)], Station.Hand),
         ],
         // La conteuse demande qu'on lui rapporte les lanternes perdues.
         Job.Memoire => [new(Items.Rappel, 2, [((int)Block.LanternePerdue, 3)], Station.Hand)],
@@ -43,7 +45,7 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
             new(Items.Nectar, 3, [(Items.Ble, 6)], Station.Hand),
             new(Items.Ragout, 2, [(Items.Poisson, 4)], Station.Hand),
         ],
-        Job.Tissage => [new(Items.Duvet, 4, [((int)Block.Liane, 16)], Station.Hand)],
+        Job.Tissage => [new(Items.Duvet, 4, [((int)Block.Liane, 16)], Station.Hand), new(Arms.Volant, 1, [((int)Block.PierrePlume, 10)], Station.Hand)],
         _ => [new((int)Block.CristalAzur, 4, [((int)Block.PierrePlume, 8)], Station.Hand)],
     };
 
@@ -56,7 +58,7 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
             new(Items.Ragout, 4, [(Items.Ble, 10)], Station.Hand),
             new(Items.Baie, 12, [(Items.Graines, 8)], Station.Hand),
         ],
-        Job.Tissage => [new(Items.Graines, 12, [(Items.Ble, 4)], Station.Hand)],
+        Job.Tissage => [new(Items.Graines, 12, [(Items.Ble, 4)], Station.Hand), new(Arms.Masse, 1, [((int)Block.Pierre, 40)], Station.Hand)],
         // L'ancien fait bâtir : de la pierre brute en quantité contre des blocs des anciens.
         Job.Memoire => [new((int)Block.Glyphe, 4, [((int)Block.Pierre, 48)], Station.Hand)],
         _ =>
@@ -81,7 +83,7 @@ public sealed record Village(int X, int Ground, int Z, IReadOnlyList<Nest> Nests
         ],
         // La doyenne a besoin de filets neufs.
         Job.Memoire => [new((int)Block.Lunargent, 4, [(Items.Filet, 3)], Station.Hand)],
-        _ => [new(Items.Filet, 1, [(Items.Poisson, 2)], Station.Hand)],
+        _ => [new(Items.Filet, 1, [(Items.Poisson, 2)], Station.Hand), new(Arms.Sarbacane, 1, [(Items.Poisson, 3)], Station.Hand), new(Arms.Dard, 12, [(Items.Poisson, 1)], Station.Hand)],
     };
 }
 
