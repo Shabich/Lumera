@@ -42,6 +42,8 @@ public sealed record CreatureModel(
     public float SleepLift { get; init; } = -0.3f;
     /// <summary>Appuis des pattes à genoux ; null pour des pattes simples.</summary>
     internal Creatures.Rig? Legs { get; init; }
+    /// <summary>Les volumes qu'on ne traverse pas (la baleine céleste seulement).</summary>
+    internal IReadOnlyList<WhaleDeck.Solid> Solids { get; init; } = [];
 }
 
 /// <summary>Rotation d'un membre : Pitch positif lève la tête ou avance un pied ; Roll bat des ailes.</summary>
@@ -56,7 +58,10 @@ public static partial class Creatures
     public static CreatureModel Get(Species s) => Models[(int)s];
 
     /// <summary>Combien d'apparences a cette espèce. Elles bougent toutes de la même façon.</summary>
-    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, Species.Orune => 2, Species.Airan => 2, Species.ParesseuxJardin => Nesters.Length, _ => 1 };
+    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, Species.Orune => 2, Species.Airan => 2, Species.ParesseuxJardin => Nesters.Length, Species.FeeDragon => FairyPalette.All.Count, _ => 1 };
+
+    /// <summary>L'apparence d'une bête d'après son numéro : la même chez l'hôte et chez les invités.</summary>
+    public static int LookOf(Species s, int id) => Math.Abs(id % Variants(s));
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<(Species, int), CreatureModel> Others = new();
 
@@ -67,7 +72,7 @@ public static partial class Creatures
         if (v == 0) return Get(s);
         return Others.GetOrAdd((s, v), key => key.Item1 switch
         {
-            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), Species.Orune => Giant(key.Item2), Species.Airan => SkyFolk(key.Item2), Species.ParesseuxJardin => ParesseuxJardinModel(key.Item2), _ => Fisher(key.Item2),
+            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), Species.Orune => Giant(key.Item2), Species.Airan => SkyFolk(key.Item2), Species.ParesseuxJardin => ParesseuxJardinModel(key.Item2), Species.FeeDragon => FairyDragon(FairyPalette.All[key.Item2].Colors), _ => Fisher(key.Item2),
         });
     }
 
@@ -1306,7 +1311,7 @@ public sealed class Ride(int creatureId, Species species)
     public static double Duration(Species s) => s == Species.Baleine ? 90 : 45;
 
     /// <summary>La hauteur du dos, au-dessus des pieds de l'animal.</summary>
-    public static double Back(Species s) => s == Species.Baleine ? 5.1 : 1.25;
+    public static double Back(Species s) => s == Species.Baleine ? 10 : 1.25;
 
     /// <summary>Pose le voyageur sur le dos ; renvoie faux quand le trajet est fini.</summary>
     public bool Update(PlayerBody body, Creature? mount, double dt)

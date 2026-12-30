@@ -288,7 +288,7 @@ function creature(data, W, H, item = {}, close = false) {
 // La forme n'est demandée qu'une fois. La vignette (une seule pose) suffit tant que rien ne bouge.
 const formes = new Map();
 function forme(item, vignette = false) {
-  const url = item.url ?? `/api/creature/${item.species}?v=${item.variant}${item.couleur ? `&couleur=${item.couleur}` : ""}${item.porte ? `&porte=${item.porte}` : ""}${vignette ? "&vignette=1" : ""}`;
+  const url = item.url ?? `/api/creature/${item.species}?v=${item.variant}${item.porte ? `&porte=${item.porte}` : ""}${vignette ? "&vignette=1" : ""}`;
   if (!formes.has(url))
     formes.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .catch(error => { formes.delete(url); throw error; }));
@@ -531,7 +531,7 @@ function card(item, list) {
   const row = el("div", { className: "pastilles" }, ...badges());
   box.repaint = () => row.replaceChildren(...badges().filter(Boolean));
   box.append(thumbnail(item, box), el("div", { className: "infos" },
-    el("h3", { textContent: item.name, title: item.name, style: item.couleur ? "white-space:normal" : "" }), el("small", { textContent: item.role, title: item.role }), row));
+    el("h3", { textContent: item.name, title: item.name }), el("small", { textContent: item.role, title: item.role }), row));
   box.onclick = e => { if (e.target.tagName !== "AUDIO") open(item, list); };
   box.onkeydown = e => { if (e.key === "Enter" && e.target === box) open(item, list); };
   return box;

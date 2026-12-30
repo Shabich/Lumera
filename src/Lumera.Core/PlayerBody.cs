@@ -106,6 +106,14 @@ public sealed class PlayerBody
         Move(blockAt, 2, dz);
     }
 
+    /// <summary>Repoussé par un grand animal, sans jamais entrer dans un bloc.</summary>
+    internal void Nudge(Func<BlockPos, Block?> blockAt, double dx, double dy, double dz)
+    {
+        Move(blockAt, 0, dx);
+        Move(blockAt, 1, dy);
+        Move(blockAt, 2, dz);
+    }
+
     /// <summary>Soulevé du sol.</summary>
     public void Toss(double speed)
     {

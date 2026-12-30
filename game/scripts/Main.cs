@@ -452,7 +452,7 @@ public sealed partial class Main : Node
         }
         else
         {
-            box.AddChild(Preview(companion.Species));
+            box.AddChild(Preview(companion.Species, companion.Look));
             var model = Creatures.Get(companion.Species);
             box.AddChild(new Label { Text = model.Name, HorizontalAlignment = HorizontalAlignment.Center });
             var since = DateTimeOffset.FromUnixTimeMilliseconds(companion.BondedMs).LocalDateTime;

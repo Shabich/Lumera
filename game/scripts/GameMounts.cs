@@ -83,7 +83,8 @@ public sealed partial class Game
             Species.OursRuche => "Miel", Species.LoupGivre => "Givre", Species.BelierRoc => "Silex", Species.PanthereLiane => "Ombre",
             Species.TortueMarine => "Nacre", Species.RaieManteau => "Voile", Species.DauphinComete => "Comète", _ => "Rempart",
         };
-        _companion = new CompanionData(_trialSpecies, name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        _companion = new CompanionData(_trialSpecies, name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
+            { Variant = Creatures.LookOf(_trialSpecies, _trialCreature) };
         _companion.Save(CompanionFile);
         // La bête sauvage devient la nôtre : elle ne reste pas en double.
         if (Session is ClientSession client) client.Interact(_trialCreature, Wildlife.TameGesture);
@@ -159,9 +160,10 @@ public sealed partial class Game
     /// <summary>Fin du trajet : on glisse doucement jusqu'au sol.</summary>
     private void Alight()
     {
+        var rode = _ride?.Species;
         _ride = null;
         _body.Cradle();
-        _hud.Announce("Tu redescends doucement.");
+        _hud.Announce(rode == Species.Baleine ? "Te voilà sur son dos." : "Tu redescends doucement.");
     }
 
     /// <summary>Avant d'être ramené chez soi : on quitte la balade et on lâche la liane.</summary>
@@ -224,27 +226,31 @@ public sealed partial class Game
         Show(ref _mountView, riding, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z), _yaw,
             _body.Flying || Saddles.Flies(riding) || _body.Gliding ? Anim.Vol
             : _body.Climbing ? Anim.Marche
-            : MovingKeys ? Anim.Fuite : Anim.Repos, delta);
+            : MovingKeys ? Anim.Fuite : Anim.Repos, delta, RideLook);
         UpdateFarewell(delta);
         var walking = _walker.Body;
         Show(ref _walkerView, _walker.Present ? walking.Species : null,
-            new Vector3((float)walking.X, (float)walking.Y, (float)walking.Z), walking.Yaw, walking.Anim, delta);
+            new Vector3((float)walking.X, (float)walking.Y, (float)walking.Z), walking.Yaw, walking.Anim, delta, _companion?.Look ?? 0);
 
         if (Session is not null)
         {
             // Pendant l'adieu, les amis voient aussi la créature s'en aller.
             var shown = _farewell?.Body ?? (_walker.Present ? walking : null);
             var at = shown ?? walking;
-            Session.Mounting = new(riding, shown?.Species, (float)at.X, (float)at.Y, (float)at.Z, at.Yaw, at.Anim);
+            Session.Mounting = new(riding, shown?.Species, (float)at.X, (float)at.Y, (float)at.Z, at.Yaw, at.Anim,
+                (byte)(_farewell is not null ? _farewellLook : riding is not null ? RideLook : _companion?.Look ?? 0));
         }
     }
+
+    /// <summary>La robe de la monture : la bête de l'épreuve, sinon le compagnon.</summary>
+    private int RideLook => _trial is not null ? Creatures.LookOf(_trialSpecies, _trialCreature) : _companion?.Look ?? 0;
 
     private bool MovingKeys => Pressed(Act.Forward) || Pressed(Act.Left) || Pressed(Act.Back) || Pressed(Act.Right);
 
     /// <summary>Crée, déplace ou retire l'affichage d'une créature.</summary>
-    private void Show(ref CreatureView? view, Species? species, Vector3 at, float yaw, Anim anim, double delta)
+    private void Show(ref CreatureView? view, Species? species, Vector3 at, float yaw, Anim anim, double delta, int look)
     {
-        if (view is not null && view.Species != species)
+        if (view is not null && (view.Species != species || view.Variant != Creatures.LookOf(view.Species, look)))
         {
             view.QueueFree();
             view = null;
@@ -252,7 +258,7 @@ public sealed partial class Game
         if (species is not { } kind) return;
         if (view is null)
         {
-            view = new CreatureView(kind);
+            view = new CreatureView(kind, variant: look);
             AddChild(view);
         }
         view.Position = at;
@@ -265,8 +271,8 @@ public sealed partial class Game
     {
         _others.TryGetValue(id, out var views);
         var m = other.Mounting;
-        Show(ref views.Ride, m.Ride, at, other.Yaw, Saddles.Flies(m.Ride) ? Anim.Vol : Anim.Marche, delta);
-        Show(ref views.Companion, m.Companion, new Vector3(m.X, m.Y, m.Z), m.Yaw, m.Anim, delta);
+        Show(ref views.Ride, m.Ride, at, other.Yaw, Saddles.Flies(m.Ride) ? Anim.Vol : Anim.Marche, delta, m.Look);
+        Show(ref views.Companion, m.Companion, new Vector3(m.X, m.Y, m.Z), m.Yaw, m.Anim, delta, m.Look);
         _others[id] = views;
     }
 
@@ -336,6 +342,7 @@ public sealed partial class Game
         _walker.Hide();
         _farewell = new Farewell(released.Species, at.X, at.Y, at.Z, _body.X, _body.Z);
         _farewellName = released.Name;
+        _farewellLook = released.Look;
         // On se tourne vers lui.
         _yaw = (float)Math.Atan2(_body.X - at.X, _body.Z - at.Z);
         _pitch = -0.15f;
@@ -344,6 +351,7 @@ public sealed partial class Game
     }
 
     private string _farewellName = "";
+    private int _farewellLook;
 
     private void UpdateFarewell(double delta)
     {
@@ -351,7 +359,7 @@ public sealed partial class Game
         if (!Paused) scene.Update(_world, delta);
         var body = scene.Body;
         var at = new Vector3((float)body.X, (float)body.Y, (float)body.Z);
-        Show(ref _farewellView, scene.Done ? null : body.Species, at, body.Yaw, body.Anim, delta);
+        Show(ref _farewellView, scene.Done ? null : body.Species, at, body.Yaw, body.Anim, delta, _farewellLook);
         if (!scene.Done) return;
         _farewell = null;
         _merge.Play(at + Vector3.Up);

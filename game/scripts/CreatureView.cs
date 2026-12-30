@@ -18,6 +18,9 @@ public sealed partial class CreatureView : Node3D
     private Anim _anim;
 
     public Species Species => _model.Species;
+    /// <summary>L'instant de son animation : la baleine solide suit ce qu'on voit.</summary>
+    public double Time => _time;
+    public int Variant => _variant;
 
     private Node3D? _item;
     private int _holding;
@@ -52,7 +55,7 @@ public sealed partial class CreatureView : Node3D
     {
         _worn = species == Species.Veilleur ? worn : 0;
         var wanted = variant ?? id;
-        _variant = species == Species.Veilleur && Lumera.Core.Skin.From(wanted) is not null ? wanted : Math.Abs(wanted % Creatures.Variants(species));
+        _variant = species == Species.Veilleur && Lumera.Core.Skin.From(wanted) is not null ? wanted : Creatures.LookOf(species, wanted);
         _model = _worn == 0 ? Creatures.Get(species, _variant) : Creatures.Dressed(_variant, Lumera.Core.Worn.From(_worn));
         // Chacun démarre à un moment différent de son animation.
         _time = id * 1.37;

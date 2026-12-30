@@ -8,6 +8,12 @@ public sealed record CompanionData(Species Species, string Name, long BondedMs, 
     public const int MaxName = 16;
     public const double SecondsPerLevel = 600;
 
+    /// <summary>La robe de la bête apprivoisée ; absente dans les anciennes sauvegardes.</summary>
+    public int? Variant { get; init; }
+
+    /// <summary>La robe qu'on lui voit : sans robe enregistrée, la date du lien en choisit une, toujours la même.</summary>
+    public int Look => Creatures.LookOf(Species, Variant ?? (int)(BondedMs % 840));
+
     /// <summary>La force du lien, de 1 à 5 : un cran toutes les dix minutes passées sur son dos.</summary>
     public int Strength => 1 + (int)Math.Clamp(Seconds / SecondsPerLevel, 0, 4);
 

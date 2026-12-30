@@ -10,18 +10,8 @@ public sealed record FairyPalette(
     int Spot, int Horn, int HornRing, int HornTip, int Claw,
     int Iris, int IrisShade, int Pupil, int Mouth, int FrillEdge, int FrillHeart)
 {
-    /// <summary>Les couleurs du jeu : sarcelle, or et corail.</summary>
-    public static FairyPalette Original => new(
-        0x1E8C8C, 0x35AE9E, 0x1A5A80, 0x123C5C, 0x0C2438, 0xD6F0B4, 0xF0FAD0, 0x8CC490,
-        0xFFD658, 0xFF9A30, 0xF46A34, 0xE84660, 0xA8264A,
-        0xFFF0A0, 0x5C3A58, 0x7E5470, 0xD8B4A8, 0xF2DEC0,
-        0x8CFF4A, 0x3FC43A, 0x0A1A10, 0x8A2C48, 0xFF6A6E, 0xFFF08A);
-
-    /// <summary>
-    /// Les palettes proposées au joueur, sans rouge, jaune ni orange. Elles ne servent qu'à la galerie :
-    /// le jeu garde <see cref="Original"/> tant que le choix n'est pas fait.
-    /// </summary>
-    public static IReadOnlyList<(string Name, string Role, FairyPalette Colors)> Proposals { get; } =
+    /// <summary>Les huit robes de la fée-dragon, sans rouge, jaune ni orange. Chacune en porte une pour la vie.</summary>
+    public static IReadOnlyList<(string Name, string Role, FairyPalette Colors)> All { get; } =
     [
         ("bleu glacier", "Une seule teinte : des bleus de glace, du givre au bleu nuit, les yeux bleu vif.", new(
             0x4E96C8, 0x74B8E0, 0x32689C, 0x23497A, 0x132A4C, 0xDCF2FC, 0xF0FAFF, 0x98C8E4,
@@ -64,13 +54,4 @@ public sealed record FairyPalette(
             0xB8FFF4, 0x1C5864, 0x34808C, 0xACE0E0, 0xE0F6F4,
             0x48FFE4, 0x18C0B0, 0x14081A, 0x3C1650, 0x6CE4DC, 0xF0FFFC)),
     ];
-}
-
-public static partial class Creatures
-{
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, CreatureModel> FairyTries = new();
-
-    /// <summary>La fée-dragon dans la palette proposée n° <paramref name="index"/> (à partir de 0), pour la galerie.</summary>
-    public static CreatureModel FairyProposal(int index) =>
-        FairyTries.GetOrAdd(index, i => FairyDragon(FairyPalette.Proposals[i].Colors));
 }
