@@ -422,3 +422,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Musiques composées (24 morceaux) et cris des créatures. Personne ne les a encore écoutés.
 - Créatures frappées : recul, cri, mort visible (2,3 s). Cinq espèces vues en photo ; pas essayé à deux machines.
 - Golem-montagne et squelettes de baleines reconstruits (le sol est aplani autour ; plus de village dessus).
+- Objets indispensables : seau, pelles, cisailles, canne, torches, feu de camp, tonneaux, panneaux, cadres, blocs teints, armures… L'eau versée ne coule pas. Peu essayés à la main.
