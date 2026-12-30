@@ -1,31 +1,45 @@
 namespace Lumera.Core;
 
 /// <summary>
-/// Le sanctuaire de Séïl, Celle qui porte le vent, sur une grande île du ciel inhabitée.
-/// ÉBAUCHE : une terrasse ronde au-dessus des arbres, quatre mâts et l'autel. Le monument (une couronne
-/// d'îles reliées par des chaînes, avec une grande voile tournante) reste à dessiner, dans ce fichier.
+/// Le sanctuaire de Séïl, Celle qui porte le vent : une couronne d'îles reliées par des ponts et des chaînes
+/// autour du grand sanctuaire, posé sur une île du ciel inhabitée. Le monument est dessiné par
+/// <see cref="SeilDesign"/> ; ici, son emplacement et « l'échelle du vent », la longue liane qui descend
+/// jusqu'au sol (on peut donc venir sans cape).
 /// </summary>
 public sealed partial class TerrainGenerator
 {
     internal sealed class SeilPlan : ShrinePlan
     {
-        private const int Radius = 10, Lift = 9;
-        private static readonly Lazy<ShrineCanvas> Canvas = new(Draw);
+        /// <summary>Le dallage du sanctuaire, au-dessus du sommet de l'île (les arbres passent dessous).</summary>
+        private const int Lift = SeilDesign.Lift;
+        /// <summary>Le pied de l'échelle du vent, au sud du sanctuaire.</summary>
+        public const int LadderX = 0, LadderZ = SeilDesign.LadderZ;
+        private const int Flat = 6, Blend = 13;
 
         public override God God => God.Seil;
-        public override ShrineBox Footprint => new(-Radius, Radius, -Lift - 4, 14, -Radius, Radius);
-        public override ShrineBox Interior => new(-Radius, Radius, 1, 8, -Radius, Radius);
-        public override (int X, int Y, int Z) Altar => (0, 2, -4);
-        public override (int X, int Y, int Z) Beacon => (0, 12, -8);
+
+        public override ShrineBox Footprint => new(SeilDesign.MinX, SeilDesign.MaxX, SeilDesign.MinY, SeilDesign.MaxY, SeilDesign.MinZ, SeilDesign.MaxZ);
+        public override ShrineBox Interior => new(-11, 11, SeilDesign.CryptFloor, 10, -17, 5);
+        public override (int X, int Y, int Z) Altar => SeilDesign.Altar;
+        public override (int X, int Y, int Z) Beacon => (0, SeilDesign.WheelY + SeilDesign.WheelRadius + 3, SeilDesign.WheelZ);
 
         /// <summary>La grande île dont la case contient (x, z) : ni village, ni observatoire, ni nid de dragon.</summary>
         public override (int X, int Ground, int Z, double Score)? Site(TerrainGenerator g, int x, int z)
         {
             static int Cell(int a) => (int)Math.Floor(a / (double)IslandCell);
-            if (g.IslandIn(Cell(x), Cell(z)) is not { } island || island.Radius < 22 ||
+            var (cx, cz) = (Cell(x), Cell(z));
+            if (g.IslandIn(cx, cz) is not { } island || island.Radius < 22 || island.Top + Lift + SeilDesign.MaxY >= WorldConst.Height ||
                 HasSkyVillage(island) || g.ObservatoryOn(island) is not null || g.DragonNestOn(island) is not null)
                 return null;
-            return (island.X, island.Top + Lift, island.Z, island.Radius);
+            // Mieux vaut un ciel dégagé : les voisines trop proches traverseraient la couronne.
+            var crowd = 0;
+            for (var dz = -1; dz <= 1; dz++)
+            for (var dx = -1; dx <= 1; dx++)
+                if ((dx != 0 || dz != 0) && g.IslandIn(cx + dx, cz + dz) is { } other &&
+                    (long)(other.X - island.X) * (other.X - island.X) + (long)(other.Z - island.Z) * (other.Z - island.Z) <
+                    (long)(other.Radius + 52) * (other.Radius + 52))
+                    crowd++;
+            return (island.X, island.Top + Lift, island.Z, island.Radius - 9 * crowd);
         }
 
         public override bool Accepts(TerrainGenerator g, int x, int ground, int z)
@@ -40,26 +54,31 @@ public sealed partial class TerrainGenerator
 
         public override double GoodEnough => 30;
 
-        /// <summary>En plein ciel : le sol en dessous ne change pas.</summary>
-        public override bool OnLand => false;
+        public override ushort Cell(int x, int y, int z) => SeilDesign.Instance[x, y, z];
 
-        public override ushort Cell(int x, int y, int z) => Canvas.Value[x, y, z];
+        public override IEnumerable<(int X, int Y, int Z, (int Item, int Count)[] Loot)> Chests => SeilDesign.Chests;
 
-        private static ShrineCanvas Draw()
+        // ----- Le pied de l'échelle -----
+
+        public override bool ShapesLand => true;
+
+        public override ShrineBox Zone => new(LadderX - Blend, LadderX + Blend, SeilDesign.MinY, SeilDesign.MaxY, LadderZ - Blend, LadderZ + Blend);
+
+        /// <summary>Une petite esplanade : le sol s'aplanit autour du pied de l'échelle (au-dessus de l'eau).</summary>
+        public override int Land(TerrainGenerator g, Shrine s, int x, int z, int natural)
         {
-            var c = new ShrineCanvas(new ShrineBox(-Radius, Radius, -Lift - 4, 14, -Radius, Radius));
-            c.Disc(0, 0, Radius, 1, 14, Block.Air);
-            c.Disc(0, 0, Radius, 0, 0, Block.PierrePlume);
-            // Un pilier central descend jusqu'à la roche de l'île.
-            c.Disc(0, 0, 2, -Lift - 4, -1, Block.RocheCeleste);
-            c.Disc(0, -4, 2, 1, 1, Block.PierreSculptee);
-            foreach (var (x, z) in ((int, int)[])[(-7, 0), (7, 0), (0, -8), (0, 8)])
-            {
-                c.Fill(x, x, 1, 8, z, z, Block.TroncArgent);
-                c.Set(x, 9, z, Block.Lanterne);
-            }
-            c.Set(0, 2, -4, Block.AutelSeil);
-            return c;
+            int dx = x - LadderX, dz = z - LadderZ;
+            var d2 = dx * dx + dz * dz;
+            if (d2 > Blend * Blend) return natural;
+            var level = Math.Max(g.NaturalHeight(s.X + LadderX, s.Z + LadderZ), WorldConst.SeaLevel + 1);
+            if (d2 <= Flat * Flat) return level;
+            var t = (Math.Sqrt(d2) - Flat) / (Blend - Flat);
+            return (int)Math.Round(level + (natural - level) * t);
         }
+
+        public override bool KeepsClear(int x, int z) => Math.Abs(x - LadderX) <= 11 && Math.Abs(z - LadderZ) <= 11;
+
+        public override void Column(Chunk chunk, int x, int z, int lx, int lz, int terrain, int ground) =>
+            SeilDesign.Ascent(chunk, x, z, lx, lz, terrain, ground);
     }
 }
