@@ -255,6 +255,7 @@ public sealed class Relay : IDisposable
         }
         // Seulement après un doute : quelqu'un est parti sans au revoir, ou nous avons pris la suite.
         Remember(host.LastPlan);
+        Keep(host);
         if (host.Missing.Count == 0) return;
         var targets = Known().Where(p => !host.Has(p.Key)).ToList();
         var mine = new Claim(host.LiveGuests + 1, host.Epoch, _identity.PublicKey, Claim.Tag(WorldId));
@@ -267,6 +268,19 @@ public sealed class Relay : IDisposable
         _plan = new Succession(host.Epoch, WorldId, rival, [rival]);
         Take(_plan, clean: true, mayOpen: false);
         Say($"{rival.Name} tient aussi ce monde : vos parties se rejoignent…");
+    }
+
+    private string _kept = "";
+
+    /// <summary>Écrit tout de suite qui pourrait prendre la suite : un plantage ne prévient pas.</summary>
+    private void Keep(HostSession host)
+    {
+        if (_path is null || host.LastPlan is not { Next.Count: > 0 } plan) return;
+        var others = Known().Take(Protocol.MaxPlayers).ToList();
+        var shown = string.Join('|', others) + plan.Epoch;
+        if (shown == _kept || others.Count == 0) return;
+        _kept = shown;
+        SuccessionFile.Save(_path, plan with { Next = others });
     }
 
     private void Visit(Claim mine, List<Peer> targets)

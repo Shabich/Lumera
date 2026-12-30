@@ -311,14 +311,18 @@ public sealed class TakeoverTests : IDisposable
         Everyone(a, c);
     }
 
-    [Fact]
-    public void LAncienHoteQuiRouvreSonMondeRejointLeSuccesseurEtFusionne()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LAncienHoteQuiRouvreSonMondeRejointLeSuccesseurEtFusionne(bool clean)
     {
         var a = Host();
         var b = Join(a, "Brume");
         var c = Join(a, "Cime");
         Until(() => c.Guest!.Plan!.Next.Count == 2);
-        a.Quit();
+        // Quitté proprement, ou planté sans avoir rien pu écrire en partant.
+        if (clean) a.Quit();
+        else a.Kill();
         Everyone(b, c);
 
         // Il construit seul dans son coin, puis le jeu découvre que la partie continue.
