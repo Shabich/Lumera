@@ -416,3 +416,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Socle des sanctuaires de Yshael, Oumé et Séïl (autels, enchantements, placement) ; les monuments restent à bâtir. Monter la version à la prochaine publication.
 - Monument de Séïl bâti (six îles, déesse de 45 blocs, roue à voiles, accès par une liane géante). Vu en photo ; pas parcouru à la main.
 - Huit propositions de couleurs de la fée-dragon dans la galerie ; le jeu attend le choix.
+- Monuments d'Yshael (arbre creux, renarde) et d'Oumé (coupole et Mère des eaux) bâtis ; les quatre sanctuaires sont dans le jeu et l'onglet Monuments. Vus en photo, pas parcourus à la main.

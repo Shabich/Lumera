@@ -5,7 +5,7 @@ public enum MonumentKind
 {
     VillageKitsa, VillageNeli, VillageOrune, VillageAiran, SanctuaireDorrun, ArbreMonde, Cimetiere, GolemMontagne,
     Temple, Colosse, CiteEngloutie, Observatoire, NidDragons, Mine, Bibliotheque, SanctuaireCristal, NidGuivre,
-    Autel, NavireMarchand, BarquePeche, NaviresPirate, Portique, Borne,
+    Autel, NavireMarchand, BarquePeche, NaviresPirate, Portique, Borne, SanctuaireYshael, SanctuaireOume, SanctuaireSeil,
 }
 
 /// <summary>Le paysage à la surface.</summary>
@@ -56,13 +56,25 @@ public sealed partial class TerrainGenerator
             }
 
         foreach (var (cx, cz) in Cells(ShrineCell))
-            if (ShrineIn(cx, cz) is { } s && In(s.X, s.Z))
-                yield return new(MonumentKind.SanctuaireDorrun, s.X, s.Ground, s.Z, 96, (chunk, ox, oz) =>
+            foreach (var plan in Plans)
+                if (ShrineIn(cx, cz, plan.God) is { } s && In(s.X, s.Z))
                 {
-                    var ground = new int[256];
-                    for (var i = 0; i < 256; i++) ground[i] = HeightAt(ox + (i & 15), oz + (i >> 4));
-                    PlaceShrine(PlanOf(God.Dorrun), s, chunk, ox, oz, ground);
-                });
+                    var kind = plan.God switch
+                    {
+                        God.Yshael => MonumentKind.SanctuaireYshael,
+                        God.Oume => MonumentKind.SanctuaireOume,
+                        God.Seil => MonumentKind.SanctuaireSeil,
+                        _ => MonumentKind.SanctuaireDorrun,
+                    };
+                    var box = plan.Footprint;
+                    var reach = Math.Max(Math.Max(-box.MinX, box.MaxX), Math.Max(-box.MinZ, box.MaxZ));
+                    yield return new(kind, s.X, s.Ground, s.Z, reach, (chunk, ox, oz) =>
+                    {
+                        var ground = new int[256];
+                        for (var i = 0; i < 256; i++) ground[i] = HeightAt(ox + (i & 15), oz + (i >> 4));
+                        PlaceShrine(plan, s, chunk, ox, oz, ground);
+                    });
+                }
 
         if (Options.Structures && In(WorldTree.X, WorldTree.Z))
         {
