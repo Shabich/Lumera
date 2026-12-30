@@ -414,3 +414,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Sanctuaire de Dorrun agrandi (vestibule, nef à galeries, chapelles, bibliothèque, crypte, forge, puits de lumière, 4 coffres dont une relique de Dorrun) et montagne fondue dans le terrain de chaque monde (terrasses, forêt, neige, allée en escaliers). Vu en photo sur 3 graines ; à essayer à pied. Les sanctuaires ont changé de place.
 - Corrigé : on sort de l'eau en poussant contre la berge avec Espace (jusqu'à un bloc au-dessus de l'eau). Galerie : onglet Monuments.
 - Socle des sanctuaires de Yshael, Oumé et Séïl (autels, enchantements, placement) ; les monuments restent à bâtir. Monter la version à la prochaine publication.
+- Monument de Séïl bâti (six îles, déesse de 45 blocs, roue à voiles, accès par une liane géante). Vu en photo ; pas parcouru à la main.
