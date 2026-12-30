@@ -359,6 +359,8 @@ IEnumerable<object> Views()
                 id = $"vue:{name}", kind = "Vues", name = view?.Titre ?? Path.GetFileNameWithoutExtension(file),
                 role = view?.Texte ?? "Capture d'écran.", version = $"du {taken:yyyy-MM-dd HH:mm}",
                 shape = "Photo", side = $"/vue/{Uri.EscapeDataString(file)}?t={taken.Ticks}", older = Array.Empty<object>(),
+                // Le biome (ou le genre de lieu) : le sous-menu de l'onglet Vues.
+                group = view?.Rubrique ?? "Autres captures",
             };
         });
 }
@@ -372,6 +374,6 @@ static string FindRoot()
 
 public sealed record Note(string Text, string Status, string Date, string Reply);
 
-public sealed record View(string Fichier, string Titre, string Texte);
+public sealed record View(string Fichier, string Titre, string Texte, string? Rubrique = null);
 
 public sealed record NoteRequest(string Id, string Text, string Status);

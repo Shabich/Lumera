@@ -29,6 +29,7 @@
   #menu a:hover { background: var(--carte); color: var(--texte); }
   #menu a.ici { background: var(--texte); color: var(--fond); }
   #menu a b { font-weight: 400; font-variant-numeric: tabular-nums; opacity: .7; }
+  #menu a.sous { padding-left: 20px; font-size: 13px; }
 
   #page { margin-left: 232px; transition: margin .15s; }
   body.ouvert #page { margin-right: 400px; }
@@ -380,21 +381,22 @@ const nombre = n => n.toLocaleString("fr-FR");
 // L'adresse garde la rubrique et le filtre : le bouton « retour » du navigateur fonctionne.
 const state = () => {
   const p = new URLSearchParams(location.hash.slice(1));
-  return { rubrique: p.get("r"), filtre: FILTRES[p.get("f")] ? p.get("f") : "tous" };
+  return { rubrique: p.get("r"), biome: p.get("b"), filtre: FILTRES[p.get("f")] ? p.get("f") : "tous" };
 };
-const address = (rubrique, filtre = "tous") => {
+const address = (rubrique, filtre = "tous", biome = null) => {
   const p = new URLSearchParams();
   if (rubrique) p.set("r", rubrique);
+  if (biome) p.set("b", biome);
   if (filtre !== "tous") p.set("f", filtre);
   return "#" + p;
 };
 const go = (rubrique, filtre) => { $("cherche").value = ""; location.hash = address(rubrique, filtre); };
 
 function menu() {
-  const { rubrique, filtre } = state();
+  const { rubrique, biome, filtre } = state();
   const kinds = [...new Set([...items.map(i => i.kind), "Monuments"])];
-  const link = (label, kind, count, current) =>
-    el("a", { href: address(kind), className: current ? "ici" : "", onclick: () => $("cherche").value = "" },
+  const link = (label, kind, count, current, group = null) =>
+    el("a", { href: address(kind, "tous", group), className: (group ? "sous " : "") + (current ? "ici" : ""), onclick: () => $("cherche").value = "" },
       el("span", { textContent: label }), el("b", { textContent: nombre(count) }));
   const count = kind => items.filter(i => i.kind === kind).length;
   const building = kinds.filter(k => k.startsWith("Construction : "));
@@ -402,7 +404,10 @@ function menu() {
     el("h1", { textContent: "Lumera" }),
     link("Vue d'ensemble", null, items.length, !rubrique && filtre === "tous"),
     el("h2", { textContent: "Rubriques" }),
-    ...kinds.filter(k => !building.includes(k)).map(k => link(k, k, count(k), k === rubrique)),
+    ...kinds.filter(k => !building.includes(k)).flatMap(k => k !== "Vues" ? [link(k, k, count(k), k === rubrique)] :
+      // Les vues ont leur sous-menu : un par biome, puis les lieux.
+      [link(k, k, count(k), k === rubrique && !biome),
+        ...biomes().map(b => link(b, k, items.filter(i => i.kind === k && i.group === b).length, k === rubrique && b === biome, b))]),
     el("h2", { textContent: "Construction" }),
     ...building.map(k => {
       const label = k.slice("Construction : ".length);
@@ -501,6 +506,18 @@ function shelves(list) {
   return [head, ...sections];
 }
 
+// Les biomes des vues, dans l'ordre de vues.json.
+const biomes = () => [...new Set(items.filter(i => i.kind === "Vues").map(i => i.group))];
+
+// Toutes les vues, rangées par biome.
+function views(list) {
+  if (!list.length) return [el("p", { className: "vide", textContent: "Rien à afficher avec ce filtre." })];
+  return biomes().flatMap(biome => {
+    const here = list.filter(i => i.group === biome);
+    return here.length ? [el("h3", { className: "biome" }, biome), el("div", { className: "grille" }, ...here.map(i => card(i, list)))] : [];
+  });
+}
+
 function measures(item) {
   const row = (label, value) => el("tr", {}, el("td", { textContent: label }), el("td", { textContent: value }));
   return el("div", {},
@@ -566,24 +583,24 @@ function grid(list) {
 }
 
 function render() {
-  const { rubrique, filtre } = state();
+  const { rubrique, biome, filtre } = state();
   const words = $("cherche").value.trim().toLocaleLowerCase("fr");
   watcher.disconnect();
   bottom.disconnect();
   more = null;
-  const scope = items.filter(i => (!rubrique || i.kind === rubrique) &&
-    (!words || `${i.name} ${i.role} ${i.kind}`.toLocaleLowerCase("fr").includes(words)));
+  const scope = items.filter(i => (!rubrique || i.kind === rubrique) && (!biome || i.group === biome) &&
+    (!words || `${i.name} ${i.role} ${i.kind} ${i.group ?? ""}`.toLocaleLowerCase("fr").includes(words)));
   const list = scope.filter(i => passe(i, filtre));
   const home = !rubrique && !words && filtre === "tous";
   $("titre").textContent = home ? "Vue d'ensemble" :
-    `${words ? "Recherche" : rubrique ?? "Tous les assets"} · ${nombre(list.length)}`;
+    `${words ? "Recherche" : biome ?? rubrique ?? "Tous les assets"} · ${nombre(list.length)}`;
   $("filtre").replaceChildren(...Object.entries(FILTRES).map(([key, label]) => {
-    const button = el("button", { textContent: label, onclick: () => location.hash = address(rubrique, key) });
+    const button = el("button", { textContent: label, onclick: () => location.hash = address(rubrique, key, biome) });
     button.setAttribute("aria-pressed", key === filtre);
     return button;
   }));
   menu();
-  $("contenu").replaceChildren(...(home ? overview() : rubrique === "Monuments" ? shelves(list) : grid(list)));
+  $("contenu").replaceChildren(...(home ? overview() : rubrique === "Monuments" ? shelves(list) : rubrique === "Vues" && !biome ? views(list) : grid(list)));
 }
 
 // ---------- La fiche d'un asset ----------
