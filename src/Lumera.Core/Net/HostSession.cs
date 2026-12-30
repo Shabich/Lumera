@@ -217,8 +217,10 @@ public sealed class HostSession : Session
                 if (offered == Wildlife.PetrifyGesture && guest.Player!.Mounting.Ride != Species.Basilic) break;
                 var result = Interact?.Invoke(guest.Player!, creature, offered) ?? default;
                 // L'invité a déjà sorti son offrande : on la lui rend si elle n'a pas servi.
-                if (result.Refund) guest.Link.Send(GiveMessage(offered, 1));
+                // Un coup n'est pas un objet : rien à rendre.
+                if (result.Refund && offered > 0) guest.Link.Send(GiveMessage(offered, 1));
                 if (result.Count > 0) guest.Link.Send(GiveMessage(result.Item, result.Count));
+                foreach (var (item, count) in result.Loot ?? []) guest.Link.Send(GiveMessage(item, count));
                 if (result.Message is { } text) guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write(text)));
                 ShareFarm();
                 break;

@@ -30,15 +30,15 @@ public sealed class MonsterTests
     }
 
     [Fact]
-    public void OnVaincUnMonstreMaisPasUnPacifique()
+    public void OnVaincUnMonstreEtAussiUnPacifique()
     {
         var wildlife = new Wildlife(new Random(1));
         var bat = wildlife.Add(Species.ChauveSouris, 0, 200, 0);
         var deer = wildlife.Add(Species.CerfCerisier, 0, 200, 0);
-        Assert.Equal(0, wildlife.Interact(bat.Id, Wildlife.Strike(0)).Count);
-        Assert.Equal(1, wildlife.Interact(bat.Id, Wildlife.Strike(0)).Count);
+        Assert.Null(wildlife.Interact(bat.Id, Wildlife.Strike(0)).Loot);
+        Assert.NotNull(wildlife.Interact(bat.Id, Wildlife.Strike(0)).Loot);
         for (var i = 0; i < 20; i++) wildlife.Interact(deer.Id, Wildlife.Strike(Items.HachePierre));
-        Assert.Equal([deer], wildlife.All);
+        Assert.Empty(wildlife.All);
     }
 
     [Fact]
@@ -170,8 +170,6 @@ public sealed class RiposteTests
         Assert.False(Wildlife.Assails(hare, player.X, player.Y, player.Z, out _));
     }
 
-    [Fact]
-    public void OnNeFrappePasLesPeuples() => Assert.False(Wildlife.CanBeStruck(Species.Neli));
 }
 
 public sealed class AttackAnimationTests

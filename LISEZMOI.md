@@ -127,6 +127,19 @@ lumière, ou frappe-les (clic gauche).
   de là. Nourris-en deux, proches l'un de l'autre : un petit naît. Clic droit sans blé sur un adulte
   apprivoisé : **duvet de lune**, qui repousse en quelques minutes. Le lit demande du duvet.
 
+## Chasse et butin
+
+Clic gauche pour frapper : **toutes** les créatures peuvent être vaincues, même les habitants, la baleine et
+les dragons. Seuls les compagnons (le tien, ceux de tes amis, et la bête qui porte quelqu'un) sont protégés.
+
+- Les paisibles réagissent comme avant (ils s'enfuient ou se défendent) jusqu'au dernier coup. Plus la bête est
+  grosse, plus il faut de coups ; un outil compte double.
+- Elles laissent un butin **au hasard** : viande, cuir, plumes, écailles, crocs, duvet, parfois des cristaux ou
+  du lunargent. Le message dit ce que tu as ramassé.
+- La **viande crue** se mange (clic droit), mais elle nourrit bien mieux **cuite au four**.
+- Un habitant vaincu ne revient qu'après une demi-heure (ou quand tu relances le monde). Un pelotin d'élevage
+  vaincu ne revient pas.
+
 ## Compagnon
 
 Rare dans les clairières : la **fée-dragon** (vole) et le **drake** (grimpe les parois, plane).
@@ -282,7 +295,7 @@ nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et c
 |---|---|
 | Z Q S D | avancer |
 | Espace / Maj | sauter / courir |
-| Clic gauche maintenu | casser, frapper |
+| Clic gauche maintenu | casser, frapper les créatures |
 | Clic droit | poser, utiliser, ouvrir, manger, parler à un habitant, apprivoiser |
 | Molette ou 1-9 | choisir l'objet |
 | E | sac et livre de recettes |

@@ -39,9 +39,11 @@ public sealed partial class Wildlife
 
     private static Menace Back(double reach, double damage) => new(40, reach, damage, 0, 0, 0) { Pace = 0.85 };
 
-    /// <summary>Les peuples ne se battent pas et ne détalent pas : on ne les frappe pas.</summary>
-    public static bool CanBeStruck(Species s) =>
-        s is not (Species.Kitsa or Species.Neli or Species.Orune or Species.Airan or Species.Veilleur or Species.Baleine);
+    /// <summary>
+    /// Tout se frappe, sauf les compagnons : le sien à pied (son numéro est négatif)
+    /// et la bête qui porte quelqu'un.
+    /// </summary>
+    public static bool CanBeStruck(Creature c) => c.Id >= 0 && c.Carry <= 0;
 
     private const double Grudge = 18, Fright = 6;
 
@@ -49,8 +51,7 @@ public sealed partial class Wildlife
     private Interaction Provoke(Creature c)
     {
         var name = Creatures.Get(c.Species).Name;
-        if (!CanBeStruck(c.Species)) return new(false, 0, 0, $"{name} ne te veut aucun mal.");
-        c.Carry = c.Called = 0;
+        c.Called = 0;
         if (!Ripostes.ContainsKey(c.Species))
         {
             c.Anger = Fright;
@@ -66,7 +67,8 @@ public sealed partial class Wildlife
     private static Motion WayOf(Species s) =>
         Homes.TryGetValue(s, out var home) ? home.Way
         : Saddles.All.TryGetValue(s, out var saddle) && saddle.Way != MountWay.Pied ? saddle.Way == MountWay.Vol ? Motion.Fly : Motion.Swim
-        : s is Species.Dragon or Species.Meduse or Species.Chuchoteur or Species.Plumet ? Motion.Fly
+        : s is Species.Dragon or Species.Meduse or Species.Chuchoteur or Species.Plumet or Species.Baleine ? Motion.Fly
+        : s == Species.Crabe ? Motion.Seabed
         : s is Species.Carpe or Species.Aiguillette or Species.Requin or Species.Etincelle or Species.Hippocampe ? Motion.Swim
         : Motion.Walk;
 

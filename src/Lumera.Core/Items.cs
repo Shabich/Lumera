@@ -29,7 +29,7 @@ public static class Items
 
     public const int Baton = 1000, PiocheBois = 1001, PiochePierre = 1002, PiocheLunargent = 1003,
         HacheBois = 1004, HachePierre = 1005, Houe = 1006, Arrosoir = 1007, Graines = 1008, Ble = 1009,
-        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019, Poisson = 1020, PoissonGrille = 1021, Filet = 1022, Grappin = 1023, Bottes = 1024, Flute = 1025, Diapason = 1026;
+        Baie = 1010, Galette = 1011, Duvet = 1012, Nectar = 1013, Cape = 1014, Baume = 1015, Rappel = 1016, Ragout = 1017, Ecaille = 1018, Talisman = 1019, Poisson = 1020, PoissonGrille = 1021, Filet = 1022, Grappin = 1023, Bottes = 1024, Flute = 1025, Diapason = 1026, ViandeCrue = 1027, ViandeCuite = 1028, Cuir = 1029, Plume = 1030, Ecailles = 1031, Croc = 1032;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -76,6 +76,12 @@ public static class Items
             new(Bottes, "Bottes en pierre-plume", "Dans ton sac : tu sautes plus haut et les chutes ne font plus mal.", Tile.BottesPlume, 1),
             new(Flute, "Flûte à dragon", "Clic droit : une fée-dragon sauvage vient à toi.", Tile.Flute, 1),
             new(Diapason, "Diapason", "Clic droit sur un appareil d'écho : change sa couleur.", Tile.Diapason, 1),
+            new(ViandeCrue, "Viande crue", "Se mange (clic droit) ; bien meilleure cuite au four.", Tile.ViandeCrue),
+            new(ViandeCuite, "Viande cuite", "Un repas solide (clic droit).", Tile.ViandeCuite),
+            new(Cuir, "Cuir", "Peau laissée par certaines bêtes.", Tile.Cuir),
+            new(Plume, "Plume", "Légère, laissée par les bêtes à ailes.", Tile.Plume),
+            new(Ecailles, "Écaille", "Laissée par les reptiles et les poissons.", Tile.Ecailles),
+            new(Croc, "Croc", "Une dent ou une corne, trophée de chasse.", Tile.Croc),
             new(Cape, "Cape de veilleur", "Dans ton sac, tiens Espace en tombant pour planer.", Tile.Cape, 1),
         ]);
         return items.ToDictionary(i => i.Id);

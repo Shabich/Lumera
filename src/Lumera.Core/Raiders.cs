@@ -27,7 +27,7 @@ public sealed partial class Wildlife
             if (ship.Kind != ShipKind.Pirate)
             {
                 foreach (var nest in ship.Crew)
-                    if (!_creatures.Any(c => c.Aboard == ship && c.Home == nest))
+                    if (!_creatures.Any(c => c.Aboard == ship && c.Home == nest) && !Mourned(ship, nest))
                         Embark(ship.Kind == ShipKind.Peche ? Species.Neli : Species.Kitsa, ship, nest, pose);
             }
             else if (world.Generator.Options.Mode != GameMode.Creatif && !_fallen.Contains(ship) &&
@@ -71,6 +71,15 @@ public sealed partial class Wildlife
                 var step = 3 * menace.Pace * dt * (back ? -0.8 : 1) / Math.Max(0.1, far);
                 Pace(ship, c, du * step, dv * step);
             }
+        }
+        else if (menace is null && c.Anger > 0)
+        {
+            // Frappé : il s'écarte à l'autre bout du pont.
+            c.Anger -= dt;
+            c.Anim = Anim.Fuite;
+            c.DeckYaw = (float)Math.Atan2(du, dv);
+            var step = 3 * dt / Math.Max(0.1, far);
+            Pace(ship, c, -du * step, -dv * step);
         }
         else
         {

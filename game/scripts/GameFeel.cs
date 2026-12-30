@@ -57,6 +57,23 @@ public sealed partial class Game
         // Les éclats partent du côté qu'on voit.
         Fx.Spray(at - away * 0.4f, -away, new Color("fff1c2"), 3.5f, 0.8f);
         _sounds.PlayAt(Sound.Impact, at);
+        _struckAt[creature.Id] = System.Environment.TickCount64;
+    }
+
+    /// <summary>Les créatures qu'on vient de frapper, et quand.</summary>
+    private readonly Dictionary<int, long> _struckAt = [];
+
+    /// <summary>La créature vaincue éclate en une pluie d'étincelles, avec un dernier cri grave.</summary>
+    private void Perish(CreatureView view)
+    {
+        var (half, _, top) = Wildlife.Hitbox(view.Species);
+        var at = view.Position + Vector3.Up * (top * 0.5f);
+        var size = Mathf.Clamp(half + 0.6f, 1, 2.5f);
+        Fx.Spray(at, Vector3.Up, new Color("fff1c2"), 4.5f, size);
+        Fx.Spray(at + Vector3.Left * half, Vector3.Left, new Color("9b6cff"), 3, size);
+        Fx.Spray(at + Vector3.Right * half, Vector3.Right, new Color("38e8d0"), 3, size);
+        _sounds.PlayAt(Sounds.Voice(view.Species), at, 0.7f);
+        _sounds.PlayAt(Sound.Casser, at, 0.6f);
     }
 
     /// <summary>Pendant qu'on creuse : fissures, éclats et petits coups réguliers.</summary>

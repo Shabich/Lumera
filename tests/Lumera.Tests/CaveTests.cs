@@ -43,9 +43,9 @@ public sealed class DepthsTests
         var wild = new Wildlife(new Random(1));
         var c = wild.Add(Species.Rodeur, 0, 0, 0);
         Assert.Equal(0, wild.Interact(c.Id, 0).Count);
-        Assert.Equal(0, wild.Interact(c.Id, Items.PiochePierre).Count);
+        Assert.Null(wild.Interact(c.Id, Items.PiochePierre).Loot);
         var last = wild.Interact(c.Id, 0);
-        Assert.Equal(((int)Block.Cristal, 1), (last.Item, last.Count));
+        Assert.NotNull(last.Loot);
         Assert.Empty(wild.All);
     }
 
