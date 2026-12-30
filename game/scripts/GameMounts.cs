@@ -9,7 +9,7 @@ public sealed partial class Game
 {
     private const float SaddleHeight = 0.9f;
     /// <summary>De la selle aux pieds du cavalier assis : ses hanches reposent sur le dos.</summary>
-    private const float SeatDepth = 0.22f;
+    private const float SeatDepth = (float)Saddles.HipHeight;
 
     /// <summary>La hauteur de la selle selon la monture : la fée-dragon est très grande.</summary>
     private static float Saddle(Species? mount) => (float)Saddles.Height(mount);
