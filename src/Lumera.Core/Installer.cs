@@ -20,6 +20,7 @@ public static class Installer
         rm -rf "${app:?}.ancienne"
         mv "$app" "$app.ancienne" || exit 1
         mv "$new" "$app" || { mv "$app.ancienne" "$app"; exit 1; }
+        rm -rf "${app:?}.ancienne"
         [ "$4" = "relancer" ] && open "$app"
         exit 0
         """;
@@ -33,7 +34,7 @@ public static class Installer
           name=$(basename "${path:?}")
           rm -rf "${dir:?}/${name:?}.ancienne"
           [ -e "$dir/$name" ] && mv "$dir/$name" "$dir/$name.ancienne"
-          mv "$path" "$dir/$name"
+          mv "$path" "$dir/$name" && rm -rf "${dir:?}/${name:?}.ancienne"
         done
         chmod +x "$dir/Lumera.x86_64"
         [ "$4" = "relancer" ] && "$dir/Lumera.x86_64" &
@@ -53,6 +54,8 @@ public static class Installer
           if exist "%~3\%%e.ancienne" del /q "%~3\%%e.ancienne"
           if exist "%~3\%%e" move /y "%~3\%%e" "%~3\%%e.ancienne" >nul
           move /y "%~2\%%e" "%~3\%%e" >nul
+          if exist "%~3\%%e" if exist "%~3\%%e.ancienne\" rmdir /s /q "%~3\%%e.ancienne"
+          if exist "%~3\%%e" if exist "%~3\%%e.ancienne" del /q "%~3\%%e.ancienne"
         )
         if "%~4"=="relancer" start "" "%~3\Lumera.exe"
         """;
@@ -133,6 +136,31 @@ public static class Installer
         ditto.WaitForExit();
         var app = Path.Combine(staging, "Lumera.app");
         return ditto.ExitCode == 0 && Directory.Exists(app) ? app : throw new InvalidDataException("Archive illisible.");
+    }
+
+    /// <summary>
+    /// Efface les anciennes versions laissées à côté du jeu par les mises à jour d'avant. Seulement quand
+    /// l'élément neuf est bien là à côté.
+    /// </summary>
+    public static void Sweep(string target)
+    {
+        try
+        {
+            if (OperatingSystem.IsMacOS())
+            {
+                if (target.EndsWith(".app", StringComparison.Ordinal) && Directory.Exists(target) && Directory.Exists(target + ".ancienne"))
+                    Directory.Delete(target + ".ancienne", recursive: true);
+                return;
+            }
+            foreach (var old in Directory.GetFileSystemEntries(target, "*.ancienne"))
+            {
+                var current = old[..^".ancienne".Length];
+                if (File.Exists(current) && File.Exists(old)) File.Delete(old);
+                else if (Directory.Exists(current) && Directory.Exists(old)) Directory.Delete(old, recursive: true);
+            }
+        }
+        // Ce n'est que du ménage : on réessaiera au prochain lancement.
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Lance le script qui attend la fin du processus puis remplace le jeu.</summary>

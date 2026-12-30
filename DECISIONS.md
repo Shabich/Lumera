@@ -92,3 +92,5 @@ téléchargeable** (nécessaire pour jouer par Internet), jamais dans le code du
 supprimer le client sur le portail Epic, en créer un autre et publier une nouvelle version.
 
 - Dépôt protégé (demandé) : `main` ne peut être ni effacée ni réécrite ; les autres passent par une demande à approuver ; les étiquettes `v*` et les fichiers des versions publiées ne changent plus. Pour corriger une version publiée, on en publie une nouvelle.
+
+- Versions (demandé) : en 0.x, on est en développement ; une mise à jour ne garde pas l'ancienne version. À partir de 1.0, chaque version sera essayée avant d'être rendue publique.

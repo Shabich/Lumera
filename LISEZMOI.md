@@ -243,7 +243,7 @@ violette), qui revient avec le repos et la nourriture.
 
 À partir de la 0.12.0, le menu propose **Mettre à jour** quand une nouvelle version existe. Le jeu
 vérifie qu'elle est signée par l'auteur, la télécharge, se remplace et redémarre. L'ancienne version
-reste à côté (« .ancienne »), les mondes ne bougent pas. Sans Internet, le jeu démarre normalement.
+n'est pas gardée, les mondes ne bougent pas. Sans Internet, le jeu démarre normalement.
 Au lancement, il interroge seulement la page des versions sur GitHub.
 
 Sur Mac, mets d'abord `Lumera.app` dans **Applications**. Une version plus ancienne que la 0.12.0 se

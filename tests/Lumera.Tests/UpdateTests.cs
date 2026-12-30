@@ -103,7 +103,7 @@ public sealed class UpdateTests : IDisposable
 public sealed class InstallerTests
 {
     [Fact]
-    public void LeScriptRemplaceLeJeuEtGardeLAncien()
+    public void LeScriptRemplaceLeJeuSansGarderLAncien()
     {
         var root = Path.Combine(Path.GetTempPath(), "lumera inst " + Guid.NewGuid().ToString("N"));
         var target = Path.Combine(root, OperatingSystem.IsMacOS() ? "Lumera.app" : "jeu");
@@ -118,12 +118,16 @@ public sealed class InstallerTests
         using var script = Installer.Start(root, int.MaxValue - 7, unpacked, target, relaunch: false);
         Assert.True(script.WaitForExit(30_000));
         Assert.Equal("nouveau", File.ReadAllText(Path.Combine(target, "Lumera.x86_64")));
-        // Sur Mac l'application entière est mise de côté ; ailleurs, fichier par fichier.
-        var old = OperatingSystem.IsMacOS()
-            ? Path.Combine(target + ".ancienne", "Lumera.x86_64")
-            : Path.Combine(target, "Lumera.x86_64.ancienne");
-        Assert.Equal("ancien", File.ReadAllText(old));
+        // Rien de l'ancienne version ne reste.
+        Assert.Empty(Directory.GetFileSystemEntries(root, "*.ancienne", SearchOption.AllDirectories));
         if (!OperatingSystem.IsMacOS()) Assert.True(File.Exists(Path.Combine(target, "ami.txt")));
+        // Les restes d'une mise à jour d'avant sont balayés au lancement.
+        var left = OperatingSystem.IsMacOS() ? target + ".ancienne" : Path.Combine(target, "Lumera.exe.ancienne");
+        if (OperatingSystem.IsMacOS()) Directory.CreateDirectory(left);
+        else File.WriteAllText(left, "vieux");
+        Installer.Sweep(target);
+        Assert.False(Path.Exists(left));
+        Assert.True(Directory.Exists(target));
         Directory.Delete(root, recursive: true);
     }
 }

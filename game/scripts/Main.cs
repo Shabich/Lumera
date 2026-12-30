@@ -184,6 +184,7 @@ public sealed partial class Main : Node
     {
         // Depuis l'éditeur, il n'y a rien à remplacer.
         if (OS.HasFeature("editor")) return;
+        Installer.Sweep(Installer.Target(OS.GetExecutablePath()));
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Lumera");
         // Une autre page peut servir aux essais : la signature reste exigée.
         var feed = OS.GetEnvironment("LUMERA_UPDATE_FEED") is { Length: > 0 } other ? other : Updates.Feed;
