@@ -102,15 +102,20 @@ public sealed class PlayerBody
     public bool Bitten(Func<BlockPos, Block?> blockAt, out BlockPos plant)
     {
         plant = default;
-        for (var y = (int)Math.Floor(Y) - 1; y <= (int)Math.Floor(Y) + 1; y++)
-        for (var z = (int)Math.Floor(Z - 1.2); z <= (int)Math.Floor(Z + 1.2); z++)
-        for (var x = (int)Math.Floor(X - 1.2); x <= (int)Math.Floor(X + 1.2); x++)
-            if (blockAt(new BlockPos(x, y, z)) == Block.PlanteMachoire &&
-                (x + 0.5 - X) * (x + 0.5 - X) + (z + 0.5 - Z) * (z + 0.5 - Z) < 1.3 * 1.3 && Y < y + 1.3 && Y > y - 1)
-            {
-                plant = new BlockPos(x, y, z);
-                return true;
-            }
+        const double Reach = SnapPlant.Reach;
+        for (var y = (int)Math.Floor(Y) - 2; y <= (int)Math.Floor(Y) + 1; y++)
+        for (var z = (int)Math.Floor(Z - Reach); z <= (int)Math.Floor(Z + Reach); z++)
+        for (var x = (int)Math.Floor(X - Reach); x <= (int)Math.Floor(X + Reach); x++)
+        {
+            if (blockAt(new BlockPos(x, y, z)) != Block.PlanteMachoire) continue;
+            double dx = x + 0.5 - X, dz = z + 0.5 - Z;
+            if (dx * dx + dz * dz >= Reach * Reach || Y >= y + 2.3 || Y <= y - 1) continue;
+            // Les têtes ne traversent pas un mur.
+            var between = new BlockPos((int)Math.Floor(X + dx / 2), (int)Math.Floor(Y + 1), (int)Math.Floor(Z + dz / 2));
+            if (blockAt(between) is { } wall && Blocks.Get(wall).Solid) continue;
+            plant = new BlockPos(x, y, z);
+            return true;
+        }
         return false;
     }
 

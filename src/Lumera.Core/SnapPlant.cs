@@ -27,6 +27,8 @@ public static class SnapPlant
 {
     /// <summary>Distance (en blocs) à partir de laquelle elle remarque quelqu'un.</summary>
     public const float Notices = 6.5f;
+    /// <summary>Jusqu'où ses têtes mordent, depuis le milieu de sa case.</summary>
+    public const double Reach = 2.3;
     /// <summary>Temps entre deux claquements.</summary>
     public const float SnapEvery = 0.7f;
 

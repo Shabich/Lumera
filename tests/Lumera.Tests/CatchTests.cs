@@ -143,8 +143,12 @@ public class SnapPlantTests
     {
         static Block? At(BlockPos p) => p == new BlockPos(5, 11, 0) ? Block.PlanteMachoire : p.Y <= 10 ? Block.Pierre : Block.Air;
         Assert.True(new PlayerBody { X = 4.6, Y = 11, Z = 0.5 }.Bitten(At));
-        Assert.False(new PlayerBody { X = 3.5, Y = 11, Z = 0.5 }.Bitten(At));
+        // Les têtes portent à deux blocs, pas à trois.
+        Assert.True(new PlayerBody { X = 3.5, Y = 11, Z = 0.5 }.Bitten(At));
+        Assert.False(new PlayerBody { X = 2.6, Y = 11, Z = 0.5 }.Bitten(At));
         Assert.False(new PlayerBody { X = 4.6, Y = 14, Z = 0.5 }.Bitten(At));
+        static Block? Walled(BlockPos p) => p == new BlockPos(4, 12, 0) ? Block.Pierre : At(p);
+        Assert.False(new PlayerBody { X = 3.5, Y = 11, Z = 0.5 }.Bitten(Walled));
     }
 
     [Fact]
