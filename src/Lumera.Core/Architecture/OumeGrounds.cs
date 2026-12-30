@@ -18,6 +18,9 @@ internal sealed partial class OumeDrawing
         Round(0, Z, 0, 7.6, 1, 4, Block.Air);
         Round(0, Z, 0, 6, 5, 5, Block.Air);
         Round(0, Z, 0, 7.6, 0, 0, (x, _, z) => K(Lacs, (x + z) % 2 == 0 ? "Carrelage" : "Grandes dalles"));
+        // Des mosaïques à hauteur des yeux, dans la crypte et la chapelle.
+        foreach (var y in (int[])[-7, 2])
+            Round(0, Z, 7.6, 8.7, y, y, (x, _, z) => (x + z) % 3 == 0 ? K(Lacs, "Pierre gravée") : K(Lacs, "Mosaïque"));
         // La porte de la galerie de verre.
         for (var z = Z + 6; z <= Z + 11; z++)
         for (var x = -2; x <= 2; x++)
@@ -214,7 +217,7 @@ internal sealed partial class OumeDrawing
             }
         }
         // Le pavillon.
-        var c = radius - 3;
+        var c = radius - 4;
         foreach (var (x, z) in ((int, int)[])[(c, c), (-c, c), (c, -c), (-c, -c)])
         {
             Box(cx + x, cx + x, 1, 4, cz + z, cz + z, K(Lacs, "Poteau"));

@@ -97,12 +97,20 @@ public sealed partial class TerrainGenerator
                 int wx = ox + x, wz = oz + z, lx = wx - s.X, lz = wz - s.Z, h = ground[z * 16 + x];
                 var d = Out(g.Seed, s, lx, lz);
                 var r = (int)(Noise.Hash(g.Seed + 331, wx, 0, wz) % 1000);
+                // Ni récif ni banc d'algues contre les fenêtres : l'eau du bassin est claire.
+                if (d < 8 && h < sea)
+                {
+                    for (var y = h + 1; y <= sea; y++) chunk.Set(x, y, z, Block.Eau);
+                    chunk.Set(x, h, z, r < 60 ? Block.Sable : Block.Vase);
+                    if (r is >= 100 and < 125)
+                        for (var y = h + 1; y <= h + 1 + r % 3; y++) chunk.Set(x, y, z, Block.Algue);
+                }
                 if (d < Shore && d > 0)
                 {
                     // Le fond de vase, une grève de sable, puis des roseaux et des fleurs.
                     if (h < sea - 1) chunk.Set(x, h, z, r < 70 ? Block.Sable : Block.Vase);
                     else if (h <= sea + 1) chunk.Set(x, h, z, r < 450 ? Block.Sable : Block.Herbe);
-                    if (h < sea - 4 && r % 9 == 0)
+                    if (h < sea - 4 && r % 31 == 0)
                         for (var y = h + 1; y <= h + 1 + r % 4; y++) chunk.Set(x, y, z, Block.Algue);
                     else if (h == sea - 1 && r < 180) { chunk.Set(x, h, z, Block.Vase); chunk.Set(x, h + 1, z, Block.Eau); }
                     else if (h == sea && r < 300) chunk.Set(x, h + 1, z, Block.Roseau);

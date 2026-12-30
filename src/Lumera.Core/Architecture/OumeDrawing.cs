@@ -38,9 +38,9 @@ internal sealed partial class OumeDrawing
         (-17, 1, 46, [(Items.PoissonGrille, 5), (Items.Galette, 2)]),
     ];
 
-    /// <summary>Les colonnes pleines : on les fonde jusqu'au roc.</summary>
+    /// <summary>Les colonnes pleines, au plus juste (rien devant les fenêtres) : on les fonde jusqu'au roc.</summary>
     public static bool Massive(int x, int z) =>
-        x * x + z * z <= 21 * 21 || x * x + Sq(z - StatueZ) <= 12 * 12 || Sq(Math.Abs(x) - TowerX) + Sq(z - StatueZ) <= 5 * 5;
+        x * x + z * z <= 19.3 * 19.3 || x * x + Sq(z - StatueZ) <= 10.4 * 10.4 || Sq(Math.Abs(x) - TowerX) + Sq(z - StatueZ) <= 4.6 * 4.6;
 
     /// <summary>Les colonnes à couvert : la coupole, ses salles, la galerie sous le lac et la crypte.</summary>
     public static bool Roofed(int x, int z) =>

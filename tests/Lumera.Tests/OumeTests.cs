@@ -115,6 +115,20 @@ public sealed class OumeTests(ITestOutputHelper output)
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
+    public void LesFenetresDonnentSurLeLac(int seed)
+    {
+        var (world, s) = Open(seed);
+        // Derrière la vitre ouest, de l'eau libre et non un mur de fondations.
+        for (var x = -23; x <= -20; x++)
+        {
+            var b = At(world, s, x, -6, 4);
+            Assert.True(b == Block.Eau || Blocks.Get(b).Name.StartsWith("Verre", StringComparison.Ordinal), $"fenêtre bouchée en {x} : {b}");
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
     [InlineData(5)]
     public void RienNeFlotteEtLeBassinSeRaccordeAuPaysage(int seed)
     {
