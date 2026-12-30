@@ -43,6 +43,8 @@ public static class Rules
             (Block.Pousse or Block.BleJeune, Block.BleMur) => true, // don de Pousse
             // Trappes, volets, portillons et portes du catalogue : ouvert et fermé sont le même objet.
             _ when Kit.Toggles(current, wanted) => true,
+            // Les lampes du catalogue s'éteignent et se rallument.
+            _ when Kit.Switched(current) == wanted => true,
             // Accorder ou toucher un appareil d'écho : le même appareil, réglé autrement.
             _ when Resonance.Is(current) && Resonance.Is(wanted) => Resonance.Read(current).Kind == Resonance.Read(wanted).Kind,
             (Block.Lanterne, Block.LanterneEteinte) or (Block.LanterneEteinte, Block.Lanterne) => true,

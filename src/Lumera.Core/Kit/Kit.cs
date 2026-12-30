@@ -165,6 +165,7 @@ public static partial class Kit
         // Les doigts des colosses : deux doigts voisins restent séparés par un creux.
         Shape("Doigt sculpté", "Un long doigt de pierre, pour les statues géantes.", KitKind.Stone, Mat.Polie, FingerShape);
         Shape("Bout de doigt sculpté", "Le bout arrondi et son ongle.", KitKind.Stone, Mat.Polie, FingerTipShape, extra: [Mat.GrandesDalles]);
+        list.AddRange(UnlitPieces(list));
 
         return list;
     }
