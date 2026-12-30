@@ -1400,7 +1400,10 @@ public sealed partial class Game : Node3D
         var depth = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 8 - _body.Y;
         var buried = (float)Math.Clamp(depth / 12, 0, 1);
         var (above, flat) = (sky.Lerp(new Color("07060f"), buried), buried);
-        CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day));
+        // Le talisman brille autour de soi : blocs, eau et créatures (la lumière des autres joueurs n'est pas dessinée).
+        var glow = new Vector4((float)_body.X, (float)_body.Y + 1.2f, (float)_body.Z, _vitals.Gear.LightRadius);
+        _materials.Set("halo", glow);
+        CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day), glow);
 
         var far = _view.Radius * 16f;
         var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
@@ -1427,6 +1430,7 @@ public sealed partial class Game : Node3D
         _environment.GlowEnabled = _materials.Fine;
         _materials.Set("lumiere", light);
         _handLight = light.Darkened(flat * 0.45f);
+        if (glow.W > 0) _handLight = new Color(Math.Max(_handLight.R, 0.9f), Math.Max(_handLight.G, 0.8f), Math.Max(_handLight.B, 0.65f));
         _materials.Set("brume", sky);
         _materials.Set("nuit", 1 - day);
         _materials.Set("brume_debut", begin);

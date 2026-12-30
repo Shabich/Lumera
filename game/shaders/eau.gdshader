@@ -10,6 +10,7 @@ uniform float mouvement = 1.0;
 uniform vec3 soleil = vec3(0.4, 0.85, 0.35);
 uniform float nuit = 0.0;
 uniform float effets = 1.0;
+#include "res://shaders/halo.gdshaderinc"
 
 varying flat float couche;
 varying float ombre;
@@ -37,7 +38,8 @@ void fragment() {
 	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));
 	// Vue de loin et de biais, l'eau renvoie la couleur du ciel.
 	float miroir = pow(1.0 - clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.0, 1.0), 3.0);
-	ALBEDO = mix(mix(c.rgb * lumiere * ombre, brume, miroir * 0.75), brume, voile);
+	vec3 eclairage = max(lumiere * ombre, vec3(1.0, 0.82, 0.55) * lueur_halo(monde));
+	ALBEDO = mix(mix(c.rgb * eclairage, brume, miroir * 0.75), brume, voile);
 	ALPHA = mix(mix(c.a, 0.95, miroir), 1.0, voile);
 	// La même brume dorée vers le soleil que sur la terre.
 	float halo = pow(max(dot(normalize(monde - CAMERA_POSITION_WORLD), soleil), 0.0), 6.0) * (1.0 - nuit) * effets;
