@@ -7,8 +7,8 @@ public static class Instruments
     public static string Compass(double dx, double dz, double yaw, bool home)
     {
         var distance = Math.Sqrt(dx * dx + dz * dz);
-        var goal = home ? "ton lit" : "le point d'arrivée";
-        return distance < 4 ? $"Boussole : tu es près de {goal}."
+        var (goal, near) = home ? ("ton lit", "de ton lit") : ("le point d'arrivée", "du point d'arrivée");
+        return distance < 4 ? $"Boussole : tu es près {near}."
             : $"Boussole : {Friends.Arrow(dx, dz, (float)yaw)}  {goal} à {distance:F0} blocs";
     }
 
