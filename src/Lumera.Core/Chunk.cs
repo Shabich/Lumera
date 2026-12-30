@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Lumera.Core;
 
 /// <summary>Cube de 16×16×16 blocs. Tant qu'il est uniforme (tout air, toute pierre), il ne coûte presque rien.</summary>
@@ -57,7 +59,9 @@ public sealed class Section
     {
         w.Write(IsUniform);
         if (_blocks is null) { w.Write(_uniform); return; }
-        foreach (var b in _blocks) w.Write(b);
+        // D'un seul bloc : écrire les blocs un par un dans le compresseur était dix fois plus lent.
+        // (Les Mac et les PC rangent les nombres dans le même ordre, le format ne change pas.)
+        w.Write(MemoryMarshal.AsBytes(_blocks.AsSpan()));
     }
 
     public static Section Read(BinaryReader r)
@@ -65,7 +69,8 @@ public sealed class Section
         var s = new Section();
         if (r.ReadBoolean()) { s._uniform = Check(r.ReadUInt16()); return s; }
         s._blocks = new ushort[Volume];
-        for (var i = 0; i < Volume; i++) s._blocks[i] = Check(r.ReadUInt16());
+        r.BaseStream.ReadExactly(MemoryMarshal.AsBytes(s._blocks.AsSpan()));
+        foreach (var id in s._blocks) Check(id);
         return s;
     }
 
