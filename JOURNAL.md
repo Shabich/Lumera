@@ -424,3 +424,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Golem-montagne et squelettes de baleines reconstruits (le sol est aplani autour ; plus de village dessus).
 - Objets indispensables : seau, pelles, cisailles, canne, torches, feu de camp, tonneaux, panneaux, cadres, blocs teints, armures… L'eau versée ne coule pas. Peu essayés à la main.
 - Arsenal de douze armes. Vues en photo, jamais essayées à la souris.
+- Bestiaire : les 89 espèces testées (BESTIAIRE.md), vrais projectiles, plusieurs bogues corrigés. Peu vu en jeu.
