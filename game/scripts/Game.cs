@@ -478,12 +478,16 @@ public sealed partial class Game : Node3D
         if (_vitals.Dead)
         {
             var spawn = _home ?? _world.Generator.FindSpawn();
+            GetUp();
+            _hands.StopEating();
+            var lost = DropBag();
             LeaveEverything();
             (_body.X, _body.Y, _body.Z, _body.VelocityY) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
             _vitals.Revive();
             Session?.ReportFaint();
             _knock.Stop();
-            _hud.Announce("Tu t'es évanoui. Ton rêve te ramène à l'arrivée, sac intact.");
+            _hud.Announce(lost ? "Tu t'es évanoui. Ton sac est resté là où tu es tombé : quinze minutes pour le reprendre."
+                : "Tu t'es évanoui. Ton rêve te ramène à l'arrivée, sac intact.");
         }
     }
 
@@ -514,6 +518,8 @@ public sealed partial class Game : Node3D
     /// <summary>La partie continue avec une autre session : les autres veilleurs sont à redessiner.</summary>
     public void Rejoin(Session session)
     {
+        // La nouvelle partie ne nous sait pas couchés.
+        GetUp();
         foreach (var (id, avatar) in _avatars.ToArray())
         {
             avatar.QueueFree();
@@ -633,10 +639,22 @@ public sealed partial class Game : Node3D
                 avatar.Position = at;
                 AddChild(avatar);
             }
-            avatar.Hold(Out(other.Held, id) ? 0 : other.Held, _materials);
+            avatar.Hold(Out(other.Held, id) || other.Bed is not null ? 0 : other.Held, _materials);
             avatar.Stance = other.Stance;
             // La hauteur de selle ajoutée à l'image précédente ne compte pas dans le déplacement.
             if (_seated.Remove(id, out var lift)) avatar.Position -= new Vector3(0, lift, 0);
+            if (other.Bed is { } couch)
+            {
+                (avatar.Swimming, avatar.Gliding, avatar.Seated) = (false, false, false);
+                Recline(avatar, couch);
+                avatar.Animate(Anim.Repos, delta);
+                ShowOthersMounts(id, other, target, delta, false);
+                continue;
+            }
+            if (avatar.Lying)
+            {
+                (avatar.Lying, avatar.Position) = (false, target);
+            }
             var moving = avatar.Position.DistanceTo(target);
             (avatar.Swimming, avatar.Gliding) = Travel(other, moving);
             avatar.Animate(avatar.Gliding ? Anim.Vol : moving > 0.5f ? Anim.Fuite : moving > 0.05f ? Anim.Marche : Anim.Repos, delta);
@@ -916,7 +934,8 @@ public sealed partial class Game : Node3D
         UpdateShips(frozen, delta);
         UpdateMoving(delta);
         UpdateBlazes(delta);
-        if (!Paused && !_hud.PanelOpen && !Writing) Control(delta);
+        var lying = UpdateBed(delta, frozen);
+        if (!lying && !Paused && !_hud.PanelOpen && !Writing) Control(delta);
         else
         {
             StopMining();
@@ -950,6 +969,7 @@ public sealed partial class Game : Node3D
         DrawMaps(delta);
 
         PlaceCamera();
+        if (_bed is { } couch) WatchSleeper(couch, delta);
         _beacons.Update(_camera.Position);
         _view.AnimatePlants(frozen ? 0 : delta, _camera.Position, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z));
         Jolt(delta);
@@ -963,7 +983,7 @@ public sealed partial class Game : Node3D
         UpdateSky();
 
         var hit = Target();
-        _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen;
+        _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen && _bed is null;
         if (hit is { } h) FrameTarget(h.Block);
 
         if (_bag.Reclaim()) _hud.Refresh();
@@ -1162,6 +1182,8 @@ public sealed partial class Game : Node3D
         // L'autre moitié d'une porte du catalogue disparaît avec elle.
         if (Kit.DoorHalf(block) is { } dy && _world.Peek(pos.Offset(0, dy, 0)) is { } rest && Kit.DoorHalf(rest) == -dy)
             Edit(pos.Offset(0, dy, 0), Block.Air);
+        // L'autre moitié d'un lit aussi ; chez un ami, c'est l'hôte qui la retire et nous le dit.
+        if (Session is not ClientSession && Beds.Partner(_world.Peek, pos, block) is { } rest2) Edit(rest2, Block.Air);
         if (!Rules.IsDoor(block)) return;
         // Une porte fait deux blocs mais ne rend qu'un objet.
         var half = DoorPartner(pos);
@@ -1347,10 +1369,9 @@ public sealed partial class Game : Node3D
             OpenChest(hit.Block);
             return;
         }
-        if (target == Block.Lit)
+        if (Beds.IsBed(target))
         {
-            _home = hit.Block;
-            Sleep();
+            LieDown(hit.Block);
             return;
         }
         if (UseEssentialBlock(hit, target)) return;
@@ -1431,6 +1452,11 @@ public sealed partial class Game : Node3D
             if (door && (_world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
             var tall = Kit.DoorHalf(block) is not null;
             if (tall && (top.Y >= WorldConst.Height || _world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
+            if (block == Block.Lit)
+            {
+                PlaceBed(pos);
+                return;
+            }
             if (!Edit(pos, block)) return;
             _placed.Add(pos);
             if (door) Edit(top, block);

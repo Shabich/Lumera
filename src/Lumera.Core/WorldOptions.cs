@@ -14,7 +14,9 @@ public sealed record WorldOptions(
     GameMode Mode = GameMode.Survie, ReliefStyle Relief = ReliefStyle.Normal, Amount Forests = Amount.Normal,
     bool Structures = true, bool Islands = true, bool Caves = true,
     Amount Creatures = Amount.Normal, bool Animals = true, bool Beasts = true, bool Dragons = true,
-    bool SeaLife = true, bool Shadows = true)
+    bool SeaLife = true, bool Shadows = true,
+    // En survie, à la mort, le sac tombe au sol. Absent des mondes d'avant : ils gardent leur sac.
+    bool DropOnDeath = false)
 {
     /// <summary>Le nombre de bêtes voulues autour d'un joueur, à partir du nombre habituel.</summary>
     public int Crowd(int usual) => Creatures switch

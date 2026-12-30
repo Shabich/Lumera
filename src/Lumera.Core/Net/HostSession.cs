@@ -23,7 +23,6 @@ public sealed class HostSession : Session
         /// <summary>Depuis quand il est entré (horloge de la partie).</summary>
         public double Entered;
         /// <summary>Quand il s'est couché pour la dernière fois.</summary>
-        public long? LayDown;
         /// <summary>Date de la version de chaque chunk que possède l'invité (absent = terrain généré).</summary>
         public readonly Dictionary<ChunkPos, long> Has = [];
         public readonly HashSet<ChunkPos> Wanted = [], Asked = [];
@@ -294,42 +293,83 @@ public sealed class HostSession : Session
     public static string NewCode() =>
         new(RandomNumberGenerator.GetItems<char>("ABCDEFGHJKMNPQRSTUVWXYZ23456789", 8));
 
-    /// <summary>Un veilleur reste couché ce temps : les autres ont le temps de rejoindre leur lit.</summary>
-    private const long BedMs = 60_000;
-    private long? _hostLayDown;
+    /// <summary>Tout le monde doit rester couché ce temps avant que le matin vienne.</summary>
+    public const long SleepMs = 3000;
+    private long? _allDown;
     private double _timeOfDay;
 
-    /// <summary>Tout le monde est couché : le matin peut venir.</summary>
+    /// <summary>Tout le monde dort : le matin peut venir.</summary>
     public event Action? Slept;
 
-    /// <summary>L'hôte se couche.</summary>
-    public void LieDown()
+    /// <summary>L'hôte se couche dans ce lit, ou se lève.</summary>
+    public override void Lie(BlockPos? bed)
     {
-        _hostLayDown = Environment.TickCount64;
-        CheckBeds();
+        if (bed == SelfBed || bed is { } wanted && !CanLie(wanted, null)) return;
+        SelfBed = _self.Bed = bed;
+        Broadcast(LieMessage(0, bed));
+        CountSleepers();
+    }
+
+    /// <summary>Il fait nuit, le lit est entier et personne d'autre n'y est.</summary>
+    private bool CanLie(BlockPos bed, Guest? who) =>
+        Beds.IsNight(_timeOfDay) && Beds.FootOf(x => _world.GetBlock(x), bed) == bed &&
+        (who is null || _self.Bed != bed) && _guests.All(g => g == who || g.Player?.Bed != bed);
+
+    private static byte[] LieMessage(int id, BlockPos? bed) =>
+        Protocol.Build(Msg.Lie, w => { w.Write(id); w.WriteBed(bed); });
+
+    /// <summary>Met quelqu'un debout ; <paramref name="guest"/> null : l'hôte.</summary>
+    private void Wake(Guest? guest)
+    {
+        var player = guest?.Player ?? _self;
+        player.Bed = null;
+        if (guest is null) SelfBed = null;
+        // Lui aussi doit l'apprendre : il se croit encore couché.
+        Broadcast(LieMessage(guest is null ? 0 : player.Id, null));
+    }
+
+    private IEnumerable<Guest?> Everybody() => _guests.Where(g => g.Player is not null).Append(null);
+
+    private void Tell(string text)
+    {
+        Broadcast(Protocol.Build(Msg.Say, w => w.Write(text)));
+        OnNotice(text);
+    }
+
+    /// <summary>« 1/3 joueurs dorment » : à chaque fois que quelqu'un se couche, se lève, arrive ou part.</summary>
+    private void CountSleepers()
+    {
+        var all = Everybody().ToList();
+        var asleep = all.Count(g => (g?.Player ?? _self).Bed is not null);
+        if (asleep > 0 && all.Count > 1) Tell(Beds.Status(asleep, all.Count));
     }
 
     private void CheckBeds()
     {
-        if (Math.Sin((_timeOfDay - 0.25) * Math.Tau) >= -0.1) return;
+        var all = Everybody().ToList();
+        var woken = false;
+        foreach (var g in all)
+            // Le jour venu, ou le lit cassé sous lui : debout.
+            if ((g?.Player ?? _self).Bed is { } bed && (!Beds.IsNight(_timeOfDay) || Beds.FootOf(x => _world.GetBlock(x), bed) != bed))
+            {
+                Wake(g);
+                woken = true;
+            }
+        if (woken) CountSleepers();
+        if (all.Any(g => (g?.Player ?? _self).Bed is null))
+        {
+            _allDown = null;
+            return;
+        }
         var now = Environment.TickCount64;
-        bool Down(long? since) => since is { } t && now - t < BedMs;
-        var players = _guests.Where(g => g.Player is not null).ToList();
-        var awake = players.Count(g => !Down(g.LayDown)) + (Down(_hostLayDown) ? 0 : 1);
-        if (awake == 0)
-        {
-            _hostLayDown = null;
-            foreach (var g in players) g.LayDown = null;
-            Tell("Tout le monde dort : voici le matin.");
-            Slept?.Invoke();
-        }
-        else Tell($"{players.Count + 1 - awake} veilleur(s) au lit, {awake} encore debout.");
-
-        void Tell(string text)
-        {
-            Broadcast(Protocol.Build(Msg.Say, w => w.Write(text)));
-            OnNotice(text);
-        }
+        _allDown ??= now;
+        if (now - _allDown < SleepMs) return;
+        _allDown = null;
+        foreach (var g in all) Wake(g);
+        Tell("Tout le monde dort : voici le matin.");
+        // La nouvelle heure part à la prochaine image.
+        _lastTime = DateTime.MinValue;
+        Slept?.Invoke();
     }
 
     public override void Poll(double timeOfDay)
@@ -386,6 +426,7 @@ public sealed class HostSession : Session
             Broadcast(Protocol.Build(Msg.Time, w => { w.Write(timeOfDay); w.Write(Rain); w.Write(_world.SailTime); }));
         }
         Measure();
+        CheckBeds();
         SharePlan();
         if (_clock.Elapsed.TotalSeconds - _dropsSent >= 0.15) ShareDrops();
     }
@@ -484,12 +525,6 @@ public sealed class HostSession : Session
                 break;
             case Msg.Interact:
                 int creature = r.ReadInt32(), offered = r.ReadInt32();
-                if (offered == Wildlife.BedGesture)
-                {
-                    guest.LayDown = Environment.TickCount64;
-                    CheckBeds();
-                    break;
-                }
                 // Seul le cavalier d'un basilic peut pétrifier.
                 if (offered == Wildlife.PetrifyGesture && guest.Player!.Mounting.Ride != Species.Basilic) break;
                 var result = Interact?.Invoke(guest.Player!, creature, offered) ?? default;
@@ -520,6 +555,32 @@ public sealed class HostSession : Session
                 if (!float.IsFinite(toward.LengthSquared())) throw new InvalidDataException("Jet invalide.");
                 // Le départ vient de la position connue, jamais du message.
                 Drops?.Throw(thrown, guest.Player!.X, guest.Player.Y, guest.Player.Z, toward);
+                break;
+            case Msg.Lie:
+                var wish = r.ReadBed();
+                var sleeper = guest.Player!;
+                if (wish == sleeper.Bed) break;
+                if (wish is { } couch && !(Reaches(guest, couch) && CanLie(couch, guest)))
+                {
+                    // Refusé : il se relève chez lui, et chez les autres s'il changeait de lit.
+                    Wake(guest);
+                    guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write("Impossible de dormir dans ce lit.")));
+                }
+                else
+                {
+                    sleeper.Bed = wish;
+                    Broadcast(LieMessage(sleeper.Id, wish), except: guest);
+                }
+                CountSleepers();
+                break;
+            case Msg.Spill:
+                var fallen = r.ReadInt32();
+                if (fallen is < 1 or > Bag.Size) throw new InvalidDataException("Sac invalide.");
+                var lost = new List<Stack>(fallen);
+                for (var i = 0; i < fallen; i++) lost.Add(r.ReadStack());
+                // Seulement dans un monde qui le veut ; la place vient de la position connue, jamais du message.
+                if (_world.Generator.Options is { Mode: GameMode.Survie, DropOnDeath: true })
+                    Drops?.Scatter(lost, guest.Player!.X, guest.Player.Y, guest.Player.Z);
                 break;
             case Msg.Shoot:
                 var weapon = r.ReadInt32();
@@ -679,6 +740,7 @@ public sealed class HostSession : Session
         {
             guest.Link.Send(JoinedMessage(other));
             if (other.Worn != 0) guest.Link.Send(WornMessage(other.Id, other.Worn));
+            if (other.Bed is { } taken) guest.Link.Send(LieMessage(other.Id, taken));
         }
         Broadcast(JoinedMessage(player));
         guest.Player = player;
@@ -686,6 +748,7 @@ public sealed class HostSession : Session
         guest.Link.AllowUpTo(Protocol.MaxMessage);
         Others[player.Id] = player;
         Relay(ChatLine.System($"{player.Name} a rejoint le rêve."));
+        CountSleepers();
     }
 
     private void ChestRequest(Guest guest, Msg type, BinaryReader r)
@@ -905,6 +968,9 @@ public sealed class HostSession : Session
             // Un cadre garni ne se casse pas : on en sort d'abord ce qu'il montre.
             if (Essentials.IsFrame(before)) framed = _world.Withdraw(p, 0);
         }
+        // Un lit part en entier : l'autre moitié disparaît avec celle qu'on casse, sans rien donner.
+        var half = near && wanted == Block.Air && p.Y >= 0 && p.Y < WorldConst.Height
+            ? Beds.Partner(x => _world.GetBlock(x), p, _world.GetBlock(p)) : null;
         var changed = near && _world.Place(p, wanted);
         if (changed && spill && before is not (Block.Eau or Block.Lave))
             Drops!.Spill(p, before, plant, framed, Items.IsKnown(tool) ? tool : 0, lucky ? 2 : 1);
@@ -915,6 +981,11 @@ public sealed class HostSession : Session
             OnBlock(p);
             Publish(p);
             if (wanted == Block.Air) PublishPlantAbove(p);
+            if (half is { } other && _world.Place(other, Block.Air))
+            {
+                OnBlock(other);
+                Publish(other);
+            }
         }
         else
         {
@@ -1261,6 +1332,7 @@ public sealed class HostSession : Session
         Others.Remove(player.Id);
         Broadcast(Protocol.Build(Msg.Left, w => w.Write(player.Id)));
         Relay(ChatLine.System($"{player.Name} a quitté le rêve."));
+        CountSleepers();
     }
 
     public override void Dispose()

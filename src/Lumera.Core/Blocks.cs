@@ -505,7 +505,7 @@ public static class Blocks
         new(id, name, role, Shape.Cube, true, true, true, top, side, bottom);
 
     /// <summary>Tous les blocs, ceux du jeu puis ceux du catalogue ; la table est creuse.</summary>
-    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Fluids.Build(), .. Abysses.Build(), .. Kit.Build()];
+    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Fluids.Build(), .. Abysses.Build(), .. Beds.Parts(), .. Kit.Build()];
     private static readonly BlockInfo?[] Table = BuildTable();
 
     private static BlockInfo?[] BuildTable()

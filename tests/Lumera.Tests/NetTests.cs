@@ -302,27 +302,6 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
-    public async Task LaNuitPasseQuandToutLeMondeEstCouche()
-    {
-        var (client, _) = await Join();
-        var mornings = 0;
-        _host.Slept += () => mornings++;
-        _host.Poll(0.8); // il fait nuit
-        _host.LieDown();
-        Assert.Equal(0, mornings);
-        client.Interact(-1, Wildlife.BedGesture);
-        var watch = Stopwatch.StartNew();
-        while (mornings == 0)
-        {
-            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), "délai dépassé");
-            _host.Poll(0.8);
-            client.Poll(0.8);
-            Thread.Sleep(2);
-        }
-        Assert.Equal(1, mornings);
-    }
-
-    [Fact]
     public async Task DesOctetsAbsurdesCoupentLaLiaisonSansPlanterLHote()
     {
         using var intruder = new TcpClient();

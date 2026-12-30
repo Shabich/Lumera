@@ -100,7 +100,7 @@ public sealed partial class Game
         if (TargetCreature() is { } c)
             return c == _walker.Body || c.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan || CompanionData.IsMount(c.Species);
         return Target() is { } hit && _world.Peek(hit.Block) is { } block &&
-            (Blocks.IsChest(block) || block is Block.Lit or Block.Autel || Gods.FromAltar(block) is not null ||
+            (Blocks.IsChest(block) || Beds.IsBed(block) || block == Block.Autel || Gods.FromAltar(block) is not null ||
              Kit.SwingOf(block, _yaw) is not null || Rules.IsDoor(block) || Resonance.Is(block) ||
              Essentials.IsSign(block) || Essentials.IsFrame(block) || Essentials.IsCake(block) || Essentials.IsCampfire(block));
     }

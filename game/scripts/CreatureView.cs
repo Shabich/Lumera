@@ -47,6 +47,19 @@ public sealed partial class CreatureView : Node3D
     /// <summary>Les parures portées (voir <see cref="Lumera.Core.Worn"/>) ; 0 : aucune.</summary>
     private readonly int _worn;
 
+    private Label3D? _label;
+    private bool _lying;
+    /// <summary>Allongé dans un lit : le nom reste au-dessus de lui, pas au bout de sa tête.</summary>
+    public bool Lying
+    {
+        get => _lying;
+        set
+        {
+            _lying = value;
+            if (_label is not null) _label.Position = value ? new Vector3(0, 1.3f, -0.9f) : new Vector3(0, 2.15f, 0);
+        }
+    }
+
     /// <summary>En planant ou en nageant, le corps se couche vers l'avant.</summary>
     public bool Gliding, Swimming;
     private float _lean;
@@ -88,7 +101,7 @@ public sealed partial class CreatureView : Node3D
             if (Mesh(species, _variant, _worn, limb, glow, thread < 0 ? null : threads[thread]) is { } mesh)
                 node.AddChild(new MeshInstance3D { Mesh = mesh });
         if (name is not null)
-            AddChild(new Label3D
+            AddChild(_label = new Label3D
             {
                 Text = name,
                 Position = new Vector3(0, 2.15f, 0),

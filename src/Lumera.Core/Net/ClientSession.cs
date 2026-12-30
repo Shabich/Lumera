@@ -253,6 +253,12 @@ public sealed class ClientSession : Session
                 }
                 else OnReceived(given.Item, given.Count, given.Wear, given.Enchant);
                 break;
+            case Msg.Lie:
+                var sleeper = r.ReadInt32();
+                var bed = r.ReadBed();
+                if (sleeper == _id) SelfBed = bed;
+                else if (Others.TryGetValue(sleeper, out var lying)) lying.Bed = bed;
+                break;
             case Msg.Drops:
                 Drops = r.ReadDrops();
                 break;
@@ -445,6 +451,20 @@ public sealed class ClientSession : Session
 
     /// <summary>L'hôte a refusé notre geste sur ce bloc : ce qu'on y a gagné ou dépensé est à annuler.</summary>
     public event Action<BlockPos>? Refused;
+
+    public override void Lie(BlockPos? bed)
+    {
+        if (bed == SelfBed) return;
+        SelfBed = bed;
+        _link.Send(Protocol.Build(Msg.Lie, w => w.WriteBed(bed)));
+    }
+
+    /// <summary>Mort : l'hôte pose notre sac par terre, à l'endroit où il nous sait.</summary>
+    public void Spill(IReadOnlyList<Stack> stacks) => _link.Send(Protocol.Build(Msg.Spill, w =>
+    {
+        w.Write(stacks.Count);
+        foreach (var stack in stacks) w.Write(stack);
+    }));
 
     public override void LocalEdit(BlockPos p, Block block) => SendEdit(p, block, -1, false);
 
