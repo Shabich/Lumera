@@ -8,7 +8,7 @@ public sealed class NewMountTests
     [Fact]
     public void ToutesLesSellesSApprivoisent()
     {
-        Assert.Equal(16, Saddles.All.Count);
+        Assert.Equal(17, Saddles.All.Count);
         foreach (var species in Saddles.All.Keys)
         {
             Assert.True(CompanionData.IsMount(species));

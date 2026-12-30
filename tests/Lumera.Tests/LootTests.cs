@@ -19,7 +19,7 @@ public sealed class LootTests
 
     private static Interaction Kill(Wildlife wildlife, Creature c)
     {
-        for (var i = 0; i < 200; i++)
+        for (var i = 0; i < Wildlife.Health(c.Species) * 2; i++)
         {
             var result = wildlife.Interact(c.Id, Wildlife.Strike(0));
             if (result.Loot is not null) return result;

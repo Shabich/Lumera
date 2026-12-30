@@ -92,7 +92,7 @@ public sealed class SpeciesTests
         var beast = life.Add(species, 0, 300, 0);
         var table = Wildlife.Table(species).Select(l => l.Item).ToHashSet();
         Interaction last = default;
-        for (var i = 0; i < 100 && life.All.Contains(beast); i++) last = life.Interact(beast.Id, Wildlife.Strike(Items.HachePierre));
+        for (var i = 0; i < Wildlife.Health(species) && life.All.Contains(beast); i++) last = life.Interact(beast.Id, Wildlife.Strike(Items.HachePierre));
         Assert.Empty(life.All);
         Assert.NotNull(last.Loot);
         Assert.All(last.Loot!, l => Assert.Contains(l.Item, table));

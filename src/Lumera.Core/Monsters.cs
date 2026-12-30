@@ -41,43 +41,43 @@ public sealed partial class Wildlife
     public static readonly IReadOnlyDictionary<Species, Menace> Monsters = new Dictionary<Species, Menace>
     {
         // Pour les tireurs, la portée est la distance du tir.
-        [Species.Rodeur] = new(16, 1.4, 2.5, 4, (int)Block.Cristal, 1) { Tactic = Tactic.Leap, Pace = 0.45 },
+        [Species.Rodeur] = new(16, 1.4, 2.5, 10, (int)Block.Cristal, 1) { Tactic = Tactic.Leap, Pace = 0.45 },
         // Les écumeurs, sur leurs navires : le sabreur pille, le capitaine tire de loin.
-        [Species.Ecumeur] = new(18, 1.8, 2.5, 5, (int)Block.Cristal, 1) { Pace = 0.6, Steals = true },
-        [Species.CapitaineEcumeur] = new(22, 14, 2, 12, (int)Block.Cristal, 6) { Tactic = Tactic.Shoot, Shot = 0x9040E0 },
+        [Species.Ecumeur] = new(18, 1.8, 2.5, 12, (int)Block.Cristal, 1) { Pace = 0.6, Steals = true },
+        [Species.CapitaineEcumeur] = new(22, 14, 2, 32, (int)Block.Cristal, 6) { Tactic = Tactic.Shoot, Shot = 0x9040E0 },
         // Les cauchemars de la nuit.
-        [Species.Songecreux] = new(18, 2.6, 3.5, 14, (int)Block.Cristal, 4) { Pace = 0.4, Slow = 0.45 },
-        [Species.Chuchoteur] = new(20, 9, 0.8, 3, (int)Block.Cristal, 1) { Tactic = Tactic.Shoot, Shot = 0xC8C0F0, Hunger = 0.6 },
-        [Species.Pantin] = new(16, 1.5, 2.5, 5, Items.Baton, 3) { Tactic = Tactic.Jerk },
-        [Species.MangeReves] = new(14, 5, 2.5, 9, Items.Duvet, 3) { Pace = 0.5, Push = -2.2, Armored = true },
-        [Species.BrameNuit] = new(20, 2.2, 5, 9, (int)Block.Lunargent, 1) { Tactic = Tactic.Charge, Push = 9 },
-        [Species.MainRampante] = new(14, 1.2, 1, 2, (int)Block.Cristal, 1) { Pace = 1.2, Slow = 0.7 },
-        [Species.Colosse] = new(16, 3, 5, 18, (int)Block.Cristal, 6) { Pace = 0.45, Push = 7, Armored = true },
+        [Species.Songecreux] = new(18, 2.6, 3.5, 28, (int)Block.Cristal, 4) { Pace = 0.4, Slow = 0.45 },
+        [Species.Chuchoteur] = new(20, 9, 0.8, 7, (int)Block.Cristal, 1) { Tactic = Tactic.Shoot, Shot = 0xC8C0F0, Hunger = 0.6 },
+        [Species.Pantin] = new(16, 1.5, 2.5, 12, Items.Baton, 3) { Tactic = Tactic.Jerk },
+        [Species.MangeReves] = new(14, 5, 2.5, 20, Items.Duvet, 3) { Pace = 0.5, Push = -2.2, Armored = true },
+        [Species.BrameNuit] = new(20, 2.2, 5, 24, (int)Block.Lunargent, 1) { Tactic = Tactic.Charge, Push = 9 },
+        [Species.MainRampante] = new(14, 1.2, 1, 4, (int)Block.Cristal, 1) { Pace = 1.2, Slow = 0.7 },
+        [Species.Colosse] = new(16, 3, 5, 45, (int)Block.Cristal, 6) { Pace = 0.45, Push = 7, Armored = true },
         // Grottes.
-        [Species.ChauveSouris] = new(12, 1.3, 1.5, 2, Items.Duvet, 1) { Tactic = Tactic.HitAndRun, Pace = 1.1 },
-        [Species.AraigneeTisseuse] = new(13, 7, 0.7, 4, Items.Duvet, 2) { Tactic = Tactic.Shoot, Shot = 0xF4F4F4, Slow = 0.3 },
+        [Species.ChauveSouris] = new(12, 1.3, 1.5, 4, Items.Duvet, 1) { Tactic = Tactic.HitAndRun, Pace = 1.1 },
+        [Species.AraigneeTisseuse] = new(13, 7, 0.7, 10, Items.Duvet, 2) { Tactic = Tactic.Shoot, Shot = 0xF4F4F4, Slow = 0.3 },
         // Canyons.
-        [Species.ScorpionAmbre] = new(12, 1.6, 1.2, 5, (int)Block.AmbreBraise, 1) { Venom = 4, Armored = true },
-        [Species.VerSables] = new(9, 2, 3, 7, (int)Block.AmbreBraise, 2) { Lift = true },
+        [Species.ScorpionAmbre] = new(12, 1.6, 1.2, 12, (int)Block.AmbreBraise, 1) { Venom = 4, Armored = true },
+        [Species.VerSables] = new(9, 2, 3, 20, (int)Block.AmbreBraise, 2) { Lift = true },
         // Chasseurs de nuit.
-        [Species.LoupGivre] = new(16, 1.6, 2, 4, (int)Block.Cristal, 1, NightOnly: true) { Pace = 1, Slow = 0.6 },
-        [Species.PanthereLiane] = new(16, 1.7, 2.8, 6, Items.Duvet, 2, NightOnly: true) { Tactic = Tactic.Leap },
+        [Species.LoupGivre] = new(16, 1.6, 2, 16, (int)Block.Cristal, 1, NightOnly: true) { Pace = 1, Slow = 0.6 },
+        [Species.PanthereLiane] = new(16, 1.7, 2.8, 20, Items.Duvet, 2, NightOnly: true) { Tactic = Tactic.Leap },
         // Ne s'en prend qu'à qui vient trop près.
-        [Species.GorilleMousse] = new(9, 8, 1.6, 12, (int)Block.Lunargent, 2) { Tactic = Tactic.Shoot, Shot = 0x8A8A80, Push = 3 },
-        [Species.HomardForteresse] = new(5, 2, 2, 10, (int)Block.Coquillage, 3) { Slow = 0, Armored = true },
+        [Species.GorilleMousse] = new(9, 8, 1.6, 40, (int)Block.Lunargent, 2) { Tactic = Tactic.Shoot, Shot = 0x8A8A80, Push = 3 },
+        [Species.HomardForteresse] = new(5, 2, 2, 40, (int)Block.Coquillage, 3) { Slow = 0, Armored = true },
         // La mer : seulement si tu es dans l'eau.
-        [Species.MureneRuban] = new(11, 1.6, 3, 4, Items.Poisson, 1) { Tactic = Tactic.HitAndRun },
-        [Species.PoissonAbysses] = new(12, 7, 0.5, 3, (int)Block.Lunargent, 1) { Tactic = Tactic.Shoot, Shot = 0x4AA8FF, Choke = 1.2 },
+        [Species.MureneRuban] = new(11, 1.6, 3, 12, Items.Poisson, 1) { Tactic = Tactic.HitAndRun },
+        [Species.PoissonAbysses] = new(12, 7, 0.5, 8, (int)Block.Lunargent, 1) { Tactic = Tactic.Shoot, Shot = 0x4AA8FF, Choke = 1.2 },
         // Les abysses.
-        [Species.OursinAstre] = new(9, 6, 1.2, 6, Abysses.Epine, 3) { Tactic = Tactic.Shoot, Shot = 0xF060C0, Armored = true },
-        [Species.CalmarEncre] = new(13, 8, 1.0, 7, Abysses.Encre, 3) { Tactic = Tactic.Shoot, Shot = 0x180C28, Slow = 0.55 },
-        [Species.AnguilleFoudre] = new(12, 1.8, 3.0, 6, Items.Ecailles, 3) { Tactic = Tactic.Charge, Push = 7, Slow = 0.6 },
-        [Species.Scaphandrier] = new(11, 1.9, 3.2, 14, (int)Block.Lunargent, 2) { Pace = 0.6, Push = 4, Armored = true },
-        [Species.VerCheminee] = new(9, 8, 1.6, 8, Abysses.Coeur, 1) { Tactic = Tactic.Shoot, Shot = 0xFF8828 },
-        [Species.BaudroieLanterne] = new(11, 2.0, 3.4, 10, (int)Block.Lunargent, 2) { Tactic = Tactic.Leap, Pace = 0.5 },
-        [Species.ChapeletGouffres] = new(8, 2.4, 0.8, 8, Abysses.Encre, 2) { Venom = 4, Pace = 0.5 },
+        [Species.OursinAstre] = new(9, 6, 1.2, 12, Abysses.Epine, 3) { Tactic = Tactic.Shoot, Shot = 0xF060C0, Armored = true },
+        [Species.CalmarEncre] = new(13, 8, 1.0, 18, Abysses.Encre, 3) { Tactic = Tactic.Shoot, Shot = 0x180C28, Slow = 0.55 },
+        [Species.AnguilleFoudre] = new(12, 1.8, 3.0, 14, Items.Ecailles, 3) { Tactic = Tactic.Charge, Push = 7, Slow = 0.6 },
+        [Species.Scaphandrier] = new(11, 1.9, 3.2, 30, (int)Block.Lunargent, 2) { Pace = 0.6, Push = 4, Armored = true },
+        [Species.VerCheminee] = new(9, 8, 1.6, 16, Abysses.Coeur, 1) { Tactic = Tactic.Shoot, Shot = 0xFF8828 },
+        [Species.BaudroieLanterne] = new(11, 2.0, 3.4, 24, (int)Block.Lunargent, 2) { Tactic = Tactic.Leap, Pace = 0.5 },
+        [Species.ChapeletGouffres] = new(8, 2.4, 0.8, 16, Abysses.Encre, 2) { Venom = 4, Pace = 0.5 },
         // Le bénitier ne bouge pas : il pince qui le touche.
-        [Species.Benitier] = new(2.6, 1.7, 2.5, 10, Abysses.Perle, 2) { Slow = 0.25, Armored = true },
+        [Species.Benitier] = new(2.6, 1.7, 2.5, 28, Abysses.Perle, 2) { Slow = 0.25, Armored = true },
     };
 
     /// <summary>Ceux qui sortent à la nuit tombée, partout en surface.</summary>

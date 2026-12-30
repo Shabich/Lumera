@@ -79,7 +79,7 @@ public sealed class HitTests
     {
         var world = Meadow();
         var (life, bat) = With(world, Species.ChauveSouris);
-        life.Interact(bat.Id, Wildlife.Strike(0), West());
+        for (var i = 1; i < Wildlife.Health(Species.ChauveSouris); i++) life.Interact(bat.Id, Wildlife.Strike(0), West());
         var killed = life.Interact(bat.Id, Wildlife.Strike(0), West());
         Assert.NotNull(killed.Loot);
         Assert.True(life.TakeBlows()[^1].Died);

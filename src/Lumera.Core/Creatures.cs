@@ -571,6 +571,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         _sinceSpawn += dt;
         if (_sinceSpawn < 2) return;
         _sinceSpawn = 0;
+        foreach (var c in _creatures)
+            if (OnFoot(c)) Unstick(world, c);
         var options = world.Generator.Options;
         Haunt(world, players, night);
         foreach (var p in players)
@@ -1203,12 +1205,13 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         if (!walks) return;
         var next = c.Y - Gravity * dt;
         var girth = Girth(c.Species);
+        var colossus = Colossi.Tramples(c.Species);
         for (var y = (int)Math.Floor(c.Y - 0.01); y >= (int)Math.Floor(next); y--)
         {
             if (world.Peek(Cell(c.X, y, c.Z)) is not { } below) return;
             // Une large bête tient sur ce qui porte n'importe lequel de ses flancs.
-            if (!Blocks.IsSolid(below) && !Blocks.IsWater(below) && !Fluids.IsLava(below) &&
-                !(girth > 0 && Held(world, c.X, y, c.Z, girth))) continue;
+            if (!Colossi.Stops(world.Peek, Cell(c.X, y, c.Z), below, colossus) && !Blocks.IsWater(below) && !Fluids.IsLava(below) &&
+                !(girth > 0 && Held(world, c.X, y, c.Z, girth, colossus))) continue;
             c.Y = Math.Min(c.Y, Math.Max(next, y + 1));
             return;
         }
@@ -1217,6 +1220,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
 
     /// <summary>Au-delà de cette demi-largeur, une bête compte ses flancs ; les autres restent un point.</summary>
     private const float Slim = 0.55f, Widest = 3;
+    /// <summary>La tortue-montagne compte toute sa carapace.</summary>
+    private const float WidestColossus = 5.5f;
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Species, float> Girths = new();
 
@@ -1227,7 +1232,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         foreach (var t in Creatures.Get(species).Triangles)
             if (t.Limb is Limb.Body or (>= Limb.LegFL and <= Limb.LegBR))
                 half = MathF.Max(half, MathF.Max(MathF.Abs(t.A.X), MathF.Max(MathF.Abs(t.B.X), MathF.Abs(t.C.X))));
-        return half <= Slim ? 0 : MathF.Min(half * 0.9f, Widest);
+        return half <= Slim ? 0 : MathF.Min(half * 0.9f, Colossi.Tramples(species) ? WidestColossus : Widest);
     });
 
     /// <summary>Les colonnes que couvre un rond de ce rayon.</summary>
@@ -1241,17 +1246,24 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         }
     }
 
-    private static bool Held(World world, double x, int y, double z, double radius)
+    private static bool Held(World world, double x, int y, double z, double radius, bool colossus)
     {
         foreach (var (bx, bz) in Footprint(x, z, radius))
-            if (world.Peek(new BlockPos(bx, y, bz)) is { } b && Blocks.IsSolid(b)) return true;
+            if (world.Peek(new BlockPos(bx, y, bz)) is { } b && Colossi.Stops(world.Peek, new BlockPos(bx, y, bz), b, colossus)) return true;
         return false;
     }
 
     /// <summary>La place pour le corps dans cette colonne (l'eau ne gêne pas un flanc).</summary>
-    private static bool Room(World world, int x, int y, int z) =>
-        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && !Fluids.IsLava(a) &&
-        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && !Fluids.IsLava(b);
+    private static bool Room(World world, int x, int y, int z, bool colossus)
+    {
+        var height = colossus ? Colossi.ShellHeight : 2;
+        for (var up = 0; up < height; up++)
+        {
+            var p = new BlockPos(x, y + up, z);
+            if (world.Peek(p) is not { } b || Fluids.IsLava(b) || Colossi.Stops(world.Peek, p, b, colossus)) return false;
+        }
+        return true;
+    }
 
     /// <summary>
     /// Le pas d'une large bête : tout son rond doit tenir, et elle se pose sur la plus haute des marches qu'il
@@ -1261,20 +1273,21 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     {
         double x = c.X + dx, z = c.Z + dz;
         var y = (int)Math.Floor(c.Y + 0.01);
+        var colossus = Colossi.Tramples(c.Species);
         // Les colosses enjambent davantage.
-        if (climb > 0) climb = Math.Max(climb, (int)girth);
+        if (climb > 0) climb = Math.Max(climb, Math.Min(3, (int)girth));
         var up = 0;
         foreach (var (bx, bz) in Footprint(x, z, girth))
         {
             var rise = 0;
-            while (rise <= climb && !Room(world, bx, y + rise, bz)) rise++;
+            while (rise <= climb && !Room(world, bx, y + rise, bz, colossus)) rise++;
             if (rise <= climb) up = Math.Max(up, rise);
         }
         var level = y + up;
         if (up == 0)
         {
             var drop = 0;
-            while (!Held(world, x, level - 1, z, girth))
+            while (!Held(world, x, level - 1, z, girth, colossus))
             {
                 if (world.Peek(Cell(x, level - 1, z)) is not { } below || Fluids.IsLava(below) || Blocks.IsWater(below) || ++drop > 3)
                     return false;
@@ -1282,9 +1295,10 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             }
         }
         // Le milieu du corps n'entre ni dans l'eau ni dans un mur.
-        if (!Free(world, (int)Math.Floor(x), level, (int)Math.Floor(z))) return false;
-        var before = Footprint(c.X, c.Z, girth).Count(p => !Room(world, p.X, y, p.Z));
-        if (Footprint(x, z, girth).Count(p => !Room(world, p.X, level, p.Z)) > before) return false;
+        int mx = (int)Math.Floor(x), mz = (int)Math.Floor(z);
+        if (colossus ? !Room(world, mx, level, mz, true) || Water(world, mx, level, mz) : !Free(world, mx, level, mz)) return false;
+        var before = Footprint(c.X, c.Z, girth).Count(p => !Room(world, p.X, y, p.Z, colossus));
+        if (Footprint(x, z, girth).Count(p => !Room(world, p.X, level, p.Z, colossus)) > before) return false;
         (c.X, c.Y, c.Z) = (x, level, z);
         return true;
     }

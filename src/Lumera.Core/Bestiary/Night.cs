@@ -763,7 +763,8 @@ public static partial class Creatures
         Tree(-3.9f, 6.5f, 1.2f, 1.9f, Leaf, LeafLight, 265);
         Tree(1.1f, 8.4f, 1.0f, 1.3f, Moss, LeafLight, 269);
         Tree(-3.0f, 6.4f, 4.0f, 1.3f, Bloom, 0xFFC8EC, 273);
-        Pine(0.4f, 7.2f, -3.4f, 0.9f);
+        // L'avant de la carapace reste dégagé : c'est la place du cavalier.
+        Pine(2.4f, 7.2f, -2.9f, 0.9f);
         Pine(-2.4f, 8.4f, 1.4f, 0.85f);
         Pine(3.5f, 6.5f, -1.9f - 1.7f, 1f);
         Pine(1.2f, 7.2f, 3.4f, 1.1f);

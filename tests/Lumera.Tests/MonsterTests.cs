@@ -35,9 +35,9 @@ public sealed class MonsterTests
         var wildlife = new Wildlife(new Random(1));
         var bat = wildlife.Add(Species.ChauveSouris, 0, 200, 0);
         var deer = wildlife.Add(Species.CerfCerisier, 0, 200, 0);
-        Assert.Null(wildlife.Interact(bat.Id, Wildlife.Strike(0)).Loot);
+        for (var i = 1; i < Wildlife.Health(bat.Species); i++) Assert.Null(wildlife.Interact(bat.Id, Wildlife.Strike(0)).Loot);
         Assert.NotNull(wildlife.Interact(bat.Id, Wildlife.Strike(0)).Loot);
-        for (var i = 0; i < 20; i++) wildlife.Interact(deer.Id, Wildlife.Strike(Items.HachePierre));
+        for (var i = 0; i < Wildlife.Health(deer.Species); i++) wildlife.Interact(deer.Id, Wildlife.Strike(Items.HachePierre));
         Assert.Empty(wildlife.All);
     }
 
@@ -69,7 +69,7 @@ public sealed class MonsterTests
             var player = new Presence(0, 0.5, 301, 0.5, 0);
             for (var i = 0; i < 80; i++) wildlife.Update(world, [player], true, 0.1);
             Assert.True(beast.Anim == Anim.Curieux, $"{species} : {beast.Anim} à {beast.X:F1}");
-            for (var i = 0; i < 40; i++) wildlife.Interact(beast.Id, Wildlife.Strike(0));
+            for (var i = 0; i < Wildlife.Health(species) * 2; i++) wildlife.Interact(beast.Id, Wildlife.Strike(0));
             Assert.DoesNotContain(beast, wildlife.All);
         }
     }
@@ -128,7 +128,8 @@ public sealed class TacticTests
     {
         var wildlife = new Wildlife(new Random(1));
         var scorpion = wildlife.Add(Species.ScorpionAmbre, 0, 200, 0);
-        for (var i = 0; i < 9; i++) wildlife.Interact(scorpion.Id, Wildlife.Strike(0));
+        // Cuirassé, à mains nues : deux coups par point de vie.
+        for (var i = 1; i < Wildlife.Health(Species.ScorpionAmbre) * 2; i++) wildlife.Interact(scorpion.Id, Wildlife.Strike(0));
         Assert.Single(wildlife.All);
         wildlife.Interact(scorpion.Id, Wildlife.Strike(0));
         Assert.Empty(wildlife.All);
