@@ -26,7 +26,7 @@ public sealed partial class Game
     {
         StopMining();
         _hud.OpenAltar(god, _slot);
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        Pointer.Mode = Input.MouseModeEnum.Visible;
     }
 
     /// <summary>Ferme l'autel s'il est ouvert.</summary>

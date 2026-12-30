@@ -72,7 +72,7 @@ public sealed partial class Main
 
     private void ShowMenu(string? message = null)
     {
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        Pointer.Mode = Input.MouseModeEnum.Visible;
         if (_game is null)
         {
             ShowHome(message);

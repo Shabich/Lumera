@@ -154,11 +154,11 @@ public sealed partial class Hands : Node3D
         {
             var pose = item switch
             {
-                // L'arc vient près du milieu et recule à mesure qu'on le bande.
-                Arms.Arc => At(0.2f, -0.24f, -0.72f + 0.08f * Charge),
+                // L'arc se lève à droite du viseur, sans le cacher, et recule à mesure qu'on le bande.
+                Arms.Arc => At(0.36f, -0.3f, -0.72f + 0.08f * Charge),
                 // Le harpon se lève, pointe en avant.
                 Arms.Harpon => At(0.42f, -0.18f, -0.62f + 0.12f * Charge) * Turn(Vector3.Right, -48) * Turn(Vector3.Up, 6),
-                _ => At(0.52f + 0.06f * Charge, -0.36f, -0.68f + 0.08f * Charge) * Turn(Vector3.Right, 20 * Charge),
+                _ => At(0.46f + 0.06f * Charge, -0.32f, -0.68f + 0.08f * Charge) * Turn(Vector3.Right, 20 * Charge),
             };
             held = held.InterpolateWith(pose, Mathf.SmoothStep(0, 1, _aim));
         }

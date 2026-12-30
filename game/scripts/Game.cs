@@ -156,7 +156,7 @@ public sealed partial class Game : Node3D
         _hud.ShowOffers(null, null);
         // L'autel se ferme avec les mêmes touches que le sac.
         if (!CloseAltar()) _hud.TogglePanel();
-        Input.MouseMode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        Pointer.Mode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
     /// <summary>Test : des armes, des outils et de quoi manger dans la barre du bas.</summary>
@@ -292,7 +292,7 @@ public sealed partial class Game : Node3D
         _hud.ShowChest(slots);
         SwingChest(p);
         _hud.TogglePanel();
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        Pointer.Mode = Input.MouseModeEnum.Visible;
     }
 
     /// <summary>Chez un invité, c'est l'hôte qui sort les objets : deux joueurs ne prennent pas la même pile.</summary>
@@ -920,7 +920,7 @@ public sealed partial class Game : Node3D
         Live(delta);
 
         _actionCooldown -= delta;
-        if (Input.MouseMode != Input.MouseModeEnum.Captured)
+        if (Pointer.Mode != Input.MouseModeEnum.Captured)
         {
             LowerArms();
             return;
@@ -1207,6 +1207,10 @@ public sealed partial class Game : Node3D
         }
         if (UseShip()) return;
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } target) return;
+        // La houe et la pelle travaillent la terre à travers l'herbe et les fleurs qui la couvrent.
+        if ((Held is Items.Houe or Items.PelleBois or Items.PellePierre or Items.PelleLunargent) && Rules.IsDecor(target) &&
+            _world.Peek(hit.Block.Offset(0, -1, 0)) is { } under)
+            (hit, target) = (hit with { Block = hit.Block.Offset(0, -1, 0), Previous = hit.Block }, under);
         var above = hit.Block.Offset(0, 1, 0);
 
         if (target == Block.Autel)
@@ -1390,7 +1394,7 @@ public sealed partial class Game : Node3D
             _sinceMap = 1;
             return;
         }
-        if (e is InputEventMouseMotion motion && Input.MouseMode == Input.MouseModeEnum.Captured)
+        if (e is InputEventMouseMotion motion && Pointer.Mode == Input.MouseModeEnum.Captured)
         {
             _yaw -= motion.Relative.X * 0.0025f * MouseSpeed;
             _pitch = Math.Clamp(_pitch - motion.Relative.Y * 0.0025f * MouseSpeed, -1.55f, 1.55f);

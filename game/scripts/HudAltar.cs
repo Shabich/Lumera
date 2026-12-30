@@ -23,7 +23,7 @@ public sealed partial class Hud
             Closing = () =>
             {
                 CloseAltar();
-                Input.MouseMode = Input.MouseModeEnum.Captured;
+                Pointer.Mode = Input.MouseModeEnum.Captured;
             },
         };
         root.AddChild(_altar);

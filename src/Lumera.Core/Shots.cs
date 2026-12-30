@@ -24,6 +24,8 @@ public sealed partial class Wildlife
 {
     public const int MaxShots = 64;
     public const double ArrowSeconds = 60, TetherSeconds = 1, DiscOut = 0.55;
+    /// <summary>La liane du harpon n'est pas sans fin : passé ce temps de vol, elle le ramène (une trentaine de blocs).</summary>
+    public const double HarpoonOut = 1.2;
 
     private readonly List<Shot> _shots = [];
     private readonly Dictionary<int, double> _reload = [];
@@ -111,7 +113,7 @@ public sealed partial class Wildlife
                     }
             return s.Age < ArrowSeconds;
         }
-        if (arm.Kind == ArmKind.Disc && s.Age > DiscOut) { s.Returning = true; return true; }
+        if (arm.Kind == ArmKind.Disc && s.Age > DiscOut || arm.Kind == ArmKind.Harpoon && s.Age > HarpoonOut) { s.Returning = true; return true; }
         if (s.Age > 8) return Lost(s, arm);
 
         // Par petits pas : rien n'est traversé.

@@ -70,7 +70,7 @@ public sealed partial class Game
         // Un service rendu à un habitant : il montre où est le sanctuaire de son peuple.
         _hud.Traded = people is { } folk ? () => TellShrine(folk) : null;
         _hud.TogglePanel();
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        Pointer.Mode = Input.MouseModeEnum.Visible;
     }
 
     /// <summary>Les villages déjà vus : leur centre figure sur la carte explorée.</summary>

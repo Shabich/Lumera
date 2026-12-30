@@ -329,6 +329,18 @@ public sealed partial class InventoryPanel : Control
         return grid;
     }
 
+    /// <summary>
+    /// On cherche une recette : Échap ferme quand même le sac du premier coup, et un clic ailleurs quitte
+    /// le champ (sinon la touche du sac s'écrirait dedans au lieu de le fermer).
+    /// </summary>
+    public override void _Input(InputEvent e)
+    {
+        if (!Visible || !_search.HasFocus()) return;
+        if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } ||
+            e is InputEventMouseButton { Pressed: true } click && !_search.GetGlobalRect().HasPoint(click.Position))
+            _search.ReleaseFocus();
+    }
+
     public override void _Process(double delta)
     {
         if (_cursor.Visible) _cursor.Position = GetLocalMousePosition() - new Vector2(20, 20);

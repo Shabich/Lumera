@@ -49,6 +49,15 @@ public sealed partial class Main : Node
         _identity = Identity.LoadOrCreate(Path.Combine(DataFolder, "identity.key"));
 
         var args = AutoCapture.Parse(OS.GetCmdlineUserArgs());
+        if (args?.Trials is not null)
+        {
+            // Rien du joueur n'est lu ni écrit par les essais, et ils se font en silence.
+            Pointer.TrialFolder = Path.Combine(Path.GetTempPath(), "lumera-essais");
+            if (Directory.Exists(Pointer.TrialFolder)) Directory.Delete(Pointer.TrialFolder, recursive: true);
+            Directory.CreateDirectory(Pointer.TrialFolder);
+            _settings = new Settings();
+            AudioServer.SetBusMute(0, true);
+        }
         // Pendant les essais automatiques, la musique ne joue que si on la demande (--musique=1).
         if (args is null || Argument("musique") is not null)
             AddChild(new MusicPlayer
@@ -319,7 +328,7 @@ public sealed partial class Main : Node
     {
         ClearMenu();
         _game!.Paused = false;
-        Input.MouseMode = _game.InventoryOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        Pointer.Mode = _game.InventoryOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
     private async void CaptureMenu(string path)
