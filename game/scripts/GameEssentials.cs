@@ -25,7 +25,7 @@ public sealed partial class Game
         AddChild(_signs);
         _signs.Closed += () =>
         {
-            if (!Paused && !_hud.PanelOpen) Input.MouseMode = Input.MouseModeEnum.Captured;
+            if (!Paused && !_hud.PanelOpen) Pointer.Mode = Input.MouseModeEnum.Captured;
         };
     }
 
@@ -321,7 +321,7 @@ public sealed partial class Game
     private void WriteOn(BlockPos p)
     {
         _actionCooldown = 0.5;
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        Pointer.Mode = Input.MouseModeEnum.Visible;
         _signs.Open(_world.SignAt(p) ?? "", text =>
         {
             if (!_world.SetSign(p, text)) return;

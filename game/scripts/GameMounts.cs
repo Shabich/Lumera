@@ -23,7 +23,7 @@ public sealed partial class Game
     private Farewell? _farewell;
     private CreatureView? _farewellView;
 
-    private static string CompanionFile => ProjectSettings.GlobalizePath("user://companion.json");
+    private static string CompanionFile => Pointer.UserFile("companion.json");
 
     private void DrawTrial() => _hud.ShowTrial(_trial);
 

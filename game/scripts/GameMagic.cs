@@ -14,7 +14,7 @@ public sealed partial class Game
 
     private void LoadMagic()
     {
-        _magic = new Magic(ProjectSettings.GlobalizePath("user://gifts.json"));
+        _magic = new Magic(Pointer.UserFile("gifts.json"));
         AddChild(_revealed);
     }
 

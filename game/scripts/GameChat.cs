@@ -12,7 +12,7 @@ public sealed partial class Game
     private void OpenChat()
     {
         _hud.Chat.Open();
-        Input.MouseMode = Input.MouseModeEnum.Visible;
+        Pointer.Mode = Input.MouseModeEnum.Visible;
     }
 
     private void StartChat()
@@ -24,7 +24,7 @@ public sealed partial class Game
         };
         _hud.Chat.Closed = () =>
         {
-            if (!Paused && !_hud.PanelOpen) Input.MouseMode = Input.MouseModeEnum.Captured;
+            if (!Paused && !_hud.PanelOpen) Pointer.Mode = Input.MouseModeEnum.Captured;
         };
     }
 
