@@ -84,3 +84,9 @@
 - **L'orque devient le « Dragon des lagons »** : elle ressemblait à un brochet.
 - **Sans dents** : tu les as fait retirer à la fée-dragon ; les autres dragons suivent la même règle.
 - **Dragon carmin** : refait dans le même style, deux fois plus grand qu'un drake. Ton avis est attendu.
+
+## Clés Epic dans les versions téléchargeables (30/12)
+
+Décidé par le propriétaire du projet, après explication du risque : les clés Epic sont incluses **dans le jeu
+téléchargeable** (nécessaire pour jouer par Internet), jamais dans le code du dépôt. Si elles sont détournées :
+supprimer le client sur le portail Epic, en créer un autre et publier une nouvelle version.
