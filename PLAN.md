@@ -104,4 +104,4 @@ Et en continu : logique, viabilité, optimisation, menus, shaders (les visuels s
 - Menus et interfaces plus travaillés (branche `nuit/menus`).
 - Animations d'attaque par monstre : faites (autre Claude).
 - Coordination, relecture, mesures en plein écran (`--plein=0`) et suite de l'optimisation : session principale.
-- Plante-mâchoire (demande du 30/12) : une vraie plante géante en volume, qui bouge et claque, à la place de l'image à plat.
+- Plante-mâchoire géante en volume, qui bouge et claque : faite (30/12), à essayer en jeu.
