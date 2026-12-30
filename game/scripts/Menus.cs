@@ -92,7 +92,7 @@ public sealed partial class Main
         {
             var addresses = string.Join("  ou  ", IP.GetLocalAddresses()
                 .Where(a => a.Contains('.') && !a.StartsWith("127.") && !a.StartsWith("169.254.")));
-            box.AddChild(Note($"Partie ouverte aux amis\nCode : {host.Code}\nAdresse sur ton réseau : {addresses}", 16));
+            box.AddChild(Note($"Partie ouverte aux amis : {host.GuestCount + 1} / {Protocol.MaxPlayers} joueurs\nCode : {host.Code}\nAdresse sur ton réseau : {addresses}", 16));
         }
         else if (_game.Session is null)
         {
@@ -106,12 +106,13 @@ public sealed partial class Main
         box.AddChild(grid);
         AddMedium(grid, "Mon apparence", ShowSkin);
         AddMedium(grid, "Mon compagnon", () => ShowCompanion());
-        AddMedium(grid, "Amis", () => ShowFriends());
+        AddMedium(grid, "Mes amis", () => ShowFriends());
         AddMedium(grid, "Commandes", () => ShowControls());
 
         AddMedium(box, "Options", () => ShowOptions());
         if (_game.Session is ClientSession) AddMedium(box, "Quitter la partie", Leave);
         else AddMedium(box, "Sauvegarder et quitter", Leave);
+        FriendsBanner();
         AddVersion();
     }
 
@@ -187,7 +188,7 @@ public sealed partial class Main
         var you = new VBoxContainer();
         you.AddThemeConstantOverride("separation", 6);
         you.SetAnchorsPreset(Control.LayoutPreset.CenterRight);
-        (you.OffsetLeft, you.OffsetRight, you.OffsetTop, you.OffsetBottom) = (-420, -120, -160, 270);
+        (you.OffsetLeft, you.OffsetRight, you.OffsetTop, you.OffsetBottom) = (-690, -390, -160, 270);
         home.AddChild(you);
         var tag = new PanelContainer { SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         tag.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = new Color(0, 0, 0, 0.45f), ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginBottom = 2 });
@@ -203,6 +204,7 @@ public sealed partial class Main
         change.AddThemeFontSizeOverride("font_size", 20);
         change.Pressed += ShowSkin;
         you.AddChild(change);
+        FriendsBanner();
         AddVersion();
     }
 
@@ -222,6 +224,7 @@ public sealed partial class Main
             _menu.AddChild(label);
         }
         Corner($"Lumera {GameInfo.Version}", false);
+        // À droite, le bandeau « Mes amis » laisse cette place libre en bas.
         if (_game is null) Corner("Le monde des Veilleurs", true);
     }
 

@@ -17,9 +17,16 @@ Télécharge la version de ton système dans les *Releases* du dépôt, décompr
 
 Tout le monde doit avoir **la même version** du jeu, et l'heure réglée automatiquement.
 
+**Le plus simple : entre amis, par Internet.** Ajoutez-vous (voir [Amis](#amis)), puis dans ton monde appuie
+sur Échap et clique **Inviter** à côté de ton ami, dans le bandeau « Mes amis ». Un monde reste à un seul
+joueur tant que tu n'invites personne ; l'invitation l'ouvre. Ton ami reçoit **Rejoindre** / **Ignorer**.
+On peut être **8 au plus**, hôte compris.
+
+**Avec une adresse et un code** (toujours possible) :
+
 1. L'hôte ouvre son monde, appuie sur Échap, choisit son nom puis **Ouvrir aux amis**.
    Le menu affiche un **code** et une **adresse**.
-2. L'ami écrit cette adresse et ce code dans le menu d'accueil, puis **Rejoindre**.
+2. L'ami écrit cette adresse et ce code (accueil → bouton en forme de maillon), puis **Rejoindre**.
 
 - Sur la même box (réseau local), l'adresse affichée suffit. Le système peut demander
   d'autoriser le jeu à recevoir des connexions : accepte.
@@ -122,22 +129,27 @@ Le détail des réglages est dans [CATALOGUE.md](CATALOGUE.md).
 
 ## Amis
 
-- La première fois, ton ami entre avec le **code d'invitation**. Il est alors ajouté à la bande du monde.
-- Ensuite, plus de code : dans **Amis** (ou **Mes mondes**), bouton **Rejoindre** (l'hôte doit avoir ouvert
-  aux amis, et avoir gardé la même adresse).
-- **Par Internet**, deux façons d'ajouter un ami, dans **Amis** :
-  - son **code ami** (12 lettres et chiffres) : colle-le, puis **Ajouter** ;
-  - son **pseudo et son tag**, par exemple `Alex#482913` : écris-le, puis **Chercher**, puis **Ajouter**.
-    Ton ami doit avoir le jeu ouvert (et connecté : écran « Amis » déjà affiché, ou au moins un ami
-    enregistré). Ton propre pseudo#tag est affiché au même endroit, avec un bouton **Copier**.
-    Si plusieurs joueurs répondent, demande-lui son code ami pour choisir le bon.
-- Trouver quelqu'un ne donne aucun droit : il faut l'ajouter, et qu'il t'ajoute aussi.
-- **Amis** : qui est dans la partie et à quelle distance, quelles parties sont ouvertes, retirer un ami.
-  En jeu, la touche **Tab** montre où sont les autres.
+Le bandeau **Mes amis**, à droite de l'accueil et du menu pause, montre qui est **hors ligne**, **en ligne**,
+**en jeu** ou a sa **partie ouverte**, avec les demandes et les invitations qui t'attendent.
+
+- **Ajouter** : **Ajouter un ami**, écris son **pseudo et son tag** (par exemple `Alex#482913`), puis
+  **Envoyer la demande**. Le tien est affiché au même endroit, avec un bouton **Copier**.
+- Ton ami voit la demande et choisit **Accepter** ou **Refuser**. Vous n'êtes amis (des deux côtés) que s'il
+  accepte. Tant qu'il n'a pas répondu, elle est « en attente » ; tu peux l'annuler.
+- S'il n'est pas en ligne, ta demande attend : elle part dès que vos deux jeux sont ouverts en même temps.
+  La réponse, pareil. Il doit avoir déjà ouvert l'écran « Mes amis » au moins une fois.
+- Les nouvelles arrivent en une quinzaine de secondes, parfois un peu plus.
+- En jeu, **Tab** montre où sont les autres. Une demande ou une invitation s'annonce à l'écran : appuie sur
+  Échap pour répondre. Rejoindre quelqu'un sauvegarde et ferme d'abord ton monde.
+- **Retirer** un ami l'enlève aussi de tes mondes, et chez lui dès que vous vous croisez en ligne.
+- Seuls tes amis acceptés et les joueurs qui ont déjà joué dans le monde peuvent y entrer par Internet.
+  Les amis ajoutés avec une ancienne version restent amis. Il faut la même version du jeu des deux côtés.
+- **Avancé** : ton **code ami** (12 lettres et chiffres, une autre façon d'envoyer une demande), les joueurs de
+  tes mondes, rejoindre avec une adresse et un code, ton identité.
 
 ## Changer d'ordinateur
 
-Dans **Amis** → **Mon identité** : choisis un mot de passe, **Exporter mon identité**. Sur l'autre ordinateur :
+Dans **Mes amis** → **Avancé** → **Mon identité** : choisis un mot de passe, **Exporter mon identité**. Sur l'autre ordinateur :
 même mot de passe, **Importer une identité**. Ce fichier contient ta clé et tes mondes : ne le partage
 jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 

@@ -34,6 +34,8 @@ public interface IOnline : IPeerNet, IDisposable
     Task<IReadOnlyList<OnlineLobby>?> Find(IReadOnlyList<string> codes);
     /// <summary>Les salons dont la fiche porte ce tag (voir <see cref="OnlineFriends.TagOf"/>) ; null si échec.</summary>
     Task<IReadOnlyList<OnlineLobby>?> FindTag(string tag);
+    /// <summary>Les salons qui demandent ce code en ami (case « REQ » + code) ; null si échec.</summary>
+    Task<IReadOnlyList<OnlineLobby>?> FindRequests(string code);
     /// <summary>
     /// Entre dans le salon d'un ami en y montrant notre insigne (voir <see cref="OnlineFriends.Badge"/>).
     /// Renvoie un message d'erreur, ou null.

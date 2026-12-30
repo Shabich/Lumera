@@ -4,15 +4,99 @@ using Lumera.Core.Net;
 
 namespace Lumera.Game;
 
-/// <summary>L'écran « Amis » : qui est là, qui l'on connaît, quelles parties sont ouvertes.</summary>
+/// <summary>L'écran « Mes amis » en entier, et ses réglages avancés.</summary>
 public sealed partial class Main
 {
     private void ShowFriends(string? message = null)
     {
-        var box = Screen("Amis", 620);
+        var box = Screen("Mes amis", 620);
+        _onFriends = true;
         if (message is not null) box.AddChild(Note(message, 16));
+        if (Online() is not { } node)
+        {
+            box.AddChild(Note(_onlineProblem, 16));
+            AddButton(box, "Avancé (adresse, code)…", () => ShowAdvanced());
+            AddButton(box, "Retour", () => ShowMenu());
+            return;
+        }
+        var body = new VBoxContainer();
+        body.AddThemeConstantOverride("separation", 10);
+        box.AddChild(body);
+        AddButton(box, "Avancé (code ami, adresse, identité)…", () => ShowAdvanced());
+        AddButton(box, "Retour", () => ShowMenu());
 
+        var friends = node.Friends;
+        Watching(body, () =>
+        {
+            body.AddChild(Note(node.Online.Status, 14));
+
+            var handle = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+            body.AddChild(handle);
+            handle.AddChild(new Label { Text = $"Mon pseudo : {friends.MyHandle}" });
+            AddButton(handle, "Copier", () => DisplayServer.ClipboardSet(friends.MyHandle));
+
+            var add = new HBoxContainer();
+            body.AddChild(add);
+            var field = new LineEdit
+            {
+                PlaceholderText = "Ajouter un ami : Alex#482913", Text = _soughtText,
+                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            };
+            field.TextChanged += text => _soughtText = text;
+            field.TextSubmitted += _ => Seek(friends);
+            add.AddChild(field);
+            AddButton(add, "Envoyer la demande", () => Seek(friends));
+            if (_soughtNote.Length > 0) body.AddChild(Note(_soughtNote, 16));
+            foreach (var player in _sought)
+            {
+                var row = new HBoxContainer();
+                body.AddChild(row);
+                row.AddChild(new Label
+                {
+                    Text = $"{player.Name}#{player.Tag}  (code {OnlineFriends.Pretty(player.Code)})",
+                    SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, ClipText = true,
+                });
+                AddButton(row, "Demander", () =>
+                {
+                    Ask(friends, player);
+                    Redraw();
+                });
+            }
+
+            Notices(body, friends);
+            body.AddChild(new HSeparator());
+            Roster(body, friends, full: true);
+        });
+    }
+
+    /// <summary>Le code ami, l'adresse, les compagnons de mes mondes et l'identité.</summary>
+    private void ShowAdvanced(string? message = null)
+    {
+        var box = Screen("Amis : avancé", 620);
+        if (message is not null) box.AddChild(Note(message, 16));
         var host = _game?.Session as HostSession;
+
+        if (_online is { } node)
+        {
+            var friends = node.Friends;
+            var mine = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+            box.AddChild(mine);
+            mine.AddChild(new Label { Text = $"Mon code ami : {OnlineFriends.Pretty(friends.MyCode)}" });
+            AddButton(mine, "Copier", () => DisplayServer.ClipboardSet(OnlineFriends.Pretty(friends.MyCode)));
+
+            var add = new HBoxContainer();
+            box.AddChild(add);
+            var field = new LineEdit { PlaceholderText = "Code d'un ami", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            add.AddChild(field);
+            AddButton(add, "Envoyer la demande", () =>
+                ShowAdvanced(friends.Request(field.Text) ?? "Demande envoyée. Vous serez amis s'il accepte."));
+            AddButton(box, "Actualiser", () =>
+            {
+                friends.Refresh();
+                ShowAdvanced();
+            });
+        }
+
         if (_game?.Session is { } session)
         {
             box.AddChild(Centered(Theming.Title("Dans cette partie")));
@@ -20,9 +104,7 @@ public sealed partial class Main
             foreach (var line in _game.Companions()) box.AddChild(Centered(new Label { Text = line }));
         }
 
-        OnlineSection(box);
-
-        box.AddChild(Centered(Theming.Title("Amis de mes mondes")));
+        box.AddChild(Centered(Theming.Title("Joueurs de mes mondes")));
         // Une personne n'apparaît qu'une fois, même si elle est de plusieurs mondes.
         var known = new Dictionary<string, (string Name, List<WorldEntry> Worlds)>();
         foreach (var world in WorldCatalog.List(WorldsFolder))
@@ -35,8 +117,7 @@ public sealed partial class Main
                 entry.Worlds.Add(world);
             }
         }
-        if (known.Count == 0)
-            box.AddChild(Note("Tu n'as pas encore d'ami.\nOuvre ta partie (« Ouvrir aux amis » en pause), ou rejoins la sienne."));
+        if (known.Count == 0) box.AddChild(Note("Personne n'a encore joué dans tes mondes."));
 
         foreach (var (key, friend) in known.OrderBy(f => f.Value.Name))
         {
@@ -73,7 +154,7 @@ public sealed partial class Main
                     if (host is not null && _game!.World.Storage!.Folder == folder) host.Expel(key);
                     else new Members(MembersFile(folder)).Remove(key);
                 }
-                ShowFriends($"{friend.Name} a été retiré.");
+                ShowAdvanced($"{friend.Name} a été retiré.");
             });
         }
 
@@ -82,7 +163,7 @@ public sealed partial class Main
             AddButton(box, "Rejoindre avec une adresse et un code", ShowJoin);
             AddButton(box, "Mon identité (changer d'ordinateur)…", () => ShowIdentity());
         }
-        AddButton(box, "Retour", () => ShowMenu());
+        AddButton(box, "Retour", () => ShowFriends());
     }
 
     /// <summary>Met à jour le bouton quand la réponse arrive, si l'écran est toujours là.</summary>
@@ -116,6 +197,6 @@ public sealed partial class Main
             RestartOnline();
             return "Identité importée. L'ancienne est gardée de côté.";
         }));
-        AddButton(box, "Retour", () => ShowFriends());
+        AddButton(box, "Retour", () => ShowAdvanced());
     }
 }

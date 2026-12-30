@@ -72,6 +72,9 @@ public sealed class OnlineTests
         public Task<IReadOnlyList<OnlineLobby>?> FindTag(string tag) => Task.FromResult<IReadOnlyList<OnlineLobby>?>(
             [.. _cloud.Lobbies.Values.Where(l => l.Owner != UserId && l.Card.GetValueOrDefault("TAG") == tag)]);
 
+        public Task<IReadOnlyList<OnlineLobby>?> FindRequests(string code) => Task.FromResult<IReadOnlyList<OnlineLobby>?>(
+            [.. _cloud.Lobbies.Values.Where(l => l.Owner != UserId && l.Card.GetValueOrDefault("REQ" + code) == "1")]);
+
         public Task<string?> Join(OnlineLobby lobby, IReadOnlyDictionary<string, string> badge)
         {
             _joined = lobby.Id;
@@ -191,7 +194,7 @@ public sealed class OnlineTests
         var closed = false;
         // Il a le bon code, mais n'est ni membre du monde ni ami.
         var guest = game.Join(identity: stranger, closed: () => closed = true);
-        Assert.Contains("ajouter", guest.Ended);
+        Assert.Contains("ajoute", guest.Ended);
         Assert.Equal(0, game.Host.GuestCount);
         Assert.False(game.Host.Members.Contains(stranger.PublicKey));
         guest.Dispose();
@@ -396,16 +399,17 @@ public sealed class OnlineTests
             var cloud = new Cloud();
             var first = Friends(cloud, "a", "A", out var identity, path);
             var other = Friends(cloud, "b", "B", out var friend);
-            Assert.False(OnlineFriends.Any(path));
+            Assert.False(File.Exists(path));
+            first.Remember();
+            Assert.True(File.Exists(path));
             first.Add(other.MyCode);
-            Assert.True(OnlineFriends.Any(path));
             var again = new OnlineFriends(new FakeOnline(cloud, "c"), identity, path);
             Assert.Equal(other.MyCode, Assert.Single(again.All).Code);
             Assert.True(again.IsFriend(friend.PublicKey));
             again.Remove(other.MyCode);
             Assert.False(again.IsFriend(friend.PublicKey));
         }
-        finally { File.Delete(path); }
+        finally { File.Delete(path); File.Delete(path.Replace(".json", "-demandes.json")); }
     }
 
     [Fact]

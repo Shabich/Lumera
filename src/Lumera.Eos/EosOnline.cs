@@ -250,6 +250,8 @@ internal sealed class EosOnline : IOnline
 
     public Task<IReadOnlyList<OnlineLobby>?> FindTag(string tag) => Search("TAG", [tag]);
 
+    public Task<IReadOnlyList<OnlineLobby>?> FindRequests(string code) => Search("REQ" + code, ["1"]);
+
     private async Task<IReadOnlyList<OnlineLobby>?> Search(string key, IReadOnlyList<string> values)
     {
         if (_me is null || values.Count == 0) return null;
