@@ -168,7 +168,7 @@ Rare dans les clairières : la **fée-dragon** (vole) et le **drake** (grimpe le
 1. Approche **en marchant**, sa nourriture en main : baies pour la fée-dragon, galette pour le drake.
 2. Clic droit : **épreuve**. Garde le repère au milieu avec Q et D pendant 7 secondes.
 3. Réussi : il est à toi. **X** descendre, clic droit monter, **G** siffler, **V** changer de vue.
-   En selle, une monture qui vole ou nage va **là où tu vises** quand tu avances ; Espace monte aussi, C descend. Le drake plane avec Espace.
+   En selle, une monture qui vole ou nage va **là où tu vises** quand tu avances ; Espace monte aussi, C descend. Le drake plane avec Espace. La fée-dragon et les autres montures ailées se **posent et marchent** dès qu'elles ont pied ; Espace ou un regard franc vers le ciel les fait redécoller.
 
 Un seul compagnon à la fois. Au menu, **Mon compagnon** : le voir, le nommer, le libérer. Il te suit
 dans tous les mondes et dans l'export d'identité. Quand tu le libères en partie, il te salue puis s'en va.

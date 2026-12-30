@@ -50,6 +50,16 @@ public sealed partial class CreatureView : Node3D
     /// <summary>En planant ou en nageant, le corps se couche vers l'avant.</summary>
     public bool Gliding, Swimming;
     private float _lean;
+    /// <summary>Assis en selle : les jambes en avant, de part et d'autre du dos.</summary>
+    public bool Seated;
+    /// <summary>Inclinaison voulue (négative : le nez vers le bas) et hauteur du point autour duquel on bascule.</summary>
+    public float Dive, DivePivot = 0.9f;
+    private float _dive;
+    public float Diving => _dive;
+    /// <summary>De combien le corps monte et descend au rythme de son animation.</summary>
+    public float Bob => _body.Position.Y;
+    /// <summary>Fée-dragon : de 0 (ailes rangées, à pied) à 1 (déployées) ; −1 avant la première image.</summary>
+    private float _spread = -1;
 
     public CreatureView(Species species, string? name = null, int id = 0, int? variant = null, int worn = 0)
     {
@@ -162,13 +172,21 @@ public sealed partial class CreatureView : Node3D
         _body.Position = _body.Position.Lerp(new Vector3(0, Creatures.Lift(_model.Species, anim, _time), 0), blend);
         // Planant ou nageant, le corps pivote autour du bassin.
         _lean = Mathf.MoveToward(_lean, Gliding ? 1.15f : Swimming ? 1.3f : 0, (float)delta * 4);
-        var turn = new Basis(Vector3.Right, -_lean);
-        var hips = new Vector3(0, 0.9f, 0);
+        _dive = Mathf.MoveToward(_dive, Dive, (float)delta * 2.2f);
+        var turn = new Basis(Vector3.Right, _dive - _lean);
+        var hips = new Vector3(0, DivePivot, 0);
+        // Les ailes se rangent (ou se déploient) en une demi-seconde.
+        var folds = _model.Species == Species.FeeDragon;
+        if (folds)
+        {
+            var open = anim is Anim.Vol or Anim.Fuite ? 1f : 0f;
+            _spread = _spread < 0 ? open : Mathf.MoveToward(_spread, open, (float)delta * 1.8f);
+        }
         _leaning.Transform = new Transform3D(turn, hips - turn * hips);
         foreach (var (limb, node) in _limbs)
         {
             var pose = Creatures.Pose(_model.Species, limb, anim, _time);
-            node.Visible = Creatures.Visible(_model.Species, limb, anim);
+            node.Visible = Creatures.Visible(_model.Species, limb, folds ? _spread > 0.15f ? Anim.Vol : Anim.Repos : anim);
             // Le bras qui tient quelque chose se relève un peu devant.
             var lift = limb == Limb.ArmR && _item is not null ? 0.45f : 0;
             var wanted = new Vector3(pose.Pitch * (lift > 0 ? 0.4f : 1) + lift, pose.Yaw, pose.Roll);
@@ -176,7 +194,16 @@ public sealed partial class CreatureView : Node3D
             if (limb == Limb.ArmR && _item is not null && Stance != 0) wanted = new Vector3(Stance == 1 ? 1.5f : 1.0f, 0, 0);
             // Couché dans l'eau, on relève la tête pour voir devant.
             if (limb == Limb.Head && Swimming) wanted.X += 0.8f;
+            if (Seated && limb is Limb.LegFL or Limb.LegFR) wanted = new Vector3(1.45f, 0, limb == Limb.LegFL ? -0.38f : 0.38f);
             node.Rotation = node.Rotation.Lerp(wanted, blend);
+            // Pendant le rangement, les ailes se relèvent et se replient le long du dos.
+            if (folds && _spread is > 0.15f and < 1 && limb is Limb.WingL or Limb.WingR or Limb.WingTipL or Limb.WingTipR)
+            {
+                var wing = Creatures.Pose(_model.Species, limb, Anim.Vol, _time);
+                var side = limb is Limb.WingL or Limb.WingTipL ? -1f : 1f;
+                var folded = limb is Limb.WingL or Limb.WingR ? new Vector3(0, -side * 1.35f, side * 0.8f) : new Vector3(0, -side * 1.9f, 0);
+                node.Rotation = new Vector3(wing.Pitch, wing.Yaw, wing.Roll).Lerp(folded, 1 - (_spread - 0.15f) / 0.85f);
+            }
             // Le pavois reste debout quel que soit l'angle du bras.
             // Le harpon levé, lui, pointe vers l'avant.
             if (limb == Limb.ArmR && _item is not null && (_holding == Arms.Pavois || _holding == Arms.Harpon))

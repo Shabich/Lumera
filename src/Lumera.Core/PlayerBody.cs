@@ -168,6 +168,21 @@ public sealed class PlayerBody
         _dropping = _cradled = _sailed = false;
     }
 
+    /// <summary>La monture volante a pied : elle s'est posée et marche.</summary>
+    public bool MountWalking { get; private set; }
+
+    /// <summary>
+    /// Une monture ailée se pose dès qu'elle touche terre et marche ; elle redécolle avec Espace,
+    /// en visant franchement le ciel, ou quand le sol se dérobe sous elle.
+    /// </summary>
+    private void Footing(Func<BlockPos, Block?> blockAt, MoveInput input, bool winged)
+    {
+        bool Ground(double below) => blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y - below), (int)Math.Floor(Z))) is { } b && Blocks.IsSolid(b);
+        if (!winged || input.Jump || input.Climb > 0.3f) MountWalking = false;
+        else if (!MountWalking) MountWalking = VelocityY <= 0 && (OnGround || Ground(0.35));
+        else if (!OnGround && !Ground(0.5) && !Ground(1.5) && !Ground(2.5)) MountWalking = false;
+    }
+
     /// <summary>X et Z de l'entrée sont la direction voulue dans le monde.</summary>
     public void Step(Func<BlockPos, Block?> blockAt, MoveInput input, double dt)
     {
@@ -186,7 +201,11 @@ public sealed class PlayerBody
         var here = blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + 0.6), (int)Math.Floor(Z)));
         // Une eau peu profonde ne porte pas.
         var inWater = Y + 0.6 - Math.Floor(Y + 0.6) < Fluids.Height(here);
-        var flying = Flying || Saddles.Flies(Mount);
+        // En selle, c'est la bête qui décide : le vol libre du cavalier s'arrête.
+        if (Mount is not null) Flying = false;
+        var winged = Saddles.Flies(Mount);
+        Footing(blockAt, input, winged && !inWater);
+        var flying = Flying || (winged && !MountWalking);
         if (_hook is { } to)
         {
             // Sauter ou se baisser lâche la liane ; une mauvaise prise aussi, au bout de trois secondes.
@@ -210,7 +229,7 @@ public sealed class PlayerBody
         // Ce qui nous retient lâche peu à peu.
         var held = _held;
         _held = Math.Min(1, _held + dt * 2);
-        var speed = Saddles.Flies(Mount) ? 12.0 : Flying ? 11.0 : inWater ? 3.0 : drake ? 8.0 : Mount is null ? 4.3 : 7.0;
+        var speed = winged && !MountWalking ? 12.0 : Flying ? 11.0 : inWater ? 3.0 : drake ? 8.0 : Mount is null ? 4.3 : 7.0;
         var swimmer = Saddles.Swims(Mount);
         if (swimmer) speed = inWater ? 11 : 1.5;
         if (Mount == Species.Basilic) speed = inWater ? 3 : 6;

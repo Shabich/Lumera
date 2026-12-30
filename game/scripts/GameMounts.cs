@@ -8,6 +8,8 @@ namespace Lumera.Game;
 public sealed partial class Game
 {
     private const float SaddleHeight = 0.9f;
+    /// <summary>De la selle aux pieds du cavalier assis : ses hanches reposent sur le dos.</summary>
+    private const float SeatDepth = 0.22f;
 
     /// <summary>La hauteur de la selle selon la monture : la fée-dragon est très grande.</summary>
     private static float Saddle(Species? mount) => (float)Saddles.Height(mount);
@@ -25,6 +27,7 @@ public sealed partial class Game
     private (int Look, int Worn) _riderDress;
     private int _look;
     private bool _wasRiding;
+    private double _rideY;
 
     /// <summary>La monture du joueur, pour les essais.</summary>
     public Species? MountedOn => _body.Mount;
@@ -234,8 +237,17 @@ public sealed partial class Game
         _carriedAt = _world.SailTime;
 
         var riding = _body.Mount;
+        var rise = delta > 0 ? (_body.Y - _rideY) / delta : 0;
+        _rideY = _body.Y;
+        var airborne = (Saddles.Flies(riding) && !_body.MountWalking) || Saddles.Swims(riding);
+        if (_mountView is not null)
+        {
+            _mountView.Dive = airborne ? Pitching(rise) : 0;
+            _mountView.DivePivot = Saddle(riding) - 0.4f;
+        }
         Show(ref _mountView, riding, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z), _yaw,
-            _body.Flying || Saddles.Flies(riding) || _body.Gliding ? Anim.Vol
+            _body.MountWalking ? MovingKeys ? Anim.Marche : Anim.Repos
+            : Saddles.Flies(riding) || _body.Gliding ? Anim.Vol
             : _body.Climbing ? Anim.Marche
             : MovingKeys ? Anim.Fuite : Anim.Repos, delta, RideLook);
         ShowRider(delta);
@@ -272,15 +284,27 @@ public sealed partial class Game
             _riderView = new CreatureView(Species.Veilleur, variant: _look, worn: dress.Code);
             AddChild(_riderView);
         }
-        // Assis comme les amis en selle ; en balade, le corps est déjà sur le dos de la bête.
-        var lift = _body.Mount is null ? 0 : Saddle(_body.Mount) - SaddleHeight * 0.7f;
-        _riderView.Position = new Vector3((float)_body.X, (float)_body.Y + lift - 0.25f, (float)_body.Z);
+        // Assis sur le dos, et il suit la bête quand elle pique ou se cabre. En balade, le corps y est déjà.
+        var pivot = _body.Mount is null ? 0 : Saddle(_body.Mount) - 0.4f;
+        var lift = (_body.Mount is null ? 0 : Saddle(_body.Mount)) - SeatDepth + (_mountView?.Bob ?? 0);
+        var dive = _mountView?.Diving ?? 0;
+        var seat = new Basis(Vector3.Up, _yaw) * (new Basis(Vector3.Right, dive) * new Vector3(0, lift - pivot, 0));
+        _riderView.Position = new Vector3((float)_body.X, (float)_body.Y + pivot, (float)_body.Z) + seat;
         _riderView.Rotation = new Vector3(0, _yaw, 0);
+        _riderView.Seated = true;
+        _riderView.Dive = dive * 0.7f;
         _riderView.Animate(Anim.Repos, delta);
     }
 
     /// <summary>La robe de la monture : la bête de l'épreuve, sinon le compagnon.</summary>
     private int RideLook => _trial is not null ? Creatures.LookOf(_trialSpecies, _trialCreature) : _companion?.Look ?? 0;
+
+    /// <summary>L'inclinaison d'après la montée ou la descente : un franc piqué en descendant, moins en montant.</summary>
+    private static float Pitching(double rise) => Math.Clamp(MathF.Atan2((float)rise, 8) * 1.3f, -1f, 0.45f);
+
+    /// <summary>Le sol est-il sous cette créature ?</summary>
+    private bool OnSolid(Vector3 p) =>
+        _world.Peek(new BlockPos(Mathf.FloorToInt(p.X), Mathf.FloorToInt(p.Y - 0.35f), Mathf.FloorToInt(p.Z))) is { } b && Blocks.IsSolid(b);
 
     private bool MovingKeys => Pressed(Act.Forward) || Pressed(Act.Left) || Pressed(Act.Back) || Pressed(Act.Right);
 
@@ -304,11 +328,18 @@ public sealed partial class Game
     }
 
     /// <summary>La monture et le compagnon d'un autre joueur.</summary>
-    private void ShowOthersMounts(int id, Lumera.Core.Net.Veilleur other, Vector3 at, double delta)
+    private void ShowOthersMounts(int id, Lumera.Core.Net.Veilleur other, Vector3 at, double delta, bool moving)
     {
         _others.TryGetValue(id, out var views);
         var m = other.Mounting;
-        Show(ref views.Ride, m.Ride, at, other.Yaw, Saddles.Flies(m.Ride) ? Anim.Vol : Anim.Marche, delta, m.Look);
+        var landed = Saddles.Flies(m.Ride) && OnSolid(at);
+        if (views.Ride is { } ridden && delta > 0)
+        {
+            ridden.Dive = Saddles.Flies(m.Ride) && !landed ? Pitching((at.Y - ridden.Position.Y) / delta) : 0;
+            ridden.DivePivot = Saddle(m.Ride) - 0.4f;
+        }
+        Show(ref views.Ride, m.Ride, at, other.Yaw,
+            landed ? moving ? Anim.Marche : Anim.Repos : Saddles.Flies(m.Ride) ? Anim.Vol : Anim.Marche, delta, m.Look);
         Show(ref views.Companion, m.Companion, new Vector3(m.X, m.Y, m.Z), m.Yaw, m.Anim, delta, m.Look);
         _others[id] = views;
     }

@@ -579,11 +579,12 @@ public sealed partial class Game : Node3D
             // Lisse le mouvement entre deux messages.
             avatar.Position = avatar.Position.Lerp(target, (float)Math.Min(1, delta * 12));
             avatar.Rotation = new Vector3(0, other.Yaw, 0);
-            ShowOthersMounts(id, other, avatar.Position, delta);
+            avatar.Seated = other.Mounting.Ride is not null;
+            ShowOthersMounts(id, other, avatar.Position, delta, moving > 0.05f);
             // En selle : assis au-dessus de sa monture.
             if (other.Mounting.Ride is not null)
             {
-                _seated[id] = Saddle(other.Mounting.Ride) - SaddleHeight * 0.7f;
+                _seated[id] = Saddle(other.Mounting.Ride) - SeatDepth;
                 avatar.Position += new Vector3(0, _seated[id], 0);
             }
         }
@@ -943,7 +944,7 @@ public sealed partial class Game : Node3D
         _deck.Carry(_body, Wild);
         // En vol ou à la nage sur une monture, on va là où vise le repère du milieu.
         var aimed = Saddles.Flies(_body.Mount) || Saddles.Swims(_body.Mount);
-        var level = aimed ? forward * MathF.Cos(_pitch) : forward;
+        var level = aimed && !_body.MountWalking ? forward * MathF.Cos(_pitch) : forward;
         _ships.Step(_world, _body, new MoveInput(
             cos * side - sin * level,
             -sin * side - cos * level,
