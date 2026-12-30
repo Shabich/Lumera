@@ -1399,7 +1399,8 @@ public sealed partial class Game : Node3D
         _sinceSave = 0;
         try
         {
-            _world.Save();
+            if (background) _world.SaveLater();
+            else _world.Save();
             var state = new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
                 _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime);
             var storage = _world.Storage;
