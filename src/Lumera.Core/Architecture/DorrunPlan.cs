@@ -285,10 +285,9 @@ internal sealed partial class DorrunPlan
             var (bx, by) = (Math.Abs(x), Math.Abs(y - Cy));
             var ray = bx == 0 || by == 0 || bx == by || bx == by * 5 / 2 || by == bx * 5 / 2;
             if (d is >= 9 and < 10.5) Set(x, y, -16, K(Canyon, "Pierre polie"));
-            else if (d is >= 12 and < 13.2) Set(x, y, -16, (x + y) % 4 == 0 ? K(Canyon, "Pierre gravée") : K(Ciel, "Pierre polie"));
-            else if (d is >= 10.5 and < 12 && (x + y) % 5 == 0) Set(x, y, -17, Block.Glyphe);
-            else if (d is >= 15 and < 16) Set(x, y, -16, K(Canyon, "Frise"));
-            else if (ray && d is >= 16 and < 18) Set(x, y, -16, K(Canyon, "Pierre ciselée"));
+            else if (d is >= 10.5 and < 13 && (x + y) % 5 == 0) Set(x, y, -17, Block.Glyphe);
+            else if (d is >= 13.5 and < 15) Set(x, y, -16, K(Canyon, "Frise"));
+            else if (ray && d is >= 15 and < 18) Set(x, y, -16, K(Canyon, "Pierre ciselée"));
         }
     }
 
@@ -323,7 +322,8 @@ internal sealed partial class DorrunPlan
             Set(s * 18, 52, -15, K(Canyon, "Brasero"));
             // Les deux joues du siège, plus basses que les cuisses.
             Box(Math.Min(s * 19, s * 22), Math.Max(s * 19, s * 22), 1, 27, -16, -5, (x, y, z) => y % 8 == 3 ? K(Canyon, "Briques") : K(Fonds, "Briques"));
-            Box(Math.Min(s * 18, s * 23), Math.Max(s * 18, s * 23), 28, 28, -16, -4, K(Canyon, "Frise"));
+            Box(Math.Min(s * 18, s * 23), Math.Max(s * 18, s * 23), 28, 28, -16, -4,
+                (x, y, z) => Math.Abs(x) == 23 || z == -4 ? K(Canyon, "Frise") : K(Fonds, "Grandes dalles"));
             Set(s * 21, 29, -6, K(Vallees, "Socle de colonne"));
             Set(s * 21, 30, -6, K(Canyon, "Brasero"));
         }
@@ -332,15 +332,15 @@ internal sealed partial class DorrunPlan
     private void Legs()
     {
         // La robe tendue sur les genoux, entre les deux cuisses.
-        Box(-7, 7, 29, 34, -9, 9, Robe);
+        Box(-7, 7, 29, 32, -9, 9, Robe);
         foreach (var s in (int[])[-1, 1])
         {
             // La cuisse vient vers l'avant, le genou, puis la jambe descend droit jusqu'à la cheville.
             Limb((s * 6.8, 32.8, -9), (s * 10.3, 33.2, 10), 4.8, 4.1, (x, y, z, _) => Robe(x, y, z));
             Ball(s * 10.3, 33.2, 11, 4.3, 4.4, 4.2, (x, y, z) => y == 30 ? Gold(x, y, z) : Robe(x, y, z));
-            Limb((s * 10.3, 30, 11.3), (s * 10.3, 15, 11.5), 3.4, 2.4, (x, y, z, t) => t is > 0.8 and < 0.9 ? Gold(x, y, z) : Skin(x, y, z));
+            Limb((s * 10.3, 30, 11.3), (s * 10.3, 15, 11.5), 4.1, 3, (x, y, z, t) => t is > 0.8 and < 0.9 ? Gold(x, y, z) : Skin(x, y, z));
             // Le galbe du mollet.
-            Ball(s * 10.3, 25, 10.6, 3.6, 5, 3.6, Skin);
+            Ball(s * 10.3, 25, 10.6, 4.3, 5.5, 4, Skin);
         }
         // Le pan de la robe qui retombe entre les jambes, au-dessus de la porte.
         for (var y = Sole; y <= 33; y++)
@@ -416,26 +416,30 @@ internal sealed partial class DorrunPlan
             // Les longues oreilles et leurs anneaux.
             Box(s * 6, s * 6, 66, 72, -9, -8, Skin);
             Set(s * 6, 65, -8, Block.AmbreBraise);
-            for (var a = 1; a <= 3; a++)
+            for (var a = 2; a <= 3; a++)
             {
                 var x = s * a;
-                // L'arcade, la paupière close et la fine ligne des cils.
-                Set(x, 72, FaceZ(x, 72) + 1, K(Vallees, "Dalle (pierre polie)", 1));
-                Set(x, 70, FaceZ(x, 70), K(Ciel, "Pierre polie"));
-                Set(x, 69, FaceZ(x, 69), K(Fonds, "Pierre polie"));
+                // L'arcade en surplomb, puis la paupière close, soulignée d'un trait sombre : il dort.
+                Set(x, 72, FaceZ(x, 72) + 1, K(Vallees, "Escalier (pierre polie)", North + 4));
+                Set(x, 70, FaceZ(x, 70), K(Vallees, "Pierre polie"));
+                Set(x, 69, FaceZ(x, 69), K(Vallees, "Pierre polie"));
+                Set(x, 69, FaceZ(x, 69) + 1, K(Fonds, "Dalle (briques)", 1));
             }
         }
-        // Le nez droit : l'arête, puis les narines.
-        for (var y = 67; y <= 71; y++) Set(0, y, FaceZ(0, y) + 1, K(Vallees, "Pierre polie"));
-        foreach (var s in (int[])[-1, 1]) Set(s, 67, FaceZ(s, 67) + 1, K(Vallees, "Dalle (pierre polie)"));
+        // Le nez droit : une arête en pente, une pointe plus large.
+        var nose = FaceZ(0, 69);
+        for (var y = 68; y <= 71; y++) Set(0, y, nose + 1, K(Vallees, "Grandes dalles"));
+        for (var x = -1; x <= 1; x++) Set(x, 67, nose + 1, K(Vallees, "Grandes dalles"));
+        Set(0, 67, nose + 2, K(Vallees, "Escalier (pierre polie)", North));
+        Set(0, 68, nose + 2, K(Vallees, "Escalier (pierre polie)", North));
         // La couronne : un bandeau d'or et des pics de roche à pointe d'ambre.
         Volume(-7, 7, 74, 75, -15, 1,
             (x, y, z) => Sq(x / 5.6) + Sq((z + 7.5) / 6.2) <= 1,
             (x, y, z) => y == 74 && (x + z + 40) % 3 == 0 ? Block.AmbreBraise : K(Canyon, "Frise"));
         Set(0, 75, -1, Block.AmbreBraise);
-        foreach (var (x, z, tall) in ((int, int, int)[])[(0, -3, 5), (-3, -4, 3), (3, -4, 3), (-5, -8, 2), (5, -8, 2), (0, -12, 4)])
+        foreach (var (x, z, tall) in ((int, int, int)[])[(0, -3, 3), (-3, -4, 2), (3, -4, 2), (-5, -8, 1), (5, -8, 1), (0, -12, 3)])
         {
-            for (var k = 0; k < tall; k++) Set(x, HeadTop - 1 + k, z, k < 2 ? K(Canyon, "Pierre polie") : Skin(x, k, z));
+            for (var k = 0; k < tall; k++) Set(x, HeadTop - 1 + k, z, K(Canyon, "Pierre polie"));
             Set(x, HeadTop - 1 + tall, z, K(Canyon, "Grappe de cristaux"));
         }
     }
@@ -663,7 +667,7 @@ internal sealed partial class DorrunPlan
             if (above != Keep && above != (ushort)Block.Air) continue;
             var patch = Noise.Value3(Seed + 30, x, y, z, 6);
             // Le visage et les mains restent nets.
-            if (y < 60 && Blocks.IsOpaque((Block)b) && patch > 50000 && b != (ushort)Block.AmbreBraise)
+            if (y is > Sole + 3 and < 60 && Blocks.IsOpaque((Block)b) && patch > 50000 && b != (ushort)Block.AmbreBraise)
                 Set(x, y, z, patch > 55000 ? Block.Mousse : Block.PierreMoussue);
         }
     }
