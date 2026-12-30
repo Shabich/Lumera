@@ -349,9 +349,8 @@ public sealed partial class Game
     {
         for (var p = pos.Offset(0, 1, 0); p.Y < WorldConst.Height && _world.Peek(p) == Block.Echafaudage; p = p.Offset(0, 1, 0))
         {
-            if (!Edit(p, Block.Air)) break;
+            if (!Shed(p, Block.Echafaudage, null, 0, 1)) break;
             Shatter(p, Block.Echafaudage);
-            if (!Creative) Harvest(p, (int)Block.Echafaudage, 1);
         }
     }
 

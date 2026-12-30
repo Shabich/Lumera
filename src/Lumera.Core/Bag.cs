@@ -59,6 +59,27 @@ public sealed class Bag
         return count;
     }
 
+    /// <summary>Combien d'objets de cette pile le sac pourrait prendre.</summary>
+    public int Room(Stack stack)
+    {
+        if (!Items.IsKnown(stack.Item) || stack.Count <= 0) return 0;
+        var max = Items.Get(stack.Item).MaxStack;
+        var room = Debt.GetValueOrDefault(stack.Item);
+        foreach (var slot in Slots)
+            if (slot is null) room += max;
+            else if (slot.Item == stack.Item && slot.Enchant == 0 && stack.Enchant == 0) room += Math.Max(0, max - slot.Count);
+        return Math.Min(room, stack.Count);
+    }
+
+    /// <summary>Retire jusqu'à ce nombre d'objets de cette case, pour les jeter ; renvoie la pile retirée.</summary>
+    public Stack? Pull(int index, int count)
+    {
+        if ((uint)index >= Size || count <= 0 || Slots[index] is not { } stack) return null;
+        var taken = Math.Min(count, stack.Count);
+        Slots[index] = taken == stack.Count ? null : stack with { Count = stack.Count - taken };
+        return stack with { Count = taken };
+    }
+
     /// <summary>Met de côté ce qui n'a pas de place : rien ne se perd.</summary>
     public void Keep(int item, int count, int wear = 0, int enchant = 0)
     {

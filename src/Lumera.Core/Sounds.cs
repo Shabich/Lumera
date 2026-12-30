@@ -29,6 +29,8 @@ public enum Sound
     Claquement,
     // Les armes.
     BandeArc, TirArc, Lancer, Sarbacane, Eclair, Eclatement, CoupLourd, Parade, Fouet,
+    // Un objet ramassé par terre.
+    Ramasse,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -57,6 +59,7 @@ public static partial class Sounds
         Sound.BandeArc => "Arc qu'on bande", Sound.TirArc => "Flèche tirée", Sound.Lancer => "Arme lancée",
         Sound.Sarbacane => "Sarbacane", Sound.Eclair => "Trait d'éclats", Sound.Eclatement => "Pot qui éclate",
         Sound.CoupLourd => "Coup de masse", Sound.Parade => "Coup arrêté par le pavois", Sound.Fouet => "Claquement du fouet",
+        Sound.Ramasse => "Objet ramassé",
         _ => VoiceName(s),
     };
 
@@ -231,6 +234,7 @@ public static partial class Sounds
         Sound.CoupLourd => Mix(0.45, 12000, (m, r) => { m.Noise(r, 0, 0.14, 500, 22); m.Tone(0, 0.42, 95, 38, 1, 9); }),
         Sound.Parade => Mix(0.3, 8000, (m, r) => { m.Noise(r, 0, 0.05, 1500, 70); m.Tone(0, 0.22, 330, 310, 0.9, 18); m.Tone(0, 0.16, 870, 850, 0.35, 26); }),
         Sound.Fouet => Mix(0.3, 9000, (m, r) => { m.Noise(r, 0, 0.14, 900, 12); m.Noise(r, 0.13, 0.05, 7000, 80); }),
+        Sound.Ramasse => Mix(0.12, 5000, (m, r) => { m.Tone(0, 0.07, 520, 900, 0.8, 30); m.Tone(0.04, 0.07, 800, 1300, 0.5, 40); }),
         _ => MakeVoice(s),
     };
 

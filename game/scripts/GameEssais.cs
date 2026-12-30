@@ -32,7 +32,7 @@ public sealed partial class Game
             ("portes", TrialDoors), ("echelle", TrialLadder), ("coffre", TrialChest), ("lit", TrialBed),
             ("four", TrialFurnace), ("etabli", TrialWorkbench), ("autel", TrialAltar), ("culture", TrialFarm),
             ("filet", TrialNet), ("grappin", TrialGrapple), ("flute", TrialFlute), ("interface", TrialInterface),
-            ("tenus", TrialHeld), ("reperes", TrialWaypoints),
+            ("tenus", TrialHeld), ("reperes", TrialWaypoints), ("objets", TrialDrops),
         };
         try
         {
@@ -225,6 +225,7 @@ public sealed partial class Game
         Place(_spot.X, _spot.Y + 1, _spot.Z);
         (_yaw, _pitch) = (0, -0.3f);
         Array.Clear(_bag.Slots);
+        _dropped.Clear();
         _bag.Overflow.Clear();
         _bag.Waiting.Clear();
         _vitals.Load(new VitalsState(20, 20));
@@ -286,6 +287,94 @@ public sealed partial class Game
         while (Godot.Time.GetTicksMsec() < until && Now(p) == was) await Pause(0.02);
         SendButton(MouseButton.Left, false);
         await Pause(0.2);
+        if (Now(p) != was) await Collect();
+    }
+
+    /// <summary>Va chercher ce qui est tombé, puis revient à sa place.</summary>
+    private async Task Collect()
+    {
+        var back = (_body.X, _body.Y, _body.Z, _body.Flying);
+        await Pause(1);
+        foreach (var drop in _dropped.All.ToArray())
+        {
+            (_body.X, _body.Y, _body.Z, _body.VelocityY, _body.Flying) = (drop.X, drop.Y, drop.Z, 0, true);
+            await Pause(0.1);
+        }
+        (_body.X, _body.Y, _body.Z, _body.Flying) = back;
+        _body.VelocityY = 0;
+        await Pause(0.1);
+    }
+
+    private async Task TrialDrops()
+    {
+        var block = Cell(0, 1, -3);
+        Set(block, Block.Planches);
+        Set(Cell(-1, 1, -3), Block.Terre);
+        Give(Items.HachePierre);
+        await Aim(block);
+        SendButton(MouseButton.Left, true);
+        var until = Godot.Time.GetTicksMsec() + 8000;
+        while (Godot.Time.GetTicksMsec() < until && Now(block) != Block.Air) await Pause(0.02);
+        SendButton(MouseButton.Left, false);
+        await Pause(1);
+        Check("le bloc cassé tombe au lieu d'aller dans le sac", Have(Block.Planches) == 0 && _dropped.All.Count == 1, Bagged());
+        // Quelques autres, pour la photo : un outil, une pomme de chaque forme.
+        _dropped.Spawn(new Stack(Items.EpeeLunargent, 1), _spot.X + 1.5, _spot.Y + 1.2, _spot.Z - 1.8);
+        _dropped.Spawn(new Stack((int)Block.Pierre, 12), _spot.X - 0.7, _spot.Y + 1.2, _spot.Z - 1.8);
+        _dropped.Spawn(new Stack(Items.Baie, 1), _spot.X + 0.4, _spot.Y + 1.2, _spot.Z - 1.9);
+        (_yaw, _pitch) = (0, -0.55f);
+        await Pause(0.8);
+        await Shot("objets-au-sol");
+        await Hold(Act.Forward, 0.7);
+        await Pause(0.3);
+        Check("on les ramasse en passant à côté", Have(Block.Planches) == 1 && Have(Items.Baie) == 1 && _dropped.All.Count == 0,
+            $"{Bagged()} ; au sol {_dropped.All.Count}");
+
+        Place(_spot.X, _spot.Y + 1, _spot.Z);
+        (_yaw, _pitch) = (0, -0.3f);
+        Array.Clear(_bag.Slots);
+        Give(Block.Pierre, 5);
+        await Tap(Act.Drop);
+        await Pause(2.5);
+        Check("la touche jette un objet, qui reste loin", Have(Block.Pierre) == 4 && _dropped.All.Count == 1, $"{Bagged()} ; au sol {_dropped.All.Count}");
+
+        _dropped.Clear();
+        ToggleInventory();
+        await Pause(0.3);
+        var outside = GetViewport().GetFinalTransform() * new Vector2(30, 30);
+        await ClickOn(BagCell(0));
+        SendButton(MouseButton.Right, true, outside);
+        await Pause(0.06);
+        SendButton(MouseButton.Right, false, outside);
+        await Pause(0.2);
+        Check("clic droit dehors : un seul part", Have(Block.Pierre) == 3, Bagged());
+        SendButton(MouseButton.Left, true, outside);
+        await Pause(0.06);
+        SendButton(MouseButton.Left, false, outside);
+        await Pause(0.2);
+        Check("clic dehors : toute la pile part", Have(Block.Pierre) == 0, Bagged());
+
+        Give(Block.Terre, 9, 2);
+        var cell = BagCell(2);
+        var from = GetViewport().GetFinalTransform() * (cell.GetGlobalTransformWithCanvas() * (cell.Size / 2));
+        SendButton(MouseButton.Left, true, from);
+        await Pause(0.1);
+        SendButton(MouseButton.Left, false, outside);
+        await Pause(0.2);
+        Check("glisser hors du sac jette la pile", Have(Block.Terre) == 0 && _dropped.All.Sum(d => d.Stack.Count) == 13,
+            $"{Bagged()} ; au sol {_dropped.All.Sum(d => d.Stack.Count)}");
+
+        // Le clic droit sur une case partage toujours la pile.
+        Give(Block.Terre, 8, 2);
+        await ClickOn(BagCell(2), MouseButton.Right);
+        Check("le clic droit sur une case la partage", _bag.Slots[2]?.Count == 4 && Have(Block.Terre) == 8, Bagged());
+        ToggleInventory();
+
+        _dropped.Clear();
+        for (var i = 0; i < Bag.Size; i++) _bag.Slots[i] = new Stack((int)Block.Sable, 64);
+        _dropped.Spawn(new Stack((int)Block.Pierre, 1), _body.X, _body.Y + 0.5, _body.Z);
+        await Pause(1.2);
+        Check("sac plein : l'objet reste par terre", _dropped.All.Count == 1);
     }
 
     private async Task<double> TimeToBreak(BlockPos p)

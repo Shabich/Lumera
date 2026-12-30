@@ -253,6 +253,13 @@ public sealed class ClientSession : Session
                 }
                 else OnReceived(given.Item, given.Count, given.Wear, given.Enchant);
                 break;
+            case Msg.Drops:
+                Drops = r.ReadDrops();
+                break;
+            case Msg.Grabbed:
+                var got = r.ReadStack();
+                Grabbed?.Invoke(got, r.ReadOrigin());
+                break;
             case Msg.Ping:
                 var question = r.ReadInt32();
                 _link.Send(Protocol.Build(Msg.Pong, w => w.Write(question)));
@@ -439,8 +446,34 @@ public sealed class ClientSession : Session
     /// <summary>L'hôte a refusé notre geste sur ce bloc : ce qu'on y a gagné ou dépensé est à annuler.</summary>
     public event Action<BlockPos>? Refused;
 
-    public override void LocalEdit(BlockPos p, Block block) =>
-        _link.Send(Protocol.Build(Msg.Edit, w => { w.Write(p); w.Write((ushort)block); }));
+    public override void LocalEdit(BlockPos p, Block block) => SendEdit(p, block, -1, false);
+
+    /// <summary>On a cassé ce bloc : c'est l'hôte qui fera tomber ce qu'il donne.</summary>
+    public void Harvest(BlockPos p, int held, bool lucky) => SendEdit(p, Block.Air, held, lucky);
+
+    private void SendEdit(BlockPos p, Block block, int held, bool lucky) =>
+        _link.Send(Protocol.Build(Msg.Edit, w => { w.Write(p); w.Write((ushort)block); w.Write(held); w.Write(lucky); }));
+
+    /// <summary>Les objets par terre, tels que l'hôte les raconte.</summary>
+    public IReadOnlyList<Drop> Drops { get; private set; } = [];
+    /// <summary>L'hôte nous donne ce qu'on a ramassé (et le chunk du bloc qui l'avait donné).</summary>
+    public event Action<Stack, ChunkPos?>? Grabbed;
+
+    public void Grab(int drop, int room) => _link.Send(Protocol.Build(Msg.Grab, w => { w.Write(drop); w.Write(room); }));
+
+    /// <summary>
+    /// L'hôte nous a parlé à l'instant. Sinon on ne jette rien : l'objet se perdrait dans une liaison morte.
+    /// </summary>
+    public bool CanThrow => Ended is null && !_link.Closed && DateTime.UtcNow - _heard < TimeSpan.FromSeconds(3);
+
+    public void Throw(Stack stack, System.Numerics.Vector3 aim) =>
+        _link.Send(Protocol.Build(Msg.Throw, w => { w.Write(stack); w.Write(aim.X); w.Write(aim.Y); w.Write(aim.Z); }));
+
+    /// <summary>
+    /// Les objets au sol reviennent-ils à ce joueur ? Seulement au premier successeur, après un vrai au revoir :
+    /// autrement, deux joueurs pourraient les recréer chacun chez soi.
+    /// </summary>
+    public bool HandsDropsTo(string key) => Loss == Loss.Goodbye && Redirect is null && Plan?.Next.FirstOrDefault()?.Key == key;
 
     public override void Say(string text)
     {

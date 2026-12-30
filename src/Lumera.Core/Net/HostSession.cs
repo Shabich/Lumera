@@ -27,7 +27,7 @@ public sealed class HostSession : Session
         /// <summary>Date de la version de chaque chunk que possède l'invité (absent = terrain généré).</summary>
         public readonly Dictionary<ChunkPos, long> Has = [];
         public readonly HashSet<ChunkPos> Wanted = [], Asked = [];
-        public readonly Dictionary<ChunkPos, List<(BlockPos, Block)>> Deferred = [];
+        public readonly Dictionary<ChunkPos, List<(BlockPos, Block, int, bool)>> Deferred = [];
         public bool ManifestDone;
         public readonly byte[] Nonce = RandomNumberGenerator.GetBytes(32);
         public string Key = "";
@@ -71,6 +71,8 @@ public sealed class HostSession : Session
     private readonly Identity _identity;
 
     public Members Members { get; }
+    /// <summary>Notre clé publique.</summary>
+    public string Key => _identity.PublicKey;
 
     public HostSession(World world, string name, string code, IPAddress address, int port,
         Identity? identity = null, Members? members = null, int look = 0)
@@ -246,6 +248,10 @@ public sealed class HostSession : Session
         _left = true;
         var plan = Plan();
         LastPlan = plan;
+        // La dernière liste d'abord : un objet ramassé à l'instant ne doit pas revenir chez le successeur.
+        ShareDrops(all: true);
+        // Puis ils ne sont plus à nous : deux copies du monde ne les gardent jamais.
+        if (plan.Next.Count > 0) Drops?.Clear();
         var message = Protocol.Build(Msg.Goodbye, w =>
         {
             plan.Write(w);
@@ -381,6 +387,25 @@ public sealed class HostSession : Session
         }
         Measure();
         SharePlan();
+        if (_clock.Elapsed.TotalSeconds - _dropsSent >= 0.15) ShareDrops();
+    }
+
+    /// <summary>Les objets par terre de ce monde (le jeu de l'hôte les fait vivre).</summary>
+    public DroppedItems? Drops { get; set; }
+    private double _dropsSent;
+    private int _dropsVersion = -1;
+
+    /// <summary>Vrai si quelqu'un peut reprendre la partie : les objets au sol sont alors pour lui, pas pour notre sauvegarde.</summary>
+    public bool HandsDrops => Plan().Next.Count > 0;
+
+    /// <summary>Envoie les objets par terre quand ils changent, et de temps en temps pour les nouveaux venus.</summary>
+    private void ShareDrops(bool all = false)
+    {
+        if (Drops is not { } drops) return;
+        var now = _clock.Elapsed.TotalSeconds;
+        if (!all && drops.Version == _dropsVersion && now - _dropsSent < 2) return;
+        (_dropsVersion, _dropsSent) = (drops.Version, now);
+        Broadcast(Protocol.Build(Msg.Drops, w => w.WriteDrops(drops.All)));
     }
 
     private void Greet(ILink link, bool outside = false)
@@ -418,13 +443,16 @@ public sealed class HostSession : Session
             case Msg.Edit:
                 var at = r.ReadPos();
                 var wanted = r.ReadBlock();
+                // Avec quoi le bloc est cassé (-1 : rien à faire tomber), et si la récolte est double.
+                var tool = r.ReadInt32();
+                var lucky = r.ReadBoolean();
                 // Le chunk attend encore la version plus récente de l'invité : on appliquera après.
                 if (guest.Wanted.Contains(at.Chunk))
                 {
                     if (!guest.Deferred.TryGetValue(at.Chunk, out var list)) guest.Deferred[at.Chunk] = list = [];
-                    if (list.Count < 512) list.Add((at, wanted));
+                    if (list.Count < 512) list.Add((at, wanted, tool, lucky));
                 }
-                else Edit(guest, at, wanted);
+                else Edit(guest, at, wanted, tool, lucky);
                 break;
             case Msg.Open or Msg.Deposit or Msg.Take:
                 ChestRequest(guest, type, r);
@@ -469,9 +497,29 @@ public sealed class HostSession : Session
                 // Un coup n'est pas un objet : rien à rendre.
                 if (result.Refund && offered > 0) guest.Link.Send(GiveMessage(offered, 1));
                 if (result.Count > 0) guest.Link.Send(GiveMessage(result.Item, result.Count));
-                foreach (var (item, count) in result.Loot ?? []) guest.Link.Send(GiveMessage(item, count));
+                GiveLoot(guest, result);
                 if (result.Message is { } text) guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write(text)));
                 ShareFarm();
+                break;
+            case Msg.Grab:
+                int wantedDrop = r.ReadInt32(), room = r.ReadInt32();
+                if (room is <= 0 or > 64) throw new InvalidDataException("Ramassage invalide.");
+                // Trop loin, trop tôt ou déjà pris par un autre : rien. Un peu de marge pour le retard de la liaison.
+                if (Drops?.Find(wantedDrop) is not { } lying ||
+                    !DroppedItems.InReach(lying, guest.Player!.X, guest.Player.Y, guest.Player.Z, slack: 1) ||
+                    Drops.Take(wantedDrop, room) is not { } grabbed) break;
+                guest.Link.Send(Protocol.Build(Msg.Grabbed, w =>
+                {
+                    w.Write(grabbed);
+                    w.WriteOrigin(lying.Origin);
+                }));
+                break;
+            case Msg.Throw:
+                var thrown = r.ReadStack();
+                var toward = new System.Numerics.Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+                if (!float.IsFinite(toward.LengthSquared())) throw new InvalidDataException("Jet invalide.");
+                // Le départ vient de la position connue, jamais du message.
+                Drops?.Throw(thrown, guest.Player!.X, guest.Player.Y, guest.Player.Z, toward);
                 break;
             case Msg.Shoot:
                 var weapon = r.ReadInt32();
@@ -786,7 +834,7 @@ public sealed class HostSession : Session
             OnChunk(pos);
         }
         if (guest.Deferred.Remove(pos, out var edits))
-            foreach (var (at, block) in edits) Edit(guest, at, block);
+            foreach (var (at, block, tool, lucky) in edits) Edit(guest, at, block, tool, lucky);
     }
 
     private void BackupOnce()
@@ -836,12 +884,32 @@ public sealed class HostSession : Session
         }
     }
 
-    private void Edit(Guest guest, BlockPos p, Block wanted)
+    private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
+
+    private void Edit(Guest guest, BlockPos p, Block wanted, int tool, bool lucky)
     {
         var player = guest.Player!;
         double dx = p.X + 0.5 - player.X, dy = p.Y + 0.5 - (player.Y + PlayerBody.EyeHeight), dz = p.Z + 0.5 - player.Z;
         // World.Place applique les mêmes règles que pour l'hôte (casser, poser, labourer, ouvrir…).
-        var changed = dx * dx + dy * dy + dz * dz <= Reach * Reach && _world.Place(p, wanted);
+        var near = dx * dx + dy * dy + dz * dz <= Reach * Reach;
+        // Ce que le bloc donnera se lit avant de le casser. C'est l'hôte qui le fait tomber, une seule fois.
+        var before = Block.Air;
+        Block? plant = null;
+        Stack? framed = null;
+        var spill = near && wanted == Block.Air && tool >= 0 && !Creative && Drops is not null && p.Y >= 0 && p.Y < WorldConst.Height;
+        if (spill)
+        {
+            before = _world.GetBlock(p);
+            var above = p.Offset(0, 1, 0);
+            if (above.Y < WorldConst.Height && Blocks.Get(_world.GetBlock(above)).Shape == Shape.Cross) plant = _world.GetBlock(above);
+            // Un cadre garni ne se casse pas : on en sort d'abord ce qu'il montre.
+            if (Essentials.IsFrame(before)) framed = _world.Withdraw(p, 0);
+        }
+        var changed = near && _world.Place(p, wanted);
+        if (changed && spill && before is not (Block.Eau or Block.Lave))
+            Drops!.Spill(p, before, plant, framed, Items.IsKnown(tool) ? tool : 0, lucky ? 2 : 1);
+        else if (framed is not null)
+            _world.Deposit(p, framed.Item, framed.Count, framed.Wear, framed.Enchant);
         if (changed)
         {
             OnBlock(p);
@@ -1065,8 +1133,17 @@ public sealed class HostSession : Session
     {
         if (_guests.FirstOrDefault(g => g.Player?.Id == playerId) is not { } guest) return;
         if (result.Count > 0) guest.Link.Send(GiveMessage(result.Item, result.Count));
-        foreach (var (item, count) in result.Loot ?? []) guest.Link.Send(GiveMessage(item, count));
+        GiveLoot(guest, result);
         if (result.Message is { } text) guest.Link.Send(Protocol.Build(Msg.Say, w => w.Write(text)));
+    }
+
+    /// <summary>Le butin tombe là où la créature est tombée (en créatif, il va dans le sac comme avant).</summary>
+    private void GiveLoot(Guest guest, Interaction result)
+    {
+        if (result.Loot is not { } loot) return;
+        if (Drops is not null && !Creative && result.At is { } at) Drops.Loot(at, loot);
+        else
+            foreach (var (item, count) in loot) guest.Link.Send(GiveMessage(item, count));
     }
 
     private bool _shotsShown;
