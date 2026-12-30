@@ -7,39 +7,159 @@ public sealed class ShipTests
 {
     private static List<Ship> Fleet(TerrainGenerator g) => g.ShipsAround(0, 0, 14).ToList();
 
+    private static void Load(World world, Ship ship)
+    {
+        var near = ChunkPos.Of(ship.X, ship.Z);
+        for (var cz = -4; cz <= 4; cz++)
+        for (var cx = -4; cx <= 4; cx++) world.GetOrCreate(new ChunkPos(near.X + cx, near.Z + cz));
+    }
+
+    private static Presence Beside(World world, Ship ship)
+    {
+        var pose = ship.PoseAt(world.SailTime);
+        return new Presence(0, pose.X, Ship.Deck + 1, pose.Z, 0);
+    }
+
     [Fact]
     public void LesTroisSortesDeNaviresVoguentEnMer()
     {
-        var g = new World(1, null).Generator;
-        var fleet = Fleet(g);
+        var fleet = Fleet(new World(1, null).Generator);
         foreach (var kind in Enum.GetValues<ShipKind>()) Assert.Contains(fleet, s => s.Kind == kind);
-        Assert.All(fleet, s => Assert.True(g.HeightAt(s.X, s.Z) < WorldConst.SeaLevel - 4));
-        Assert.All(fleet, s => Assert.False(g.StackNear(s.X, s.Z)));
         Assert.All(fleet.Where(s => s.Kind == ShipKind.Pirate), s => Assert.True((long)s.X * s.X + (long)s.Z * s.Z >= 300 * 300));
     }
 
     [Fact]
-    public void LEquipageATerreFermeSousLesPiedsEtDeLaPlace()
+    public void LaRouteEstLaMemePourTousEtSansSaut()
+    {
+        var ships = Fleet(new World(1, null).Generator);
+        var again = Fleet(new World(1, null).Generator);
+        Assert.Equal(ships, again);
+        foreach (var ship in ships.Take(12))
+        for (var t = 0.0; t < 400; t += 0.5)
+        {
+            var (a, b) = (ship.PoseAt(t), ship.PoseAt(t + 0.1));
+            Assert.Equal(a, again.First(s => s == ship).PoseAt(t));
+            Assert.InRange(Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Z - a.Z) * (b.Z - a.Z)), 0.01, 0.5);
+            Assert.InRange(Math.Abs(Math.IEEERemainder(b.Heading - a.Heading, Math.Tau)), 0, 0.05);
+        }
+    }
+
+    [Fact]
+    public void LaCoqueNeTraverseNiTerreNiRocher()
+    {
+        var world = new World(1, null);
+        foreach (var ship in Fleet(world.Generator).Take(4))
+        {
+            Load(world, ship);
+            var lap = Math.PI * (ship.RouteX + ship.RouteZ) / ship.Speed;
+            for (var i = 0; i < 90; i++)
+            {
+                var pose = ship.PoseAt(lap * i / 90);
+                for (var u = -ship.Half; u <= ship.Half + 4; u += 2)
+                for (var v = -ship.Beam; v <= ship.Beam; v += 2)
+                {
+                    var (x, z) = pose.World(u + 0.5, v + 0.5);
+                    int bx = (int)Math.Floor(x), bz = (int)Math.Floor(z);
+                    for (var y = Ship.Deck - 4; y <= WorldConst.SeaLevel; y++)
+                        Assert.False(Blocks.IsSolid(world.GetBlock(new BlockPos(bx, y, bz))), $"{ship} fond {bx},{y},{bz}");
+                    for (var y = Ship.Deck; y <= ShipHull.MaxY; y++)
+                        Assert.Equal(Block.Air, world.GetBlock(new BlockPos(bx, y, bz)));
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void ChaqueNavireADesTrianglesPresDeSonCentre()
+    {
+        var fleet = Fleet(new World(1, null).Generator);
+        foreach (var kind in Enum.GetValues<ShipKind>())
+        {
+            var ship = fleet.First(s => s.Kind == kind);
+            var points = ShipHull.Of(ship).Meshes()
+                .SelectMany(p => p.Solid.Positions.Select(q => (X: q.X + p.U, Y: q.Y + p.Y, Z: q.Z + p.V))).ToList();
+            Assert.True(points.Count > 1000);
+            Assert.All(points, q => Assert.True(q.X >= ShipHull.MinU && q.X <= ShipHull.MaxU + 2 && Math.Abs(q.Z) <= ShipHull.MaxV + 1 && q.Y > Ship.Deck - 6));
+        }
+    }
+
+    [Fact]
+    public void LEquipageResteSurLePontPendantLeVoyage()
     {
         var world = new World(1, null);
         foreach (var kind in new[] { ShipKind.Marchand, ShipKind.Peche })
         {
             var ship = Fleet(world.Generator).First(s => s.Kind == kind);
-            var near = ChunkPos.Of(ship.X, ship.Z);
-            for (var cz = -2; cz <= 2; cz++)
-            for (var cx = -2; cx <= 2; cx++) world.GetOrCreate(new ChunkPos(near.X + cx, near.Z + cz));
+            Load(world, ship);
+            var hull = ShipHull.Of(ship);
             Assert.All(ship.Crew, n =>
             {
-                Assert.True(Blocks.IsSolid(world.GetBlock(new BlockPos(n.X, n.Y, n.Z))), $"{kind} pont {n}");
-                Assert.Equal(Block.Air, world.GetBlock(new BlockPos(n.X, n.Y + 1, n.Z)));
-                Assert.Equal(Block.Air, world.GetBlock(new BlockPos(n.X, n.Y + 2, n.Z)));
+                Assert.True(Blocks.IsSolid(hull.Get(n.X, n.Y, n.Z)), $"{kind} pont {n}");
+                Assert.Equal(Block.Air, hull.Get(n.X, n.Y + 1, n.Z));
+                Assert.Equal(Block.Air, hull.Get(n.X, n.Y + 2, n.Z));
             });
             var wildlife = new Wildlife(new Random(4));
-            var player = new Presence(0, ship.X + 0.5, Ship.Deck + 1, ship.Z + 0.5, 0);
-            for (var i = 0; i < 60; i++) wildlife.Update(world, [player], false, 0.1);
-            var crew = kind == ShipKind.Peche ? Species.Neli : Species.Kitsa;
-            Assert.Equal(ship.Crew.Count, wildlife.All.Count(c => c.Species == crew && Math.Abs(c.X - ship.X) <= ship.Half && Math.Abs(c.Z - ship.Z) <= ship.Beam));
+            for (var i = 0; i < 300; i++)
+            {
+                wildlife.Update(world, [Beside(world, ship)], false, 0.1);
+                world.SailTime += 0.1;
+            }
+            var crew = wildlife.All.Where(c => c.Aboard == ship).ToList();
+            Assert.Equal(ship.Crew.Count, crew.Count);
+            // Après la dernière image, le temps a encore avancé d'un dixième.
+            var pose = ship.PoseAt(world.SailTime - 0.1);
+            Assert.All(crew, c =>
+            {
+                var (u, v) = pose.Local(c.X, c.Z);
+                Assert.True(Blocks.IsSolid(hull.Get((int)Math.Floor(u), Ship.Deck, (int)Math.Floor(v))));
+                Assert.Equal(Ship.Deck + 1, c.Y);
+            });
         }
+    }
+
+    [Fact]
+    public void LePontEmporteCeluiQuiSyTient()
+    {
+        var world = new World(1, null);
+        var ship = Fleet(world.Generator).First(s => s.Kind == ShipKind.Marchand);
+        Load(world, ship);
+        var deck = new ShipDeck();
+        var body = new PlayerBody();
+        var (x, z) = ship.PoseAt(0).World(3.5, 0.5);
+        (body.X, body.Y, body.Z) = (x, Ship.Deck + 1.2, z);
+        void Sail(int frames)
+        {
+            for (var i = 0; i < frames; i++)
+            {
+                world.SailTime += 1.0 / 60;
+                deck.Step(world, body, default, 1.0 / 60);
+            }
+        }
+        // Le temps de retomber sur le pont.
+        Sail(60);
+        var (u0, v0) = ship.PoseAt(world.SailTime).Local(body.X, body.Z);
+        Sail(1200);
+        Assert.Equal(ship, deck.Aboard);
+        var (u, v) = ship.PoseAt(world.SailTime).Local(body.X, body.Z);
+        Assert.Equal(u0, u, 2);
+        Assert.Equal(v0, v, 2);
+        Assert.Equal(Ship.Deck + 1, body.Y, 2);
+        Assert.True(Math.Abs(body.X - x) + Math.Abs(body.Z - z) > 10);
+    }
+
+    [Fact]
+    public void LeCoffreDesEcumeursSeViseABordEtSuitLeNavire()
+    {
+        var world = new World(1, null);
+        var ship = Fleet(world.Generator).First(s => s.Kind == ShipKind.Pirate);
+        Load(world, ship);
+        Assert.Contains(world.ChestAt(ship.Strongbox)!, s => s?.Item == Items.Rappel);
+        world.SailTime = 50;
+        var spot = world.ChestSpot(ship.Strongbox);
+        var pose = ship.PoseAt(50);
+        var (dx, dz) = pose.Turn(1, 0);
+        var aim = world.AimAtShip(spot.X + dx * 1.5, spot.Y, spot.Z + dz * 1.5, new((float)-dx, 0, (float)-dz), 5);
+        Assert.Equal(Block.Coffre, aim!.Value.Block);
     }
 
     [Fact]
@@ -47,27 +167,22 @@ public sealed class ShipTests
     {
         var world = new World(1, null);
         var ship = Fleet(world.Generator).First(s => s.Kind == ShipKind.Pirate);
-        var near = ChunkPos.Of(ship.X, ship.Z);
-        for (var cz = -2; cz <= 2; cz++)
-        for (var cx = -2; cx <= 2; cx++) world.GetOrCreate(new ChunkPos(near.X + cx, near.Z + cz));
-        var chest = new BlockPos(ship.X - ship.Half + 2, Ship.Deck + 1, ship.Z - 1);
-        Assert.Equal(Block.Coffre, world.GetBlock(chest));
-        Assert.Contains(world.ChestAt(chest)!, s => s?.Item == Items.Rappel);
+        Load(world, ship);
         var wildlife = new Wildlife(new Random(5));
-        var player = new Presence(0, ship.X + 0.5, Ship.Deck + 1, ship.Z + 0.5, 0);
         var attacked = false;
         for (var i = 0; i < 150; i++)
         {
+            var player = Beside(world, ship);
             wildlife.Update(world, [player], false, 0.1);
+            world.SailTime += 0.1;
             attacked |= wildlife.All.Any(c => Wildlife.Assails(c, player.X, player.Y, player.Z, out _));
         }
         var pirates = wildlife.All.Where(c => Wildlife.IsPirate(c.Species)).ToList();
         Assert.Equal(4, pirates.Count);
         Assert.True(attacked);
-        Assert.All(pirates, c => Assert.True(world.Generator.ShipAt(c.X, c.Z) is not null && c.Y >= Ship.Deck));
         foreach (var pirate in pirates)
             for (var i = 0; i < 40; i++) wildlife.Interact(pirate.Id, Wildlife.Strike(0));
-        wildlife.Update(world, [player], false, 0.1);
+        for (var i = 0; i < 30; i++) wildlife.Update(world, [Beside(world, ship)], false, 0.1);
         Assert.DoesNotContain(wildlife.All, c => Wildlife.IsPirate(c.Species));
     }
 

@@ -8,9 +8,10 @@ public sealed partial class Game
 {
     private void Talk(Creature kitsa)
     {
-        if (_world.Generator.ShipAt(kitsa.X, kitsa.Z) is { Kind: not ShipKind.Pirate } ship)
+        if (_world.ShipNear(kitsa.X, kitsa.Y, kitsa.Z) is { Kind: not ShipKind.Pirate } ship)
         {
-            var post = ship.Crew.MinBy(n => (n.X - kitsa.X) * (n.X - kitsa.X) + (n.Z - kitsa.Z) * (n.Z - kitsa.Z)).Job;
+            var (u, v) = ship.PoseAt(_world.SailTime).Local(kitsa.X, kitsa.Z);
+            var post = ship.Crew.MinBy(n => (n.X + 0.5 - u) * (n.X + 0.5 - u) + (n.Z + 0.5 - v) * (n.Z + 0.5 - v)).Job;
             var (role, greeting) = ship.Kind == ShipKind.Peche
                 ? post == Job.Cuisine ? ("Pêcheur au large", "La mer a été généreuse. Du poisson ?") : ("Ramendeur de filets", "Un filet neuf ? Il m'en reste.")
                 : post switch
@@ -84,8 +85,11 @@ public sealed partial class Game
     private IEnumerable<(double X, double Z, Color Color)> ShipMarks()
     {
         foreach (var s in _world.Generator.ShipsAround(_body.X, _body.Z, 4))
-            if (_map.ColorAt(s.X, s.Z) != WorldMap.Unknown)
-                yield return (s.X, s.Z, s.Kind == ShipKind.Pirate ? new Color("ff4040") : new Color("6ad0ff"));
+        {
+            var pose = s.PoseAt(_world.SailTime);
+            if (_map.ColorAt((int)pose.X, (int)pose.Z) != WorldMap.Unknown)
+                yield return (pose.X, pose.Z, s.Kind == ShipKind.Pirate ? new Color("ff4040") : new Color("6ad0ff"));
+        }
     }
 
     private List<(int X, int Z, bool Nest)> _secrets = [];

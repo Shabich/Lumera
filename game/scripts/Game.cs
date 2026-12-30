@@ -115,6 +115,7 @@ public sealed partial class Game : Node3D
         _vitals.Load(state?.Vitals);
         // On reprend à l'heure où l'on est parti.
         if (state?.Time is { } hour && double.IsFinite(hour)) Time = ((hour % 1) + 1) % 1;
+        if (state?.Sail is { } sail && double.IsFinite(sail)) _world.SailTime = sail;
         if (state?.Home is [var hx, var hy, var hz]) _home = new BlockPos(hx, hy, hz);
         if (Arrival is { } arrival)
         {
@@ -412,7 +413,7 @@ public sealed partial class Game : Node3D
         foreach (var animal in Session is ClientSession guest ? guest.Wild : _wildlife.All)
             if (!Creative && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out var menace))
             {
-                Wildlife.Afflict(animal, menace, _vitals, _body, _world.Peek, delta);
+                Wildlife.Afflict(animal, menace, _vitals, _body, _world.PeekAfloat, delta);
                 // Les tirs se font sentir quand la boule arrive (voir Volleys).
                 if (menace.Tactic != Tactic.Shoot) Ouch(new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z));
                 if (menace.Steals && _plunder <= 0)
@@ -741,6 +742,7 @@ public sealed partial class Game : Node3D
         if (Session is HostSession shared)
             _view.Guests = shared.Others.Values.Select(o => ChunkPos.Of((int)Math.Floor(o.X), (int)Math.Floor(o.Z))).ToArray();
         _view.Update(p);
+        UpdateShips(frozen, delta);
         UpdateMoving(delta);
         UpdateBlazes(delta);
         if (!Paused && !_hud.PanelOpen) Control(delta);
@@ -797,10 +799,10 @@ public sealed partial class Game : Node3D
     {
         if (_trial is not null || _ride is not null) return;
         _deck.Carry(_body, Wild);
-        _body.Step(_world.Peek, new MoveInput(0, 0, false, false, false), delta);
+        _ships.Step(_world, _body, new MoveInput(0, 0, false, false, false), delta);
         _deck.Settle(_body, Wild);
         Breathe();
-        CatchFall(_world.Peek);
+        CatchFall(_world.PeekAfloat);
         Live(delta);
     }
 
@@ -824,7 +826,7 @@ public sealed partial class Game : Node3D
         var sin = MathF.Sin(_yaw);
         var cos = MathF.Cos(_yaw);
         _deck.Carry(_body, Wild);
-        _body.Step(_world.Peek, new MoveInput(
+        _ships.Step(_world, _body, new MoveInput(
             cos * side - sin * forward,
             -sin * side - cos * forward,
             Pressed(Act.Jump),
@@ -832,7 +834,7 @@ public sealed partial class Game : Node3D
             Pressed(Act.Descend)), delta);
         _deck.Settle(_body, Wild);
         Breathe();
-        CatchFall(_world.Peek);
+        CatchFall(_world.PeekAfloat);
         Live(delta);
 
         _actionCooldown -= delta;
@@ -1064,6 +1066,7 @@ public sealed partial class Game : Node3D
             Touch(whale);
             return;
         }
+        if (UseShip()) return;
         if (Target() is not { } hit || _world.Peek(hit.Block) is not { } target) return;
         var above = hit.Block.Offset(0, 1, 0);
 
@@ -1202,6 +1205,8 @@ public sealed partial class Game : Node3D
 
     private RayHit? Target()
     {
+        // La coque d'un navire cache ce qu'il y a derrière.
+        if (ShipAhead() is not null) return null;
         var eye = new NVector3((float)_body.X, (float)(_body.Y + PlayerBody.EyeHeight), (float)_body.Z);
         var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
         return Raycast.Cast(_world.Peek, eye, new NVector3(d.X, d.Y, d.Z), Reach);
@@ -1396,7 +1401,7 @@ public sealed partial class Game : Node3D
         {
             _world.Save();
             var state = new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
-                _home is { } h ? [h.X, h.Y, h.Z] : null, Time);
+                _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime);
             var storage = _world.Storage;
             var map = MapFile is { } file && _map.Changed ? _map.SaveLater(file) : null;
             void Write()

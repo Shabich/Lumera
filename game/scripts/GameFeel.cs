@@ -25,7 +25,7 @@ public sealed partial class Game
         _ouch -= delta;
         _bite -= delta;
         _plunder -= delta;
-        if (_body.Mount is null && _ride is null && _trial is null) _knock.Step(_body, _world.Peek, delta);
+        if (_body.Mount is null && _ride is null && _trial is null) _knock.Step(_body, _world.PeekAfloat, delta);
         else _knock.Stop();
     }
 

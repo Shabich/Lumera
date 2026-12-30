@@ -2,25 +2,84 @@ namespace Lumera.Core;
 
 public enum ShipKind { Marchand, Peche, Pirate }
 
-/// <summary>Un navire à l'ancre : son centre, sa nature et son équipage. Le pont est à SeaLevel + 2.</summary>
-public sealed record Ship(ShipKind Kind, int X, int Z, uint Seed)
+/// <summary>Où se trouve un navire à un instant : le milieu de la case centrale et son cap (radians, 0 = vers +X).</summary>
+public readonly record struct ShipPose(double X, double Z, double Heading)
+{
+    // Dans le repère du navire, U va vers la proue et V vers le côté ; la case centrale couvre [0, 1[.
+    public (double X, double Z) World(double u, double v)
+    {
+        var (dx, dz) = Turn(u - 0.5, v - 0.5);
+        return (X + dx, Z + dz);
+    }
+
+    public (double U, double V) Local(double x, double z)
+    {
+        var (du, dv) = Unturn(x - X, z - Z);
+        return (du + 0.5, dv + 0.5);
+    }
+
+    /// <summary>Une direction du navire vue dans le monde.</summary>
+    public (double X, double Z) Turn(double u, double v)
+    {
+        double c = Math.Cos(Heading), s = Math.Sin(Heading);
+        return (u * c - v * s, u * s + v * c);
+    }
+
+    /// <summary>Une direction du monde vue depuis le navire.</summary>
+    public (double U, double V) Unturn(double x, double z)
+    {
+        double c = Math.Cos(Heading), s = Math.Sin(Heading);
+        return (x * c + z * s, z * c - x * s);
+    }
+
+    /// <summary>L'orientation d'une créature (0 = vers -Z), passée du repère du navire à celui du monde.</summary>
+    public float WorldYaw(float yaw) => (float)(yaw - Heading);
+}
+
+/// <summary>
+/// Un navire qui vogue : il fait le tour d'une boucle en pleine mer, autour de (X, Z).
+/// Sa place ne dépend que de la graine et du temps de navigation : l'hôte et les invités voient la même.
+/// Le pont est à SeaLevel + 2.
+/// </summary>
+public sealed record Ship(ShipKind Kind, int X, int Z, uint Seed, int RouteX, int RouteZ)
 {
     public const int Deck = WorldConst.SeaLevel + 2;
 
     public int Half => Kind == ShipKind.Peche ? 8 : 13;
     public int Beam => Kind == ShipKind.Peche ? 3 : 5;
 
-    /// <summary>Qui vit à bord. Les pirates n'ont pas de métier : ce sont des monstres, placés à part.</summary>
+    /// <summary>Blocs par seconde.</summary>
+    public double Speed => Kind == ShipKind.Peche ? 1.2 : 1.8;
+
+    public ShipPose PoseAt(double seconds)
+    {
+        var way = (Seed >> 30 & 1) == 0 ? 1 : -1;
+        var t = Seed % 6283 / 1000.0 + way * seconds * Speed / ((RouteX + RouteZ) / 2.0);
+        var (s, c) = Math.SinCos(t);
+        return new(X + 0.5 + RouteX * c, Z + 0.5 + RouteZ * s, Math.Atan2(way * RouteZ * c, -way * RouteX * s));
+    }
+
+    /// <summary>Ce point du navire est-il à bord, ou tout contre la coque ?</summary>
+    public bool Near(double u, double v, double y) =>
+        u > -Half - 3 && u < Half + 8 && v > -Beam - 3 && v < Beam + 4 && y > Deck - 8 && y < Deck + 24;
+
+    /// <summary>Le coffre des pirates, dans le repère du navire.</summary>
+    public (int U, int Y, int V) Cabin => (-Half + 2, Deck + 1, -1);
+
+    /// <summary>Le contenu de ce coffre est gardé au fond de la mer, sous le centre de la boucle.</summary>
+    public BlockPos Strongbox => new(X, 1, Z);
+
+    /// <summary>Qui vit à bord (places dans le repère du navire). Les pirates sont des monstres, placés à part.</summary>
     public IReadOnlyList<Nest> Crew => Kind switch
     {
-        ShipKind.Marchand => [new(X - 4, Deck, Z - 2, Job.Cuisine), new(X + 2, Deck, Z + 2, Job.Tissage), new(X + 6, Deck, Z - 1, Job.Memoire)],
-        ShipKind.Peche => [new(X - 3, Deck, Z, Job.Cuisine), new(X + 3, Deck, Z, Job.Maison)],
+        ShipKind.Marchand => [new(-4, Deck, -2, Job.Cuisine), new(2, Deck, 2, Job.Tissage), new(7, Deck, -1, Job.Memoire)],
+        ShipKind.Peche => [new(-3, Deck, 0, Job.Cuisine), new(3, Deck, 0, Job.Maison)],
         _ => [],
     };
 
     /// <summary>Les postes des écumeurs sur leur pont ; le premier est celui du capitaine.</summary>
     public IReadOnlyList<Nest> Posts => Kind == ShipKind.Pirate
-        ? [new(X - 6, Deck, Z, Job.Maison), new(X - 1, Deck, Z - 2, Job.Maison), new(X + 3, Deck, Z + 2, Job.Maison), new(X + 8, Deck, Z + 1, Job.Maison)]
+        ? [new(-6, Deck, 0, Job.Maison), new(-1, Deck, -2, Job.Maison), new(3, Deck, 2, Job.Maison), new(8, Deck, 1, Job.Maison)]
         : [];
 
     /// <summary>Ce qu'on échange à bord : au loin, on trouve ce qui est long à réunir à terre.</summary>
@@ -43,7 +102,7 @@ public sealed record Ship(ShipKind Kind, int X, int Z, uint Seed)
 
 public sealed partial class TerrainGenerator
 {
-    private const int ShipCell = 160, ShipReach = 20;
+    private const int ShipCell = 160;
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int), Ship?> _ships = new();
 
@@ -55,38 +114,54 @@ public sealed partial class TerrainGenerator
         if (!Options.Structures) return null;
         var r = Noise.Hash(Seed + 120, cx, 0, cz);
         if (r % 100 >= 40) return null;
-        var x = cx * ShipCell + 30 + (int)((r >> 7) % 100);
-        var z = cz * ShipCell + 30 + (int)((r >> 17) % 100);
-        // Il lui faut de l'eau profonde de la poupe à la proue, et sur les côtés.
-        for (var dx = -18; dx <= 18; dx += 6)
-        for (var dz = -6; dz <= 6; dz += 6)
-            if (HeightAt(x + dx, z + dz) > WorldConst.SeaLevel - 5 || IsLake(x + dx, z + dz)) return null;
-        // Une aiguille de roche (ou son arche) ne doit pas traverser la coque.
-        if (StackNear(x, z)) return null;
+        int ex = 30 + (int)((r >> 7) % 100), ez = 30 + (int)((r >> 17) % 100);
+        var x = cx * ShipCell + ex;
+        var z = cz * ShipCell + ez;
         var draw = (int)((r >> 3) % 100);
-        // Pas de pirates près du départ : on a le temps d'apprendre.
-        var kind = draw < 40 ? ShipKind.Marchand : draw < 75 || (long)x * x + (long)z * z < 300 * 300 ? ShipKind.Peche : ShipKind.Pirate;
-        return new(kind, x, z, r);
+        // La plus grande boucle qui reste en eau profonde, sans sortir de sa case.
+        foreach (var (a, b) in ((int, int)[])[(40, 28), (32, 22), (24, 18), (18, 14), (13, 11)])
+        {
+            var (rx, rz) = (Math.Min(a, Math.Min(ex, ShipCell - ex) - 8), Math.Min(b, Math.Min(ez, ShipCell - ez) - 8));
+            // Pas de pirates près du départ : on a le temps d'apprendre.
+            var near = Math.Sqrt((double)x * x + (double)z * z) - Math.Max(rx, rz) < 300;
+            var kind = draw < 40 ? ShipKind.Marchand : draw < 75 || near ? ShipKind.Peche : ShipKind.Pirate;
+            var ship = new Ship(kind, x, z, r, rx, rz);
+            if (Seaworthy(ship)) return ship;
+        }
+        return null;
     }
 
-    public bool StackNear(int x, int z)
+    /// <summary>Tout le long de la boucle : de l'eau profonde de la poupe à la proue, et aucun rocher.</summary>
+    private bool Seaworthy(Ship ship)
+    {
+        var lap = Math.PI * (ship.RouteX + ship.RouteZ) / ship.Speed;
+        var steps = (int)Math.Ceiling(Math.PI * (ship.RouteX + ship.RouteZ) / 6);
+        for (var i = 0; i < steps; i++)
+        {
+            var pose = ship.PoseAt(lap * i / steps);
+            for (var u = -ship.Half - 1; u <= ship.Half + 5; u += (ship.Half * 2 + 6) / 4)
+            for (var v = -ship.Beam - 2; v <= ship.Beam + 2; v += ship.Beam + 2)
+            {
+                var (dx, dz) = pose.Turn(u, v);
+                int x = (int)Math.Floor(pose.X + dx), z = (int)Math.Floor(pose.Z + dz);
+                if (HeightAt(x, z) > WorldConst.SeaLevel - 5 || IsLake(x, z) || RockNear(x, z)) return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>Une aiguille de roche (ou son arche) à moins de quelques blocs.</summary>
+    private bool RockNear(int x, int z)
     {
         var (sx, sz) = ((int)Math.Floor(x / (double)StackCell), (int)Math.Floor(z / (double)StackCell));
         for (var dz = -1; dz <= 1; dz++)
         for (var dx = -1; dx <= 1; dx++)
             if (StackIn(sx + dx, sz + dz) is { } s)
             {
-                var east = s.Arch ? 11 : 0;
-                if (x > s.X - 20 - s.Radius && x < s.X + east + 20 + s.Radius && Math.Abs(z - s.Z) < 8 + s.Radius) return true;
+                double ax = x - Math.Clamp(x, s.X, s.X + (s.Arch ? 11 : 0)), az = z - s.Z;
+                if (ax * ax + az * az < (s.Radius + 5) * (s.Radius + 5)) return true;
             }
         return false;
-    }
-
-    /// <summary>Le navire sur lequel se trouve ce point, ou null.</summary>
-    public Ship? ShipAt(double x, double z)
-    {
-        var (cx, cz) = ((int)Math.Floor(x / ShipCell), (int)Math.Floor(z / ShipCell));
-        return ShipIn(cx, cz) is { } s && Math.Abs(x - s.X) <= s.Half + 1 && Math.Abs(z - s.Z) <= s.Beam + 1 ? s : null;
     }
 
     public IEnumerable<Ship> ShipsAround(double x, double z, int cells)
@@ -97,21 +172,86 @@ public sealed partial class TerrainGenerator
             if (ShipIn(cx + dx, cz + dz) is { } s) yield return s;
     }
 
+    /// <summary>
+    /// Les navires ne sont plus des blocs du monde ; seul le coffre des pirates est rangé sous la mer.
+    /// Dans un monde enregistré avant cela, les morceaux déjà sauvegardés gardent leur ancien navire immobile
+    /// (on ne touche pas aux sauvegardes), et le coffre du navire mobile peut y manquer.
+    /// </summary>
     private void PlaceShips(Chunk chunk, int ox, int oz)
     {
         static int Cell(int a) => (int)Math.Floor(a / (double)ShipCell);
-        for (var cz = Cell(oz - ShipReach); cz <= Cell(oz + 15 + ShipReach); cz++)
-        for (var cx = Cell(ox - ShipReach); cx <= Cell(ox + 15 + ShipReach); cx++)
-            if (ShipIn(cx, cz) is { } s && s.X + ShipReach >= ox && s.X - ShipReach <= ox + 15 &&
-                s.Z + ShipReach >= oz && s.Z - ShipReach <= oz + 15)
-                BuildShip(chunk, ox, oz, s);
+        for (var cz = Cell(oz); cz <= Cell(oz + 15); cz++)
+        for (var cx = Cell(ox); cx <= Cell(ox + 15); cx++)
+            if (ShipIn(cx, cz) is { Kind: ShipKind.Pirate } s)
+                Treasure(chunk, ox, oz, s.X, s.Strongbox.Y, s.Z,
+                    ((int)Block.Lunargent, 6), ((int)Block.Cristal, 5), (Items.Rappel, 3), (Items.PoissonGrille, 6));
+    }
+}
+
+/// <summary>Les blocs d'un navire, dans son propre repère : construits une fois, puis déplacés tous ensemble.</summary>
+public sealed class ShipHull
+{
+    public const int MinU = -16, MaxU = 20, MinV = -8, MaxV = 8, MinY = Ship.Deck - 4, MaxY = Ship.Deck + 22;
+    private const int Wide = MaxU - MinU + 1, Deep = MaxV - MinV + 1, Tall = MaxY - MinY + 1;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Ship, ShipHull> Built = new();
+
+    private readonly Block[] _blocks = new Block[Wide * Deep * Tall];
+
+    public static ShipHull Of(Ship ship) => Built.GetOrAdd(ship, s => new ShipHull(s));
+
+    public Block Get(int u, int y, int v) =>
+        u is < MinU or > MaxU || v is < MinV or > MaxV || y is < MinY or > MaxY
+            ? Block.Air : _blocks[((y - MinY) * Deep + v - MinV) * Wide + u - MinU];
+
+    private void Set(int u, int y, int v, Block b)
+    {
+        if (u is >= MinU and <= MaxU && v is >= MinV and <= MaxV && y is >= MinY and <= MaxY)
+            _blocks[((y - MinY) * Deep + v - MinV) * Wide + u - MinU] = b;
     }
 
-    private void BuildShip(Chunk chunk, int ox, int oz, Ship s)
+    private ShipHull(Ship s) => Build(s);
+
+    /// <summary>
+    /// Les triangles du navire, par cubes de 16 ; chaque coin est donné dans le repère du navire.
+    /// On pose la coque dans un petit monde à part pour réutiliser le dessin du terrain (ombres et lanternes).
+    /// </summary>
+    public List<(int U, int Y, int V, MeshData Solid, MeshData Liquid)> Meshes()
+    {
+        const int Off = 32;
+        var yard = new World(0);
+        for (var cz = 0; cz <= 4; cz++)
+        for (var cx = 0; cx <= 4; cx++)
+        {
+            var chunk = new Chunk(new ChunkPos(cx, cz));
+            chunk.SetGround(new int[256]);
+            yard.Insert(chunk);
+        }
+        for (var y = MinY; y <= MaxY; y++)
+        for (var v = MinV; v <= MaxV; v++)
+        for (var u = MinU; u <= MaxU; u++)
+            if (Get(u, y, v) is var b && b != Block.Air)
+            {
+                yard.TryGet(ChunkPos.Of(u + Off, v + Off), out var chunk);
+                chunk.Set((u + Off) & 15, y, (v + Off) & 15, b);
+            }
+        var parts = new List<(int, int, int, MeshData, MeshData)>();
+        for (var section = MinY >> 4; section <= MaxY >> 4; section++)
+        for (var cz = 1; cz <= 3; cz++)
+        for (var cx = 1; cx <= 3; cx++)
+            if (SectionSnapshot.Capture(yard, new ChunkPos(cx, cz), section) is { } snapshot)
+            {
+                var (solid, liquid) = Mesher.Build(snapshot);
+                if (!solid.IsEmpty || !liquid.IsEmpty) parts.Add((cx * 16 - Off, section * 16, cz * 16 - Off, solid, liquid));
+            }
+        return parts;
+    }
+
+    private void Build(Ship s)
     {
         // Chaque sorte a son bois et sa toile : la mer pour les marchands, les lacs pour les pêcheurs, la nuit pour les pirates.
         var family = s.Kind switch { ShipKind.Marchand => 6, ShipKind.Peche => 4, _ => 5 };
-        var a = new Architect((x, y, z, b) => Put(chunk, x - ox, y, z - oz, b), family, s.X, Ship.Deck, s.Z);
+        var a = new Architect(Set, family, 0, Ship.Deck, 0);
         int half = s.Half, beam = s.Beam;
         // Fin aux deux bouts, large au milieu.
         int Width(int i) => (int)Math.Round(beam * (1 - Math.Pow(Math.Abs(i) / (double)(half + 0.6), 3)));
@@ -175,9 +315,7 @@ public sealed partial class TerrainGenerator
             a.Put(-half + 2, 1, 0, "Table");
             a.Put(-half + 2, 1, 1, "Tonneau");
             // Le butin des écumeurs, au fond de leur cabine.
-            if (s.Kind == ShipKind.Pirate)
-                Treasure(chunk, ox, oz, s.X - half + 2, Ship.Deck + 1, s.Z - 1,
-                    ((int)Block.Lunargent, 6), ((int)Block.Cristal, 5), (Items.Rappel, 3), (Items.PoissonGrille, 6));
+            if (s.Kind == ShipKind.Pirate) a.Raw(s.Cabin.U, 1, s.Cabin.V, Block.Coffre);
         }
 
         // La proue : un beaupré et son fanal.
@@ -196,7 +334,7 @@ public sealed partial class TerrainGenerator
                 var bulge = y > 6 && y < tall - 3 ? 1 : 0;
                 for (var z = -w; z <= w; z++)
                 {
-                    if (s.Kind == ShipKind.Pirate && Noise.Hash(Seed + 121, s.X + at, y, s.Z + z) % 7 == 0) continue;
+                    if (s.Kind == ShipKind.Pirate && Noise.Hash((long)s.Seed + 121, at, y, z) % 7 == 0) continue;
                     var stripe = s.Kind == ShipKind.Marchand && (z + span) % 4 == 0 || s.Kind == ShipKind.Pirate && Math.Abs(z) + Math.Abs(y - tall / 2 - 2) < 3;
                     a.Put(at + 1 + (Math.Abs(z) < w - 1 ? bulge : 0), y, z, stripe ? "Étoffe brodée" : "Étoffe");
                 }

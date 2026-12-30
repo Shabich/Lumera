@@ -142,8 +142,8 @@ public sealed partial class Wildlife
         if (c.Wounds < menace.Health * 2) return new(false, 0, 0, $"{name} encaisse le coup.");
         _creatures.Remove(c);
         // Le dernier écumeur tombé, le navire reste libre.
-        if (IsPirate(c.Species) && c.Home is { } post && !_creatures.Any(o => IsPirate(o.Species) && o.Home is { } n && SameShip(n, post)))
-            _fallen.Add(post);
+        if (c.Aboard is { } ship && IsPirate(c.Species) && !_creatures.Any(o => IsPirate(o.Species) && o.Aboard == ship))
+            _fallen.Add(ship);
         return new(false, menace.Drop, menace.Count, $"{name} est vaincu.");
     }
 

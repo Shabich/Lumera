@@ -4,9 +4,84 @@ using Lumera.Core.Net;
 
 namespace Lumera.Game;
 
-/// <summary>Le pillage des écumeurs : ce qu'ils prennent revient quand leur navire est vidé.</summary>
+/// <summary>Les navires qui voguent, la vie à bord et le pillage des écumeurs.</summary>
 public sealed partial class Game
 {
+    private readonly ShipDeck _ships = new();
+    private readonly Dictionary<Ship, Node3D> _fleet = [];
+    private readonly HashSet<Ship> _inSight = [];
+
+    /// <summary>Avance le temps de navigation et place les navires proches. Un navire n'est dessiné qu'une fois.</summary>
+    private void UpdateShips(bool frozen, double delta)
+    {
+        if (!frozen) _world.SailTime += delta;
+        double range = _view.Radius * 16 + 24;
+        _inSight.Clear();
+        foreach (var ship in _world.Generator.ShipsAround(_body.X, _body.Z, (int)(range / 160) + 1))
+        {
+            var pose = ship.PoseAt(_world.SailTime);
+            double dx = pose.X - _body.X, dz = pose.Z - _body.Z;
+            if (dx * dx + dz * dz > range * range) continue;
+            _inSight.Add(ship);
+            var fresh = !_fleet.TryGetValue(ship, out var node);
+            if (fresh) _fleet[ship] = node = BuildShipView(ship);
+            node!.Position = new Vector3((float)pose.X, 0, (float)pose.Z);
+            node.Rotation = new Vector3(0, -(float)pose.Heading, 0);
+            if (fresh) AddChild(node);
+        }
+        foreach (var gone in _fleet.Keys.Where(s => !_inSight.Contains(s)).ToArray())
+        {
+            _fleet[gone].QueueFree();
+            _fleet.Remove(gone);
+        }
+    }
+
+    private Node3D BuildShipView(Ship ship)
+    {
+        var node = new Node3D();
+        foreach (var (u, y, v, solid, liquid) in ShipHull.Of(ship).Meshes())
+            foreach (var (data, material) in new[] { (solid, _materials.Solid), (liquid, _materials.Water) })
+                if (!data.IsEmpty)
+                    // La case centrale du navire est à cheval sur son axe de rotation.
+                    node.AddChild(new MeshInstance3D { Mesh = WorldView.ToMesh(data, material), Position = new Vector3(u - 0.5f, y, v - 0.5f) });
+        return node;
+    }
+
+    /// <summary>Le bloc de navire visé, ou null.</summary>
+    private (Ship Ship, Block Block)? ShipAhead()
+    {
+        var d = -new Basis(Quaternion.FromEuler(new Vector3(_pitch, _yaw, 0))).Z;
+        return _world.AimAtShip(_body.X, _body.Y + PlayerBody.EyeHeight, _body.Z, new(d.X, d.Y, d.Z), Reach);
+    }
+
+    /// <summary>Clic droit à bord : seul le coffre s'ouvre, le reste du navire ne se modifie pas.</summary>
+    private bool UseShip()
+    {
+        if (ShipAhead() is not var (ship, block)) return false;
+        if (!Blocks.IsChest(block)) return true;
+        // Un monde enregistré avant les navires mobiles n'a pas toujours ce coffre.
+        if (_world.ChestAt(ship.Strongbox) is null) _hud.Announce("Ce coffre est vide depuis longtemps.");
+        else OpenChest(ship.Strongbox);
+        return true;
+    }
+
+    /// <summary>Test : se place au-dessus du navire le plus proche du départ (0) ou à cette distance de son flanc.</summary>
+    public void GoToShip(int distance)
+    {
+        var ship = _world.Generator.ShipsAround(0, 0, 6).MinBy(s => (long)s.X * s.X + (long)s.Z * s.Z)!;
+        var pose = ship.PoseAt(_world.SailTime);
+        if (distance == 1)
+        {
+            // Sur le pont, à côté du grand mât, tourné vers la proue.
+            (_body.X, _body.Z) = pose.World(1.5, 2.5);
+            (_body.Y, _body.Flying, _yaw) = (Ship.Deck + 1.1, false, pose.WorldYaw(-Mathf.Pi / 2));
+            return;
+        }
+        (_body.X, _body.Z) = pose.World(distance * 0.3, distance);
+        (_body.Y, _body.Flying) = (Ship.Deck + distance * 0.35, true);
+        _yaw = (float)Math.Atan2(-(pose.X - _body.X), -(pose.Z - _body.Z));
+    }
+
     private readonly List<(int Item, int Count)> _booty = [];
 
     private void Plunder()
@@ -22,7 +97,7 @@ public sealed partial class Game
 
     private void Recover()
     {
-        if (_booty.Count == 0 || _world.Generator.ShipAt(_body.X, _body.Z) is not { Kind: ShipKind.Pirate }) return;
+        if (_booty.Count == 0 || _world.ShipNear(_body.X, _body.Y, _body.Z) is not { Kind: ShipKind.Pirate }) return;
         var wild = Session is ClientSession guest ? guest.Wild : _wildlife.All;
         if (wild.Any(c => Wildlife.IsPirate(c.Species))) return;
         foreach (var (item, count) in _booty) _bag.Keep(item, count);

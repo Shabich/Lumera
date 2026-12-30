@@ -137,7 +137,7 @@ public sealed class HostSession : Session
         if (DateTime.UtcNow - _lastTime > TimeSpan.FromSeconds(2))
         {
             _lastTime = DateTime.UtcNow;
-            Broadcast(Protocol.Build(Msg.Time, w => { w.Write(timeOfDay); w.Write(Rain); }));
+            Broadcast(Protocol.Build(Msg.Time, w => { w.Write(timeOfDay); w.Write(Rain); w.Write(_world.SailTime); }));
         }
     }
 
@@ -294,7 +294,9 @@ public sealed class HostSession : Session
         var first = type == Msg.Open ? 0 : r.ReadInt32();
         var second = type == Msg.Deposit ? r.ReadInt32() : 0;
         var player = guest.Player!;
-        double dx = p.X + 0.5 - player.X, dy = p.Y + 0.5 - (player.Y + PlayerBody.EyeHeight), dz = p.Z + 0.5 - player.Z;
+        // Le coffre d'un navire se trouve là où le navire est.
+        var (x, y, z) = _world.ChestSpot(p);
+        double dx = x - player.X, dy = y - (player.Y + PlayerBody.EyeHeight), dz = z - player.Z;
         var reachable = dx * dx + dy * dy + dz * dz <= Reach * Reach && !guest.Wanted.Contains(p.Chunk);
 
         if (type == Msg.Deposit)

@@ -242,6 +242,10 @@ public sealed class ClientSession : Session
                 if (double.IsFinite(time)) HostTime = Math.Abs(time % 1);
                 var rain = r.ReadSingle();
                 if (float.IsFinite(rain)) Rain = Math.Clamp(rain, 0, 1);
+                // Les navires suivent l'heure de navigation de l'hôte ; un petit écart ne les fait pas sauter.
+                if (_world is not null && r.BaseStream.Position < r.BaseStream.Length &&
+                    r.ReadDouble() is var sail && double.IsFinite(sail) && Math.Abs(sail - _world.SailTime) > 0.3)
+                    _world.SailTime = sail;
                 break;
         }
     }

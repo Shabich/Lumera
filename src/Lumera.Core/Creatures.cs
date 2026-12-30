@@ -416,7 +416,7 @@ public static partial class Creatures
 }
 
 /// <summary>Une créature vivante dans le monde.</summary>
-public sealed class Creature
+public sealed partial class Creature
 {
     public required int Id { get; init; }
     public required Species Species { get; set; }
@@ -503,7 +503,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
-            if (c.Carry > 0 && c.Species == Species.CerfLanterne) Trot(world, c, dt);
+            if (c.Aboard is { } ship) Sail(world, ship, c, players, night, dt);
+            else if (c.Carry > 0 && c.Species == Species.CerfLanterne) Trot(world, c, dt);
             else if (c.Anger > 0) Enraged(world, c, players, dt);
             else if (c.Called > 0) Answer(c, dt);
             else if (IsShadow(c.Species)) Prowl(world, c, players, dt);
@@ -517,7 +518,6 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (c.Species == Species.Crabe) Scuttle(world, c, players, dt);
             else if (c.Species is Species.Orque or Species.Carpe) Swim(world, c, players, dt);
             else if (Homes.TryGetValue(c.Species, out var habitat)) Roam(world, c, habitat, players, night, dt);
-            else if (IsPirate(c.Species) && c.Home is { } post) Guard(world, c, post, players, night, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
         foreach (var gone in _eaten) _creatures.Remove(gone);
@@ -811,22 +811,6 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                 _creatures.Any(c => c.Home == nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
                 continue;
             Add(village.People switch { People.Neli => Species.Neli, People.Orune => Species.Orune, People.Airan => Species.Airan, _ => Species.Kitsa }, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
-        }
-    }
-
-    /// <summary>Les équipages des navires proches : marchands kitsas, pêcheurs nélis.</summary>
-    private void SettleShips(World world, Presence near)
-    {
-        foreach (var ship in world.Generator.ShipsAround(near.X, near.Z, 1))
-        {
-        if (ship.Kind == ShipKind.Pirate) Muster(world, ship, near);
-        foreach (var nest in ship.Crew)
-        {
-            if ((nest.X - near.X) * (nest.X - near.X) + (nest.Z - near.Z) * (nest.Z - near.Z) > 60 * 60 ||
-                _creatures.Any(c => c.Home == nest) || world.Peek(new BlockPos(nest.X, nest.Y, nest.Z)) is null)
-                continue;
-            Add(ship.Kind == ShipKind.Peche ? Species.Neli : Species.Kitsa, nest.X + 0.5, nest.Y + 1, nest.Z + 0.5).Home = nest;
-        }
         }
     }
 
