@@ -172,12 +172,21 @@ public sealed class OumeTests(ITestOutputHelper output)
         var s = g.NearestShrine(0, 0, God.Oume)!;
         // Une première fois pour dessiner le plan, puis on mesure.
         g.Generate(new ChunkPos(s.X >> 4, s.Z >> 4));
-        var spent = Stopwatch.StartNew();
+        // Comparés à des chunks sans sanctuaire, chronométrés en alternance : la charge de la machine compte pour les deux.
+        var plain = new TerrainGenerator(1, 2, new WorldOptions { Structures = false });
+        var (spent, usual) = (new Stopwatch(), new Stopwatch());
         var count = 0;
         for (var cz = (s.Z - 64) >> 4; cz <= (s.Z + 64) >> 4; cz++)
         for (var cx = (s.X - 48) >> 4; cx <= (s.X + 48) >> 4; cx++, count++)
+        {
+            spent.Start();
             g.Generate(new ChunkPos(cx, cz));
-        output.WriteLine($"{count} chunks en {spent.ElapsedMilliseconds} ms");
-        Assert.True(spent.ElapsedMilliseconds < count * 90, $"{spent.ElapsedMilliseconds} ms pour {count} chunks");
+            spent.Stop();
+            usual.Start();
+            plain.Generate(new ChunkPos(cx, cz));
+            usual.Stop();
+        }
+        output.WriteLine($"{count} chunks en {spent.ElapsedMilliseconds} ms ({usual.ElapsedMilliseconds} ms sans constructions)");
+        Assert.True(spent.ElapsedMilliseconds < usual.ElapsedMilliseconds * 4 + 500, $"{spent.ElapsedMilliseconds} ms contre {usual.ElapsedMilliseconds}");
     }
 }
