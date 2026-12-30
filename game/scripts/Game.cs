@@ -474,7 +474,10 @@ public sealed partial class Game : Node3D
             }
         Recover(delta);
         Volleys(delta);
-        _vitals.Update(delta, running, Fluids.Covers(_world.Peek(eye), _body.Y + PlayerBody.EyeHeight), Saddles.Swims(_body.Mount));
+        // Perché sur la tortue-montagne, on respire bien au-dessus de l'eau qu'elle traverse.
+        var head = _body.Y + PlayerBody.EyeHeight + (Colossi.Tramples(_body.Mount) ? Saddles.Height(_body.Mount) : 0);
+        var breathed = Colossi.Tramples(_body.Mount) ? new BlockPos(eye.X, (int)Math.Floor(head), eye.Z) : eye;
+        _vitals.Update(delta, running, Fluids.Covers(_world.Peek(breathed), head), Saddles.Swims(_body.Mount));
         if (_vitals.Dead)
         {
             var spawn = _home ?? _world.Generator.FindSpawn();
@@ -636,7 +639,7 @@ public sealed partial class Game : Node3D
             avatar.Hold(Out(other.Held, id) ? 0 : other.Held, _materials);
             avatar.Stance = other.Stance;
             // La hauteur de selle ajoutée à l'image précédente ne compte pas dans le déplacement.
-            if (_seated.Remove(id, out var lift)) avatar.Position -= new Vector3(0, lift, 0);
+            if (_seated.Remove(id, out var lift)) avatar.Position -= lift;
             var moving = avatar.Position.DistanceTo(target);
             (avatar.Swimming, avatar.Gliding) = Travel(other, moving);
             avatar.Animate(avatar.Gliding ? Anim.Vol : moving > 0.5f ? Anim.Fuite : moving > 0.05f ? Anim.Marche : Anim.Repos, delta);
@@ -648,13 +651,14 @@ public sealed partial class Game : Node3D
             // En selle : assis au-dessus de sa monture.
             if (other.Mounting.Ride is not null)
             {
-                _seated[id] = Saddle(other.Mounting.Ride) - SeatDepth;
-                avatar.Position += new Vector3(0, _seated[id], 0);
+                _seated[id] = new Vector3(0, Saddle(other.Mounting.Ride) - SeatDepth, 0) +
+                    new Basis(Vector3.Up, other.Yaw) * new Vector3(0, 0, -(float)Saddles.Ahead(other.Mounting.Ride));
+                avatar.Position += _seated[id];
             }
         }
     }
 
-    private readonly Dictionary<int, float> _seated = [];
+    private readonly Dictionary<int, Vector3> _seated = [];
     private readonly Dictionary<int, int> _dressed = [];
     private readonly Dictionary<int, (double Y, ulong At, bool Gliding)> _falls = [];
 

@@ -211,6 +211,9 @@ public sealed partial class Wildlife
             Wound(s, c, s.Damage, false, new Presence(-1, s.X, s.Y, s.Z, 0));
     }
 
+    /// <summary>À partir de cette vie (les colosses et les grands dragons), un dard n'endort pas.</summary>
+    public const int SleepResist = 60;
+
     private void Wound(Shot s, Creature c, int damage, bool sleep, Presence? from = null)
     {
         s.Touched.Add(c.Id);
@@ -218,7 +221,7 @@ public sealed partial class Wildlife
         var push = from ?? new Presence(-1, c.X - s.VX, c.Y, c.Z - s.VZ, 0);
         var result = Damage(c, damage, s.Looting, push, sleep ? 0.2 : 1);
         _gains.Add(new(s.Owner, 0, result));
-        if (sleep && _creatures.Contains(c) && Health(c.Species) < 20 && c.Aboard is null)
+        if (sleep && _creatures.Contains(c) && Health(c.Species) < SleepResist && c.Aboard is null)
             (c.Dozing, c.Anger, c.Anim) = (Arms.SleepSeconds, 0, Anim.Repos);
     }
 }

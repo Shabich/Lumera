@@ -43,7 +43,8 @@ public sealed class DepthsTests
         var wild = new Wildlife(new Random(1));
         var c = wild.Add(Species.Rodeur, 0, 0, 0);
         Assert.Equal(0, wild.Interact(c.Id, 0).Count);
-        Assert.Null(wild.Interact(c.Id, Items.PiochePierre).Loot);
+        // Deux demi-coups déjà portés ; il n'en reste qu'un pour la fin.
+        for (var i = 0; i < (Wildlife.Health(Species.Rodeur) * 2 - 4) / 4; i++) Assert.Null(wild.Interact(c.Id, Items.PiochePierre).Loot);
         var last = wild.Interact(c.Id, 0);
         Assert.NotNull(last.Loot);
         Assert.Empty(wild.All);

@@ -95,7 +95,8 @@ public sealed partial class Game
             Species.FeeDragon => "Sylphe", Species.Orque => "Marée", Species.Basilic => "Roc", Species.Drake => "Braise",
             Species.LionAile => "Zéphyr", Species.RaieNuages => "Nuée", Species.AigleTonnerre => "Orage", Species.CerfCerisier => "Pétale",
             Species.OursRuche => "Miel", Species.LoupGivre => "Givre", Species.BelierRoc => "Silex", Species.PanthereLiane => "Ombre",
-            Species.TortueMarine => "Nacre", Species.RaieManteau => "Voile", Species.DauphinComete => "Comète", _ => "Rempart",
+            Species.TortueMarine => "Nacre", Species.RaieManteau => "Voile", Species.DauphinComete => "Comète",
+            Species.TortueMontagne => "Colline", _ => "Rempart",
         };
         _companion = new CompanionData(_trialSpecies, name, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
             { Variant = Creatures.LookOf(_trialSpecies, _trialCreature) };
@@ -192,7 +193,9 @@ public sealed partial class Game
         if (_body.Mount is not { } species || _trial is not null) return;
         _walker.Leave(species, _body.X, _body.Y, _body.Z, _yaw);
         _body.Mount = null;
-        _body.MoveToSafety(_world.Peek, false);
+        // La tortue-montagne est trop grande pour qu'on descende sur place : on se retrouve à côté d'elle.
+        if (Colossi.Tramples(species)) _body.StepOff(_world.Peek, _yaw, Wildlife.Girth(species) + 1.5);
+        else _body.MoveToSafety(_world.Peek, false);
     }
 
     public void Whistle()
@@ -249,7 +252,9 @@ public sealed partial class Game
             _body.MountWalking ? MovingKeys ? Anim.Marche : Anim.Repos
             : Saddles.Flies(riding) || _body.Gliding ? Anim.Vol
             : _body.Climbing ? Anim.Marche
-            : MovingKeys ? Anim.Fuite : Anim.Repos, delta, RideLook);
+            : MovingKeys ? Anim.Fuite : Anim.Repos,
+            // La tortue montée marche plus vite qu'à l'état sauvage : ses pattes suivent.
+            Colossi.Tramples(riding) && MovingKeys ? delta * 5 : delta, RideLook);
         ShowRider(delta);
         UpdateFarewell(delta);
         var walking = _walker.Body;
@@ -288,7 +293,8 @@ public sealed partial class Game
         var pivot = _body.Mount is null ? 0 : Saddle(_body.Mount) - 0.4f;
         var lift = (_body.Mount is null ? 0 : Saddle(_body.Mount)) - SeatDepth + (_mountView?.Bob ?? 0);
         var dive = _mountView?.Diving ?? 0;
-        var seat = new Basis(Vector3.Up, _yaw) * (new Basis(Vector3.Right, dive) * new Vector3(0, lift - pivot, 0));
+        var ahead = (float)Saddles.Ahead(_body.Mount);
+        var seat = new Basis(Vector3.Up, _yaw) * (new Basis(Vector3.Right, dive) * new Vector3(0, lift - pivot, -ahead));
         _riderView.Position = new Vector3((float)_body.X, (float)_body.Y + pivot, (float)_body.Z) + seat;
         _riderView.Rotation = new Vector3(0, _yaw, 0);
         _riderView.Seated = true;
@@ -362,26 +368,34 @@ public sealed partial class Game
             _camera.Position = eye;
             return;
         }
-        if (_body.Mount is not null) eye.Y += Saddle(_body.Mount);
+        if (_body.Mount is not null) eye = Seat(eye);
+        var colossus = Colossi.Tramples(_body.Mount);
         if (_behind)
         {
             // Recule tant qu'aucun bloc ne gêne.
+            // Derrière la tortue-montagne, on prend de la hauteur pour voir par-dessus sa montagne.
+            if (colossus) _camera.Rotation = new Vector3(Math.Clamp(_pitch - 0.45f, -1.5f, 1.5f), _yaw, 0);
             var back = new Basis(Quaternion.FromEuler(_camera.Rotation)).Z;
             var free = 0f;
             // Un peu plus haut que la tête, pour voir le cavalier et sa monture.
             // Les montures volantes sont larges : on recule davantage pour les voir en entier.
             var wide = Saddles.Flies(_body.Mount);
-            eye.Y += wide ? 2.2f : 0.8f;
-            while (free < (wide ? 10.5f : 7))
+            eye.Y += colossus ? 5 : wide ? 2.2f : 0.8f;
+            while (free < (colossus ? 22 : wide ? 10.5f : 7))
             {
                 var at = eye + back * (free + 0.4f);
-                if (_world.PeekAt(at.X, at.Y, at.Z) is not { } b || Blocks.IsSolid(b)) break;
+                // Les arbres que la tortue traverse ne ramènent pas la vue dans sa carapace.
+                if (_world.PeekAt(at.X, at.Y, at.Z) is not { } b || Colossi.Stops(_world.Peek, Cell(at), b, colossus)) break;
                 free += 0.2f;
             }
             eye += back * free;
         }
         _camera.Position = eye;
     }
+
+    /// <summary>Des yeux à pied à ceux du cavalier assis sur sa selle.</summary>
+    private Vector3 Seat(Vector3 eye) =>
+        eye + new Vector3(0, Saddle(_body.Mount), 0) + new Basis(Vector3.Up, _yaw) * new Vector3(0, 0, -(float)Saddles.Ahead(_body.Mount));
 
     private static BlockPos Cell(Vector3 v) => new(Mathf.FloorToInt(v.X), Mathf.FloorToInt(v.Y), Mathf.FloorToInt(v.Z));
 

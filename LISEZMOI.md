@@ -223,7 +223,11 @@ Clic gauche pour frapper : **toutes** les créatures peuvent être vaincues, mê
 les dragons. Seuls les compagnons (le tien, ceux de tes amis, et la bête qui porte quelqu'un) sont protégés.
 
 - Les paisibles réagissent comme avant (ils s'enfuient ou se défendent) jusqu'au dernier coup. Plus la bête est
-  grosse, plus il faut de coups ; un outil compte double.
+  grosse, plus il faut de coups ; un outil compte double, une épée de trois à cinq fois plus.
+- Les créatures sont **résistantes**, chacune à sa taille (en coups à main nue) : un papillon 2, un pelotin 8,
+  un cerf 16, un requin 32, un drake 42, un ours 45, un golem 60, le dragon carmin 130, la tortue-montagne 200,
+  la baleine 220. Pour les grosses, prends une épée, la masse ou l'arc. Les plus grandes (60 et plus) résistent
+  au dard de sommeil.
 - Elles laissent un butin **au hasard** : viande, cuir, plumes, écailles, crocs, duvet, parfois des cristaux ou
   du lunargent. Il tombe par terre, et le message dit de quoi il s'agit.
 - La **viande crue** se mange (clic droit), mais elle nourrit bien mieux **cuite au four**.
@@ -241,6 +245,15 @@ Rare dans les clairières : la **fée-dragon** (vole) et le **drake** (grimpe le
 
 Un seul compagnon à la fois. Au menu, **Mon compagnon** : le voir, le nommer, le libérer. Il te suit
 dans tous les mondes et dans l'export d'identité. Quand tu le libères en partie, il te salue puis s'en va.
+
+### La tortue-montagne
+
+La grande tortue des prés se monte comme les autres : **baies** en main, clic droit, puis l'épreuve. Ton
+cavalier s'assied à l'avant de la carapace. Elle va moins vite qu'à pied, mais enjambe des rebords de trois
+blocs, traverse les arbres sans s'y coincer et flotte dans l'eau (elle ne saute pas). **X** te dépose à côté
+d'elle. La main vide, elle donne toujours ses cristaux.
+
+Une bête qui se retrouve prise dans un mur est dégagée toute seule au bout de deux secondes.
 
 ## Magie
 

@@ -32,6 +32,7 @@ public sealed record CompanionData(Species Species, string Name, long BondedMs, 
         Species.LionAile or Species.DauphinComete => Items.Poisson,
         Species.RaieManteau or Species.HomardForteresse => Items.PoissonGrille,
         Species.TortueMarine => Items.Graines,
+        Species.TortueMontagne => Items.Baie,
         _ => Items.Galette,
     };
 
@@ -165,11 +166,20 @@ public sealed class CompanionWalker(Random random)
 
     /// <summary>Vient de réapparaître au loin : il faut encore le poser sur le sol.</summary>
     private bool _land;
+    private double _checked;
 
     /// <summary>Cherche autour du joueur une colonne où le compagnon tient debout, et l'y pose.</summary>
     private void Land(World world, double px, double py, double pz)
     {
         _land = false;
+        if (Colossi.Tramples(Body.Species))
+        {
+            // Un colosse a besoin de place : la plus proche, à une douzaine de blocs.
+            var side = Math.Atan2(Body.Z - pz, Body.X - px);
+            if (Wildlife.RoomNear(world, Body.Species, px + Math.Cos(side) * 14, py, pz + Math.Sin(side) * 14) is { } spot)
+                (Body.X, Body.Y, Body.Z) = spot;
+            return;
+        }
         var from = Math.Atan2(Body.Z - pz, Body.X - px);
         for (var turn = 0; turn < 8; turn++)
         for (var reach = 30; reach >= 10; reach -= 10)
@@ -213,17 +223,26 @@ public sealed class CompanionWalker(Random random)
         var model = Creatures.Get(Body.Species);
         if (Saddles.Swims(Body.Species)) return Swim(world, px, py, pz, dt);
         if (Coming && _land) Land(world, px, py, pz);
+        // Pris dans un mur ou un recoin, il s'en dégage.
+        if (!flying && (_checked -= dt) <= 0)
+        {
+            _checked = 2;
+            Wildlife.Unstick(world, Body);
+        }
         if (Coming)
         {
             _coming += dt;
             double dx = px - Body.X, dy = py - Body.Y, dz = pz - Body.Z, flat = Math.Sqrt(dx * dx + dz * dz);
-            if (flat < 2.6 && Math.Abs(dy) < 2.5)
+            var colossus = Colossi.Tramples(Body.Species);
+            var girth = colossus ? Wildlife.Girth(Body.Species) : 0;
+            if (flat < 2.6 + girth && Math.Abs(dy) < (colossus ? 5 : 2.5))
             {
                 (Coming, _homeX, _homeZ, _timer, Body.Anim) = (false, Body.X, Body.Z, 6, Anim.Curieux);
                 return null;
             }
             Body.Yaw = (float)Math.Atan2(-dx, -dz);
-            var speed = model.Run * dt;
+            // La tortue-montagne presse le pas quand on l'appelle.
+            var speed = (colossus ? 3.5 : model.Run) * dt;
             if (flying)
             {
                 // En vol, droit vers le joueur, un peu au-dessus tant qu'il est loin.
@@ -237,7 +256,7 @@ public sealed class CompanionWalker(Random random)
             else
             {
                 Body.Anim = Anim.Fuite;
-                if (!Wildlife.Step(world, Body, dx / flat * speed, dz / flat * speed, climb: Body.Species == Species.Drake ? 6 : 2) || _coming > 8)
+                if (!Wildlife.Step(world, Body, dx / flat * speed, dz / flat * speed, climb: Body.Species == Species.Drake ? 6 : 2) || _coming > (colossus ? 20 : 8))
                 {
                     Coming = false;
                     Body.Anim = Anim.Repos;

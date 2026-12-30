@@ -233,6 +233,9 @@ public sealed class PlayerBody
         var swimmer = Saddles.Swims(Mount);
         if (swimmer) speed = inWater ? 11 : 1.5;
         if (Mount == Species.Basilic) speed = inWater ? 3 : 6;
+        // La tortue-montagne va son train, moins vite que la marche.
+        var colossus = Colossi.Tramples(Mount);
+        if (colossus) speed = inWater ? 2.5 : 3.2;
         if (Mount is not null) speed *= 1 + 0.06 * (Math.Clamp(Bond, 1, 5) - 1);
         double length = Math.Sqrt(input.X * input.X + input.Z * input.Z);
         // Seule la course à pied fatigue : ni en selle, ni en vol, ni en planant, ni à la nage.
@@ -250,6 +253,11 @@ public sealed class PlayerBody
 
         if (flying)
             VelocityY = input.Jump ? speed * 0.7 : input.Down ? -speed * 0.7 : Saddles.Flies(Mount) ? speed * input.Climb : 0;
+        else if (colossus && Covered(3))
+            // Elle flotte, le dos hors de l'eau : on la sent remonter doucement.
+            VelocityY = Math.Min(VelocityY + 12 * dt, 2.5);
+        else if (colossus && Covered(2.5))
+            VelocityY = 0;
         else if (swimmer && inWater)
             VelocityY = input.Jump ? 6 : input.Down ? -6 : speed * input.Climb;
         else if (inWater)
@@ -257,10 +265,12 @@ public sealed class PlayerBody
         else
         {
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
-            if (input.Jump && OnGround && !swimmer) VelocityY = drake ? 11 : Weightless ? 14 : Mount is null ? Jumps[Leap] : Jumps[0];
+            if (input.Jump && OnGround && !swimmer && !colossus) VelocityY = drake ? 11 : Weightless ? 14 : Mount is null ? Jumps[Leap] : Jumps[0];
             if (Weightless) VelocityY = Math.Max(VelocityY, -4);
             if (_cradled) VelocityY = Math.Max(VelocityY, -6);
         }
+        bool Covered(double dy) =>
+            blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y + dy), (int)Math.Floor(Z))) is { } water && Blocks.IsWater(water);
         // Sur une liane : on monte, on descend, ou on glisse lentement.
         var liana = !flying && Mount is null && (Liana(0.2) || Liana(1.2));
         if (liana) VelocityY = input.Jump ? 4 : input.Down ? -4 : Math.Max(VelocityY, -1);
@@ -290,8 +300,14 @@ public sealed class PlayerBody
             if (current.X != 0) Walk(blockAt, 0, current.X * 1.2 * dt, grounded);
             if (current.Y != 0) Walk(blockAt, 2, current.Y * 1.2 * dt, grounded);
         }
+        // Une monture prise dans un mur (on l'a fait pivoter dedans) finit toujours par s'en dégager.
+        double fromX = X, fromZ = Z;
         var wall = Walk(blockAt, 0, input.X * scale * dt, grounded);
         wall |= Walk(blockAt, 2, input.Z * scale * dt, grounded);
+        var held2 = Mount is not null && length > 0.1 && Math.Abs(X - fromX) + Math.Abs(Z - fromZ) < 0.001 && Bulk(blockAt) > 0;
+        _pinned = held2 ? _pinned + dt : _squeezing > 0 ? _pinned : 0;
+        if (_pinned > 1) (_pinned, _squeezing) = (0, 0.6);
+        _squeezing = Math.Max(0, _squeezing - dt);
         // Pousser contre une paroi la fait grimper au drake, même à la verticale.
         Climbing = drake && wall && length > 0.1 && !input.Down;
         if (Climbing) VelocityY = 6.5;
@@ -314,6 +330,28 @@ public sealed class PlayerBody
         if (OnGround || inWater || Flying) _dropping = _cradled = _sailed = false;
         // Le sol, l'eau ou une monture rendent tout le vol plané.
         if (OnGround || inWater || Flying || Mount is not null) _glided = 0;
+    }
+
+    /// <summary>Depuis combien de temps la monture pousse sans avancer, et pour combien de temps elle force le passage.</summary>
+    private double _pinned, _squeezing;
+
+    /// <summary>Descendre d'un colosse : à côté de lui, sur un sol libre, et non au milieu de son ventre.</summary>
+    public void StepOff(Func<BlockPos, Block?> blockAt, double yaw, double reach)
+    {
+        var (x, y, z) = (X, Y, Z);
+        foreach (var turn in (double[])[Math.PI / 2, -Math.PI / 2, Math.PI, 0])
+        for (var up = 4; up >= -6; up--)
+        {
+            (X, Y, Z) = (x - Math.Sin(yaw + turn) * reach, Math.Floor(y) + up, z - Math.Cos(yaw + turn) * reach);
+            if (blockAt(new BlockPos((int)Math.Floor(X), (int)Math.Floor(Y - 1), (int)Math.Floor(Z))) is { } floor &&
+                Blocks.IsSolid(floor) && !Collides(blockAt))
+            {
+                VelocityY = 0;
+                return;
+            }
+        }
+        (X, Y, Z) = (x, y, z);
+        MoveToSafety(blockAt, false);
     }
 
     /// <summary>L'endurance baisse quand on court, et revient sinon (plus vite à l'arrêt).</summary>
@@ -340,7 +378,7 @@ public sealed class PlayerBody
         if (!grounded) return true;
         double blockedX = X, blockedZ = Z;
         // En selle, la bête enjambe d'elle-même une marche d'un bloc entier.
-        var step = Mount is null ? 0.51 : 1.05;
+        var step = Mount is null ? 0.51 : Colossi.Tramples(Mount) ? 3.05 : 1.05;
         (X, Y, Z) = (x, y + step, z);
         if (!Collides(blockAt) && !Move(blockAt, axis, delta))
         {
@@ -363,7 +401,7 @@ public sealed class PlayerBody
             var bulk = Bulk(blockAt);
             coord += part;
             // La monture, plus grosse que nous, ne s'enfonce pas davantage qu'elle ne l'est déjà.
-            bool Stopped() => Collides(blockAt) || Bulk(blockAt) > bulk;
+            bool Stopped() => Collides(blockAt) || _squeezing <= 0 && Bulk(blockAt) > bulk;
             if (!Stopped()) continue;
             // Se rapproche de l'obstacle par moitiés successives.
             var free = 0.0;
@@ -399,6 +437,13 @@ public sealed class PlayerBody
             yield break;
         }
         var seat = Saddles.Height(mount);
+        if (Colossi.Tramples(mount))
+        {
+            // La carapace commence au-dessus de ce que les pattes enjambent ; la tête dépasse devant.
+            yield return (0, 5.2, 3.05, Colossi.ShellHeight + 1.5);
+            yield return (7.5, 1.6, 3.6, 6.3);
+            yield break;
+        }
         yield return (0, 0.75, 1.1, seat + 1.4);
         yield return (1.4, 0.45, 1.1, seat + 0.8);
     }
@@ -413,7 +458,7 @@ public sealed class PlayerBody
             for (var y = (int)Math.Floor(Y + low); y <= (int)Math.Floor(Y + high); y++)
             for (var z = (int)Math.Floor(cz - half); z <= (int)Math.Floor(cz + half); z++)
             for (var x = (int)Math.Floor(cx - half); x <= (int)Math.Floor(cx + half); x++)
-                if (blockAt(new BlockPos(x, y, z)) is { } b && Blocks.IsSolid(b)) count++;
+                if (blockAt(new BlockPos(x, y, z)) is { } b && Colossi.Stops(blockAt, new BlockPos(x, y, z), b, Colossi.Tramples(Mount))) count++;
         }
         return count;
     }
@@ -424,7 +469,7 @@ public sealed class PlayerBody
         for (var z = (int)Math.Floor(Z - HalfWidth); z <= (int)Math.Floor(Z + HalfWidth); z++)
         for (var x = (int)Math.Floor(X - HalfWidth); x <= (int)Math.Floor(X + HalfWidth); x++)
         {
-            if (blockAt(new BlockPos(x, y, z)) is not { } b || !Blocks.IsSolid(b)) continue;
+            if (blockAt(new BlockPos(x, y, z)) is not { } b || !Colossi.Stops(blockAt, new BlockPos(x, y, z), b, Colossi.Tramples(Mount))) continue;
             foreach (var box in Blocks.BoxesAt(b, (dx, dz) => blockAt(new BlockPos(x + dx, y, z + dz)) ?? Block.Air))
                 if (x + box.X1 > X - HalfWidth && x + box.X0 < X + HalfWidth &&
                     y + box.Y1 > Y && y + box.Y0 < Y + BodyHeight &&

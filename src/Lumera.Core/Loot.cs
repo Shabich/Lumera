@@ -26,103 +26,103 @@ public sealed partial class Wildlife
 
     // Les gens ne laissent que ce qu'ils avaient dans les poches.
     private static Prey Folk(int health, params Loot[] more) => new(health, [Of(Items.Galette, 0.6, 1, 2), Of(Items.Graines, 0.4, 1, 3), .. more]);
-    private static Prey Boss(params Loot[] more) => new(40, [Gem(Block.Cristal, 1, 4, 8), Gem(Block.Lunargent, 0.6, 2, 4), .. more]);
+    private static Prey Boss(params Loot[] more) => new(300, [Gem(Block.Cristal, 1, 4, 8), Gem(Block.Lunargent, 0.6, 2, 4), .. more]);
 
     public static readonly IReadOnlyDictionary<Species, Prey> Preys = new Dictionary<Species, Prey>
     {
         // Les prés.
-        [Species.CerfLanterne] = Game(6, 3, 0.8, Gem(Block.Lunargent, 0.08)),
-        [Species.Pelotin] = new(3, Down(0.9, 1, 3), Meat(1, 1)),
-        [Species.Balancin] = Game(3, 1, 0.4, Of(Items.Nectar, 0.25)),
-        [Species.Fouisseur] = Game(3, 1, 0.6, Gem(Block.AmbreBraise, 0.15)),
-        [Species.Cabri] = Game(4, 2, 0.6, Fang(0.3)),
-        [Species.Mousseron] = new(2, Gem(Block.ChampignonPhare, 0.7, 1, 2), Meat(1, 1)),
-        [Species.RenardBraise] = Game(3, 1, 0.7, Fang(0.3)),
-        [Species.HibouEcorce] = Bird(2, 1, 3),
-        [Species.LievrePissenlit] = Game(2, 1, 0.5, Down(0.4, 1, 1)),
-        [Species.OursRuche] = Game(12, 4, 0.9, Of(Items.Nectar, 0.6, 1, 2), Fang(0.5, 2)),
-        [Species.CerfCerisier] = Game(7, 3, 0.8, Of(Items.Baie, 0.5, 1, 3)),
-        [Species.EcureuilPlaneur] = Game(2, 1, 0.4, Of(Items.Graines, 0.5, 1, 2)),
-        [Species.PapillonVitrail] = new(1, Gem(Block.Cristal, 0.1), Down(0.5, 1, 1)),
-        [Species.Tortue] = Reptile(14, 3, 3, Of(Items.Baie, 0.5, 1, 3)),
-        [Species.TortueMontagne] = Reptile(24, 6, 6, Gem(Block.Cristal, 0.6, 1, 4)),
-        [Species.Golem] = new(20, Gem(Block.Mousse, 0.9, 2, 5), Of(Items.Graines, 0.7, 1, 4), Gem(Block.Cristal, 0.2)),
+        [Species.CerfLanterne] = Game(16, 3, 0.8, Gem(Block.Lunargent, 0.08)),
+        [Species.Pelotin] = new(8, Down(0.9, 1, 3), Meat(1, 1)),
+        [Species.Balancin] = Game(6, 1, 0.4, Of(Items.Nectar, 0.25)),
+        [Species.Fouisseur] = Game(8, 1, 0.6, Gem(Block.AmbreBraise, 0.15)),
+        [Species.Cabri] = Game(14, 2, 0.6, Fang(0.3)),
+        [Species.Mousseron] = new(4, Gem(Block.ChampignonPhare, 0.7, 1, 2), Meat(1, 1)),
+        [Species.RenardBraise] = Game(10, 1, 0.7, Fang(0.3)),
+        [Species.HibouEcorce] = Bird(7, 1, 3),
+        [Species.LievrePissenlit] = Game(5, 1, 0.5, Down(0.4, 1, 1)),
+        [Species.OursRuche] = Game(45, 4, 0.9, Of(Items.Nectar, 0.6, 1, 2), Fang(0.5, 2)),
+        [Species.CerfCerisier] = Game(18, 3, 0.8, Of(Items.Baie, 0.5, 1, 3)),
+        [Species.EcureuilPlaneur] = Game(4, 1, 0.4, Of(Items.Graines, 0.5, 1, 2)),
+        [Species.PapillonVitrail] = new(2, Gem(Block.Cristal, 0.1), Down(0.5, 1, 1)),
+        [Species.Tortue] = Reptile(40, 3, 3, Of(Items.Baie, 0.5, 1, 3)),
+        [Species.TortueMontagne] = Reptile(200, 6, 6, Gem(Block.Cristal, 0.6, 1, 4)),
+        [Species.Golem] = new(60, Gem(Block.Mousse, 0.9, 2, 5), Of(Items.Graines, 0.7, 1, 4), Gem(Block.Cristal, 0.2)),
 
         // La jungle.
-        [Species.ParesseuxJardin] = Game(6, 2, 0.6, Of(Items.Baie, 0.7, 1, 3)),
-        [Species.GrenouilleCloche] = new(2, Meat(1, 1), Gem(Block.Cristal, 0.05)),
-        [Species.ToucanLanterne] = Bird(2, 1, 3),
-        [Species.SerpentPlumes] = Reptile(6, 2, 2, Feather(1, 2), Fang(0.4)),
+        [Species.ParesseuxJardin] = Game(14, 2, 0.6, Of(Items.Baie, 0.7, 1, 3)),
+        [Species.GrenouilleCloche] = new(4, Meat(1, 1), Gem(Block.Cristal, 0.05)),
+        [Species.ToucanLanterne] = Bird(6, 1, 3),
+        [Species.SerpentPlumes] = Reptile(20, 2, 2, Feather(1, 2), Fang(0.4)),
 
         // Les canyons.
-        [Species.LezardCristal] = Reptile(3, 1, 2, Gem(Block.Cristal, 0.25)),
-        [Species.VautourVoile] = Bird(3, 1, 4),
-        [Species.BelierRoc] = Game(7, 3, 0.7, Fang(0.5)),
-        [Species.FennecEcho] = Game(3, 1, 0.6),
+        [Species.LezardCristal] = Reptile(8, 1, 2, Gem(Block.Cristal, 0.25)),
+        [Species.VautourVoile] = Bird(12, 1, 4),
+        [Species.BelierRoc] = Game(22, 3, 0.7, Fang(0.5)),
+        [Species.FennecEcho] = Game(8, 1, 0.6),
 
         // Les pics de brume.
-        [Species.YetiDoux] = Game(12, 3, 0.8, Down(0.7, 2, 4), Gem(Block.Lunargent, 0.3, 1, 2)),
-        [Species.ChevreNuage] = Game(4, 2, 0.5, Down(0.8, 1, 3)),
-        [Species.AigleTonnerre] = Bird(8, 2, 5, Fang(0.3)),
-        [Species.SalamandreBrume] = Reptile(3, 1, 2),
+        [Species.YetiDoux] = Game(45, 3, 0.8, Down(0.7, 2, 4), Gem(Block.Lunargent, 0.3, 1, 2)),
+        [Species.ChevreNuage] = Game(14, 2, 0.5, Down(0.8, 1, 3)),
+        [Species.AigleTonnerre] = Bird(26, 2, 5, Fang(0.3)),
+        [Species.SalamandreBrume] = Reptile(8, 1, 2),
 
         // Les lacs.
-        [Species.CygneLune] = Bird(3, 2, 4, Down(0.3, 1, 2)),
-        [Species.LoutrePerle] = Game(3, 1, 0.7, Gem(Block.Coquillage, 0.2)),
-        [Species.Libellule] = new(1, Scale(1, 1)),
-        [Species.Axolotl] = new(2, Meat(1, 1), Gem(Block.Coquillage, 0.1)),
-        [Species.HeronRoseau] = Bird(3, 1, 3, Of(Items.Poisson, 0.3)),
-        [Species.Carpe] = Fishy(1, Scale(1, 1)),
+        [Species.CygneLune] = Bird(12, 2, 4, Down(0.3, 1, 2)),
+        [Species.LoutrePerle] = Game(10, 1, 0.7, Gem(Block.Coquillage, 0.2)),
+        [Species.Libellule] = new(2, Scale(1, 1)),
+        [Species.Axolotl] = new(5, Meat(1, 1), Gem(Block.Coquillage, 0.1)),
+        [Species.HeronRoseau] = Bird(10, 1, 3, Of(Items.Poisson, 0.3)),
+        [Species.Carpe] = Fishy(4, Scale(1, 1)),
 
         // La mer.
-        [Species.Etincelle] = Fishy(1),
-        [Species.Aiguillette] = Fishy(1),
-        [Species.Hippocampe] = new(2, Scale(1, 1), Gem(Block.Coquillage, 0.2)),
-        [Species.Crabe] = new(3, Meat(1, 1), Gem(Block.Coquillage, 0.4)),
-        [Species.Requin] = Fishy(9, Meat(2, 4), Hide(0.6), Fang(0.8, 3)),
-        [Species.Meduse] = new(3, Of(Items.Nectar, 0.5), Gem(Block.Cristal, 0.05)),
-        [Species.Orque] = new(14, Meat(3, 6), Hide(0.8, 1, 2), Fang(0.6, 2)),
-        [Species.RaieManteau] = Fishy(8, Hide(0.7), Meat(1, 3)),
-        [Species.PieuvrePeintre] = new(5, Meat(1, 2), Gem(Block.Coquillage, 0.3)),
-        [Species.TortueMarine] = Reptile(9, 2, 4, Gem(Block.Coquillage, 0.5)),
-        [Species.DauphinComete] = Fishy(7, Meat(1, 3), Hide(0.5)),
-        [Species.Leviathan] = Reptile(35, 8, 10, Fang(0.9, 4), Gem(Block.Lunargent, 0.7, 1, 4)),
+        [Species.Etincelle] = Fishy(2),
+        [Species.Aiguillette] = Fishy(2),
+        [Species.Hippocampe] = new(3, Scale(1, 1), Gem(Block.Coquillage, 0.2)),
+        [Species.Crabe] = new(7, Meat(1, 1), Gem(Block.Coquillage, 0.4)),
+        [Species.Requin] = Fishy(32, Meat(2, 4), Hide(0.6), Fang(0.8, 3)),
+        [Species.Meduse] = new(6, Of(Items.Nectar, 0.5), Gem(Block.Cristal, 0.05)),
+        [Species.Orque] = new(55, Meat(3, 6), Hide(0.8, 1, 2), Fang(0.6, 2)),
+        [Species.RaieManteau] = Fishy(28, Hide(0.7), Meat(1, 3)),
+        [Species.PieuvrePeintre] = new(16, Meat(1, 2), Gem(Block.Coquillage, 0.3)),
+        [Species.TortueMarine] = Reptile(30, 2, 4, Gem(Block.Coquillage, 0.5)),
+        [Species.DauphinComete] = Fishy(22, Meat(1, 3), Hide(0.5)),
+        [Species.Leviathan] = Reptile(250, 8, 10, Fang(0.9, 4), Gem(Block.Lunargent, 0.7, 1, 4)),
 
         // Les abysses.
-        [Species.MeduseCathedrale] = new(12, Of(Items.Nectar, 0.8, 1, 3), Of(Abysses.Perle, 0.3)),
-        [Species.NautileSpirale] = new(5, Of(Abysses.Perle, 0.25), Gem(Block.Nacre, 0.8, 1, 3)),
-        [Species.DragonVarech] = new(6, Scale(1, 3), Gem(Block.FrondeVarech, 0.8, 1, 4)),
-        [Species.Nudibranche] = new(3, Of(Items.Pigment + 8, 0.7, 1, 2), Of(Items.Pigment + 4, 0.7, 1, 2)),
-        [Species.BernardCitadelle] = new(18, Meat(1, 3), Gem(Block.Nacre, 0.7, 2, 5), Of(Abysses.Doublon, 0.6, 1, 4)),
+        [Species.MeduseCathedrale] = new(40, Of(Items.Nectar, 0.8, 1, 3), Of(Abysses.Perle, 0.3)),
+        [Species.NautileSpirale] = new(14, Of(Abysses.Perle, 0.25), Gem(Block.Nacre, 0.8, 1, 3)),
+        [Species.DragonVarech] = new(20, Scale(1, 3), Gem(Block.FrondeVarech, 0.8, 1, 4)),
+        [Species.Nudibranche] = new(5, Of(Items.Pigment + 8, 0.7, 1, 2), Of(Items.Pigment + 4, 0.7, 1, 2)),
+        [Species.BernardCitadelle] = new(50, Meat(1, 3), Gem(Block.Nacre, 0.7, 2, 5), Of(Abysses.Doublon, 0.6, 1, 4)),
 
-        [Species.RaieConstellation] = new(14, Of(Abysses.Perle, 0.5), Scale(2, 4)),
-        [Species.Lampyre] = Fishy(1),
+        [Species.RaieConstellation] = new(45, Of(Abysses.Perle, 0.5), Scale(2, 4)),
+        [Species.Lampyre] = Fishy(2),
 
         // Le ciel.
-        [Species.Plumet] = Bird(1, 1, 2),
-        [Species.RaieNuages] = Game(8, 3, 0.7, Down(0.5, 1, 3)),
-        [Species.ColibriPrisme] = new(1, Feather(1, 2), Gem(Block.Cristal, 0.1)),
-        [Species.LionAile] = Game(10, 3, 0.9, Feather(1, 4), Fang(0.6, 2)),
-        [Species.Ballonneau] = new(2, Down(0.8, 1, 2)),
-        [Species.Phenix] = new(16, Feather(3, 6), Gem(Block.AmbreBraise, 0.9, 1, 3)),
-        [Species.Baleine] = new(40, Meat(8, 16), Hide(0.9, 3, 6), Gem(Block.Lunargent, 0.7, 2, 5), Gem(Block.Cristal, 0.5, 2, 6)),
+        [Species.Plumet] = Bird(3, 1, 2),
+        [Species.RaieNuages] = Game(30, 3, 0.7, Down(0.5, 1, 3)),
+        [Species.ColibriPrisme] = new(2, Feather(1, 2), Gem(Block.Cristal, 0.1)),
+        [Species.LionAile] = Game(36, 3, 0.9, Feather(1, 4), Fang(0.6, 2)),
+        [Species.Ballonneau] = new(6, Down(0.8, 1, 2)),
+        [Species.Phenix] = new(50, Feather(3, 6), Gem(Block.AmbreBraise, 0.9, 1, 3)),
+        [Species.Baleine] = new(220, Meat(8, 16), Hide(0.9, 3, 6), Gem(Block.Lunargent, 0.7, 2, 5), Gem(Block.Cristal, 0.5, 2, 6)),
 
         // Les dragons.
-        [Species.FeeDragon] = Reptile(9, 2, 3, Feather(1, 3), Gem(Block.Cristal, 0.3)),
-        [Species.Drake] = Reptile(10, 3, 4, Hide(0.5), Fang(0.5, 2)),
-        [Species.Basilic] = Reptile(12, 3, 5, Fang(0.6, 2)),
-        [Species.Dragon] = new(30, Of(Items.Ecaille, 0.6, 1, 2), Scale(3, 8), Meat(4, 8), Fang(0.8, 3)),
+        [Species.FeeDragon] = Reptile(40, 2, 3, Feather(1, 3), Gem(Block.Cristal, 0.3)),
+        [Species.Drake] = Reptile(42, 3, 4, Hide(0.5), Fang(0.5, 2)),
+        [Species.Basilic] = Reptile(48, 3, 5, Fang(0.6, 2)),
+        [Species.Dragon] = new(130, Of(Items.Ecaille, 0.6, 1, 2), Scale(3, 8), Meat(4, 8), Fang(0.8, 3)),
 
         // Sous terre.
-        [Species.TaupeGeode] = Game(3, 1, 0.6, Gem(Block.Cristal, 0.5, 1, 2)),
-        [Species.FeuFollet] = new(2, Gem(Block.Cristal, 0.35), Gem(Block.AmbreBraise, 0.25)),
+        [Species.TaupeGeode] = Game(8, 1, 0.6, Gem(Block.Cristal, 0.5, 1, 2)),
+        [Species.FeuFollet] = new(5, Gem(Block.Cristal, 0.35), Gem(Block.AmbreBraise, 0.25)),
 
         // Les peuples.
-        [Species.Veilleur] = Folk(8),
-        [Species.Kitsa] = Folk(8, Of(Items.Baie, 0.5, 1, 3)),
-        [Species.Neli] = Folk(8, Of(Items.Poisson, 0.5, 1, 2)),
-        [Species.Orune] = Folk(14, Of(Items.Ble, 0.6, 1, 4)),
-        [Species.Airan] = Folk(8, Feather(1, 2)),
+        [Species.Veilleur] = Folk(20),
+        [Species.Kitsa] = Folk(20, Of(Items.Baie, 0.5, 1, 3)),
+        [Species.Neli] = Folk(20, Of(Items.Poisson, 0.5, 1, 2)),
+        [Species.Orune] = Folk(30, Of(Items.Ble, 0.6, 1, 4)),
+        [Species.Airan] = Folk(20, Feather(1, 2)),
 
         // Les grands gardiens (pas encore dans le monde).
         [Species.GolemMontagne] = Boss(Gem(Block.Pierre, 1, 4, 10)),
@@ -192,8 +192,10 @@ public sealed partial class Wildlife
         var half = Math.Min(body.Max(p => p.X) - body.Min(p => p.X), body.Max(p => p.Z) - body.Min(p => p.Z)) / 2;
         var all = Creatures.Get(key).Triangles;
         var bottom = Math.Clamp(body.Min(p => p.Y) - 0.6f, -1, 0);
-        var top = Math.Clamp(all.Max(t => Math.Max(t.A.Y, Math.Max(t.B.Y, t.C.Y))), 0.8f, 5);
-        return (Math.Clamp(half, 0.45f, 3), bottom, top);
+        // La tortue-montagne est si grande qu'on la vise jusqu'au bord de sa carapace.
+        var colossus = Colossi.Tramples(key);
+        var top = Math.Clamp(all.Max(t => Math.Max(t.A.Y, Math.Max(t.B.Y, t.C.Y))), 0.8f, colossus ? 7.5f : 5);
+        return (Math.Clamp(half, 0.45f, colossus ? WidestColossus : 3), bottom, top);
     });
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Species, (float Half, float Bottom, float Top)> Hitboxes = new();
