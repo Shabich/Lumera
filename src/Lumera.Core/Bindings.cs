@@ -9,7 +9,8 @@ public enum Act { Forward, Back, Left, Right, Jump, Run, Descend, Fly, Bag, Map,
 /// </summary>
 public sealed class Bindings
 {
-    private const long Space = 32, Shift = 4194325, Tab = 4194306, Escape = 4194305, F3 = 4194334, F11 = 4194342;
+    private const long Space = 32, Shift = 4194325, Tab = 4194306, Escape = 4194305, F3 = 4194334, F11 = 4194342,
+        Enter = 4194309, KeypadEnter = 4194310;
 
     private static readonly (string Label, long Key)[] Table =
     [
@@ -30,8 +31,8 @@ public sealed class Bindings
         return i < 0 ? null : (Act)i;
     }
 
-    /// <summary>Menu, plein écran, informations et chiffres de la barre : on ne les prend pas.</summary>
-    public static bool Reserved(long key) => key is Escape or F3 or F11 or (>= '1' and <= '9');
+    /// <summary>Menu, discussion, plein écran, informations et chiffres de la barre : on ne les prend pas.</summary>
+    public static bool Reserved(long key) => key is Escape or Enter or KeypadEnter or F3 or F11 or (>= '1' and <= '9');
 
     /// <summary>Choisit une touche ; si elle servait déjà, les deux actions échangent.</summary>
     public void Set(Act act, long key)

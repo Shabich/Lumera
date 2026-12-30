@@ -371,6 +371,7 @@ public sealed partial class Main : Node
         game.Shadows = _settings.Shadows;
         game.ShowGuide = _settings.Guide;
         game.Appearance = _settings.Look;
+        game.PlayerName = _playerName;
         game.Keys = Bindings.Load(_settings.Keys);
         game.MouseSpeed = _settings.Mouse / 100f;
     }

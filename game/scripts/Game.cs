@@ -19,7 +19,7 @@ public sealed partial class Game : Node3D
     private bool _showFriends;
     /// <summary>Les touches choisies dans « Commandes ».</summary>
     public Bindings Keys { get; set; } = new();
-    private bool Pressed(Act act) => Input.IsPhysicalKeyPressed((Key)Keys[act]);
+    private bool Pressed(Act act) => !_hud.Chat.IsOpen && Input.IsPhysicalKeyPressed((Key)Keys[act]);
 
     /// <summary>Le réglage « Premiers pas ».</summary>
     public bool ShowGuide { get; set; } = true;
@@ -141,6 +141,7 @@ public sealed partial class Game : Node3D
         StartShrines(state?.Shrines);
         AddChild(_sounds);
         _hud.Select(_slot);
+        StartChat();
         _ = Fx;
     }
 
@@ -466,6 +467,7 @@ public sealed partial class Game : Node3D
             LeaveEverything();
             (_body.X, _body.Y, _body.Z, _body.VelocityY) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
             _vitals.Revive();
+            Session?.ReportFaint();
             _knock.Stop();
             _hud.Announce("Tu t'es évanoui. Ton rêve te ramène à l'arrivée, sac intact.");
         }
@@ -496,6 +498,7 @@ public sealed partial class Game : Node3D
         if (session is ClientSession joined) joined.Refused += Undo;
         session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
         session.Notice += text => _hud.Announce(text);
+        session.Chatted += _hud.Chat.Add;
     }
 
     private void OnMerged(ChunkPos pos)
@@ -1309,7 +1312,13 @@ public sealed partial class Game : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (Paused) return;
+        if (Paused || _hud.Chat.IsOpen) return;
+        if (!_hud.PanelOpen && e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Enter or Key.KpEnter })
+        {
+            OpenChat();
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if (e is InputEventKey { Pressed: true, Echo: false } bag && Keys.Of((long)bag.PhysicalKeycode) == Act.Bag)
         {
             ToggleInventory();

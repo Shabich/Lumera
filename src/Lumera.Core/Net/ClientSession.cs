@@ -221,6 +221,12 @@ public sealed class ClientSession : Session
                 var said = r.ReadString();
                 if (said.Length <= 200) OnNotice(said);
                 break;
+            case Msg.Chat:
+                int from = r.ReadInt32();
+                var name = r.ReadString();
+                if (Chat.Clean(r.ReadString()) is { } line)
+                    OnChat(from < 0 ? ChatLine.System(line) : new ChatLine(from, Protocol.CleanName(name), line));
+                break;
             case Msg.Joined:
                 var joined = new Veilleur { Id = r.ReadInt32(), Name = Protocol.CleanName(r.ReadString()), Look = r.ReadInt32() };
                 (joined.X, joined.Y, joined.Z) = (r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
@@ -269,6 +275,13 @@ public sealed class ClientSession : Session
 
     public override void LocalEdit(BlockPos p, Block block) =>
         _link.Send(Protocol.Build(Msg.Edit, w => { w.Write(p); w.Write((ushort)block); }));
+
+    public override void Say(string text)
+    {
+        if (Chat.Clean(text) is { } clean) _link.Send(Protocol.Build(Msg.Chat, w => w.Write(clean)));
+    }
+
+    public override void ReportFaint() => _link.Send(Protocol.Build(Msg.Fainted));
 
     public void Interact(int creatureId, int held) =>
         _link.Send(Protocol.Build(Msg.Interact, w => { w.Write(creatureId); w.Write(held); }));
