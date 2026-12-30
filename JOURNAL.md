@@ -396,3 +396,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Ombres du soleil, réglables (Non / Proches / Loin, Proches par défaut ; aucune la nuit). En plein écran, distance 12 : village 102 images/s sans, 84 avec Proches, 83 avec Loin ; jungle 123, 102, 99. Scintillement en mouvement et ombres des navires et îles volantes non vérifiés.
 - Version 0.37.0 publiée.
 - Derniers petits défauts : plus de coups à travers la coque, vue de derrière arrêtée par la coque, invité à bord gardé sur le pont, butin récupérable près d'un autre navire pirate, fissures effacées en balade. Testé par dotnet test et un lancement à bord.
+- Essai d'endurance (course de 200 s, environ 3 000 blocs, plein écran) : mémoire stable vers 750 Mo, 15 images lentes sur 19 418, 98 images/s en moyenne, aucune erreur.
