@@ -21,10 +21,16 @@ header p{font-size:clamp(18px,2.5vw,23px);max-width:640px;margin-bottom:28px;tex
 a{color:var(--or)}
 section{max-width:1100px;margin:0 auto;padding:56px 20px}
 h2{color:var(--or);font-size:32px;margin-bottom:24px}
-.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
-figure{background:var(--carte);border-radius:14px;overflow:hidden}
-figure img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
-figcaption{padding:14px 16px;color:var(--doux)} figcaption b{display:block;color:var(--texte)}
+.chapo{font-size:20px;margin-bottom:28px;max-width:760px}
+.titre{color:var(--or);font-size:22px;margin:44px 0 10px}
+.num{display:inline-block;width:32px;height:32px;line-height:32px;text-align:center;border-radius:8px;background:var(--or);color:#2b1c05;font-weight:700;margin-bottom:10px}
+.schema{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;margin-top:24px}
+.copie{background:var(--carte);border-radius:14px;padding:14px;text-align:center}
+.chunks{display:grid;grid-template-columns:repeat(2,92px);gap:4px;margin-top:10px}
+.chunks i{height:72px;border-radius:6px;background:#262c52;font-style:normal;font-weight:700;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.chunks .a{background:#2f7d6b}.chunks .b{background:#8a4f9e}
+.chunks small{font-weight:400;font-size:12px}
+.signe{font-size:36px;color:var(--or)}
 .colonnes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
 .boite{background:var(--carte);border-radius:14px;padding:20px} .boite h3{margin-bottom:8px}
 footer{text-align:center;color:var(--doux);padding:40px 20px;font-size:14px}
@@ -38,8 +44,32 @@ footer{text-align:center;color:var(--doux);padding:40px 20px;font-size:14px}
 <div id="version">Version 0.40.0, en cours de développement · gratuit · <a href="https://github.com/Shabich/Lumera/releases">toutes les versions</a></div>
 </header>
 <section>
-<h2>Le monde</h2>
-<div class="grille"><figure><img loading="lazy" src="img/baleine-celeste.jpg" alt="Les baleines célestes"><figcaption><b>Les baleines célestes</b> Une île qui nage dans le ciel, et qu’on peut aborder.</figcaption></figure><figure><img loading="lazy" src="img/pics-de-brume.jpg" alt="Les pics de brume"><figcaption><b>Les pics de brume</b> Des aiguilles de pierre au-dessus des nuages.</figcaption></figure><figure><img loading="lazy" src="img/canyons.jpg" alt="Les canyons"><figcaption><b>Les canyons</b> Des strates de couleurs et une rivière tout au fond.</figcaption></figure><figure><img loading="lazy" src="img/corail-vue.jpg" alt="Les abysses"><figcaption><b>Les abysses</b> Récifs, forêts de varech, épaves et galeries d’air.</figcaption></figure><figure><img loading="lazy" src="img/profondeurs.jpg" alt="Les profondeurs"><figcaption><b>Les profondeurs</b> Champignons géants, lave et cauchemars.</figcaption></figure><figure><img loading="lazy" src="img/navire-marchand.jpg" alt="La mer"><figcaption><b>La mer</b> Marchands, pêcheurs… et pirates.</figcaption></figure><figure><img loading="lazy" src="img/village-orune.jpg" alt="Les villages"><figcaption><b>Les villages</b> Quatre peuples, chacun avec son architecture et son dieu.</figcaption></figure><figure><img loading="lazy" src="img/crepuscule.jpg" alt="Les forêts"><figcaption><b>Les forêts</b> Des arbres immenses et un soir rose.</figcaption></figure></div>
+<h2>Le monde appartient à tous ceux qui y jouent</h2>
+<p class="chapo">Pas de serveur à louer, pas d’ordinateur qui doit rester allumé. Chaque joueur garde <b>sa propre copie</b> du monde, et <b>n’importe lequel peut l’héberger</b>. Quand les copies se retrouvent, elles se mettent d’accord toutes seules.</p>
+
+<div class="colonnes">
+<div class="boite"><span class="num">1</span><h3>Chacun sa copie</h3>En rejoignant un monde, tu en reçois une copie. Tu peux continuer à bâtir seul, même quand tes amis ne sont pas là.</div>
+<div class="boite"><span class="num">2</span><h3>Le rôle de serveur tourne</h3>La fois suivante, celui qui est disponible ouvre le monde et devient l’hôte. Personne n’est indispensable.</div>
+<div class="boite"><span class="num">3</span><h3>Les copies fusionnent</h3>À la connexion, les différences sont échangées dans les deux sens, sans rien te demander.</div>
+</div>
+
+<h3 class="titre">La synchronisation par chunk</h3>
+<p>Le monde est découpé en <b>chunks</b> : des colonnes de 16×16 blocs, sur toute la hauteur. Chacun porte la date de sa dernière modification. Seuls ceux qui diffèrent sont transférés : compressés, par petits lots, les plus proches de toi d’abord. Le terrain généré par la graine n’a pas besoin de voyager.</p>
+
+<div class="schema" role="img" aria-label="Exemple de fusion : la copie d’Alice et celle de Bruno donnent un monde commun">
+<div class="copie"><b>Copie d’Alice</b><div class="chunks"><i class="a">A<small>lundi</small></i><i></i><i class="a">A<small>mardi</small></i><i></i></div></div>
+<span class="signe">+</span>
+<div class="copie"><b>Copie de Bruno</b><div class="chunks"><i></i><i class="b">B<small>mercredi</small></i><i class="b">B<small>jeudi</small></i><i></i></div></div>
+<span class="signe">=</span>
+<div class="copie"><b>Monde commun</b><div class="chunks"><i class="a">A</i><i class="b">B</i><i class="b">B<small>le plus récent</small></i><i></i></div></div>
+</div>
+
+<h3 class="titre">Les conflits</h3>
+<div class="colonnes">
+<div class="boite"><h3>La règle</h3>Deux chunks différents modifiés : les deux sont gardés. Le même chunk modifié des deux côtés : la version la plus récente l’emporte, pour tout le carré.</div>
+<div class="boite"><h3>Aucun objet dupliqué</h3>Si la fusion remplace un carré où tu avais récolté ou posé des blocs, ton sac est corrigé en même temps.</div>
+<div class="boite"><h3>Des garde-fous</h3>Une sauvegarde de secours est faite avant toute fusion. La connexion est refusée si les horloges diffèrent de plus de 2 minutes ou si la version du jeu n’est pas la même. Ce qui arrive du réseau est vérifié.</div>
+</div>
 </section>
 <section>
 <h2>Installer</h2>
@@ -51,7 +81,7 @@ footer{text-align:center;color:var(--doux);padding:40px 20px;font-size:14px}
 </section>
 <section>
 <h2>Jouer ensemble</h2>
-<p>Ayez tous la même version. Échangez vos <b>codes amis</b> dans le jeu, puis invitez-vous depuis l’écran des amis. Aucun compte à créer.</p>
+<p>Ayez tous la même version. Jusqu’à huit joueurs, sur le même réseau ou par Internet. Échangez vos <b>codes amis</b> dans le jeu, puis invitez-vous depuis l’écran des amis. Aucun compte à créer.</p>
 </section>
 <footer>Lumera est en développement : des bogues sont possibles. <a href="https://github.com/Shabich/Lumera">Code source sur GitHub</a></footer>
 <script>
