@@ -126,4 +126,4 @@ Vague 3
 - Jouer le jeu moi-même : objets, blocs interactifs, corriger ce qui cloche.
 
 Toujours au plan : carte-boussole (repères nommés), et toute idée utile (initiatives permises).
-- Biome des fonds marins (demande du 30/12) : tunnels d'air, créatures du fond, épaves de bateaux… « soit super créatif ».
+- Biome des fonds marins (demande du 30/12) : tunnels d'air, créatures du fond, épaves de bateaux… « soit super créatif ». Précision : épaves partout ; le biome seulement dans les abysses (eau très profonde), avec plus d'espèces abyssales.
