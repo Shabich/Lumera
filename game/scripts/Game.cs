@@ -808,6 +808,7 @@ public sealed partial class Game : Node3D
             : Session.Others.Count == 0 ? "Aucun ami dans la partie." : string.Join("\n", Companions()));
         if (Creative) _vitals.Refill();
         _hud.SetVitals(_vitals);
+        _hud.SetGlide(_body.GlideLeft);
         _hud.Creative = Creative;
         _hud.SetGuide(ShowGuide && !Creative ? Guide.Next(_bag.Discovered, _companion is not null) : null);
         DrawMaps(delta);

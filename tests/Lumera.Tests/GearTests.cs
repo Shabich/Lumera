@@ -28,7 +28,7 @@ public class GearTests
         var old = Gear.Of([Items.Cape, Items.Bottes, Items.Talisman]);
         Assert.Equal((1014, 1024, 1019), (Items.Cape, Items.Bottes, Items.Talisman));
         Assert.Equal(new Gear(1, 3, 4), old);
-        Assert.Equal(3.5, Gear.GlideSpeed(old.Cape));
+        Assert.Equal(4, Gear.GlideTime(old.Cape));
         Assert.Equal(16, old.LightRadius);
         Assert.Equal(1, old.LavaWard);
     }
@@ -58,7 +58,7 @@ public class GearTests
         {
             var (before, now) = (new Gear(rank - 1, rank - 1, rank - 1), new Gear(rank, rank, rank));
             Assert.True(now.Armor > before.Armor);
-            if (rank > 1) Assert.True(Gear.GlideSpeed(rank) < Gear.GlideSpeed(rank - 1));
+            Assert.True(Gear.GlideTime(rank) > Gear.GlideTime(rank - 1));
             Assert.True(now.LightRadius > before.LightRadius);
             Assert.Equal(rank == 4 ? 1 : 0, now.LavaWard);
         }
@@ -93,13 +93,37 @@ public class GearTests
     }
 
     [Theory]
-    [InlineData(1, 3.5)]
-    [InlineData(4, 2)]
-    public void LaCapePlaneSelonSonRang(int rank, double speed)
+    [InlineData(1, 4)]
+    [InlineData(2, 8)]
+    [InlineData(3, 15)]
+    [InlineData(4, 30)]
+    public void LaCapePlaneUnMomentPuisOnTombe(int rank, double seconds)
     {
-        var body = new PlayerBody { X = 0.5, Y = 100, Z = 0.5, Cape = rank };
-        for (var i = 0; i < 20; i++) body.Step(_ => Block.Air, new MoveInput(0, 0, true, false, false), 0.05);
+        var body = new PlayerBody { X = 0.5, Y = 200, Z = 0.5, Cape = rank };
+        var hold = new MoveInput(0, 0, true, false, false);
+        void Fly(double time) { for (var t = 0.0; t < time; t += 0.05) body.Step(_ => Block.Air, hold, 0.05); }
+
+        Fly(seconds - 0.5);
         Assert.True(body.Gliding);
-        Assert.Equal(-speed, body.VelocityY, 6);
+        Assert.Equal(-Gear.GlideSpeed, body.VelocityY, 6);
+        Assert.InRange(body.GlideLeft, 0.001, 0.2);
+        Fly(2);
+        Assert.False(body.Gliding);
+        Assert.Equal(0, body.GlideLeft);
+        Assert.True(body.VelocityY < -15);
+    }
+
+    [Fact]
+    public void LeSolRendToutLeVolPlane()
+    {
+        var floor = 0;
+        Block? World(BlockPos p) => p.Y < floor ? Block.Pierre : Block.Air;
+        var body = new PlayerBody { X = 0.5, Y = 40, Z = 0.5, Cape = 1 };
+        for (var i = 0; i < 40; i++) body.Step(World, new MoveInput(0, 0, true, false, false), 0.05);
+        Assert.True(body.GlideLeft < 1);
+        floor = (int)Math.Floor(body.Y);
+        for (var i = 0; i < 100; i++) body.Step(World, default, 0.05);
+        Assert.True(body.OnGround);
+        Assert.Equal(1, body.GlideLeft);
     }
 }

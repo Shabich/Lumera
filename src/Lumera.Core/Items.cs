@@ -94,10 +94,10 @@ public static class Items
             new(Plume, "Plume", "Légère, laissée par les bêtes à ailes.", Tile.Plume),
             new(Ecailles, "Écaille", "Laissée par les reptiles et les poissons.", Tile.Ecailles),
             new(Croc, "Croc", "Une dent ou une corne, trophée de chasse.", Tile.Croc),
-            new(Cape, "Cape de veilleur", "Commun. Dans ton sac : tiens Espace en tombant pour planer ; les coups font 5 % moins mal.", Tile.Cape, 1),
-            new(CapeLunargent, "Cape de lunargent", "Peu commun. Dans ton sac : tu planes plus lentement (Espace), les coups font 10 % moins mal.", Tile.CapeLunargent, 1),
-            new(CapeCristal, "Cape de cristal", "Rare. Dans ton sac : tu planes encore plus longtemps (Espace), les coups font 15 % moins mal.", Tile.CapeCristal, 1),
-            new(CapeCarmine, "Cape carmine", "Très rare. Dans ton sac : tu planes très longtemps (Espace), les coups font 25 % moins mal.", Tile.CapeCarmine, 1),
+            new(Cape, "Cape de veilleur", "Commun. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 4 secondes ; les coups font 5 % moins mal.", Tile.Cape, 1),
+            new(CapeLunargent, "Cape de lunargent", "Peu commun. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 8 secondes ; les coups font 10 % moins mal.", Tile.CapeLunargent, 1),
+            new(CapeCristal, "Cape de cristal", "Rare. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 15 secondes ; les coups font 15 % moins mal.", Tile.CapeCristal, 1),
+            new(CapeCarmine, "Cape carmine", "Très rare. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 30 secondes ; les coups font 25 % moins mal.", Tile.CapeCarmine, 1),
         ]);
         return items.ToDictionary(i => i.Id);
     }

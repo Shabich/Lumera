@@ -62,6 +62,10 @@ public sealed class PlayerBody
     /// <summary>Rang de la meilleure cape du sac (0 : aucune).</summary>
     public int Cape;
     public bool Gliding { get; private set; }
+    /// <summary>Secondes déjà planées depuis le dernier appui (sol, eau ou monture).</summary>
+    private double _glided;
+    /// <summary>Ce qui reste du vol plané de la cape, de 1 (plein) à 0 (épuisé).</summary>
+    public double GlideLeft => Cape == 0 ? 1 : Math.Max(0, 1 - _glided / Gear.GlideTime(Cape));
     public bool Climbing { get; private set; }
     /// <summary>Vitesse de chute au dernier atterrissage de cette image (0 sinon).</summary>
     public double LandingSpeed { get; private set; }
@@ -197,9 +201,14 @@ public sealed class PlayerBody
             (b == Block.Liane || Blocks.Get(b).Climbable);
 
         // Voiles du drake ou cape : on plane tant qu'on tient Espace, sans jamais remonter.
-        var glide = drake ? Gear.GlideSpeed(1) : Gear.GlideSpeed(Cape);
-        Gliding = (drake || (Cape > 0 && Mount is null)) && !OnGround && !inWater && !liana && input.Jump && VelocityY < -glide;
-        if (Gliding) VelocityY = -glide;
+        // Le drake plane sans limite ; la cape, seulement un moment.
+        var glide = Gear.GlideSpeed;
+        Gliding = (drake || (Mount is null && _glided < Gear.GlideTime(Cape))) && !OnGround && !inWater && !liana && input.Jump && VelocityY < -glide;
+        if (Gliding)
+        {
+            VelocityY = -glide;
+            if (!drake) _glided += dt;
+        }
 
         var grounded = OnGround && !flying;
         var wall = Walk(blockAt, 0, input.X * scale * dt, grounded);
@@ -219,6 +228,8 @@ public sealed class PlayerBody
         // Un plafond au ciel : au-delà, la liaison avec un ami serait refusée.
         if (Y > WorldConst.Height + 64) (Y, VelocityY) = (WorldConst.Height + 64, Math.Min(VelocityY, 0));
         if (OnGround || inWater || Flying) _dropping = _cradled = false;
+        // Le sol, l'eau ou une monture rendent tout le vol plané.
+        if (OnGround || inWater || Flying || Mount is not null) _glided = 0;
     }
 
     /// <summary>Avance ; au sol, monte tout seul une marche d'un demi-bloc.</summary>
