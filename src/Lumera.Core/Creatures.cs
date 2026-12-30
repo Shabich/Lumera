@@ -812,13 +812,42 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         var length = Math.Sqrt(vx * vx + vz * vz);
         c.Yaw = (float)Math.Atan2(-vx, -vz);
         var landing = c.Timer <= 0;
+        // Il se pose sur ce qu'il voit vraiment (cime, toit), pas sur le relief d'origine enfoui dessous.
+        var perch = landing ? Perch(world, c.X, c.Y, c.Z) : null;
         var speed = model.Run * dt * (landing ? 0.35 : 1);
         c.X += vx / length * speed;
         c.Z += vz / length * speed;
-        var wanted = landing ? ground : Math.Min(330, Math.Max(ground + 25, 285));
-        c.Y += Math.Clamp(wanted - c.Y, -10 * dt, 10 * dt);
-        if (landing && Math.Abs(c.Y - ground) < 0.5)
-            (c.Y, c.Anim, c.Timer) = (ground, random.Next(2) == 0 ? Anim.Repos : Anim.Sommeil, 25);
+        if (perch is { Height: <= 0 }) perch = (ground, true);
+        var wanted = perch?.Height ?? Math.Min(330, Math.Max(ground + 25, 285));
+        // Un obstacle qui se dresse devant lui se franchit plus vite qu'on ne descend.
+        c.Y += Math.Clamp(wanted - c.Y, -10 * dt, (landing ? 30 : 10) * dt);
+        // Jamais sur l'eau ni la lave : il continue son tour et cherche plus loin.
+        if (perch is { Dry: true } spot && Math.Abs(c.Y - spot.Height) < 0.5)
+            (c.Y, c.Anim, c.Timer) = (spot.Height, random.Next(2) == 0 ? Anim.Repos : Anim.Sommeil, 25);
+    }
+
+    /// <summary>La place que prend le dragon posé.</summary>
+    private const double PerchRadius = 2;
+
+    /// <summary>
+    /// Le dessus du plus haut bloc (solide ou liquide) sous tout son corps, à partir d'un peu au-dessus de lui ;
+    /// null si le monde n'est pas chargé là.
+    /// </summary>
+    private static (double Height, bool Dry)? Perch(World world, double x, double y, double z)
+    {
+        var top = -1;
+        var dry = true;
+        foreach (var (bx, bz) in Footprint(x, z, PerchRadius))
+            for (var h = Math.Min(WorldConst.Height - 1, (int)Math.Floor(y) + 8); h > Math.Max(top - 1, -1); h--)
+            {
+                if (world.Peek(new BlockPos(bx, h, bz)) is not { } b) return null;
+                var wet = Blocks.IsWater(b) || Fluids.IsLava(b);
+                if (!wet && !Blocks.IsSolid(b)) continue;
+                if (h > top) (top, dry) = (h, !wet);
+                else dry &= !wet;
+                break;
+            }
+        return (top + 1.0, dry);
     }
 
     /// <summary>Chaque maison d'un village proche a son habitant.</summary>
