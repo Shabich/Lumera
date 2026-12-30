@@ -6,7 +6,7 @@ namespace Lumera.Core;
 /// </summary>
 internal static partial class YshaelDrawing
 {
-    private static Block Fur(int x, int y, int z) => Roll(x, y, z, 20) < 6 ? K(Canyon, "Briques") : K(Canyon, "Pierre polie");
+    private static Block Fur(int x, int y, int z) => K(Canyon, "Pierre polie");
     private static Block White(int x, int y, int z) => K(Ciel, "Pierre polie");
 
     /// <summary>Le dessus de la terrasse, où la renarde est assise.</summary>
@@ -22,24 +22,26 @@ internal static partial class YshaelDrawing
     private static void GreatFox(Pen p)
     {
         const double S = Seat;
-        // Les neuf queues, d'abord : le corps passe devant.
+        // Les neuf queues, d'abord : le corps passe devant. Deux roux alternés, pour bien les compter.
         for (var i = 0; i < 9; i++)
         {
             var (ux, uy) = Fan[i];
-            var length = i % 2 == 0 ? 18.0 : 16.0;
-            var z = i % 2 == 0 ? 19.0 : 20.0;
-            var start = (X: ux * 2, Y: S + 3, Z: 21.0);
-            var tip = (X: ux * length, Y: S + 4 + uy * length, Z: z);
+            var dark = i % 2 == 1;
+            var length = dark ? 17.0 : 21.0;
+            var z = dark ? 18.0 : 20.0;
+            var start = (X: ux * 2, Y: S + 4, Z: 21.0);
+            var tip = (X: ux * length, Y: S + 5 + uy * length, Z: z);
             // Une courbe qui part à l'horizontale puis se redresse.
-            var bend = (X: ux * length * 0.95, Y: S + 3 + uy * length * 0.45, Z: z);
-            const int Steps = 40;
+            var bend = (X: ux * length * 0.9, Y: S + 4 + uy * length * 0.5, Z: z);
+            const int Steps = 48;
             for (var k = 0; k <= Steps; k++)
             {
                 var t = k / (double)Steps;
                 double a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
                 var (cx, cy, cz) = (start.X * a + bend.X * b + tip.X * c, start.Y * a + bend.Y * b + tip.Y * c, start.Z * a + bend.Z * b + tip.Z * c);
-                var r = t < 0.65 ? 0.9 + t * 1.9 : 2.15 * (1 - (t - 0.65) / 0.35) + 0.45;
-                p.Ball(cx, cy, cz, r, r, r, (x, y, z) => t > 0.72 ? White(x, y, z) : Fur(x, y, z));
+                // Fine à la naissance, touffue aux deux tiers, en pointe au bout.
+                var r = t < 0.7 ? 0.7 + t * 2 : 2.1 * (1 - (t - 0.7) / 0.3) + 0.5;
+                p.Ball(cx, cy, cz, r, r, r, (x, y, w) => t > 0.74 ? White(x, y, w) : dark ? K(Canyon, "Briques") : Fur(x, y, w));
             }
         }
         // L'arrière-train et les pattes de derrière, repliées.
@@ -81,7 +83,7 @@ internal static partial class YshaelDrawing
         foreach (var s in (int[])[-1, 1])
         {
             var y = (int)H;
-            foreach (var (a, dy, block) in ((int, int, Block)[])[(1, 0, Block.AmbreBraise), (2, 0, Block.AmbreBraise), (1, -1, K(Fonds, "Pierre polie")), (3, 1, K(Fonds, "Pierre polie")), (2, 1, K(Canyon, "Briques")), (1, 1, K(Canyon, "Briques"))])
+            foreach (var (a, dy, block) in ((int, int, Block)[])[(1, 0, K(Fonds, "Pierre polie")), (2, 0, Block.AmbreBraise), (3, 1, K(Fonds, "Pierre polie")), (1, -1, K(Ciel, "Pierre polie")), (2, -1, K(Ciel, "Pierre polie"))])
             {
                 var z = (int)Z + 6;
                 while (z > Z && p.Empty(s * a, y + dy, z)) z--;

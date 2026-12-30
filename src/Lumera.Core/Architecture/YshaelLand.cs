@@ -51,10 +51,6 @@ public sealed partial class TerrainGenerator
             var may = i % 2 == 0 || i > path.Length - 14;
             path[i] = path[i - 1] + (may ? Math.Sign(target - path[i - 1]) : 0);
         }
-        // Au bout, le chemin finit exactement sur le terrain.
-        var end = NaturalHeight(key.X, key.Z + YshaelSouth) - key.Ground;
-        for (var i = 0; i < 24; i++)
-            path[^(i + 1)] = Math.Clamp(path[^(i + 1)], end - i, end + i);
         return path;
     });
 
@@ -69,7 +65,8 @@ public sealed partial class TerrainGenerator
 
         if (z > YshaelPathFrom && z <= YshaelSouth)
         {
-            var p = YshaelPath(s)[z - YshaelPathFrom];
+            // Tout au bout, l'allée s'efface dans le relief, colonne par colonne.
+            var p = Math.Clamp(YshaelPath(s)[z - YshaelPathFrom], rel - (YshaelSouth - z), rel + (YshaelSouth - z));
             var side = Math.Max(0, Math.Abs(x) - 3);
             if (z <= YshaelSouth - 5 || side == 0) land = Math.Clamp(land, p - side, p + side);
         }

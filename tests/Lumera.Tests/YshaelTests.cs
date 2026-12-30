@@ -111,7 +111,11 @@ public sealed class YshaelTests(ITestOutputHelper output)
         for (var i = -96; i <= 96; i++)
         {
             foreach (var (x, z) in ((int, int)[])[(i, -96), (-96, i), (96, i), (i, 104)])
-                worst = Math.Max(worst, Math.Abs(g.HeightAt(s.X + x, s.Z + z) - bare.HeightAt(s.X + x, s.Z + z)));
+            {
+                var gap = Math.Abs(g.HeightAt(s.X + x, s.Z + z) - bare.HeightAt(s.X + x, s.Z + z));
+                if (gap > 1) output.WriteLine($"{x},{z} : {g.HeightAt(s.X + x, s.Z + z) - s.Ground} au lieu de {bare.HeightAt(s.X + x, s.Z + z) - s.Ground}");
+                worst = Math.Max(worst, gap);
+            }
         }
         Assert.True(worst <= 1, $"marche de {worst} au bord de la zone");
         for (var cz = (s.Z - 34) >> 4; cz <= (s.Z + 34) >> 4; cz++)

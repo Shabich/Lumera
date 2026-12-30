@@ -33,6 +33,8 @@ internal static partial class YshaelDrawing
         // Des veines verticales : le bois clair, sombre, et la mousse au pied.
         var vein = Noise.Value3(Seed + 1, x * 3, y / 3, z * 3, 7);
         if (y < 14 && Noise.Value3(Seed + 2, x, y, z, 5) > 46000 - y * 200 && vein > 30000) return Block.Mousse;
+        // De longues coulées de mousse grimpent en spirale.
+        if (Noise.Value3(Seed + 4, x + y / 3, y / 4, z - y / 5, 8) > 49500) return Block.FeuillageVoute;
         return vein < 17000 ? Block.TroncSombre : vein > 50000 ? Block.RacineAncienne : Block.TroncVoute;
     }
 
@@ -56,10 +58,10 @@ internal static partial class YshaelDrawing
                 var d = Math.Sqrt(x * x + z * z);
                 var r = Outer(level) + Ridge(x, z) * 1.6;
                 if (d > r + 0.9 || d <= r - 1.1 || p.Empty(x, level, z)) continue;
-                p.Set(x, level, z, (x + z + 80) % 3 == 0 ? K(Ciel, "Étoffe") : K(Canyon, "Étoffe brodée"));
+                p.Set(x, level, z, (x + z + 80) % 3 == 0 ? K(Pres, "Étoffe") : K(Canyon, "Étoffe brodée"));
                 if ((x * 3 + z * 5 + 400) % 13 == 0 && d > r)
                 {
-                    if (!p.Empty(x, level - 1, z)) p.Set(x, level - 1, z, K(Ciel, "Étoffe"));
+                    if (!p.Empty(x, level - 1, z)) p.Set(x, level - 1, z, K(Pres, "Étoffe"));
                     if (!p.Empty(x, level - 2, z)) p.Set(x, level - 2, z, K(Canyon, "Étoffe"));
                 }
             }
@@ -98,9 +100,11 @@ internal static partial class YshaelDrawing
     /// <summary>Le bout de chacune des neuf branches à lanterne, de bas en haut en spirale.</summary>
     private static (int X, int Y, int Z, int Way) LanternTip(int i)
     {
-        var way = i * 4 % 9;
+        // Devant, les lanternes sont hautes : rien ne cache la renarde.
+        ReadOnlySpan<int> ways = [6, 4, 1, 5, 2, 7, 3, 8, 0];
+        var way = ways[i];
         var y = 22 + i * 6;
-        var reach = Outer(y) + 12 - i * 0.3;
+        var reach = Outer(y) + 13 - i * 0.25;
         var (dx, dz) = Nine[way];
         return ((int)Math.Round(dx * reach), y, (int)Math.Round(dz * reach), way);
     }
@@ -168,25 +172,26 @@ internal static partial class YshaelDrawing
         }
     }
 
-    /// <summary>Une grande lanterne de papier : cinq de haut, cinq de large, coiffée de bois sombre.</summary>
+    /// <summary>Une grande lanterne de papier : sept de haut, sept de large, ronde, coiffée de bois sombre.</summary>
     private static void GreatLantern(Pen p, int x, int top, int z)
     {
-        for (var k = 0; k < 5; k++)
+        for (var k = 0; k < 7; k++)
         {
             var y = top - k;
-            var half = k is 0 or 4 ? 1 : 2;
-            for (var dz = -half; dz <= half; dz++)
-            for (var dx = -half; dx <= half; dx++)
+            var radius = k is 0 or 6 ? 1.5 : k is 1 or 5 ? 2.6 : 3.3;
+            for (var dz = -3; dz <= 3; dz++)
+            for (var dx = -3; dx <= 3; dx++)
             {
-                if (Math.Abs(dx) == 2 && Math.Abs(dz) == 2) continue;
-                var cap = k is 0 or 4;
-                var rib = !cap && (dx == 0 && Math.Abs(dz) == 2 || dz == 0 && Math.Abs(dx) == 2);
-                p.Set(x + dx, y, z + dz, cap ? K(Fonds, "Pierre polie") : rib ? K(Canyon, "Étoffe")
-                    : k == 2 ? Block.AmbreBraise : k == 1 ? K(Canyon, "Vitrail") : K(Canyon, "Étoffe brodée"));
+                if (dx * dx + dz * dz > radius * radius) continue;
+                var cap = k is 0 or 6;
+                // Les nervures de bambou, aux quatre points cardinaux.
+                var rib = !cap && (dx == 0 || dz == 0) && Math.Abs(dx) + Math.Abs(dz) >= radius - 0.7;
+                p.Set(x + dx, y, z + dz, cap ? K(Fonds, "Pierre polie") : rib ? K(Fonds, "Étoffe")
+                    : k is 2 or 4 ? K(Canyon, "Étoffe") : k == 3 ? Block.AmbreBraise : K(Canyon, "Étoffe brodée"));
             }
         }
-        p.Set(x, top - 5, z, K(Fonds, "Colonnette"));
-        p.Set(x, top - 6, z, K(Canyon, "Lanterne suspendue"));
+        p.Set(x, top - 7, z, K(Fonds, "Colonnette"));
+        p.Set(x, top - 8, z, K(Canyon, "Lanterne suspendue"));
     }
 
     private static void GreatLanterns(Pen p)

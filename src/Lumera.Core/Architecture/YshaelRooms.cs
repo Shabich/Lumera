@@ -96,7 +96,9 @@ internal static partial class YshaelDrawing
         {
             var y = k * Tier;
             var r = (int)Inner(y + 3);
-            foreach (var way in (int[])[North, East, South, West]) Window(p, y, way);
+            foreach (var way in (int[])[North, East, West]) Window(p, y, way);
+            // Au sud, deux fenêtres seulement : la façade reste un tronc.
+            if (k is 5 or 7) Window(p, y, South);
             foreach (var (x, z) in ((int, int)[])[(-2, -1), (2, 1), (-2, 1), (2, -1)])
                 p.Lamp(x, y + Tier, z * (r - 3), y + 5);
         }
@@ -347,8 +349,7 @@ internal static partial class YshaelDrawing
     /// <summary>La chambre de la neuvième lanterne, au sommet du creux : la plus grande, et la relique.</summary>
     private static void NinthLantern(Pen p, int y)
     {
-        GreatLantern(p, 0, y + 6, 0);
-        p.Set(0, y + 7, 0, K(Fonds, "Colonnette"));
+        GreatLantern(p, 0, y + 7, 0);
         for (var z = -3; z <= 3; z++)
         for (var x = -3; x <= 3; x++)
             if (x * x + z * z <= 10) p.Set(x, y, z, x * x + z * z <= 2 ? Block.Glyphe : K(Canyon, "Mosaïque"));

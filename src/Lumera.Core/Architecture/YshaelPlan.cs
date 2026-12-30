@@ -46,7 +46,7 @@ public sealed partial class TerrainGenerator
 
         // Les arbres colossaux se tiennent à distance : rien ne traverse les branches ni l'allée.
         public override bool KeepsClear(int x, int z) =>
-            x * x + z * z <= 46 * 46 || z > 0 && z <= YshaelSouth && Math.Abs(x) <= 9;
+            x * x + z * z <= 60 * 60 || z > 0 && z <= YshaelSouth && Math.Abs(x) <= 9;
 
         /// <summary>La trouée de l'allée : la renarde se voit de loin par le sud.</summary>
         public override bool View(int x, int z, int extra) =>
