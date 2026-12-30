@@ -133,6 +133,23 @@ public sealed class SpeciesTests
         Assert.InRange(Math.Sqrt(muzzle.X * muzzle.X + muzzle.Z * muzzle.Z), 0, half + 0.01);
     }
 
+    [Theory, MemberData(nameof(All))]
+    public void SiElleAttaqueOnLeVoit(Species species)
+    {
+        var anim = Wildlife.Monsters.ContainsKey(species) ? Anim.Curieux : Anim.Riposte;
+        if (anim == Anim.Riposte && !Wildlife.Ripostes.ContainsKey(species)) return;
+        var limbs = Creatures.Get(species).Pivots.Keys.ToList();
+        var moves = Enumerable.Range(0, 40).Any(i =>
+        {
+            var t = i * 0.1;
+            return Math.Abs(Creatures.Lift(species, anim, t) - Creatures.Lift(species, Anim.Repos, t)) > 0.05f ||
+                   limbs.Any(l => Math.Abs(Creatures.Pose(species, l, anim, t).Pitch - Creatures.Pose(species, l, Anim.Repos, t).Pitch) +
+                                  Math.Abs(Creatures.Pose(species, l, anim, t).Yaw - Creatures.Pose(species, l, Anim.Repos, t).Yaw) +
+                                  Math.Abs(Creatures.Pose(species, l, anim, t).Roll - Creatures.Pose(species, l, Anim.Repos, t).Roll) > 0.25f);
+        });
+        Assert.True(moves, $"{species} attaque sans bouger");
+    }
+
     private static ShotFate Fire(Func<BlockPos, Block?> blocks, double px, double pz)
     {
         var shot = Shot.Aim((0.5, 301.5, 0.5), (8.5, 301.1, 0.5));
@@ -172,6 +189,18 @@ public sealed class SpeciesTests
         var beast = life.Add(species, 8.5, Ground + 9, 8.5);
         for (var i = 0; i < 30; i++) life.Update(world, [new Presence(0, 0.5, Ground, 8.5, 0)], false, 0.1);
         Assert.InRange(beast.Y, Ground - 0.01, Ground + 1.01);
+    }
+
+    [Theory]
+    [InlineData(Species.Baleine)]
+    [InlineData(Species.Dragon)]
+    [InlineData(Species.TortueMontagne)]
+    public void UnGeantSAffaisseSansSeCoucherSurLeFlanc(Species species)
+    {
+        var fall = Hits.FallOf(species, false, false);
+        Assert.Equal(Fall.Slump, fall);
+        var (half, _, top) = Wildlife.Hitbox(species);
+        Assert.InRange(MathF.Abs(Hits.Pose(fall, Hits.DeathSeconds, 1, half, top).Roll), 0, 0.3f);
     }
 
     [Theory]

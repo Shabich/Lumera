@@ -62,21 +62,24 @@ public sealed partial class Game
     /// <summary>Test : aligne ces espèces devant le joueur, sur une estrade bâtie en plein ciel.</summary>
     public void StageDeaths(string names)
     {
-        var all = names.Split(',');
+        var kinds = names.Split(',').Select(Enum.Parse<Species>).ToArray();
         var floor = (int)Math.Floor(_body.Y) - 4;
-        for (var dz = -13; dz <= -3; dz++)
-        for (var dx = -9; dx <= 9; dx++)
+        // Les géants demandent de la place : on recule et on espace selon la plus grande largeur.
+        var widest = kinds.Max(k => Creatures.Get(k).Triangles.Max(t => Math.Max(Math.Abs(t.A.X), Math.Abs(t.A.Z))) * 2);
+        var (far, gap) = (Math.Max(7, widest * 1.5), Math.Max(3.2, widest * 0.9));
+        var half = (int)Math.Ceiling(gap * kinds.Length / 2) + 3;
+        for (var dz = -(int)far - half; dz <= -3; dz++)
+        for (var dx = -half; dx <= half; dx++)
         {
             var p = new BlockPos((int)Math.Floor(_body.X) + dx, floor, (int)Math.Floor(_body.Z) + dz);
             if (_world.Place(p, Block.Planches)) _view.Refresh(p);
         }
-        for (var i = 0; i < all.Length; i++)
+        for (var i = 0; i < kinds.Length; i++)
         {
-            var x = _body.X + (i - (all.Length - 1) / 2.0) * 3.2;
-            var z = _body.Z - 7;
+            var x = _body.X + (i - (kinds.Length - 1) / 2.0) * gap;
+            var z = _body.Z - far;
             // Une bête volante est posée en l'air, pour voir sa chute.
-            var kind = Enum.Parse<Species>(all[i]);
-            var c = _wildlife.Add(kind, x, floor + (kind == Species.Phenix ? 3.5 : 1), z);
+            var c = _wildlife.Add(kinds[i], x, floor + (kinds[i] == Species.Phenix ? 3.5 : 1), z);
             c.Yaw = Mathf.Pi / 2;
             _doomed.Add(c);
         }
@@ -166,6 +169,8 @@ public sealed partial class Game
                 p.Y = Math.Max(dead.Floor, p.Y - dead.Speed * (float)delta);
                 if (p.Y <= dead.Floor) _sounds.PlayAt(Sound.Toc, p, 0.6f);
             }
+            // Un géant mort en plein ciel s'enfonce lentement.
+            else if (dead.Fall == Fall.Slump && p.Y > dead.Floor) p.Y = Math.Max(dead.Floor, p.Y - 1.2f * (float)delta);
             else if (dead.Fall == Fall.BellyUp && p.Y < dead.Ceiling) p.Y = Math.Min(dead.Ceiling, p.Y + 0.55f * (float)delta);
             dead.View.Position = p;
             dead.View.Die(Hits.Pose(dead.Fall, dead.Age, dead.Sign, dead.Half, dead.Top), delta);

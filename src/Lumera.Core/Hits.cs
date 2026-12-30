@@ -3,8 +3,8 @@ namespace Lumera.Core;
 /// <summary>De quelle famille est une créature, pour son cri quand on la frappe.</summary>
 public enum HurtFamily { Menue, Bete, Grande, Oiseau, Reptile, Aquatique, Insecte, Pierre, Esprit, Personne }
 
-/// <summary>La façon de tomber : sur le flanc, en chute depuis les airs, ventre en l'air, ou en s'évaporant.</summary>
-public enum Fall { Side, Drop, BellyUp, Wisp }
+/// <summary>La façon de tomber : sur le flanc, en chute depuis les airs, ventre en l'air, en s'évaporant, ou (les géants) en s'affaissant sur place.</summary>
+public enum Fall { Side, Drop, BellyUp, Wisp, Slump }
 
 /// <summary>
 /// Un coup qui a porté, à montrer chez chacun : où était la créature, vers où elle est repoussée
@@ -58,8 +58,13 @@ public static class Hits
     /// <summary>Comment elle tombe, selon l'endroit où elle meurt.</summary>
     public static Fall FallOf(Species s, bool inWater, bool airborne) =>
         s is Species.FeuFollet or Species.Chuchoteur ? Fall.Wisp
+        // La baleine est grande comme une colline : elle ne bascule pas, même en plein ciel.
+        : s == Species.Baleine ? Fall.Slump
         : inWater ? Fall.BellyUp
         : airborne ? Fall.Drop
+        // Couché sur le flanc, un corps aussi large balaierait tout autour de lui.
+        : s is Species.Dragon or Species.Tortue or Species.TortueMontagne or Species.RaieNuages or Species.HomardForteresse
+            or Species.Leviathan or Species.GolemMontagne ? Fall.Slump
         : Fall.Side;
 
     /// <summary>
@@ -76,6 +81,11 @@ public static class Hits
         {
             var rise = Smooth(t / DeathSeconds);
             return new(sign * 0.4f * rise, 0.5f * rise, 0, 0.6f * rise, Smooth((t - 0.5) / (DeathSeconds - 0.5)), 1 - 0.7f * rise);
+        }
+        if (fall == Fall.Slump)
+        {
+            var sag = Smooth((t - 0.1) / 0.9);
+            return new(sign * 0.12f * sag, -0.1f * sag, 0, -top * 0.2f * sag, fade, 1 - 0.15f * fade);
         }
         if (fall == Fall.BellyUp)
         {
