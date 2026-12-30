@@ -16,19 +16,35 @@ public static class Afloat
     }
 
     /// <summary>Le bloc à cet endroit, en comptant ceux des navires.</summary>
-    public static Block? PeekAfloat(this World world, BlockPos p)
+    public static Block? PeekAfloat(this World world, BlockPos p) => world.PeekAt(p.X + 0.5, p.Y + 0.5, p.Z + 0.5);
+
+    /// <summary>Comme <see cref="PeekAfloat"/>, mais en un point précis : une coque tournée ne laisse pas de trou.</summary>
+    public static Block? PeekAt(this World world, double x, double y, double z)
     {
-        if (world.ShipNear(p.X + 0.5, p.Y + 0.5, p.Z + 0.5) is { } ship)
+        var height = (int)Math.Floor(y);
+        if (world.ShipNear(x, y, z) is { } ship)
         {
-            var (u, v) = ship.PoseAt(world.SailTime).Local(p.X + 0.5, p.Z + 0.5);
-            var b = ShipHull.Of(ship).Get((int)Math.Floor(u), p.Y, (int)Math.Floor(v));
+            var (u, v) = ship.PoseAt(world.SailTime).Local(x, z);
+            var b = ShipHull.Of(ship).Get((int)Math.Floor(u), height, (int)Math.Floor(v));
             if (b != Block.Air) return b;
         }
-        return world.Peek(p);
+        return world.Peek(new BlockPos((int)Math.Floor(x), height, (int)Math.Floor(z)));
+    }
+
+    /// <summary>Reste-t-il des écumeurs sur ce navire ? Ceux du navire voisin ne comptent pas.</summary>
+    public static bool PiratesAboard(this World world, Ship ship, IEnumerable<Creature> creatures)
+    {
+        var pose = ship.PoseAt(world.SailTime);
+        return creatures.Any(c =>
+        {
+            if (!Wildlife.IsPirate(c.Species)) return false;
+            var (u, v) = pose.Local(c.X, c.Z);
+            return ship.Near(u, v, c.Y);
+        });
     }
 
     /// <summary>Le premier bloc de navire sur la ligne de visée, avec le navire ; null sinon.</summary>
-    public static (Ship Ship, Block Block)? AimAtShip(this World world, double x, double y, double z,
+    public static (Ship Ship, Block Block, float Distance)? AimAtShip(this World world, double x, double y, double z,
         System.Numerics.Vector3 direction, float reach)
     {
         if (world.ShipNear(x, y, z) is not { } ship) return null;
@@ -38,7 +54,7 @@ public static class Afloat
         var hull = ShipHull.Of(ship);
         return Raycast.Cast(p => hull.Get(p.X, p.Y, p.Z), new((float)u, (float)y, (float)v),
             new((float)du, direction.Y, (float)dv), reach) is { } hit
-            ? (ship, hull.Get(hit.Block.X, hit.Block.Y, hit.Block.Z)) : null;
+            ? (ship, hull.Get(hit.Block.X, hit.Block.Y, hit.Block.Z), hit.Distance) : null;
     }
 
     /// <summary>

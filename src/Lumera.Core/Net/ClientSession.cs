@@ -5,7 +5,7 @@ namespace Lumera.Core.Net;
 
 public sealed record Welcome(
     long Seed, double X, double Y, double Z, double Time, string WorldId, string HostName, List<Member> Members, int Relief = 1,
-    WorldOptions? Options = null);
+    WorldOptions? Options = null, double? Sail = null);
 
 /// <summary>Côté invité. Le monde n'existe qu'après le message de bienvenue (il faut la graine).</summary>
 public sealed class ClientSession : Session
@@ -76,6 +76,8 @@ public sealed class ClientSession : Session
             return;
         }
         _world = world;
+        // Tout de suite à l'heure de navigation de l'hôte : à son bord, le pont est bien sous nos pieds.
+        if (Welcome.Sail is { } sail) world.SailTime = sail;
         var index = world.ModifiedIndex().ToList();
         var sent = 0;
         do
@@ -140,7 +142,10 @@ public sealed class ClientSession : Session
                 End("L'hôte n'a pas pu prouver son identité.");
                 return;
             }
-            Welcome = new Welcome(seed, x, y, z, time, worldId, hostName, r.ReadMembers(), relief, rules);
+            var members = r.ReadMembers();
+            double? sail = r.BaseStream.Position < r.BaseStream.Length &&
+                r.ReadDouble() is var sailed && double.IsFinite(sailed) ? sailed : null;
+            Welcome = new Welcome(seed, x, y, z, time, worldId, hostName, members, relief, rules, sail);
             return;
         }
         if (_world is null) return;

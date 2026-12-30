@@ -115,7 +115,8 @@ public sealed partial class Game : Node3D
         _vitals.Load(state?.Vitals);
         // On reprend à l'heure où l'on est parti.
         if (state?.Time is { } hour && double.IsFinite(hour)) Time = ((hour % 1) + 1) % 1;
-        if (state?.Sail is { } sail && double.IsFinite(sail)) _world.SailTime = sail;
+        // Chez un ami, c'est l'heure de navigation de l'hôte qui compte, pas la nôtre.
+        if (Arrival is null && state?.Sail is { } sail && double.IsFinite(sail)) _world.SailTime = sail;
         LoadBooty(state?.Booty);
         if (state?.Home is [var hx, var hy, var hz]) _home = new BlockPos(hx, hy, hz);
         if (Arrival is { } arrival)
@@ -598,6 +599,8 @@ public sealed partial class Game : Node3D
         var best = Reach;
         if (Target() is { } block)
             best = eye.DistanceTo(new Vector3(block.Block.X + 0.5f, block.Block.Y + 0.5f, block.Block.Z + 0.5f));
+        // Ni frapper ni parler à travers la coque d'un navire.
+        if (ShipAhead() is { } hull) best = hull.Distance;
         Creature? found = null;
         IEnumerable<Creature> all = Session is ClientSession client ? client.Wild : _wildlife.All;
         // En selle, on ne vise pas d'autre animal ; à pied, son compagnon compte aussi.
@@ -815,6 +818,8 @@ public sealed partial class Game : Node3D
         // Touches lues par leur position : ZQSD sur un clavier français, WASD ailleurs.
         var side = Axis(Act.Left, Act.Right);
         var forward = Axis(Act.Back, Act.Forward);
+        // En épreuve ou en balade, on ne casse plus rien : les fissures s'effacent.
+        if (_trial is not null || _ride is not null) StopMining();
         if (_trial is not null)
         {
             RideTrial(side, delta);

@@ -99,7 +99,7 @@ public class EditingTests
         var target = new BlockPos(0, 0, -3);
         var hit = Raycast.Cast(p => p == target ? Block.Pierre : Block.Air,
             new Vector3(0.5f, 0.5f, 0.5f), new Vector3(0, 0, -1), 6);
-        Assert.Equal(new RayHit(target, new BlockPos(0, 0, -2)), hit);
+        Assert.Equal((target, new BlockPos(0, 0, -2)), (hit!.Value.Block, hit.Value.Previous));
     }
 
     [Fact]

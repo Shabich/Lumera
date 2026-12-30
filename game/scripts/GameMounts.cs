@@ -294,7 +294,12 @@ public sealed partial class Game
             // Recule tant qu'aucun bloc ne gêne.
             var back = new Basis(Quaternion.FromEuler(_camera.Rotation)).Z;
             var free = 0f;
-            while (free < 6 && _world.Peek(Cell(eye + back * (free + 0.4f))) is { } b && !Blocks.IsOpaque(b)) free += 0.2f;
+            while (free < 6)
+            {
+                var at = eye + back * (free + 0.4f);
+                if (_world.PeekAt(at.X, at.Y, at.Z) is not { } b || Blocks.IsOpaque(b)) break;
+                free += 0.2f;
+            }
             eye += back * free;
         }
         _camera.Position = eye;
