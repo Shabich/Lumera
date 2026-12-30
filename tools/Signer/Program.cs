@@ -27,7 +27,7 @@ if (args is ["sign", var folder, ..])
     key.ImportFromPem(File.ReadAllText(keyFile));
     // Un autre numéro peut être donné pour les essais de mise à jour.
     var version = args.Length > 2 ? args[2] : GameInfo.Version;
-    var manifest = UpdateManifest.For(version, folder).ToBytes();
+    var manifest = UpdateManifest.For(version, folder, blocks: true).ToBytes();
     var signature = key.SignData(manifest, HashAlgorithmName.SHA256);
     if (!Identity.Verify(Updates.PublicKey, manifest, signature))
     {

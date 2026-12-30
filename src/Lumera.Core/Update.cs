@@ -1,13 +1,30 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Lumera.Core;
 
 /// <summary>La liste signée des fichiers d'une version.</summary>
 public sealed record UpdateManifest(string Version, Dictionary<string, string> Files)
 {
-    public static UpdateManifest For(string version, string folder) => new(version,
-        Directory.GetFiles(folder, "*.zip").ToDictionary(f => Path.GetFileName(f)!, Updates.Sha256));
+    /// <summary>Le détail de chaque archive, pour ne télécharger que ce qui change. Les anciens jeux l'ignorent.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, DeltaArchive>? Delta { get; init; }
+
+    /// <param name="blocks">Réécrit aussi les archives en blocs, et les décrit (voir <see cref="Lumera.Core.Delta"/>).</param>
+    public static UpdateManifest For(string version, string folder, bool blocks = false)
+    {
+        var zips = Directory.GetFiles(folder, "*.zip");
+        var delta = new Dictionary<string, DeltaArchive>();
+        if (blocks)
+            foreach (var zip in zips)
+                if (Lumera.Core.Delta.Pack(zip) is { } packed) delta[Path.GetFileName(zip)] = packed;
+        // Les empreintes se prennent après la réécriture.
+        return new(version, zips.ToDictionary(f => Path.GetFileName(f)!, Updates.Sha256))
+        {
+            Delta = delta.Count > 0 ? delta : null,
+        };
+    }
 
     public byte[] ToBytes() => JsonSerializer.SerializeToUtf8Bytes(this);
 
@@ -27,7 +44,10 @@ public sealed record UpdateManifest(string Version, Dictionary<string, string> F
     }
 }
 
-public sealed record AvailableUpdate(string Version, string Url, string Sha256);
+public sealed record AvailableUpdate(string Version, string Url, string Sha256)
+{
+    public DeltaArchive? Delta { get; init; }
+}
 
 public static class Updates
 {
@@ -48,7 +68,7 @@ public static class Updates
         return Convert.ToHexString(SHA256.HashData(stream));
     }
 
-    private static bool Trusted(Uri url) => url.Scheme == Uri.UriSchemeHttps || url.IsLoopback;
+    internal static bool Trusted(Uri url) => url.Scheme == Uri.UriSchemeHttps || url.IsLoopback;
 
     private static async Task<byte[]> Get(HttpClient http, string url)
     {
@@ -76,7 +96,7 @@ public static class Updates
                 System.Text.Encoding.ASCII.GetString(await Get(http, signatureUrl)), publicKey);
             // La version signée doit être celle annoncée : une ancienne ne peut pas se faire passer pour neuve.
             if (manifest is null || manifest.Version != tag || !manifest.Files.TryGetValue(asset, out var hash)) continue;
-            best = new AvailableUpdate(tag, assetUrl, hash);
+            best = new AvailableUpdate(tag, assetUrl, hash) { Delta = manifest.Delta?.GetValueOrDefault(asset) };
         }
         return best;
     }

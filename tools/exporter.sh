@@ -29,6 +29,7 @@ for z in build/dist/*.zip; do
   rm -rf "$d"
 done
 # liste signée des archives : le jeu n'installe que ce qui vient de la clé de l'auteur
+# (la signature réécrit aussi chaque zip en blocs indépendants : le jeu ne télécharge que ce qui a changé)
 if [ -f "$HOME/.lumera/release-key.pem" ]; then
   dotnet run --project tools/Signer -- sign build/dist
 else
