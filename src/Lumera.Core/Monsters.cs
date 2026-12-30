@@ -129,7 +129,10 @@ public sealed partial class Wildlife
     public static bool IsMonster(Species s) => Monsters.ContainsKey(s);
 
     /// <summary>Un coup donné avec l'objet tenu : un nombre négatif à part des autres gestes.</summary>
-    public static int Strike(int held) => -1000 - held;
+    /// <summary>Un coup, avec l'objet tenu et le niveau de « Butin généreux » de l'arme.</summary>
+    public static int Strike(int held, int looting = 0) => -1000 - held - looting * LootingStep;
+
+    private const int LootingStep = 100_000;
 
     /// <summary>Un habitant vaincu ne revient qu'après un long moment (rien n'est enregistré).</summary>
     public const long ReturnMs = 30 * 60_000;
@@ -137,8 +140,9 @@ public sealed partial class Wildlife
 
     private bool Mourned(Ship? ship, Nest nest) => _mourned.TryGetValue((ship, nest), out var since) && _clock() - since < ReturnMs;
 
-    private Interaction Fight(Creature c, int held)
+    private Interaction Fight(Creature c, int blow)
     {
+        var (looting, held) = (Math.Min(Enchants.MaxLevel, blow / LootingStep), blow % LootingStep);
         var name = Creatures.Get(c.Species).Name;
         if (!CanBeStruck(c)) return new(false, 0, 0, $"{name} accompagne quelqu'un.");
         var monster = Monsters.TryGetValue(c.Species, out var menace);
@@ -148,10 +152,10 @@ public sealed partial class Wildlife
         var blade = Items.IsKnown(held) && Items.Get(held) is { Tool: ToolKind.Sword } sword ? sword.Tier : 0;
         c.Wounds += blade > 0 ? 4 + 2 * blade : tool ? 4 : armored ? 1 : 2;
         if (c.Wounds < Health(c.Species) * 2) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);
-        return Slay(c, name);
+        return Slay(c, name, looting);
     }
 
-    private Interaction Slay(Creature c, string name)
+    private Interaction Slay(Creature c, string name, int looting)
     {
         _creatures.Remove(c);
         // Une bête d'élevage ne revient pas.
@@ -160,7 +164,7 @@ public sealed partial class Wildlife
         // Le dernier écumeur tombé, le navire reste libre.
         if (c.Aboard is { } ship && IsPirate(c.Species) && !_creatures.Any(o => IsPirate(o.Species) && o.Aboard == ship))
             _fallen.Add(ship);
-        var loot = Roll(c.Species, random);
+        var loot = Roll(c.Species, random, looting);
         var named = loot.Length == 0 ? "Rien à ramasser."
             : "Butin : " + string.Join(", ", loot.Select(l => $"{l.Count} × {Items.Get(l.Item).Name}")) + ".";
         return new(false, 0, 0, $"{name} est vaincu. {named}") { Loot = loot };

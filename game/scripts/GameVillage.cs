@@ -29,8 +29,8 @@ public sealed partial class Game
         var (title, words) = village.People == People.Airan
             ? job switch
             {
-                Job.Memoire => ("Cartographe aïrane", "Quelles nouvelles d'en bas ? Rapporte-m'en le goût."),
-                Job.Cuisine => ("Éleveur de montures", "Une monture bien nourrie ne te lâche pas en plein ciel."),
+                Job.Memoire => ("Cartographe aïrane", "Quelles nouvelles d'en bas ? Moi, je sais où Séïl fait tourner sa voile."),
+                Job.Cuisine => ("Éleveur de montures", "Une monture bien nourrie ne te lâche pas. Et Séïl porte ceux qui lui offrent."),
                 Job.Tissage => ("Voilière aïrane", "Nos voiles se recousent à la liane."),
                 _ => ("Bâtisseur aïran", "De la pierre-plume, et nos tours tiendront une saison de plus."),
             }
@@ -45,9 +45,9 @@ public sealed partial class Game
             : village.People == People.Neli
             ? job switch
             {
-                Job.Cuisine => ("Pêcheur nélis", "Belle prise aujourd'hui ?"),
+                Job.Cuisine => ("Pêcheur nélis", "Belle prise ? Oumé, la Mère des eaux calmes, veille sur nos filets."),
                 Job.Tissage => ("Herboriste nélis", "L'herbe-lueur fait un bon baume."),
-                Job.Memoire => ("Doyenne nélis", "Nos filets sont usés. Saurais-tu en tresser trois ?"),
+                Job.Memoire => ("Doyenne nélis", "Nos filets sont usés. Saurais-tu en tresser trois ? Oumé te le rendra."),
                 _ => ("Batelier nélis", "Un filet contre deux carpes, ça te va ?"),
             }
             : job switch
@@ -55,7 +55,7 @@ public sealed partial class Game
                 Job.Cuisine => ("Kitsa cuisinière", "Ça mijote ! Qu'apportes-tu ?"),
                 Job.Tissage => ("Kitsa tisserande", "Le duvet fait les meilleurs fils."),
                 Job.Memoire => ("Kitsa conteuse", "Nos lanternes se sont perdues autour du village. En rapporterais-tu trois ?"),
-                _ => ("Kitsa bâtisseur", "Le bois de voûte garde bien la lumière."),
+                _ => ("Kitsa bâtisseur", "Le bois de voûte garde bien la lumière. Yshael en a rempli neuf lanternes."),
             };
         Trade(kitsa, title, words, Village.Offers(job, village.People), village.People);
     }
@@ -67,8 +67,8 @@ public sealed partial class Game
         _chest = null;
         _hud.ShowChest(null);
         _hud.ShowOffers($"Échanges · {title}", offers, people);
-        // Un service rendu à un Orune : il montre où dort son dieu.
-        _hud.Traded = who.Species == Species.Orune ? TellShrine : null;
+        // Un service rendu à un habitant : il montre où est le sanctuaire de son peuple.
+        _hud.Traded = people is { } folk ? () => TellShrine(folk) : null;
         _hud.TogglePanel();
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }

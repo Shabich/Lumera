@@ -14,12 +14,21 @@ public sealed class Vitals
     /// <summary>Les parures qu'on porte : la cape et les bottes amortissent les coups.</summary>
     public Gear Gear;
 
+    /// <summary>Le souffle complet, en secondes : « Long souffle » l'allonge.</summary>
+    public double MaxAir => Breath * (1 + 0.5 * Gear.Breath);
+
+    /// <summary>« Sève douce » : un coup porté rend un peu de vie.</summary>
+    public void Heal(double amount)
+    {
+        if (!Dead) Health = Math.Min(Max, Health + amount);
+    }
+
     public void Update(double dt, bool running, bool headUnderwater, bool sharedAir = false)
     {
         // Le ventre se vide en une vingtaine de minutes, plus vite en courant.
         Food = Math.Max(0, Food - dt * Max / (running ? 600 : 1500));
         // L'orque partage son air : on tient huit fois plus longtemps.
-        Air = headUnderwater ? Math.Max(0, Air - dt / (sharedAir ? 8 : 1)) : Math.Min(Breath, Air + dt * 4);
+        Air = Math.Min(MaxAir, headUnderwater ? Math.Max(0, Air - dt / (sharedAir ? 8 : 1)) : Air + dt * 4);
         if (Venom > 0) { Venom -= dt; Hurt(dt * 0.8); }
         if (Air <= 0) Health -= dt * 2;
         else if (Food <= 0) Health = Math.Max(Math.Min(Health, 1), Health - dt * 0.25); // la faim seule ne tue pas
@@ -27,7 +36,7 @@ public sealed class Vitals
     }
 
     /// <summary>En créatif : ni faim, ni blessure, ni noyade.</summary>
-    public void Refill() => (Health, Food, Air) = (Max, Max, Breath);
+    public void Refill() => (Health, Food, Air) = (Max, Max, MaxAir);
 
     /// <summary>Choc à l'atterrissage, selon la vitesse de chute.</summary>
     public void Land(double speed)
@@ -75,7 +84,7 @@ public sealed class Vitals
         Venom = Math.Max(Venom, venom);
     }
 
-    public void Revive() => (Health, Food, Air, Venom) = (Max, Math.Max(Food, 10), Breath, 0);
+    public void Revive() => (Health, Food, Air, Venom) = (Max, Math.Max(Food, 10), MaxAir, 0);
 
     public VitalsState Save() => new(Health, Food);
 

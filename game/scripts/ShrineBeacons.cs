@@ -59,7 +59,7 @@ public sealed partial class ShrineBeacons : Node3D
         foreach (var (radius, force) in ((float, float)[])[(1.4f, 0.95f), (4.5f, 0.45f)])
         {
             var material = new ShaderMaterial { Shader = Column };
-            material.SetShaderParameter("teinte", new Color("ffa832"));
+            material.SetShaderParameter("teinte", new Color(Gods.Of(shrine.God).Color));
             material.SetShaderParameter("force", force);
             material.SetShaderParameter("bas", column.Position.Y);
             material.SetShaderParameter("hauteur", Tall);

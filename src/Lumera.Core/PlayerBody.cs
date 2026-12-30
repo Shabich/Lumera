@@ -53,7 +53,7 @@ public sealed class PlayerBody
     public void Unhook()
     {
         _hook = null;
-        _cradled = _dropping = false;
+        _cradled = _dropping = _sailed = false;
         VelocityY = 0;
     }
 
@@ -61,11 +61,17 @@ public sealed class PlayerBody
     public void Hook(double x, double y, double z) => (_hook, _hooked, _dropping) = ((x, y, z), 0, true);
     /// <summary>Rang de la meilleure cape du sac (0 : aucune).</summary>
     public int Cape;
+    /// <summary>« Grande voile » et « Pas du vent », niveaux 0 à 3.</summary>
+    public int Sail, Leap;
+    private static readonly double[] Jumps = [8.6, 10.2, 11.5, 12.6];
+    /// <summary>On a plané avec la Grande voile depuis le dernier appui : l'atterrissage sera sans mal.</summary>
+    private bool _sailed;
+    public double GlideTime => Gear.GlideTime(Cape) * (1 + 0.5 * Sail);
     public bool Gliding { get; private set; }
     /// <summary>Secondes déjà planées depuis le dernier appui (sol, eau ou monture).</summary>
     private double _glided;
     /// <summary>Ce qui reste du vol plané de la cape, de 1 (plein) à 0 (épuisé).</summary>
-    public double GlideLeft => Cape == 0 ? 1 : Math.Max(0, 1 - _glided / Gear.GlideTime(Cape));
+    public double GlideLeft => Cape == 0 ? 1 : Math.Max(0, 1 - _glided / GlideTime);
     public bool Climbing { get; private set; }
     /// <summary>Rang des meilleures bottes du sac (0 : aucune).</summary>
     public int Boots;
@@ -150,7 +156,7 @@ public sealed class PlayerBody
     public void Land(double y)
     {
         (Y, VelocityY, OnGround) = (y, 0, true);
-        _dropping = _cradled = false;
+        _dropping = _cradled = _sailed = false;
     }
 
     /// <summary>X et Z de l'entrée sont la direction voulue dans le monde.</summary>
@@ -220,7 +226,7 @@ public sealed class PlayerBody
         else
         {
             VelocityY = Math.Max(VelocityY - 28 * dt, -55);
-            if (input.Jump && OnGround && !swimmer) VelocityY = drake ? 11 : Weightless ? 14 : 8.6;
+            if (input.Jump && OnGround && !swimmer) VelocityY = drake ? 11 : Weightless ? 14 : Mount is null ? Jumps[Leap] : Jumps[0];
             if (Weightless) VelocityY = Math.Max(VelocityY, -4);
             if (_cradled) VelocityY = Math.Max(VelocityY, -6);
         }
@@ -234,11 +240,11 @@ public sealed class PlayerBody
         // Voiles du drake ou cape : on plane tant qu'on tient Espace, sans jamais remonter.
         // Le drake plane sans limite ; la cape, seulement un moment.
         var glide = Gear.GlideSpeed;
-        Gliding = (drake || (Mount is null && _glided < Gear.GlideTime(Cape))) && !OnGround && !inWater && !liana && input.Jump && VelocityY < -glide;
+        Gliding = (drake || (Mount is null && _glided < GlideTime)) && !OnGround && !inWater && !liana && input.Jump && VelocityY < -glide;
         if (Gliding)
         {
             VelocityY = -glide;
-            if (!drake) _glided += dt;
+            if (!drake) (_glided, _sailed) = (_glided + dt, _sailed || Sail > 0);
         }
 
         var grounded = OnGround && !flying;
@@ -258,12 +264,12 @@ public sealed class PlayerBody
         {
             OnGround = VelocityY < 0;
             // Une monture amortit la chute.
-            if (OnGround && !inWater && Mount is null && !Weightless && !_dropping && !_cradled) LandingSpeed = -VelocityY;
+            if (OnGround && !inWater && Mount is null && !Weightless && !_dropping && !_cradled && !_sailed) LandingSpeed = -VelocityY;
             VelocityY = 0;
         }
         // Un plafond au ciel : au-delà, la liaison avec un ami serait refusée.
         if (Y > WorldConst.Height + 64) (Y, VelocityY) = (WorldConst.Height + 64, Math.Min(VelocityY, 0));
-        if (OnGround || inWater || Flying) _dropping = _cradled = false;
+        if (OnGround || inWater || Flying) _dropping = _cradled = _sailed = false;
         // Le sol, l'eau ou une monture rendent tout le vol plané.
         if (OnGround || inWater || Flying || Mount is not null) _glided = 0;
     }

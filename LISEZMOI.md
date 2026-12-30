@@ -307,13 +307,22 @@ seul le meilleur de chaque sorte compte.
   du cuir, des plumes, des écailles ou des crocs.
 - Les **plantes-mâchoires** sont géantes : ne t'approche pas de leurs gueules.
 
-## Le sanctuaire de Dorrun et les enchantements
+## Les sanctuaires et les enchantements
 
-Rare et lointain : un géant de pierre endormi, taillé dans une montagne, signalé par une colonne de lumière.
-Les Orunes en parlent et le marquent sur ta carte après un échange. À l'autel, fais un clic droit avec un
-outil ou une arme et laisse une offrande : **Endurance** (il s'use moins vite) ou **Creuse-montagne** (la
-pioche casse la pierre plus vite). Trois niveaux ; le troisième demande une relique qu'on ne trouve pas encore.
-Les sanctuaires des trois autres peuples viendront plus tard.
+Quatre sanctuaires rares, chacun signalé par une colonne de lumière à la couleur de sa divinité. Après un
+échange, un habitant marque sur ta carte le sanctuaire de son peuple. À l'autel, présente un objet et laisse
+une offrande. Trois niveaux, deux enchantements au plus par objet ; le niveau II demande d'avoir échangé avec
+ce peuple, le niveau III une relique qu'on ne trouve pas encore.
+
+| Divinité | Où | Enchantements |
+|---|---|---|
+| Dorrun (Orunes) | hautes vallées | **Endurance** (outils, armes), **Creuse-montagne** (pioche) |
+| Yshael (Kitsas) | jungle | **Butin généreux** (épée), **Main heureuse** (pioche, hache) |
+| Oumé (Nélis) | lacs | **Sève douce** (épée), **Long souffle** (talisman) |
+| Séïl (Aïrans) | îles du ciel | **Pas du vent** (bottes), **Grande voile** (cape) |
+
+Seul le monument de Dorrun est terminé ; les trois autres sont pour l'instant de petites terrasses avec
+leur autel.
 
 ## Commandes
 
@@ -339,7 +348,7 @@ Les sanctuaires des trois autres peuples viendront plus tard.
 ## Ce qui n'est pas encore là
 - Invitations par Epic, changement d'hôte automatique.
 - Boss, créatures légendaires, cinématiques.
-- Les sanctuaires des Kitsas, des Nélis et des Aïrans, et les reliques.
+- Les monuments des Kitsas, des Nélis et des Aïrans, et les reliques.
 
 ## Pour développer
 - Il faut Godot 4.7 version **.NET** et le SDK .NET.

@@ -18,16 +18,18 @@ public sealed partial class AutoCapture : Node
         public int Ship { get; init; }
         /// <summary>--plante=D : une plante-mâchoire à D blocs devant, sur un sol de mousse.</summary>
         public double Plant { get; init; }
-        /// <summary>--sanctuaire=D : à D blocs du sanctuaire de Dorrun, tourné vers lui (négatif : dedans).</summary>
+        /// <summary>--sanctuaire=D : à D blocs d'un sanctuaire, tourné vers lui (négatif : dedans).</summary>
         public double? Shrine { get; init; }
         public float? ShrinePitch { get; init; }
+        /// <summary>--dieu=Dorrun, Yshael, Oume ou Seil : de quelle divinité il s'agit (sanctuaire, vue, autel, offrandes).</summary>
+        public Lumera.Core.God God { get; init; }
         /// <summary>--vue=x,y,z,cap,inclinaison : un point de vue précis autour du sanctuaire.</summary>
         public string? ShrineView { get; init; }
         /// <summary>--plantes=N : en plus, un bosquet de N plantes-mâchoires (pour mesurer).</summary>
         public int Grove { get; init; }
         /// <summary>--armes=1 : remplit la barre d'armes et d'objets.</summary>
         public bool Weapons { get; init; }
-        /// <summary>--autel=1 : ouvre l'autel de Dorrun avec de quoi faire une offrande.</summary>
+        /// <summary>--autel=1 : ouvre l'autel de la divinité (--dieu) avec de quoi faire une offrande.</summary>
         public bool Offering { get; init; }
         /// <summary>--offrandes=1 : met de quoi faire les offrandes dans le sac.</summary>
         public bool Offerings { get; init; }
@@ -53,7 +55,7 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Shrine = map.ContainsKey("sanctuaire") ? Number("sanctuaire", 0) : null, ShrinePitch = map.ContainsKey("pitch") ? (float)Number("pitch", 0) : null, ShrineView = map.GetValueOrDefault("vue"), Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Offering = map.ContainsKey("autel"), Offerings = map.ContainsKey("offrandes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1) };
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Shrine = map.ContainsKey("sanctuaire") ? Number("sanctuaire", 0) : null, ShrinePitch = map.ContainsKey("pitch") ? (float)Number("pitch", 0) : null, ShrineView = map.GetValueOrDefault("vue"), God = Lumera.Core.Gods.Named(map.GetValueOrDefault("dieu") ?? "")?.God ?? Lumera.Core.God.Dorrun, Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Offering = map.ContainsKey("autel"), Offerings = map.ContainsKey("offrandes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1) };
     }
 
     private readonly Game _game;
@@ -93,9 +95,9 @@ public sealed partial class AutoCapture : Node
         if (_options.Mist > 0) _game.GoToMist(_options.Mist);
         if (_options.Lake > 0 && _options.Village == 0) _game.GoToLake(_options.Lake);
         if (_options.Weapons) _game.GiveWeapons();
-        if (_options.Offerings) _game.GiveOfferings();
-        if (_options.Shrine is { } shrine) _game.GoToShrine(shrine, _options.ShrinePitch);
-        if (_options.ShrineView is { } view) _game.LookAtShrine(view);
+        if (_options.Offerings) _game.GiveOfferings(_options.God);
+        if (_options.Shrine is { } shrine) _game.GoToShrine(shrine, _options.ShrinePitch, _options.God);
+        if (_options.ShrineView is { } view) _game.LookAtShrine(view, _options.God);
         if (!visit) return;
         _game.Time = _options.Time;
         _game.Paused = false;
@@ -115,7 +117,7 @@ public sealed partial class AutoCapture : Node
                 _game.TestPlant(_options.Plant, _options.Grove);
                 GD.Print("Plante d'essai posée.");
             }
-            if (_options.Offering) _game.TestShrine();
+            if (_options.Offering) _game.TestShrine(_options.God);
             SetProcess(false);
             return;
         }
@@ -154,7 +156,7 @@ public sealed partial class AutoCapture : Node
                 if (_options.Map) _game.ToggleMap();
                 if (_options.Chest) _game.OpenTestChest();
                 if (_options.Inventory) _game.ShowTestInventory();
-                if (_options.Offering) _game.TestShrine();
+                if (_options.Offering) _game.TestShrine(_options.God);
             }
             else if (_elapsed > 90) Fail("le monde n'est pas affiché après 90 s");
             return;

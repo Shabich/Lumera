@@ -25,6 +25,25 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
         return new(cape, boots, talisman);
     }
 
+    /// <summary>« Long souffle » (talisman), « Pas du vent » (bottes) et « Grande voile » (cape) : niveaux 0 à 3.</summary>
+    public int Breath { get; init; }
+    public int Leap { get; init; }
+    public int Sail { get; init; }
+
+    /// <summary>
+    /// Les parures d'un sac : le meilleur rang de chaque sorte, et le meilleur enchantement possédé dans
+    /// cette sorte, même s'il est porté par une autre parure que la mieux classée.
+    /// </summary>
+    public static Gear Of(IEnumerable<Stack?> slots)
+    {
+        var owned = slots.OfType<Stack>().ToList();
+        int Best(Enchantment e) => owned.Where(s => Enchants.Fits(s.Item, e)).Select(s => Enchants.Level(s.Enchant, e)).DefaultIfEmpty().Max();
+        return Of(owned.Select(s => s.Item)) with
+        {
+            Breath = Best(Enchantment.LongSouffle), Leap = Best(Enchantment.PasDuVent), Sail = Best(Enchantment.GrandeVoile),
+        };
+    }
+
     private static int RankIn(IReadOnlyList<int> family, int item)
     {
         for (var i = 0; i < family.Count; i++)

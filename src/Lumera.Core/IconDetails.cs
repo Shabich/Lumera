@@ -528,6 +528,31 @@ public static partial class Textures
                 Board(17, 8, 29, 18);
                 s.Fill((x, y) => x >= 17 && x < 29 && y >= 5 && y < 8, (_, _) => Tone(WoodLight, 1.22f));
                 break;
+            case Tile.ReliqueYshael:
+                // Une lanterne à oreilles de renard, sa flamme rose.
+                s.Polygon([(8, 11), (8, 2), (14, 9)], (x, _) => x < 10 ? 0xE86A38 : 0xFF8A50);
+                s.Polygon([(24, 11), (24, 2), (18, 9)], (x, _) => x > 22 ? 0xE86A38 : 0xFF8A50);
+                s.Ball(16, 18, 10, 10, 0x8A3A2A);
+                s.Ball(16, 18, 7, 7.5f, 0xFF5A9C, true);
+                s.Ball(16, 19, 3.5f, 4, 0xFFF0C0, true);
+                s.Bar(10, 28, 22, 28, 3, 0x5A3020);
+                s.Bar(16, 29, 16, 31, 2, 0xE8B45A);
+                break;
+            case Tile.ReliqueOume:
+                // Une perle d'eau dans sa coquille.
+                s.Polygon([(4, 19), (10, 30), (22, 30), (28, 19), (16, 24)], (x, y) => x % 4 == 0 ? 0x8A9AC0 : y > 26 ? 0xA8B8D8 : 0xD0DCF0);
+                s.Ball(16, 14, 9.5f, 9.5f, 0x2A8AE8, true);
+                s.Ball(16, 14, 6, 6, 0x58C8FF, true);
+                s.Ball(13, 11, 2.4f, 2.4f, 0xF0FCFF, true);
+                break;
+            case Tile.ReliqueSeil:
+                // Une grande plume claire sur un anneau de pierre.
+                s.Polygon([(27, 2), (28, 12), (21, 22), (11, 26), (11, 18), (18, 7)],
+                    (x, y) => (x + y) % 5 == 0 ? 0x58C8B0 : x + y < 30 ? 0xF4FFF8 : 0xC8FFE4, true);
+                s.Bar(6, 30, 24, 8, 1.6f, 0x6A8A80);
+                s.Ball(8, 28, 4, 4, 0x58C8B0, true);
+                s.Ball(8, 28, 1.8f, 1.8f, 0xF4FFF8, true);
+                break;
             case Tile.IconeTable:
                 Board(6, 13, 10, 29); Board(22, 13, 26, 29);
                 Board(2, 9, 30, 13);

@@ -150,13 +150,15 @@ public sealed partial class Wildlife
             : Preys[s].Drops;
 
     /// <summary>Tire le butin au sort : chaque ligne a sa chance, puis sa quantité.</summary>
-    public static (int Item, int Count)[] Roll(Species s, Random dice)
+    public static (int Item, int Count)[] Roll(Species s, Random dice, int looting = 0)
     {
         var won = new List<(int Item, int Count)>();
         foreach (var loot in Table(s))
         {
-            if (dice.NextDouble() >= loot.Chance) continue;
+            // « Butin généreux » : plus de chances, et jusqu'à « looting » objets de plus.
+            if (dice.NextDouble() >= loot.Chance * (1 + 0.2 * looting)) continue;
             var count = dice.Next(loot.Min, loot.Max + 1);
+            if (looting > 0) count += dice.Next(looting + 1);
             var same = won.FindIndex(w => w.Item == loot.Item);
             if (same < 0) won.Add((loot.Item, count));
             else won[same] = (loot.Item, won[same].Count + count);

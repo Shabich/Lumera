@@ -164,7 +164,7 @@ public sealed class World
         for (var pass = 0; pass < 2; pass++)
         for (var i = 0; i < slots.Length && left > 0; i++)
         {
-            if (pass == 0 ? slots[i]?.Item != item : slots[i] is not null) continue;
+            if (pass == 0 ? slots[i]?.Item != item || slots[i]!.Enchant != 0 || enchant != 0 : slots[i] is not null) continue;
             var put = Math.Min(left, max - (slots[i]?.Count ?? 0));
             if (put <= 0) continue;
             slots[i] = slots[i] is { } there ? there with { Count = there.Count + put } : new Stack(item, put, wear, enchant);

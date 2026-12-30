@@ -34,7 +34,7 @@ public static class Items
     public const int CapeLunargent = 1036, CapeCristal = 1037, CapeCarmine = 1038, BottesCuir = 1039, BottesLunargent = 1040,
         BottesCarmine = 1041, TalismanCuir = 1042, TalismanLunargent = 1043, TalismanAmbre = 1044;
     /// <summary>L'offrande du plus haut niveau d'enchantement ; ses gardiens viendront plus tard.</summary>
-    public const int ReliqueDorrun = 1045;
+    public const int ReliqueDorrun = 1045, ReliqueYshael = 1046, ReliqueOume = 1047, ReliqueSeil = 1048;
 
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
@@ -43,7 +43,7 @@ public static class Items
         var items = Blocks.List
             .Where(b => b.Id == b.Item && b.Id is not (Block.Air or Block.Eau or Block.CoeurDuMonde or Block.Labour or Block.LabourHumide or
                 Block.BleSauvage or Block.Pousse or Block.BleJeune or Block.BleMur or Block.PorteOuverte or
-                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.AutelDorrun or Block.Lueur or Block.LanternePendante or Block.RonceBraise or Block.Lave or Block.LanterneEteinte))
+                Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest or Block.Autel or Block.AutelDorrun or Block.AutelYshael or Block.AutelOume or Block.AutelSeil or Block.Lueur or Block.LanternePendante or Block.RonceBraise or Block.Lave or Block.LanterneEteinte))
             .Select(b => new ItemInfo((int)b.Id, b.Name, b.Role, b.Id switch
             {
                 Block.Dalle => Tile.IconeDalle,
@@ -97,6 +97,9 @@ public static class Items
             new(Ecailles, "Écaille", "Laissée par les reptiles et les poissons.", Tile.Ecailles),
             new(Croc, "Croc", "Une dent ou une corne, trophée de chasse.", Tile.Croc),
             new(ReliqueDorrun, "Relique de Dorrun", "Une tête de pierre qui dort depuis toujours. Offrande pour un enchantement de niveau III.", Tile.ReliqueDorrun, 16),
+            new(ReliqueYshael, "Relique d'Yshael", "Une petite lanterne à queue de renard. Offrande pour un enchantement de niveau III.", Tile.ReliqueYshael, 16),
+            new(ReliqueOume, "Relique d'Oumé", "Une perle qui garde l'eau calme. Offrande pour un enchantement de niveau III.", Tile.ReliqueOume, 16),
+            new(ReliqueSeil, "Relique de Séïl", "Une plume qui ne retombe jamais. Offrande pour un enchantement de niveau III.", Tile.ReliqueSeil, 16),
             new(Cape, "Cape de veilleur", "Commun. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 4 secondes ; les coups font 5 % moins mal.", Tile.Cape, 1),
             new(CapeLunargent, "Cape de lunargent", "Peu commun. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 8 secondes ; les coups font 10 % moins mal.", Tile.CapeLunargent, 1),
             new(CapeCristal, "Cape de cristal", "Rare. Dans ton sac : tiens Espace en tombant pour planer jusqu'à 15 secondes ; les coups font 15 % moins mal.", Tile.CapeCristal, 1),
@@ -146,6 +149,10 @@ public static class Items
         // « Creuse-montagne » : sur ce qui se creuse à la pioche.
         return tool == ToolKind.Pickaxe && tier > 0 ? seconds / Enchants.MiningSpeed(enchant) : seconds;
     }
+
+    /// <summary>L'outil en main est-il celui qui convient à ce bloc (pioche sur la pierre, hache sur le bois) ?</summary>
+    public static bool UsesTool(Block block, int heldItem) =>
+        All.GetValueOrDefault(heldItem) is { Tool: ToolKind.Pickaxe or ToolKind.Axe } held && Mining(block).Tool == held.Tool;
 
     /// <summary>Ce que l'on récupère en cassant ce bloc avec cet objet en main.</summary>
     public static (int Item, int Count)[] Drops(Block block, int heldItem)
