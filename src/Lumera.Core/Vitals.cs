@@ -36,6 +36,14 @@ public sealed class Vitals
     }
 
     /// <summary>En créatif : ni faim, ni blessure, ni noyade.</summary>
+    /// <summary>Une part de gâteau ; faux si l'on n'a plus faim.</summary>
+    public bool Bite()
+    {
+        if (Food > Max - 1) return false;
+        Food = Math.Min(Max, Food + 3);
+        return true;
+    }
+
     public void Refill() => (Health, Food, Air) = (Max, Max, MaxAir);
 
     /// <summary>Choc à l'atterrissage, selon la vitesse de chute.</summary>
@@ -60,7 +68,15 @@ public sealed class Vitals
             (Food, Health) = (Math.Min(Max, Food + 12), Math.Min(Max, Health + 4));
             return true;
         }
-        var value = item switch { Items.Baie => 3, Items.Galette => 9, Items.Nectar => 2, Items.PoissonGrille => 8, Items.ViandeCrue => 2, Items.ViandeCuite => 8, _ => 0 };
+        if (item is Items.Confiture or Items.Soupe)
+        {
+            if (Food > Max - 1 && Health > Max - 1) return false;
+            var (food, health) = item == Items.Soupe ? (11, 5) : (6, 2);
+            (Food, Health) = (Math.Min(Max, Food + food), Math.Min(Max, Health + health));
+            return true;
+        }
+        var value = item switch { Items.Baie => 3, Items.Galette => 9, Items.Nectar => 2, Items.PoissonGrille => 8, Items.ViandeCrue => 2, Items.ViandeCuite => 8,
+            Items.Pain => 7, Items.Brochette => 12, _ => 0 };
         if (value == 0 || Food > Max - 1) return false;
         Food = Math.Min(Max, Food + value);
         return true;

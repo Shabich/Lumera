@@ -277,11 +277,13 @@ public sealed partial class InventoryPanel : Control
     private void BuildWearer()
     {
         _wearer.AddThemeConstantOverride("separation", 8);
-        var worn = new VBoxContainer { SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        worn.AddThemeConstantOverride("separation", 4);
+        var worn = new GridContainer { Columns = 2, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        worn.AddThemeConstantOverride("h_separation", 4);
+        worn.AddThemeConstantOverride("v_separation", 4);
         _wearer.AddChild(worn);
         // Seulement pour voir : ces objets agissent dès qu'ils sont dans le sac.
-        foreach (var family in Gear.Families)
+        // L'armure à gauche, les parures à droite.
+        foreach (var family in Gear.Armors.Zip(Gear.Families, (armor, finery) => new[] { armor, finery }).SelectMany(pair => pair))
         {
             var cell = new SlotButton { Grey = true };
             worn.AddChild(cell);

@@ -8,7 +8,7 @@ public readonly record struct RayHit(BlockPos Block, BlockPos Previous, float Di
 public static class Raycast
 {
     /// <summary>Premier bloc visé (hors air et eau), et la case vide juste avant lui.</summary>
-    public static RayHit? Cast(Func<BlockPos, Block?> blockAt, Vector3 origin, Vector3 direction, float maxDistance)
+    public static RayHit? Cast(Func<BlockPos, Block?> blockAt, Vector3 origin, Vector3 direction, float maxDistance, bool water = false)
     {
         var d = Vector3.Normalize(direction);
         int x = (int)MathF.Floor(origin.X), y = (int)MathF.Floor(origin.Y), z = (int)MathF.Floor(origin.Z);
@@ -23,7 +23,7 @@ public static class Raycast
         {
             var pos = new BlockPos(x, y, z);
             var b = blockAt(pos);
-            if (b is not (null or Block.Air or Block.Eau)) return new RayHit(pos, previous, t);
+            if (b is not (null or Block.Air or Block.Eau) || water && b == Block.Eau) return new RayHit(pos, previous, t);
             previous = pos;
             if (tx <= ty && tx <= tz) { x += sx; t = tx; tx += Step(d.X); }
             else if (ty <= tz) { y += sy; t = ty; ty += Step(d.Y); }

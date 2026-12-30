@@ -11,18 +11,35 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
     public static readonly IReadOnlyList<int> Capes = [Items.Cape, Items.CapeLunargent, Items.CapeCristal, Items.CapeCarmine];
     public static readonly IReadOnlyList<int> Bootses = [Items.BottesCuir, Items.BottesLunargent, Items.Bottes, Items.BottesCarmine];
     public static readonly IReadOnlyList<int> Talismans = [Items.TalismanCuir, Items.TalismanLunargent, Items.TalismanAmbre, Items.Talisman];
+    /// <summary>Les pièces d'armure : trois rangs (cuir, lunargent, écaille).</summary>
+    public static readonly IReadOnlyList<int> Helmets = [Items.CasqueCuir, Items.CasqueLunargent, Items.CasqueEcaille];
+    public static readonly IReadOnlyList<int> Chestplates = [Items.PlastronCuir, Items.PlastronLunargent, Items.PlastronEcaille];
+    public static readonly IReadOnlyList<int> Leggings = [Items.JambieresCuir, Items.JambieresLunargent, Items.JambieresEcaille];
     public static readonly IReadOnlyList<IReadOnlyList<int>> Families = [Capes, Bootses, Talismans];
+    public static readonly IReadOnlyList<IReadOnlyList<int>> Armors = [Helmets, Chestplates, Leggings];
+
+    public int Helmet { get; init; }
+    public int Chest { get; init; }
+    public int Legs { get; init; }
 
     public static Gear Of(IEnumerable<int> items)
     {
         int cape = 0, boots = 0, talisman = 0;
+        items = items as ICollection<int> ?? [.. items];
         foreach (var item in items)
         {
             cape = Math.Max(cape, RankIn(Capes, item));
             boots = Math.Max(boots, RankIn(Bootses, item));
             talisman = Math.Max(talisman, RankIn(Talismans, item));
         }
-        return new(cape, boots, talisman);
+        int helmet = 0, chest = 0, legs = 0;
+        foreach (var item in items)
+        {
+            helmet = Math.Max(helmet, RankIn(Helmets, item));
+            chest = Math.Max(chest, RankIn(Chestplates, item));
+            legs = Math.Max(legs, RankIn(Leggings, item));
+        }
+        return new(cape, boots, talisman) { Helmet = helmet, Chest = chest, Legs = legs };
     }
 
     /// <summary>« Long souffle » (talisman), « Pas du vent » (bottes) et « Grande voile » (cape) : niveaux 0 à 3.</summary>
@@ -77,7 +94,12 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
     /// Part des dégâts arrêtée par la cape et les bottes (coups, morsures, lave, chutes, venin).
     /// Les deux se multiplient : chacune agit sur ce que l'autre a laissé passer.
     /// </summary>
-    public double Armor => 1 - (1 - CapeArmors[Cape]) * (1 - BootsArmors[Boots]);
+    public double Armor => 1 - (1 - CapeArmors[Cape]) * (1 - BootsArmors[Boots])
+        * (1 - HelmetArmors[Helmet]) * (1 - ChestArmors[Chest]) * (1 - LegArmors[Legs]);
+
+    private static readonly double[] HelmetArmors = [0, 0.04, 0.07, 0.10];
+    private static readonly double[] ChestArmors = [0, 0.08, 0.14, 0.20];
+    private static readonly double[] LegArmors = [0, 0.06, 0.10, 0.14];
 
     // ----- Talisman : il brille autour de soi ; le dernier protège aussi de la lave. -----
     private static readonly float[] Lights = [0, 6, 9, 12, 16];

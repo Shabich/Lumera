@@ -33,6 +33,8 @@ public enum Msg : byte
     Chat,        // invité → hôte : un texte ; hôte → invité : numéro, nom et texte
     Fainted,     // invité → hôte : je me suis évanoui
     Struck,      // hôte → invité : un coup a porté sur une créature (recul, ou mort)
+    Sign,        // dans les deux sens : le texte d'un panneau
+    Tend,        // invité → hôte : de la rosée de croissance à cet endroit
 }
 
 public static class Protocol

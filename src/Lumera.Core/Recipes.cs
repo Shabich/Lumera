@@ -6,7 +6,79 @@ public sealed record Recipe(int Result, int Count, (int Item, int Count)[] Needs
 
 public static class Recipes
 {
-    public static readonly IReadOnlyList<Recipe> List = [.. Basics(), .. Kit.Recipes()];
+    public static readonly IReadOnlyList<Recipe> List = [.. Basics(), .. Essential(), .. Kit.Recipes()];
+
+    private static IEnumerable<Recipe> Essential()
+    {
+        const Station Bench = Station.Workbench;
+        const int Lunargent = (int)Block.Lunargent, Planches = (int)Block.Planches, Pierre = (int)Block.Pierre;
+        Recipe R(int result, int count, Station station, params (int, int)[] needs) => new(result, count, needs, station);
+
+        yield return R((int)Block.Torche, 4, Station.Hand, ((int)Block.AmbreBraise, 1), (Items.Baton, 1));
+        yield return R(Items.Seau, 1, Bench, (Lunargent, 2));
+        yield return R(Items.Boussole, 1, Bench, (Lunargent, 1), (Pierre, 4));
+        yield return R(Items.Horloge, 1, Bench, (Lunargent, 1), ((int)Block.AmbreBraise, 2));
+        yield return R(Items.LongueVue, 1, Bench, (Lunargent, 2), ((int)Block.Verre, 1));
+        yield return R(Items.Cisailles, 1, Bench, (Lunargent, 1), (Pierre, 2));
+        yield return R(Items.CanneAPeche, 1, Bench, (Items.Baton, 3), ((int)Block.Roseau, 2));
+        yield return R(Items.CanneAPeche, 1, Bench, (Items.Baton, 3), ((int)Block.Liane, 2));
+        yield return R(Items.PelleBois, 1, Bench, (Planches, 1), (Items.Baton, 2));
+        yield return R(Items.PellePierre, 1, Bench, (Pierre, 1), (Items.Baton, 2));
+        yield return R(Items.PelleLunargent, 1, Bench, (Lunargent, 1), (Items.Baton, 2));
+        yield return R(Items.Rosee, 4, Station.Hand, ((int)Block.OsFossile, 1));
+        yield return R(Items.Rosee, 3, Station.Hand, (Items.Croc, 1));
+        yield return R(Items.Briquet, 1, Bench, (Lunargent, 1), (Pierre, 1), ((int)Block.AmbreBraise, 1));
+        yield return R((int)Block.FeuDeCamp, 1, Bench, ((int)Block.Tronc, 3), (Items.Baton, 3));
+        yield return R((int)Block.Echafaudage, 6, Bench, (Items.Baton, 6), ((int)Block.Roseau, 1));
+        yield return R((int)Block.Echafaudage, 6, Bench, (Items.Baton, 6), ((int)Block.Liane, 1));
+        yield return R((int)Block.Tonneau, 1, Bench, (Planches, 6), ((int)Block.Dalle, 2));
+        yield return R((int)Block.Panneau, 3, Bench, (Planches, 6), (Items.Baton, 1));
+        yield return R((int)Block.Cadre, 2, Bench, (Items.Baton, 8), (Items.Cuir, 1));
+        yield return R((int)Essentials.Painting(0, 0), 1, Bench, (Items.Baton, 6), (Items.Duvet, 2));
+        yield return R((int)Block.Gateau, 1, Bench, (Items.Ble, 3), (Items.Baie, 2), (Items.Nectar, 1));
+        yield return R(Items.Pain, 1, Station.Furnace, (Items.Ble, 3));
+        yield return R(Items.Confiture, 1, Station.Furnace, (Items.Baie, 4), (Items.Nectar, 1));
+        yield return R(Items.Brochette, 1, Bench, (Items.ViandeCuite, 1), (Items.Baie, 1), (Items.Baton, 1));
+        yield return R(Items.Soupe, 1, Station.Furnace, (Items.Poisson, 1), ((int)Block.ChampignonPhare, 1));
+        // De quoi clôturer et grimper dès le début, avec le bois et la pierre des prés.
+        yield return R((int)Kit.Find(0, "Clôture").First, 4, Bench, (Planches, 4), (Items.Baton, 2));
+        yield return R((int)Kit.Find(0, "Portillon").First, 1, Bench, (Planches, 2), (Items.Baton, 4));
+        yield return R((int)Kit.Find(0, "Échelle").First, 4, Bench, (Items.Baton, 7));
+
+        (int Helmet, int Chest, int Legs, (int, int) Stuff)[] armors =
+        [
+            (Items.CasqueCuir, Items.PlastronCuir, Items.JambieresCuir, (Items.Cuir, 1)),
+            (Items.CasqueLunargent, Items.PlastronLunargent, Items.JambieresLunargent, (Lunargent, 1)),
+            (Items.CasqueEcaille, Items.PlastronEcaille, Items.JambieresEcaille, (Items.Ecailles, 2)),
+        ];
+        foreach (var (helmet, chest, legs, (stuff, unit)) in armors)
+        {
+            (int, int)[] heart = helmet == Items.CasqueEcaille ? [(Items.Ecaille, 1)] : [];
+            yield return new(helmet, 1, [(stuff, 4 * unit)], Bench);
+            yield return new(chest, 1, [(stuff, 7 * unit), .. heart], Bench);
+            yield return new(legs, 1, [(stuff, 6 * unit)], Bench);
+        }
+
+        // Les couleurs : une plante ou une roche donne le pigment, puis on teint.
+        int[] sources =
+        [
+            (int)Block.Coquillage, (int)Block.RocheBrume, (int)Block.Basalte, (int)Block.CorailBraise, (int)Block.SableAmbre, Items.Ble,
+            (int)Block.HerbeHaute, (int)Block.HerbeMarine, (int)Block.FleurAzur, (int)Block.Mycene, (int)Block.Clochette, (int)Block.FeuillageRose,
+        ];
+        for (var c = 0; c < Essentials.Colors; c++)
+        {
+            var pigment = Items.Pigment + c;
+            yield return R(pigment, 4, Station.Hand, (sources[c], 1));
+            yield return R((int)Essentials.Plaster(c), 8, Bench, (Pierre, 8), (pigment, 1));
+            yield return R((int)Essentials.Wool(c), 4, Bench, (Items.Duvet, 2), (pigment, 1));
+            yield return R((int)Essentials.StainedGlass(c), 8, Bench, ((int)Block.Verre, 8), (pigment, 1));
+            yield return R((int)Essentials.PlasterSlab(c), 6, Bench, ((int)Essentials.Plaster(c), 3));
+            yield return R((int)Essentials.PlasterStair(c), 4, Bench, ((int)Essentials.Plaster(c), 6));
+            yield return R((int)Essentials.Carpet(c), 3, Bench, ((int)Essentials.Wool(c), 2));
+        }
+        // Le premier pigment a d'autres sources : la clarté des fleurs-étoiles.
+        yield return R(Items.Pigment, 4, Station.Hand, ((int)Block.FleurEtoile, 1));
+    }
 
     private static Recipe[] Basics() =>
     [

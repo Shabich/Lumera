@@ -17,6 +17,7 @@ public static class HeldModel
     [
         Items.Baton, Items.PiocheBois, Items.PiochePierre, Items.PiocheLunargent, Items.HacheBois, Items.HachePierre,
         Items.Houe, Items.Filet, Items.Flute, Items.Grappin, Items.EpeeBois, Items.EpeePierre, Items.EpeeLunargent,
+        Items.PelleBois, Items.PellePierre, Items.PelleLunargent, Items.CanneAPeche, (int)Block.Torche,
     ];
 
     /// <param name="others">Vrai pour la main d'un autre joueur, à l'échelle de son personnage.</param>
@@ -58,7 +59,8 @@ public static class HeldModel
 
     private static (Mesh, Grip, float, Vector3, Vector3) Make(int item, BlockMaterials materials, StandardMaterial3D paint)
     {
-        if (Items.AsBlock(item) is { } block && Blocks.Get(block).Shape is not (Shape.Cross or Shape.None or Shape.Liquid))
+        // La torche se tient comme un outil, à partir de son dessin : son volume serait trop fin.
+        if (Items.AsBlock(item) is { } block && block != Block.Torche && Blocks.Get(block).Shape is not (Shape.Cross or Shape.None or Shape.Liquid))
         {
             var alone = new SectionSnapshot();
             alone[0, 0, 0] = block;

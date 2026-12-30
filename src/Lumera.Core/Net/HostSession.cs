@@ -202,6 +202,27 @@ public sealed class HostSession : Session
             case Msg.Open or Msg.Deposit or Msg.Take:
                 ChestRequest(guest, type, r);
                 break;
+            case Msg.Sign:
+                var board = r.ReadPos();
+                var written = r.ReadString();
+                if (Reaches(guest, board) && _world.SetSign(board, written))
+                {
+                    OnBlock(board);
+                    PublishSign(board);
+                }
+                break;
+            case Msg.Tend:
+                var bed = r.ReadPos();
+                if (!Reaches(guest, bed)) break;
+                if (Growth.Fertilize(_world, bed, _random) is { } tended)
+                    foreach (var spot in tended)
+                    {
+                        OnBlock(spot);
+                        Publish(spot);
+                    }
+                // Rien à faire pousser ici : la rosée lui revient.
+                else guest.Link.Send(GiveMessage(Items.Rosee, 1));
+                break;
             case Msg.Farm:
                 Farm?.Merge(r.ReadFarm());
                 ShareFarm();
@@ -460,6 +481,36 @@ public sealed class HostSession : Session
         w.Write(v.Y);
         w.Write(v.Z);
     });
+
+    private readonly Random _random = new();
+
+    private bool Reaches(Guest guest, BlockPos p)
+    {
+        var player = guest.Player!;
+        double dx = p.X + 0.5 - player.X, dy = p.Y + 0.5 - (player.Y + PlayerBody.EyeHeight), dz = p.Z + 0.5 - player.Z;
+        return dx * dx + dy * dy + dz * dz <= Reach * Reach && !guest.Wanted.Contains(p.Chunk);
+    }
+
+    /// <summary>L'hôte a écrit sur un panneau (ou accepté le texte d'un invité).</summary>
+    public void PublishSign(BlockPos p)
+    {
+        if (_world.SignAt(p) is not { } text) return;
+        _world.TryGet(p.Chunk, out var chunk);
+        var previous = _dates.GetValueOrDefault(p.Chunk);
+        var date = chunk.ModifiedUtcMs;
+        _dates[p.Chunk] = date;
+        var message = Protocol.Build(Msg.Sign, w => { w.Write(p); w.Write(text); w.Write(date); });
+        foreach (var guest in _guests)
+        {
+            if (guest.Player is null || !guest.ManifestDone) continue;
+            var has = guest.Has.GetValueOrDefault(p.Chunk);
+            if ((has == previous || has == date) && Near(guest.Player, p.Chunk))
+            {
+                guest.Link.Send(message);
+                guest.Has[p.Chunk] = date;
+            }
+        }
+    }
 
     private void Edit(Guest guest, BlockPos p, Block wanted)
     {
