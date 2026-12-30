@@ -124,6 +124,27 @@ public sealed class NetTests : IDisposable
     }
 
     [Fact]
+    public async Task LInviteApprendLeCoupEtOublieLaMorte()
+    {
+        var client = await ClientSession.ConnectAsync("127.0.0.1", _host.Port, "ABCD2345", "Brume");
+        _clients.Add(client);
+        Until(() => client.Welcome is not null);
+        client.Attach(new World(Seed));
+        client.LocalMove(0, 300, 0, 0);
+        Until(() => _host.Others.Count == 1 && _host.Others.Values.First().Y == 300);
+        // Une bête qui riposte se dessine chez l'invité sans couper la liaison.
+        var golem = new Creature { Id = 9, Species = Species.Golem, X = 3, Y = 300, Z = 4, Anim = Anim.Riposte };
+        _host.ShareCreatures([golem]);
+        Until(() => client.Wild.Count == 1);
+        var blow = new Blow(9, Species.Golem, 3, 300, 4, 1, 0.5f, -0.5f, true, false, 0);
+        _host.ShareBlows([blow]);
+        Until(() => client.Blows.Count == 1);
+        Assert.Equal(blow, client.Blows[0]);
+        Assert.Empty(client.Wild);
+        Assert.Null(client.Ended);
+    }
+
+    [Fact]
     public async Task LInviteRecupereSonBleSiLAnimalNEnVeutPasEtPartageLElevage()
     {
         _host.Farm = new Livestock();

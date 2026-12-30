@@ -642,6 +642,27 @@ public sealed class HostSession : Session
         Broadcast(MoveMessage(0, x, y, z, yaw, Held, Mounting));
     }
 
+    /// <summary>Raconte à ceux qui sont près les coups qui ont porté : à envoyer avant la liste des animaux.</summary>
+    public void ShareBlows(IReadOnlyList<Blow> blows)
+    {
+        foreach (var blow in blows)
+        foreach (var guest in _guests)
+        {
+            if (guest.Player is not { } player) continue;
+            var far = blow.Species is Species.Baleine or Species.Dragon ? 190 : 72;
+            if (blow.By != player.Id && (Math.Abs(blow.X - player.X) >= far || Math.Abs(blow.Z - player.Z) >= far)) continue;
+            guest.Link.Send(Protocol.Build(Msg.Struck, w =>
+            {
+                w.Write(blow.Id);
+                w.Write((byte)blow.Species);
+                foreach (var value in (ReadOnlySpan<float>)[blow.X, blow.Y, blow.Z, blow.Yaw, blow.Dx, blow.Dz]) w.Write(value);
+                w.Write(blow.Died);
+                w.Write(blow.Young);
+                w.Write(blow.By);
+            }));
+        }
+    }
+
     /// <summary>Envoie à chacun les animaux qui l'entourent.</summary>
     public void ShareCreatures(IReadOnlyList<Creature> creatures)
     {

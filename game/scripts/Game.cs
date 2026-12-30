@@ -579,6 +579,8 @@ public sealed partial class Game : Node3D
                 players.AddRange(Session.Others.Values.Select(o => new Presence(o.Id, o.X, o.Y, o.Z, o.Held)));
             _wildlife.Update(_world, players, night, delta);
         }
+        // Avant la liste des animaux : une morte doit être racontée avant de disparaître.
+        ShowBlows();
         if (Session is HostSession host && (_sinceShare += delta) >= 0.1)
         {
             _sinceShare = 0;
@@ -605,13 +607,11 @@ public sealed partial class Game : Node3D
         }
         foreach (var id in _animals.Keys.Where(id => !seen.Contains(id)).ToArray())
         {
-            // Disparue juste après un de nos coups : elle est vaincue.
-            if (_struckAt.TryGetValue(id, out var when) && System.Environment.TickCount64 - when < 1500) Perish(_animals[id]);
-            _struckAt.Remove(id);
             _animals[id].QueueFree();
             _animals.Remove(id);
         }
         foreach (var (view, anim) in _zoo) view.Animate(anim, delta);
+        UpdateCorpses(Paused && Session is null && !_filming ? 0 : delta);
     }
 
     public int AnimalCount => _animals.Count;
@@ -624,7 +624,7 @@ public sealed partial class Game : Node3D
         // Un peu large : la baleine est grande, et l'invité la voit avec un léger retard.
         var reach = held == Wildlife.TameGesture ? 80 : 11;
         if (c is null || Math.Abs(c.X - player.X) > reach || Math.Abs(c.Z - player.Z) > reach) return new(false, 0, 0, "Elle s'est éloignée.", Refund: true);
-        return _wildlife.Interact(creatureId, held);
+        return _wildlife.Interact(creatureId, held, new(player.Id, player.X, player.Y, player.Z, held));
     }
 
     /// <summary>L'animal visé, s'il est devant le bloc visé.</summary>
@@ -690,7 +690,7 @@ public sealed partial class Game : Node3D
             return;
         }
         var netted = held == Items.Filet && creature.Species == Species.Carpe;
-        var result = _wildlife.Interact(creature.Id, held);
+        var result = _wildlife.Interact(creature.Id, held, Myself);
         if (result.Consumed) TakeOne();
         if (netted && result.Item == Items.Poisson) WearHeld();
         Gather(result);
@@ -961,7 +961,7 @@ public sealed partial class Game : Node3D
             if (Durability.Strikes(Held)) WearHeld();
             return;
         }
-        var result = _wildlife.Interact(monster.Id, Wildlife.Strike(Held, Looting));
+        var result = _wildlife.Interact(monster.Id, Wildlife.Strike(Held, Looting), Myself);
         Sap();
         if (Durability.Strikes(Held)) WearHeld();
         Gather(result);

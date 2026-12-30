@@ -84,10 +84,10 @@ public sealed partial class CreatureView : Node3D
         CullMode = BaseMaterial3D.CullModeEnum.Disabled,
     };
 
-    /// <summary>Un coup reçu : elle rougit et recule dans cette direction (du monde).</summary>
+    /// <summary>Un coup reçu : elle rougit, sursaute et se couche un instant dans cette direction (du monde).</summary>
     public void Struck(Vector3 away)
     {
-        _away = away.Rotated(Vector3.Up, -Rotation.Y) / Scale.X;
+        _away = away.Rotated(Vector3.Up, -Rotation.Y);
         _struck = 0;
         Tint(Red);
     }
@@ -108,13 +108,35 @@ public sealed partial class CreatureView : Node3D
             part.MaterialOverlay = overlay;
     }
 
+    /// <summary>
+    /// Morte : la posture de chute, les membres qui se relâchent, puis le corps qui devient transparent.
+    /// </summary>
+    public void Die(Corpse pose, double delta)
+    {
+        _struck += delta;
+        if (_struck > 0.25) Tint(null);
+        _recoil.Position = new Vector3(pose.Side, pose.Lift, 0);
+        _recoil.Rotation = new Vector3(pose.Pitch, 0, pose.Roll);
+        _recoil.Scale = Vector3.One * pose.Shrink;
+        var blend = (float)Math.Min(1, delta * 7);
+        foreach (var (limb, node) in _limbs)
+        {
+            var rest = Creatures.Pose(_model.Species, limb, Anim.Repos, 0);
+            // La tête retombe.
+            var droop = limb == Limb.Head ? -0.4f : 0;
+            node.Rotation = node.Rotation.Lerp(new Vector3(rest.Pitch + droop, rest.Yaw, rest.Roll), blend);
+            foreach (var part in node.GetChildren().OfType<MeshInstance3D>()) part.Transparency = pose.Fade;
+        }
+    }
+
     public void Animate(Anim anim, double delta, bool young = false)
     {
         if (_struck < 1)
         {
             _struck = Math.Min(1, _struck + delta / 0.28);
             var push = Mathf.Sin((float)Math.Sqrt(_struck) * Mathf.Pi);
-            _recoil.Position = _away * (0.45f * push) + Vector3.Up * (0.12f * push);
+            _recoil.Position = Vector3.Up * (0.12f * push);
+            _recoil.Rotation = new Vector3(_away.Z * 0.22f * push, 0, -_away.X * 0.22f * push);
             if (_struck >= 0.7) Tint(null);
         }
         Scale = Vector3.One * (young ? 0.6f : 1);

@@ -42,8 +42,8 @@ public partial class Game
             flight.TweenCallback(Callable.From(() =>
             {
                 shot.QueueFree();
-                // La douleur arrive avec la boule, si le tireur nous atteint bien.
-                if (Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out _)) Ouch(from);
+                // La douleur arrive avec la boule, si le tireur vit encore et nous atteint bien.
+                if (Wild.Any(c => c.Id == animal.Id) && Wildlife.Assails(animal, _body.X, _body.Y, _body.Z, out _)) Ouch(from);
             }));
         }
     }

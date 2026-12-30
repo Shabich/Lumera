@@ -244,12 +244,24 @@ public sealed class ClientSession : Session
                     float cx = r.ReadSingle(), cy = r.ReadSingle(), cz = r.ReadSingle(), cyaw = r.ReadSingle();
                     int anim = r.ReadByte();
                     var young = r.ReadBoolean();
-                    if (!Enum.IsDefined((Species)species) || species == (int)Species.Veilleur || anim > (int)Anim.Vol ||
+                    if (!Enum.IsDefined((Species)species) || species == (int)Species.Veilleur || anim > (int)Anim.Riposte ||
                         !float.IsFinite(cx + cy + cz + cyaw))
                         throw new InvalidDataException("Créature invalide.");
                     wild.Add(new Creature { Id = cid, Species = (Species)species, X = cx, Y = cy, Z = cz, Yaw = cyaw, Anim = (Anim)anim, Young = young });
                 }
                 Wild = wild;
+                break;
+            case Msg.Struck:
+                var hitId = r.ReadInt32();
+                var kind = (Species)r.ReadByte();
+                float hx = r.ReadSingle(), hy = r.ReadSingle(), hz = r.ReadSingle(), hyaw = r.ReadSingle(), pushX = r.ReadSingle(), pushZ = r.ReadSingle();
+                bool died = r.ReadBoolean(), small = r.ReadBoolean();
+                var by = r.ReadInt32();
+                if (!Enum.IsDefined(kind) || !float.IsFinite(hx + hy + hz + hyaw + pushX + pushZ))
+                    throw new InvalidDataException("Coup invalide.");
+                if (Blows.Count < 64) Blows.Add(new(hitId, kind, hx, hy, hz, hyaw, pushX, pushZ, died, small, by));
+                // Morte : on ne la vise plus, sans attendre la prochaine liste.
+                if (died) Wild = Wild.Where(c => c.Id != hitId).ToList();
                 break;
             case Msg.Time:
                 var time = r.ReadDouble();
@@ -263,6 +275,12 @@ public sealed class ClientSession : Session
                 break;
         }
     }
+
+    /// <summary>Les coups racontés par l'hôte, à montrer (le jeu vide la liste).</summary>
+    public readonly List<Blow> Blows = [];
+
+    /// <summary>Notre numéro dans la partie.</summary>
+    public int Me => _id;
 
     /// <summary>L'hôte a refusé notre geste sur ce bloc : ce qu'on y a gagné ou dépensé est à annuler.</summary>
     public event Action<BlockPos>? Refused;
