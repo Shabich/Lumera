@@ -129,7 +129,7 @@ public sealed partial class TerrainGenerator
         for (var vz = Cell(z - villages - 70, VillageCell); vz <= Cell(z + villages + 70, VillageCell); vz++)
         for (var vx = Cell(x - villages - 70, VillageCell); vx <= Cell(x + villages + 70, VillageCell); vx++)
             // Les villages du ciel sont bien au-dessus du sommet.
-            if (VillageIn(vx, vz) is { People: not People.Airan } v && Math.Abs(v.X - x) < villages && Math.Abs(v.Z - z) < villages)
+            if (VillageSite(vx, vz) is { People: not People.Airan } v && Math.Abs(v.X - x) < villages && Math.Abs(v.Z - z) < villages)
                 return false;
         if (Math.Abs(x - WorldTree.X) < 240 && Math.Abs(z - WorldTree.Z) < 240) return false;
         for (var rz = Cell(z - rare - 20, RareCell); rz <= Cell(z + rare + 20, RareCell); rz++)
