@@ -13,6 +13,7 @@ uniform float couche_algue = 1000.0;
 uniform float mouvement = 1.0;
 uniform vec3 soleil = vec3(0.4, 0.85, 0.35);
 uniform float effets = 1.0;
+#include "res://shaders/talisman.gdshaderinc"
 #ifdef OMBRES
 uniform float force_ombre = 1.0;   // faiblit quand le soleil est bas ou sous la pluie
 uniform int plantes[32];           // un bit par texture : les plantes ne portent pas d'ombre
@@ -80,7 +81,9 @@ void fragment() {
 	vec4 c = texture(albedo, vec3(uv, couche));
 	if (c.a < 0.5) discard;
 	// La lampe ne s'ajoute pas au jour : elle le remplace là où il fait plus sombre.
-	vec3 eclairage = max(lumiere * ciel, vec3(1.0, 0.82, 0.55) * lampe * 1.15);
+	// Le talisman compte comme une lampe qu'on porte sur soi.
+	float chaud = max(lampe, lueur_talisman(position_monde));
+	vec3 eclairage = max(lumiere * ciel, vec3(1.0, 0.82, 0.55) * chaud * 1.15);
 	vec3 couleur = c.rgb * eclairage * ombre;
 	// Le soleil : chaud sur les faces qu'il touche, bleuté à l'ombre. Seulement à ciel ouvert et de jour.
 	float dehors = ciel * ciel * (1.0 - nuit) * effets;
@@ -90,7 +93,7 @@ void fragment() {
 #ifdef OMBRES
 	// Ce que l'ombre enlève : seulement aux faces que le soleil (ou la lune) touche. La lumière des lampes reste.
 	float part = smoothstep(0.0, 0.2, touche) * force_ombre;
-	vec3 eclairage_ombre = max(lumiere * ciel * (1.0 - 0.35 * nuit * part), vec3(1.0, 0.82, 0.55) * lampe * 1.15);
+	vec3 eclairage_ombre = max(lumiere * ciel * (1.0 - 0.35 * nuit * part), vec3(1.0, 0.82, 0.55) * chaud * 1.15);
 	vec3 perdu = max(couleur - c.rgb * eclairage_ombre * ombre * mix(vec3(1.0), mix(teinte, vec3(0.54, 0.60, 0.76), part), dehors), vec3(0.0));
 #endif
 	// L'ombre des nuages glisse sur le paysage.

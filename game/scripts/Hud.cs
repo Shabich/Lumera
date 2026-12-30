@@ -39,6 +39,7 @@ public sealed partial class Hud : CanvasLayer
     private (int Slot, string Name) _named = (-1, "");
     private Tween? _nameFade;
     private VBoxContainer _bottom = null!;
+    private ProgressBar _glide = null!;
 
     public required Func<Station, bool> Near { get; init; }
     public bool PanelOpen => _inventory.Visible;
@@ -109,6 +110,15 @@ public sealed partial class Hud : CanvasLayer
         _sapRow.AddChild(_sap);
         _sapRow.AddChild(_gift);
         bottom.AddChild(Across(_sapRow, _air));
+        // Le vol plané qui reste : un petit trait juste au-dessus des cœurs.
+        _glide = new ProgressBar
+        {
+            CustomMinimumSize = new Vector2(100, 5), MaxValue = 1, Step = 0, ShowPercentage = false, Visible = false,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkEnd, MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _glide.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color("05060f") });
+        _glide.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = Theming.Turquoise });
+        bottom.AddChild(Across(_glide, new Control { MouseFilter = Control.MouseFilterEnum.Ignore }));
         bottom.AddChild(Across(_health, _food));
         var frame = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter };
         frame.AddThemeStyleboxOverride("panel", Theming.Slot(new Color("3b4478"), new Color(0.05f, 0.06f, 0.13f, 0.7f), 5));
@@ -265,6 +275,13 @@ public sealed partial class Hud : CanvasLayer
             _inventory.Creative = value;
             _health.Visible = _food.Visible = !value;
         }
+    }
+
+    /// <summary>Ce qui reste du vol plané (1 : plein, la barre se cache).</summary>
+    public void SetGlide(double left)
+    {
+        _glide.Visible = left < 1;
+        _glide.Value = left;
     }
 
     public void SetVitals(Vitals vitals)

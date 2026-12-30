@@ -135,9 +135,15 @@ public sealed partial class CreatureView : Node3D
     }
 
     /// <summary>La nuit assombrit les animaux, sauf leurs marques lumineuses.</summary>
-    public static void Light(Color light) => Plain.AlbedoColor = HeldPaint.AlbedoColor = light;
+    public static void Light(Color light, Vector4 talisman = default)
+    {
+        HeldPaint.AlbedoColor = light;
+        Plain.SetShaderParameter("lumiere", light);
+        Plain.SetShaderParameter("talisman", talisman);
+    }
 
-    private static readonly StandardMaterial3D Plain = Paint(), Shining = Paint();
+    private static readonly ShaderMaterial Plain = new() { Shader = GD.Load<Shader>("res://shaders/creature.gdshader") };
+    private static readonly StandardMaterial3D Shining = Paint();
 
     private static StandardMaterial3D Paint() => new()
     {
@@ -190,7 +196,7 @@ public sealed partial class CreatureView : Node3D
             arrays[(int)Godot.Mesh.ArrayType.Index] = indices.ToArray();
             mesh = new ArrayMesh();
             mesh.AddSurfaceFromArrays(Godot.Mesh.PrimitiveType.Triangles, arrays);
-            mesh.SurfaceSetMaterial(0, glow ? Shining : Plain);
+            mesh.SurfaceSetMaterial(0, glow ? Shining : (Material)Plain);
         }
         return mesh;
     }

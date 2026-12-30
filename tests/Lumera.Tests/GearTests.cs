@@ -23,23 +23,32 @@ public class GearTests
     private static string Picture(Tile tile) => Convert.ToBase64String(Textures.Draw(tile).Color.Rgba);
 
     [Fact]
-    public void LesAnciensObjetsGardentLeurNumeroEtLeursPouvoirs()
+    public void LesAnciensObjetsGardentLeurNumeroEtLeurRang()
     {
         var old = Gear.Of([Items.Cape, Items.Bottes, Items.Talisman]);
         Assert.Equal((1014, 1024, 1019), (Items.Cape, Items.Bottes, Items.Talisman));
-        Assert.Equal(3.5, Gear.GlideSpeed(old.Cape));
-        Assert.Equal(11.5, Gear.JumpSpeed(old.Boots));
-        Assert.Equal(1, Gear.FallWard(old.Boots));
+        Assert.Equal(new Gear(1, 3, 4), old);
+        Assert.Equal(4, Gear.GlideTime(old.Cape));
+        Assert.Equal(16, old.LightRadius);
         Assert.Equal(1, old.LavaWard);
     }
 
     [Fact]
     public void SeuleLaMeilleureCompte()
     {
-        var gear = Gear.Of([Items.Cape, Items.CapeCristal, Items.CapeLunargent, Items.CapeCristal, Items.BottesCuir]);
-        Assert.Equal(new Gear(3, 1, 0), gear);
-        Assert.Equal(0.15, gear.Armor);
+        var gear = Gear.Of([Items.Cape, Items.CapeCristal, Items.CapeLunargent, Items.CapeCristal, Items.BottesCuir,
+            Items.TalismanAmbre, Items.TalismanCuir]);
+        Assert.Equal(new Gear(3, 1, 3), gear);
+        Assert.Equal(12, gear.LightRadius);
         Assert.Equal(default, Gear.Of([(int)Block.Pierre]));
+    }
+
+    [Fact]
+    public void LesBottesEtLaCapeSeMultiplient()
+    {
+        double[] boots = [0, 0.03, 0.06, 0.10, 0.15];
+        for (var rank = 0; rank <= 4; rank++) Assert.Equal(boots[rank], new Gear(0, rank, 0).Armor, 6);
+        Assert.Equal(1 - 0.75 * 0.85, new Gear(4, 4, 0).Armor, 6);
     }
 
     [Fact]
@@ -49,17 +58,14 @@ public class GearTests
         {
             var (before, now) = (new Gear(rank - 1, rank - 1, rank - 1), new Gear(rank, rank, rank));
             Assert.True(now.Armor > before.Armor);
-            if (rank > 1) Assert.True(Gear.GlideSpeed(rank) < Gear.GlideSpeed(rank - 1));
-            Assert.True(Gear.JumpSpeed(rank) > Gear.JumpSpeed(rank - 1));
-            Assert.True(Gear.FallWard(rank) >= Gear.FallWard(rank - 1));
-            Assert.True(Gear.Pace(rank) is >= 1 and <= 1.10);
-            Assert.True(now.Regen > before.Regen);
-            Assert.True(now.SapBonus >= before.SapBonus && now.LavaWard >= before.LavaWard);
+            Assert.True(Gear.GlideTime(rank) > Gear.GlideTime(rank - 1));
+            Assert.True(now.LightRadius > before.LightRadius);
+            Assert.Equal(rank == 4 ? 1 : 0, now.LavaWard);
         }
     }
 
     [Fact]
-    public void LaCapeAmortitCoupsChutesEtVenin()
+    public void LaCapeEtLesBottesAmortissentCoupsChutesEtVenin()
     {
         double Lost(Gear gear, Action<Vitals> blow)
         {
@@ -69,52 +75,55 @@ public class GearTests
         }
         var cape = new Gear(4, 0, 0);
         Assert.Equal(7.5, Lost(cape, v => v.Hurt(10)), 6);
-        Assert.Equal(Lost(default, v => v.Land(25)) * 0.75, Lost(cape, v => v.Land(25)), 6);
         Assert.Equal(3, Lost(cape, v => v.Weaken(0, 4, 0)), 6);
+        var boots = new Gear(0, 4, 0);
+        Assert.Equal(8.5, Lost(boots, v => v.Hurt(10)), 6);
+        Assert.Equal(Lost(default, v => v.Land(25)) * 0.85, Lost(boots, v => v.Land(25)), 6);
     }
 
     [Fact]
-    public void LesBottesAdoucissentLesChutesEtLeTalismanLaLave()
+    public void SeulLeTalismanDeBraiseProtegeDeLaLave()
     {
-        double Fall(int boots)
-        {
-            var vitals = new Vitals { Gear = new Gear(0, boots, 0) };
-            vitals.Land(25);
-            return Vitals.Max - vitals.Health;
-        }
-        Assert.True(Fall(0) > Fall(1) && Fall(1) > Fall(2) && Fall(2) > 0);
-        Assert.Equal(0, Fall(3));
-
-        var half = new Vitals { Gear = new Gear(0, 0, 3) };
-        half.Burn(10);
-        Assert.Equal(15, half.Health);
+        var other = new Vitals { Gear = new Gear(0, 0, 3) };
+        other.Burn(10);
+        Assert.Equal(10, other.Health);
         var safe = new Vitals { Gear = new Gear(0, 0, 4) };
         safe.Burn(10);
         Assert.Equal(Vitals.Max, safe.Health);
     }
 
-    [Fact]
-    public void LeTalismanRendLaVieEtLaSevePlusVite()
+    [Theory]
+    [InlineData(1, 4)]
+    [InlineData(2, 8)]
+    [InlineData(3, 15)]
+    [InlineData(4, 30)]
+    public void LaCapePlaneUnMomentPuisOnTombe(int rank, double seconds)
     {
-        var bare = new Vitals();
-        var worn = new Vitals { Gear = new Gear(0, 0, 2) };
-        foreach (var v in new[] { bare, worn })
-        {
-            v.Load(new VitalsState(10, 8));
-            v.Update(10, running: false, headUnderwater: false);
-        }
-        Assert.Equal(10, bare.Health);
-        Assert.Equal(12, worn.Health, 6);
+        var body = new PlayerBody { X = 0.5, Y = 200, Z = 0.5, Cape = rank };
+        var hold = new MoveInput(0, 0, true, false, false);
+        void Fly(double time) { for (var t = 0.0; t < time; t += 0.05) body.Step(_ => Block.Air, hold, 0.05); }
+
+        Fly(seconds - 0.5);
+        Assert.True(body.Gliding);
+        Assert.Equal(-Gear.GlideSpeed, body.VelocityY, 6);
+        Assert.InRange(body.GlideLeft, 0.001, 0.2);
+        Fly(2);
+        Assert.False(body.Gliding);
+        Assert.Equal(0, body.GlideLeft);
+        Assert.True(body.VelocityY < -15);
     }
 
-    [Theory]
-    [InlineData(1, 3.5)]
-    [InlineData(4, 2)]
-    public void LaCapePlaneSelonSonRang(int rank, double speed)
+    [Fact]
+    public void LeSolRendToutLeVolPlane()
     {
-        var body = new PlayerBody { X = 0.5, Y = 100, Z = 0.5, Cape = rank };
-        for (var i = 0; i < 20; i++) body.Step(_ => Block.Air, new MoveInput(0, 0, true, false, false), 0.05);
-        Assert.True(body.Gliding);
-        Assert.Equal(-speed, body.VelocityY, 6);
+        var floor = 0;
+        Block? World(BlockPos p) => p.Y < floor ? Block.Pierre : Block.Air;
+        var body = new PlayerBody { X = 0.5, Y = 40, Z = 0.5, Cape = 1 };
+        for (var i = 0; i < 40; i++) body.Step(World, new MoveInput(0, 0, true, false, false), 0.05);
+        Assert.True(body.GlideLeft < 1);
+        floor = (int)Math.Floor(body.Y);
+        for (var i = 0; i < 100; i++) body.Step(World, default, 0.05);
+        Assert.True(body.OnGround);
+        Assert.Equal(1, body.GlideLeft);
     }
 }
