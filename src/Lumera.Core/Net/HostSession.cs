@@ -585,13 +585,16 @@ public sealed class HostSession : Session
         if (above.Y < WorldConst.Height && _world.GetBlock(above) == Block.Air) Publish(above);
     }
 
-    private byte[] BlockMessage(BlockPos p, long date)
+    /// <summary>L'eau ou la lave a coulé ici : on le dit aux invités.</summary>
+    public void ShareFlow(BlockPos p) => Publish(p, type: Msg.Flow);
+
+    private byte[] BlockMessage(BlockPos p, long date, Msg type = Msg.Block)
     {
         var block = _world.GetBlock(p);
-        return Protocol.Build(Msg.Block, w => { w.Write(p); w.Write((ushort)block); w.Write(date); });
+        return Protocol.Build(type, w => { w.Write(p); w.Write((ushort)block); w.Write(date); });
     }
 
-    private void Publish(BlockPos p, bool contentOnly = false)
+    private void Publish(BlockPos p, bool contentOnly = false, Msg type = Msg.Block)
     {
         _world.GetBlock(p); // charge le chunk si besoin
         _world.TryGet(p.Chunk, out var chunk);
@@ -599,7 +602,7 @@ public sealed class HostSession : Session
         var date = chunk.ModifiedUtcMs;
         // Un seul changement peut toucher deux blocs du même chunk (bloc et plante) : même date.
         _dates[p.Chunk] = date;
-        var message = contentOnly && _world.ChestAt(p) is { } slots ? ChestMessage(p, slots) : BlockMessage(p, date);
+        var message = contentOnly && _world.ChestAt(p) is { } slots ? ChestMessage(p, slots) : BlockMessage(p, date, type);
         foreach (var guest in _guests)
         {
             if (guest.Player is null || !guest.ManifestDone) continue;

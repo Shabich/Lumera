@@ -32,6 +32,8 @@ public sealed partial class WorldView : Node3D
     /// <summary>Sections dessinées avec la lumière d'une lampe.</summary>
     private readonly HashSet<SectionKey> _lit = [];
     private readonly Queue<SectionKey> _toMesh = new();
+    /// <summary>Sections où l'eau a coulé : à redessiner avant le reste, hors du fil principal.</summary>
+    private readonly HashSet<SectionKey> _flowed = [];
     private List<ChunkPos> _ring = [];
     private int _radius;
     private int _meshJobs;
@@ -108,7 +110,7 @@ public sealed partial class WorldView : Node3D
     }
 
     /// <summary>Vrai quand tout ce qui est à portée est généré et affiché.</summary>
-    public bool IsIdle => _generating.Count == 0 && _toMesh.Count == 0 && _meshJobs == 0 &&
+    public bool IsIdle => _generating.Count == 0 && _toMesh.Count == 0 && _flowed.Count == 0 && _meshJobs == 0 &&
                           _meshed.IsEmpty && _ring.All(o => _center is { } c && _displayed.Contains(new(c.X + o.X, c.Z + o.Z)));
 
     public int SectionCount => _sections.Count;
@@ -204,9 +206,11 @@ public sealed partial class WorldView : Node3D
     {
         var copies = 0;
         var spent = System.Diagnostics.Stopwatch.StartNew();
-        while (_meshJobs < MaxJobs && copies < MaxJobs && (!Settled || spent.Elapsed.TotalMilliseconds < CaptureBudgetMs) &&
-               _toMesh.TryDequeue(out var key))
+        while (_meshJobs < MaxJobs && copies < MaxJobs && (!Settled || spent.Elapsed.TotalMilliseconds < CaptureBudgetMs))
         {
+            SectionKey key;
+            if (_flowed.Count > 0) _flowed.Remove(key = _flowed.First());
+            else if (!_toMesh.TryDequeue(out key)) break;
             // Voisins déchargés entre-temps : la colonne sera retentée au lieu d'être oubliée.
             if (!NeighborsLoaded(key.Pos))
             {
@@ -262,6 +266,20 @@ public sealed partial class WorldView : Node3D
             Show(key, view, solid, water);
         }
         RefreshLight(p, done);
+    }
+
+    /// <summary>Un liquide a coulé ici : les sections touchées seront redessinées sous peu, une seule fois chacune.</summary>
+    public void Flowed(BlockPos p)
+    {
+        for (var dy = -1; dy <= 1; dy++)
+        for (var dz = -1; dz <= 1; dz++)
+        for (var dx = -1; dx <= 1; dx++)
+        {
+            var y = p.Y + dy;
+            if ((uint)y >= WorldConst.Height) continue;
+            var key = new SectionKey(ChunkPos.Of(p.X + dx, p.Z + dz), y >> 4);
+            if (_displayed.Contains(key.Pos)) _flowed.Add(key);
+        }
     }
 
     private void MarkLit(SectionKey key, bool lit)

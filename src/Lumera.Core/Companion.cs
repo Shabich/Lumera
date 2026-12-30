@@ -174,7 +174,7 @@ public sealed class CompanionWalker(Random random)
             for (var y = (int)py + 8; y >= (int)py - 8; y--)
             {
                 if (world.Peek(new BlockPos(bx, y - 1, bz)) is not { } under || !Blocks.IsSolid(under)) continue;
-                if (world.Peek(new BlockPos(bx, y, bz)) is not { } a || Blocks.IsSolid(a) || Blocks.IsWater(a) || a == Block.Lave) continue;
+                if (world.Peek(new BlockPos(bx, y, bz)) is not { } a || Blocks.IsSolid(a) || Blocks.IsWater(a) || Fluids.IsLava(a)) continue;
                 if (world.Peek(new BlockPos(bx, y + 1, bz)) is not { } b || Blocks.IsSolid(b)) continue;
                 (Body.X, Body.Y, Body.Z) = (x, y, z);
                 return;

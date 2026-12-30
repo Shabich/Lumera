@@ -60,6 +60,9 @@ public abstract class Session : IDisposable
     /// <summary>Un bloc a changé à cause d'un autre joueur ou d'une correction de l'hôte.</summary>
     public event Action<BlockPos>? BlockChanged;
     public event Action<ChunkPos>? ChunkReplaced;
+    /// <summary>Chez un invité : l'eau ou la lave a coulé ici (bien plus fréquent qu'un bloc posé).</summary>
+    public event Action<BlockPos>? Flowed;
+    protected void OnFlow(BlockPos p) => Flowed?.Invoke(p);
     public event Action<string>? Notice;
     /// <summary>Une nouvelle ligne de la discussion, la nôtre comprise.</summary>
     public event Action<ChatLine>? Chatted;

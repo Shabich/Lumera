@@ -39,6 +39,7 @@ public enum Msg : byte
     Shots,       // hôte → invité : les projectiles proches
     Stance,      // dans les deux sens : numéro et posture (rien, arme bandée, pavois levé)
     Waypoint,    // invité → hôte : un repère partagé ; hôte → invités : nom de l'ami et repère
+    Flow,        // hôte → invité : comme Block, pour l'eau ou la lave qui coule
 }
 
 public static class Protocol

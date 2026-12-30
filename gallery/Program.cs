@@ -88,7 +88,7 @@ var catalogue = new Lazy<JsonElement>(() =>
             .ToArray();
     }
 
-    var blocks = Blocks.List.Where(b => b.Id != Block.Air && b.Family is null &&
+    var blocks = Blocks.List.Where(b => b.Id != Block.Air && b.Family is null && !Fluids.IsFlow(b.Id) &&
         // Un seul exemplaire par objet : pas les orientations, les réglages ni les couleurs de pont.
         b.Id == b.Item && b.Id is not (Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest) &&
         (!Resonance.Is(b.Id) || b.Id == Block.PontDeLumiere || Resonance.Read(b.Id).Kind != Echo.Pont)).Select(b => new

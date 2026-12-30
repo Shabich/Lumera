@@ -120,6 +120,11 @@ public static partial class Mesher
             var info = Blocks.Get(block);
             var at = new Vector3(x, y, z);
             var own = (s.Light?.At(x, y, z) ?? 0) / (float)LightField.Max;
+            if (Fluids.IsFlow(block))
+            {
+                Flow(Fluids.IsLava(block) ? solid : liquid, s, at, x, y, z, block, (int)info.Side);
+                continue;
+            }
             if (block == Block.PlanteMachoire)
             {
                 solid.Plants.Add(at);
@@ -173,7 +178,7 @@ public static partial class Mesher
                 // Entre deux eaux ou deux vitres, pas de paroi.
                 if (!info.Opaque && neighbor == block) continue;
                 // L'eau ne fait pas de paroi autour de ce qui vit dedans.
-                if (info.Shape == Shape.Liquid && Blocks.IsAquatic(neighbor)) continue;
+                if (block == Block.Eau && Blocks.IsWater(neighbor)) continue;
                 var tile = (int)(f == 0 ? info.Top : f == 1 ? info.Bottom : info.SideTile(f));
                 Quad(info.Shape == Shape.Liquid ? liquid : solid, s, at, x, y, z, face, tile,
                     occlude: info.Shape != Shape.Liquid);
@@ -226,6 +231,65 @@ public static partial class Mesher
             // Visible des deux côtés.
             foreach (var i in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) m.Indices.Add(first + i);
         }
+    }
+
+    /// <summary>
+    /// Un liquide qui coule : la surface descend en pente. La hauteur d'un coin se calcule à partir des quatre
+    /// cases qui le touchent, deux cases voisines se raccordent donc toujours.
+    /// </summary>
+    private static void Flow(MeshData m, SectionSnapshot s, Vector3 at, int x, int y, int z, Block block, int tile)
+    {
+        var lava = Fluids.IsLava(block);
+        bool Same(Block b) => lava ? Fluids.IsLava(b) : Blocks.IsWater(b);
+        Span<float> corner = stackalloc float[4];
+        for (var cz = 0; cz < 2; cz++)
+        for (var cx = 0; cx < 2; cx++)
+        {
+            float sum = 0;
+            var count = 0;
+            var full = false;
+            for (var dz = cz - 1; dz <= cz; dz++)
+            for (var dx = cx - 1; dx <= cx; dx++)
+            {
+                var b = s[x + dx, y, z + dz];
+                if (Same(s[x + dx, y + 1, z + dz]) || Same(b) && Fluids.Level(b) == 0) full = true;
+                else if (Same(b) || !Blocks.IsSolid(b))
+                {
+                    if (Same(b)) sum += Fluids.Height(b);
+                    count++;
+                }
+            }
+            corner[cz * 2 + cx] = full ? 1 : count == 0 ? Fluids.Height(block) : Math.Max(0.06f, sum / count);
+        }
+
+        for (var f = 0; f < 6; f++)
+        {
+            var face = Faces[f];
+            int nx = x + (int)face.Normal.X, ny = y + (int)face.Normal.Y, nz = z + (int)face.Normal.Z;
+            var neighbor = s[nx, ny, nz];
+            if (Same(neighbor)) continue;
+            // Sous un bloc plein, la surface abaissée se voit encore.
+            if (f != 0 && Blocks.IsOpaque(neighbor)) continue;
+            var first = m.Positions.Count;
+            for (var i = 0; i < 4; i++)
+            {
+                int u = i is 1 or 2 ? 1 : 0, v = i >= 2 ? 1 : 0;
+                var point = face.Origin + face.U * u + face.V * v;
+                float tv = v;
+                if (point.Y > 0.5f)
+                {
+                    point.Y = corner[(int)point.Z * 2 + (int)point.X];
+                    if (f > 1) tv = 1 - point.Y;
+                }
+                m.Positions.Add(at + point);
+                m.Normals.Add(face.Normal);
+                m.Uvs.Add(new Vector2(u, tv));
+                m.Layers.Add(tile);
+                m.Shade.Add(face.Light);
+            }
+            foreach (var i in (ReadOnlySpan<int>)[0, 1, 2, 0, 2, 3]) m.Indices.Add(first + i);
+        }
+        Fill(m, (s.Light?.At(x, y, z) ?? 0) / (float)LightField.Max, s.Sky(x, y, z));
     }
 
     private static void Fill(MeshData m, float lamp, float sky)

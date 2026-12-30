@@ -391,8 +391,16 @@ leur autel.
 
 Tout se fabrique (à l'établi, au four ou à la main) et se retrouve dans le livre de recettes.
 
-- **Seau** : ramasse et verse l'eau ou la lave. L'eau versée sur la lave devient du basalte. L'eau ne coule pas :
-  elle reste où on la verse. Une mer ou un lac ne se vide pas. De l'eau à quatre blocs d'une culture l'arrose.
+- **Seau** : ramasse et verse l'eau ou la lave. Une mer ou un lac ne se vide pas. De l'eau à quatre blocs
+  d'une culture l'arrose.
+- **L'eau coule** : depuis une source, elle descend d'abord puis s'étale sur sept blocs, de plus en plus bas,
+  et pousse doucement qui s'y tient. Ramasse la source : elle se retire. Deux sources côte à côte en créent
+  une troisième (une réserve sans fin). La **lave** est plus lente et s'arrête à trois blocs. Lave et eau qui
+  se touchent font de la roche (basalte pour une source de lave, pierre pour une coulée).
+  Rien ne bouge tant que tu ne touches à rien : mers, lacs et cascades d'origine restent en place, et une
+  pièce sèche sous l'eau reste sèche tant que ses murs tiennent. L'eau emporte les petites plantes, mais les
+  torches et les cultures l'arrêtent ; versée sur un feu de camp, elle l'éteint. Si tu quittes pendant qu'elle
+  coule, elle reprendra quand tu changeras un bloc à côté.
 - **Boussole des rêves** et **sablier des lunes** : tenus en main, ils indiquent ton lit et l'heure.
 - **Longue-vue** : garde le clic droit enfoncé.
 - **Canne à pêche** : clic droit sur l'eau, puis reclique quand « Ça mord ! » s'affiche.

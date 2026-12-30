@@ -65,7 +65,7 @@ public sealed class Farming(Random random)
     {
         for (var dx = -4; dx <= 4; dx++)
         for (var dz = -4; dz <= 4; dz++)
-            if (world.Peek(soil.Offset(dx, 0, dz)) == Block.Eau) return true;
+            if (Blocks.IsWater(world.Peek(soil.Offset(dx, 0, dz)))) return true;
         return false;
     }
 }

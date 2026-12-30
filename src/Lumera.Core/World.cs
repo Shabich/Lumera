@@ -16,10 +16,14 @@ public sealed class World
     /// <summary>Secondes de navigation : la place des navires en dépend. L'hôte la partage avec ses invités.</summary>
     public double SailTime { get; set; }
 
+    /// <summary>L'eau et la lave en mouvement.</summary>
+    public FluidSim Fluids { get; }
+
     public World(long seed, WorldStorage? storage = null, Func<long>? utcNowMs = null)
     {
         Generator = new TerrainGenerator(seed, storage?.Meta.Relief ?? 1, storage?.Meta.Options);
         Storage = storage;
+        Fluids = new FluidSim(this);
         _clock = utcNowMs ?? (() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
     }
 
@@ -62,11 +66,13 @@ public sealed class World
         var chunk = GetOrCreate(p.Chunk);
         // Arracher une plante des mers laisse de l'eau, pas un trou d'air.
         if (block == Block.Air && Blocks.IsAquatic(chunk.Get(p.X & 15, p.Y, p.Z & 15))) block = Block.Eau;
-        if (chunk.Get(p.X & 15, p.Y, p.Z & 15) == block) return false;
+        var before = chunk.Get(p.X & 15, p.Y, p.Z & 15);
+        if (before == block) return false;
         chunk.Set(p.X & 15, p.Y, p.Z & 15, block);
         // La date ne recule jamais, même si l'horloge de l'ordinateur est corrigée.
         chunk.ModifiedUtcMs = Math.Max(_clock(), chunk.ModifiedUtcMs + 1);
         _unsaved.Add(p.Chunk);
+        Fluids.Changed(p, before, block);
         return true;
     }
 

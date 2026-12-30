@@ -427,3 +427,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Bestiaire : les 89 espèces testées (BESTIAIRE.md), vrais projectiles, plusieurs bogues corrigés. Peu vu en jeu.
 - Essais automatiques en jeu des objets et des blocs (ESSAIS.md) : 211 réussis, corrections de prise en main.
 - Carte-boussole : repères nommés (carte M, touche B), flèche sur la minicarte. Pas essayé avec un ami.
+- L'eau et la lave coulent (seulement après un geste du joueur). Pas essayé à deux machines.

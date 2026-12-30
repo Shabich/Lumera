@@ -1073,8 +1073,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     }
 
     private static bool Free(World world, int x, int y, int z) =>
-        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && a != Block.Lave && !Blocks.IsWater(a) &&
-        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && b != Block.Lave && !Blocks.IsWater(b);
+        world.Peek(new BlockPos(x, y, z)) is { } a && !Blocks.IsSolid(a) && !Fluids.IsLava(a) && !Blocks.IsWater(a) &&
+        world.Peek(new BlockPos(x, y + 1, z)) is { } b && !Blocks.IsSolid(b) && !Fluids.IsLava(b) && !Blocks.IsWater(b);
 
     private void Live(World world, Creature c, IReadOnlyList<Presence> players, bool night, double dt)
     {
@@ -1146,7 +1146,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         for (var y = (int)Math.Floor(c.Y - 0.01); y >= (int)Math.Floor(next); y--)
         {
             if (world.Peek(Cell(c.X, y, c.Z)) is not { } below) return;
-            if (!Blocks.IsSolid(below) && !Blocks.IsWater(below) && below != Block.Lave) continue;
+            if (!Blocks.IsSolid(below) && !Blocks.IsWater(below) && !Fluids.IsLava(below)) continue;
             c.Y = Math.Min(c.Y, Math.Max(next, y + 1));
             return;
         }
@@ -1173,7 +1173,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             var drop = 0;
             while (world.Peek(new BlockPos(ax, y - 1, az)) is { } below && !Blocks.IsSolid(below))
             {
-                if (below == Block.Lave || Blocks.IsWater(below) || ++drop > 3) return false;
+                if (Fluids.IsLava(below) || Blocks.IsWater(below) || ++drop > 3) return false;
                 y--;
             }
         }

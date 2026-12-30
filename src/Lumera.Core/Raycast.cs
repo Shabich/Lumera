@@ -23,7 +23,7 @@ public static class Raycast
         {
             var pos = new BlockPos(x, y, z);
             var b = blockAt(pos);
-            if (b is not (null or Block.Air or Block.Eau) || water && b == Block.Eau) return new RayHit(pos, previous, t);
+            if (b is not (null or Block.Air or Block.Eau) && !Fluids.IsFlow(b) || water && b == Block.Eau) return new RayHit(pos, previous, t);
             previous = pos;
             if (tx <= ty && tx <= tz) { x += sx; t = tx; tx += Step(d.X); }
             else if (ty <= tz) { y += sy; t = ty; ty += Step(d.Y); }
