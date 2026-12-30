@@ -428,3 +428,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Essais automatiques en jeu des objets et des blocs (ESSAIS.md) : 211 réussis, corrections de prise en main.
 - Carte-boussole : repères nommés (carte M, touche B), flèche sur la minicarte. Pas essayé avec un ami.
 - L'eau et la lave coulent (seulement après un geste du joueur). Pas essayé à deux machines.
+- Parures visibles sur le personnage (jeu et galerie en 3D). Pas essayé à deux fenêtres.
