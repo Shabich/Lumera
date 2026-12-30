@@ -800,6 +800,7 @@ public sealed partial class Game : Node3D
         // La main suit la marche, et s'éclaire comme le paysage.
         var moved = Math.Sqrt((_body.X - _previous.X) * (_body.X - _previous.X) + (_body.Z - _previous.Z) * (_body.Z - _previous.Z));
         _previous = (_body.X, _body.Z);
+        _hands.Fov = _camera.Fov;
         _hands.Update(delta, Held, _body.OnGround && delta > 0 ? (float)(moved / delta) : 0, _handLight);
         UpdateSky();
 

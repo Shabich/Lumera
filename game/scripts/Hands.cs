@@ -12,15 +12,16 @@ public sealed partial class Hands : Node3D
         ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         VertexColorUseAsAlbedo = true,
     };
-    private readonly Node3D _arm = new(), _holder = new();
+    private readonly Node3D _holder = new();
+    private readonly MeshInstance3D _arm;
     private Node3D? _item;
     private int _shown = -1;
     private double _swing = 1, _raise = 1, _walk, _eat = 1;
     private float _pace;
 
     public const double EatSeconds = 1.2;
-    /// <summary>Comment l'avant-bras est dressé et tourné, en degrés.</summary>
-    public const float ArmUp = 36, ArmSide = 10;
+    /// <summary>Le champ de vision de la caméra : les mains gardent la même place à l'écran quel qu'il soit.</summary>
+    public float Fov = 75;
     private int _eaten, _bites;
     private bool _drinking;
     private readonly CpuParticles3D _crumbs;
@@ -31,10 +32,9 @@ public sealed partial class Hands : Node3D
     public Hands(BlockMaterials materials)
     {
         _materials = materials;
+        _arm = Arm();
         AddChild(_arm);
-        _arm.AddChild(Arm());
-        _arm.AddChild(_holder);
-        _arm.Scale = Vector3.One * 0.88f;
+        AddChild(_holder);
         // Les miettes tombent de la bouche, devant les yeux.
         _crumbs = Effects.Burst(Effects.Chip(0.009f), 6, 0.35);
         _crumbs.LocalCoords = true;
@@ -85,43 +85,56 @@ public sealed partial class Hands : Node3D
         _walk += delta * 9 * _pace;
         _paint.AlbedoColor = light;
 
-        var bob = new Vector3(Mathf.Cos((float)_walk) * 0.009f, -Mathf.Abs(Mathf.Sin((float)_walk)) * 0.011f, 0) * _pace;
-        var place = new Vector3(0.23f, -0.17f - (1 - (float)_raise) * 0.22f, -0.32f) + bob;
-        // Le coup : le coude reste en arrière et c'est le bout du bras qui balaie, vite au départ.
+        var bob = new Vector3(Mathf.Cos((float)_walk) * 0.018f, -Mathf.Abs(Mathf.Sin((float)_walk)) * 0.022f, 0) * _pace;
+        bob.Y -= (1 - (float)_raise) * 0.6f;
+        // Le coup, comme dans les jeux de blocs : vite au départ, puis on revient.
         var swing = (float)_swing;
         var quick = Mathf.Sqrt(swing);
         var reach = Mathf.Sin(quick * Mathf.Pi);
+        var lift = Mathf.Sin(quick * Mathf.Tau);
         var push = Mathf.Sin(swing * Mathf.Pi);
         var late = Mathf.Sin(swing * swing * Mathf.Pi);
-        Vector3 turn;
+
+        // Les places sont comptées en blocs devant les yeux ; on les ramène près de la caméra (ce qui ne change rien à l'image).
+        var wide = 0.5f * Mathf.Tan(Mathf.DegToRad(Fov) / 2) / Mathf.Tan(Mathf.DegToRad(35));
+        var view = new Transform3D(Basis.FromScale(new Vector3(wide, wide, 0.5f)), Vector3.Zero);
+
+        _arm.Visible = _item is null;
         if (_item is null)
         {
-            // Main vide : un coup de poing vers le milieu de l'écran.
-            place += new Vector3(-0.13f * reach, 0.06f * reach, -0.11f * push);
-            turn = new Vector3(Mathf.DegToRad(-8) * push, Mathf.DegToRad(48) * reach, Mathf.DegToRad(-20) * late);
+            // Main vide : le bras monte du coin bas droit, et le poing part vers le milieu.
+            var hand = At(0.64f - 0.3f * reach, -0.6f + 0.4f * lift, -0.72f - 0.4f * push) * At(bob.X, bob.Y, 0)
+                * Turn(Vector3.Up, 45 + 70 * reach) * Turn(Vector3.Back, -20 * late)
+                * At(-1, 3.6f, 3.5f) * Turn(Vector3.Back, 120) * Turn(Vector3.Right, 200) * Turn(Vector3.Up, -135) * At(5.6f, 0, 0);
+            _arm.Transform = view * hand * ArmShape;
+            return;
         }
-        else
-        {
-            // Un objet en main : on l'abat de haut en bas.
-            place += new Vector3(-0.12f * reach, 0.05f * reach, -0.06f * push);
-            turn = new Vector3(Mathf.DegToRad(-40) * reach, Mathf.DegToRad(-18) * late, Mathf.DegToRad(-18) * reach);
-        }
-        var elbow = new Vector3(0, 0, 0.14f) * _arm.Scale.X;
-        place += elbow - Basis.FromEuler(turn) * elbow;
+
+        // Un objet en main : il se tient à droite et s'abat de haut en bas.
+        var held = At(-0.4f * reach, 0.2f * lift, -0.2f * push) * At(0.56f + bob.X, -0.52f + bob.Y, -0.72f)
+            * Turn(Vector3.Up, 45 - 20 * late) * Turn(Vector3.Back, -20 * reach) * Turn(Vector3.Right, -80 * reach) * Turn(Vector3.Up, -45);
         if (Eating)
         {
             // Monte à la bouche, y reste, puis redescend.
             var near = Mathf.SmoothStep(0, 0.2f, (float)_eat) * (1 - Mathf.SmoothStep(0.85f, 1, (float)_eat));
-            var mouth = new Vector3(0.09f, -0.18f, -0.28f);
+            var mouth = new Vector3(0.14f, -0.36f, -0.66f);
             // Manger : de petits coups répétés. Boire : on penche de plus en plus.
-            if (!_drinking) mouth.Y += Mathf.Sin((float)(_eat - 0.2) / 0.19f * Mathf.Tau) * 0.018f;
-            place = place.Lerp(mouth, near);
-            var tilt = _drinking ? new Vector3(0.45f + 0.5f * (float)_eat, 0.35f, 0.3f) : new Vector3(0.2f, 0.55f, 0);
-            turn = turn.Lerp(tilt, near);
+            if (!_drinking) mouth.Y += Mathf.Sin((float)(_eat - 0.2) / 0.19f * Mathf.Tau) * 0.035f;
+            var tilt = _drinking
+                ? Turn(Vector3.Up, 40) * Turn(Vector3.Back, 30 + 40 * (float)_eat)
+                : Turn(Vector3.Up, 55) * Turn(Vector3.Right, 10) * Turn(Vector3.Back, 25);
+            held = held.InterpolateWith(new Transform3D(tilt.Basis, mouth), near);
         }
-        _arm.Position = place;
-        _arm.Rotation = turn;
+        _holder.Transform = view * held;
     }
+
+    private static Transform3D At(float x, float y, float z) => new(Basis.Identity, new Vector3(x, y, z));
+    private static Transform3D Turn(Vector3 axis, float degrees) => new(new Basis(axis, Mathf.DegToRad(degrees)), Vector3.Zero);
+
+    /// <summary>Met notre avant-bras (main vers -Z) aux mesures d'un bras de quatre pixels sur douze.</summary>
+    private static readonly Transform3D ArmShape = new(
+        new Basis(new Vector3(3.38f, 0, 0), new Vector3(0, 0, 3.38f), new Vector3(0, -2.219f, 0)),
+        new Vector3(-0.375f, 0.238f * 2.219f, 0));
 
     private void Hold(int item)
     {
@@ -130,8 +143,6 @@ public sealed partial class Hands : Node3D
         _item = null;
         if (item <= 0) return;
         _item = HeldModel.Build(item, _materials, _paint);
-        // Au creux du poing.
-        _item.Position = new Vector3(-0.01f, 0.028f, -0.045f);
         _holder.AddChild(_item);
     }
 
@@ -173,11 +184,6 @@ public sealed partial class Hands : Node3D
         Part(new Vector3(0.082f, 0.082f, 0.22f), 0.128f, new Color("2f4a63"));  // la manche
         var mesh = st.Commit();
         mesh.SurfaceSetMaterial(0, _paint);
-        // L'avant-bras part du coin de l'écran et pointe vers le centre.
-        return new MeshInstance3D
-        {
-            Mesh = mesh, RotationDegrees = new Vector3(ArmUp, ArmSide, 0),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
+        return new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
     }
 }

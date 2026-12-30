@@ -11,7 +11,7 @@ public static class HeldModel
 {
     private enum Grip { Block, Tool, Plant, Thing, Can }
 
-    private static readonly System.Collections.Generic.Dictionary<(int, Material), (Mesh Mesh, Grip Grip, float Size, Vector3 Anchor)> Known = [];
+    private static readonly System.Collections.Generic.Dictionary<(int, Material), (Mesh Mesh, Grip Grip, float Size, Vector3 Anchor, Vector3 Middle)> Known = [];
 
     private static readonly int[] Tools =
     [
@@ -25,54 +25,38 @@ public static class HeldModel
         if (!Known.TryGetValue((item, paint), out var model)) Known[(item, paint)] = model = Make(item, materials, paint);
         var root = new Node3D();
         var part = new MeshInstance3D { Mesh = model.Mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        var (mesh, grip, size, anchor) = model;
+        var (mesh, grip, size, anchor, middle) = model;
 
         static Basis Turn(Vector3 axis, float degrees) => new(axis, Mathf.DegToRad(degrees));
-        Basis basis;
-        Vector3 offset;
-        switch (grip)
+        if (!others)
         {
-            case Grip.Block:
-                // Le bloc se pose sur le poing, deux faces visibles.
-                basis = Turn(Vector3.Up, others ? 0 : 45);
-                offset = others ? new(0, -0.01f, -0.04f) : new(-0.022f, 0.022f, -0.016f);
-                break;
-            case Grip.Tool:
-                // Le manche est à angle droit avec le bras, le fer dans le prolongement.
-                basis = others
-                    ? Turn(Vector3.Right, -90) * Turn(Vector3.Up, -90) * Turn(Vector3.Back, 45)
-                    : AcrossArm();
-                offset = new(0, 0, 0);
-                break;
-            case Grip.Can:
-                // Posé sur le poing, le bec vers l'avant.
-                basis = Turn(Vector3.Up, others ? 80 : 148);
-                offset = others ? new(0, -0.01f, -0.04f) : new(-0.02f, 0.022f, -0.02f);
-                break;
-            default:
-                basis = Turn(Vector3.Right, others ? -28 : -8) * Turn(Vector3.Up, others ? -90 : -32);
-                offset = new(0, 0.012f, 0);
-                break;
+            // Sa propre main : l'objet est centré, posé comme dans les jeux de blocs (Hands le place à droite).
+            var (turned, moved, scale) = grip switch
+            {
+                Grip.Block => (Turn(Vector3.Up, 45), Vector3.Zero, 0.4f * size / 0.105f),
+                Grip.Can => (Turn(Vector3.Up, 148), Vector3.Zero, 0.4f),
+                // Ramené un peu vers l'intérieur, pour que la lame reste entière à l'écran.
+                _ => (Turn(Vector3.Up, -90) * Turn(Vector3.Back, 25), new Vector3(-0.8f, 4.8f, 1.13f) / 16, 0.62f),
+            };
+            part.Transform = new Transform3D(turned.Scaled(Vector3.One * scale), moved) * new Transform3D(Basis.Identity, -middle);
         }
-        var scale = size * (others ? 3.1f : 1);
-        part.Transform = new Transform3D(basis.Scaled(Vector3.One * scale), offset * (others ? 3.1f : 1)) * new Transform3D(Basis.Identity, -anchor);
+        else
+        {
+            // La main d'un ami : saisi par le bas, à l'échelle de son personnage.
+            var (turned, moved) = grip switch
+            {
+                Grip.Block => (Basis.Identity, new Vector3(0, -0.01f, -0.04f)),
+                Grip.Tool => (Turn(Vector3.Right, -90) * Turn(Vector3.Up, -90) * Turn(Vector3.Back, 45), Vector3.Zero),
+                Grip.Can => (Turn(Vector3.Up, 80), new Vector3(0, -0.01f, -0.04f)),
+                _ => (Turn(Vector3.Right, -28) * Turn(Vector3.Up, -90), new Vector3(0, 0.012f, 0)),
+            };
+            part.Transform = new Transform3D(turned.Scaled(Vector3.One * size * 3.1f), moved * 3.1f) * new Transform3D(Basis.Identity, -anchor);
+        }
         root.AddChild(part);
         return root;
     }
 
-    /// <summary>Pour sa propre main : la diagonale de l'icône (le manche) croise l'avant-bras à angle droit.</summary>
-    private static Basis AcrossArm()
-    {
-        var arm = Basis.FromEuler(new Vector3(Mathf.DegToRad(Hands.ArmUp), Mathf.DegToRad(Hands.ArmSide), 0)) * Vector3.Forward;
-        // Vers le haut, à angle droit avec le bras.
-        var handle = (Vector3.Up - arm * arm.Y).Normalized().Rotated(arm, Mathf.DegToRad(8));
-        var flat = handle.Cross(arm).Normalized();
-        if (flat.X > 0) flat = -flat;
-        var drawn = new Basis(new Vector3(1, -1, 0).Normalized(), new Vector3(1, 1, 0).Normalized(), Vector3.Back);
-        return new Basis(handle.Cross(flat), handle, flat) * drawn.Transposed();
-    }
-
-    private static (Mesh, Grip, float, Vector3) Make(int item, BlockMaterials materials, StandardMaterial3D paint)
+    private static (Mesh, Grip, float, Vector3, Vector3) Make(int item, BlockMaterials materials, StandardMaterial3D paint)
     {
         if (Items.AsBlock(item) is { } block && Blocks.Get(block).Shape is not (Shape.Cross or Shape.None or Shape.Liquid))
         {
@@ -87,16 +71,17 @@ public static class HeldModel
                 // Le pied du volume au point de saisie ; les petites formes ne sont pas grossies à l'excès.
                 var anchor = new Vector3((low.X + high.X) / 2, low.Y, (low.Z + high.Z) / 2);
                 return (WorldView.ToMesh(data, materials.Solid), Grip.Block,
-                    0.105f / Math.Max(0.6f, Math.Max(size.X, Math.Max(size.Y, size.Z))), anchor);
+                    0.105f / Math.Max(0.6f, Math.Max(size.X, Math.Max(size.Y, size.Z))), anchor,
+                    new Vector3(anchor.X, (low.Y + high.Y) / 2, anchor.Z));
             }
         }
-        if (item == Items.Arrosoir) return (Can(paint), Grip.Can, 0.14f, new Vector3(0.45f, 0.08f, 0.5f));
+        if (item == Items.Arrosoir) return (Can(paint), Grip.Can, 0.14f, new Vector3(0.45f, 0.08f, 0.5f), new Vector3(0.5f, 0.4f, 0.5f));
         var tile = Items.Get(item).Icon;
         var grip = Tools.Contains(item) ? Grip.Tool
             : Items.AsBlock(item) is { } plant && Blocks.Get(plant).Shape == Shape.Cross ? Grip.Plant
             : Grip.Thing;
         var (mesh, held) = Sprite(Textures.Draw(tile).Color, grip == Grip.Tool, paint);
-        return (mesh, grip, grip switch { Grip.Tool => 0.23f, Grip.Plant => 0.19f, _ => 0.14f }, held);
+        return (mesh, grip, grip switch { Grip.Tool => 0.23f, Grip.Plant => 0.19f, _ => 0.14f }, held, Vector3.Zero);
     }
 
     /// <summary>L'icône devient un objet : chaque pixel est un petit cube. Renvoie aussi où le saisir.</summary>
