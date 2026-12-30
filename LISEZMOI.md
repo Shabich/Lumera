@@ -93,7 +93,20 @@ Un message fait 200 caractères au plus, et il faut ralentir si l'on en envoie b
 
 ## Récolter et fabriquer
 
-On commence les mains vides. **Garde le clic gauche enfoncé** pour casser : le bloc va dans ton sac.
+On commence les mains vides. **Garde le clic gauche enfoncé** pour casser : le bloc tombe par terre.
+
+### Les objets par terre
+
+- Ce qu'on casse (et le butin des créatures) tombe en petit et flotte au sol. **Passe à côté** pour le ramasser.
+  Si le sac est plein, l'objet reste là. Il disparaît au bout de 5 minutes.
+- **Jeter** : la touche A (clavier français) jette un objet de la main, **Ctrl + A** toute la pile. Dans le sac,
+  elle jette l'objet sous la souris. On peut aussi **glisser** un objet hors de la fenêtre du sac, ou le prendre
+  puis cliquer dehors (clic gauche : la pile ; clic droit : un seul).
+- En créatif, casser ne fait rien tomber.
+- À plusieurs, c'est l'hôte qui décide qui ramasse : un objet ne va jamais dans deux sacs. Si l'hôte quitte
+  proprement, le joueur qui reprend la partie garde les objets au sol. Si la liaison est coupée d'un coup, ou
+  l'hôte plante, les objets au sol peuvent être perdus (mais jamais doublés).
+
 
 1. Coupe du bois, ouvre le sac avec **E**, fabrique des planches, puis des bâtons et un **établi**.
 2. Pose l'établi et reste à côté : tu peux fabriquer pioches, haches et lanternes.
@@ -212,7 +225,7 @@ les dragons. Seuls les compagnons (le tien, ceux de tes amis, et la bête qui po
 - Les paisibles réagissent comme avant (ils s'enfuient ou se défendent) jusqu'au dernier coup. Plus la bête est
   grosse, plus il faut de coups ; un outil compte double.
 - Elles laissent un butin **au hasard** : viande, cuir, plumes, écailles, crocs, duvet, parfois des cristaux ou
-  du lunargent. Le message dit ce que tu as ramassé.
+  du lunargent. Il tombe par terre, et le message dit de quoi il s'agit.
 - La **viande crue** se mange (clic droit), mais elle nourrit bien mieux **cuite au four**.
 - Un habitant vaincu ne revient qu'après une demi-heure (ou quand tu relances le monde). Un pelotin d'élevage
   vaincu ne revient pas.
@@ -501,6 +514,7 @@ Dans les **mondes neufs**, la mer au large se creuse en grands bassins et en fos
 | Clic droit | poser, utiliser, ouvrir, manger, parler à un habitant, apprivoiser |
 | Molette ou 1-9 | choisir l'objet |
 | E | sac et livre de recettes |
+| A / Ctrl + A | jeter un objet / toute la pile |
 | M | grande carte et repères |
 | B | poser un repère ici |
 | G / X / V | siffler son compagnon / descendre / changer de vue |

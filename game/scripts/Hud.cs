@@ -49,6 +49,10 @@ public sealed partial class Hud : CanvasLayer
     private ProgressBar _glide = null!, _stamina = null!;
 
     public required Func<Station, bool> Near { get; init; }
+    /// <summary>Le joueur jette des objets de cette case du sac.</summary>
+    public Action<int, int>? Thrown;
+    /// <summary>La case du sac sous la souris, ou -1.</summary>
+    public int HoveredSlot => _inventory.HoveredSlot;
     public bool PanelOpen => _inventory.Visible || AltarOpen || Chat.IsOpen || MapOpen;
     public ChatPanel Chat { get; } = new(BarWidth);
 
@@ -171,6 +175,7 @@ public sealed partial class Hud : CanvasLayer
             Changed = Refresh,
             Traded = () => Traded?.Invoke(),
             Cooked = () => Cooked?.Invoke(),
+            Thrown = (slot, count) => Thrown?.Invoke(slot, count),
         };
         root.AddChild(_inventory);
         AddAltar(root);

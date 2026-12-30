@@ -95,6 +95,29 @@ public static class HeldModel
         return root;
     }
 
+    /// <summary>
+    /// L'objet posé au sol, en petit. Le premier enfant porte le modèle, centré : le jeu le fait flotter.
+    /// Une pile en montre deux.
+    /// </summary>
+    public static Node3D Lying(int item, BlockMaterials materials, StandardMaterial3D paint, bool many)
+    {
+        if (!Known.TryGetValue((item, paint), out var model)) Known[(item, paint)] = model = Make(item, materials, paint);
+        var bounds = model.Mesh.GetAabb();
+        var block = model.Grip is Grip.Block or Grip.Panel;
+        var scale = (block ? 0.26f : 0.4f) / Math.Max(0.05f, Math.Max(bounds.Size.X, Math.Max(bounds.Size.Y, bounds.Size.Z)));
+        var root = new Node3D();
+        var holder = new Node3D();
+        root.AddChild(holder);
+        for (var i = 0; i < (many ? 2 : 1); i++)
+            holder.AddChild(new MeshInstance3D
+            {
+                Mesh = model.Mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                Transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * scale), new Vector3(1, 0.7f, -1) * 0.07f * i) *
+                    new Transform3D(Basis.Identity, -bounds.GetCenter()),
+            });
+        return root;
+    }
+
     private static (Mesh, Grip, float, Vector3, Vector3) Make(int item, BlockMaterials materials, StandardMaterial3D paint)
     {
         // La torche se tient comme un outil, à partir de son dessin : son volume serait trop fin.

@@ -169,7 +169,7 @@ public sealed partial class Wildlife
         {
             // By = -1 : celui qui frappe n'a pas encore montré ce coup chez lui.
             var also = Damage(other, arm!.Kind == ArmKind.Maul ? halves / 2 : halves, looting, by is { } b ? b with { Id = -1 } : null, arm.Knock);
-            if (also.Loot is { Length: > 0 } loot) result = result with { Loot = [.. result.Loot ?? [], .. loot], Message = also.Message };
+            if (also.Loot is { Length: > 0 } loot) result = result with { Loot = [.. result.Loot ?? [], .. loot], Message = also.Message, At = result.At ?? also.At };
         }
         return result;
     }
@@ -218,7 +218,7 @@ public sealed partial class Wildlife
         var loot = Roll(c.Species, random, looting);
         var named = loot.Length == 0 ? "Rien à ramasser."
             : "Butin : " + string.Join(", ", loot.Select(l => $"{l.Count} × {Items.Get(l.Item).Name}")) + ".";
-        return new(false, 0, 0, $"{name} est vaincu. {named}") { Loot = loot };
+        return new(false, 0, 0, $"{name} est vaincu. {named}") { Loot = loot, At = new((float)c.X, (float)c.Y + 0.4f, (float)c.Z) };
     }
 
     /// <summary>Vrai si ce monstre atteint quelqu'un qui se trouve là (chacun le calcule chez soi).</summary>

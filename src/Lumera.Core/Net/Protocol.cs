@@ -49,6 +49,10 @@ public enum Msg : byte
     Stored,      // hôte → invité : rangement traité (coffre, et ce qui n'a pas tenu)
     Ping,        // hôte → invité : un numéro à renvoyer, pour mesurer la liaison
     Pong,        // invité → hôte : ce numéro
+    Drops,       // hôte → invité : tous les objets par terre
+    Grab,        // invité → hôte : je ramasse cet objet (numéro, combien tiennent dans mon sac)
+    Grabbed,     // hôte → invité : les voici
+    Throw,       // invité → hôte : je jette cette pile dans cette direction
 }
 
 public static class Protocol
@@ -144,6 +148,63 @@ public static class Protocol
                 r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64());
             if (!Livestock.IsValid(a)) throw new InvalidDataException("Animal invalide.");
             list.Add(a);
+        }
+        return list;
+    }
+
+    public static void Write(this BinaryWriter w, Stack s)
+    {
+        w.Write(s.Item);
+        w.Write(s.Count);
+        w.Write(s.Wear);
+        w.Write(s.Enchant);
+    }
+
+    public static Stack ReadStack(this BinaryReader r)
+    {
+        int item = r.ReadInt32(), amount = r.ReadInt32(), used = r.ReadInt32(), charm = r.ReadInt32();
+        return Items.IsKnown(item) && amount > 0 && amount <= Items.Get(item).MaxStack && Enchants.IsValid(item, charm) &&
+            Durability.IsValid(item, used, charm)
+            ? new Stack(item, amount, used, charm) : throw new InvalidDataException("Objet invalide.");
+    }
+
+    public static void WriteOrigin(this BinaryWriter w, ChunkPos? origin)
+    {
+        w.Write(origin is not null);
+        if (origin is not { } o) return;
+        w.Write(o.X);
+        w.Write(o.Z);
+    }
+
+    public static ChunkPos? ReadOrigin(this BinaryReader r) => r.ReadBoolean() ? new ChunkPos(r.ReadInt32(), r.ReadInt32()) : null;
+
+    public static void WriteDrops(this BinaryWriter w, IReadOnlyList<Drop> drops)
+    {
+        w.Write(drops.Count);
+        foreach (var d in drops)
+        {
+            w.Write(d.Id);
+            w.Write(d.Stack);
+            w.Write(d.X);
+            w.Write(d.Y);
+            w.Write(d.Z);
+            w.Write((float)d.Age);
+            w.Write((float)d.Delay);
+            w.WriteOrigin(d.Origin);
+        }
+    }
+
+    public static List<Drop> ReadDrops(this BinaryReader r)
+    {
+        var count = r.ReadInt32();
+        if (count is < 0 or > DroppedItems.Max) throw new InvalidDataException("Trop d'objets.");
+        var list = new List<Drop>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var d = new Drop { Id = r.ReadInt32(), Stack = r.ReadStack(), X = r.ReadDouble(), Y = r.ReadDouble(), Z = r.ReadDouble() };
+            (d.Age, d.Delay, d.Origin) = (r.ReadSingle(), r.ReadSingle(), r.ReadOrigin());
+            if (!double.IsFinite(d.X + d.Y + d.Z + d.Age + d.Delay)) throw new InvalidDataException("Objet invalide.");
+            list.Add(d);
         }
         return list;
     }

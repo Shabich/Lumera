@@ -476,6 +476,8 @@ public readonly record struct Interaction(bool Consumed, int Item, int Count, st
 {
     /// <summary>Ce que laisse une créature vaincue : plusieurs objets à la fois.</summary>
     public (int Item, int Count)[]? Loot { get; init; }
+    /// <summary>Où le butin tombe.</summary>
+    public System.Numerics.Vector3? At { get; init; }
 }
 
 /// <summary>Ce qu'une créature sait d'un joueur.</summary>

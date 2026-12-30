@@ -98,6 +98,7 @@ public sealed partial class Game : Node3D
         _view.ChunkLoaded += _map.Update;
         _hud.ChestClicked = TakeFromChest;
         _hud.BagClicked = PutInChest;
+        _hud.Thrown = ThrowFromSlot;
         AddChild(_view);
         AddChild(_clouds);
         AddChild(_merge);
@@ -122,6 +123,7 @@ public sealed partial class Game : Node3D
         // Chez un ami, c'est l'heure de navigation de l'hôte qui compte, pas la nôtre.
         if (Arrival is null && state?.Sail is { } sail && double.IsFinite(sail)) _world.SailTime = sail;
         LoadBooty(state?.Booty);
+        LoadDrops();
         if (state?.Home is [var hx, var hy, var hz]) _home = new BlockPos(hx, hy, hz);
         if (Arrival is { } arrival)
         {
@@ -519,6 +521,7 @@ public sealed partial class Game : Node3D
         }
         _avatars.Clear();
         _seated.Clear();
+        PassDrops(session);
         Join(session);
     }
 
@@ -537,6 +540,7 @@ public sealed partial class Game : Node3D
         if (session is HostSession host)
         {
             host.Interact = InteractFor;
+            host.Drops = _dropped;
             host.Fire = (v, weapon, aim, charge, enchant) => _wildlife.Fire(new Presence(v.Id, v.X, v.Y, v.Z, v.Held), weapon, aim, charge, enchant);
         }
         (session as ClientSession)?.SendFarm();
@@ -558,11 +562,13 @@ public sealed partial class Game : Node3D
         if (session is ClientSession joined)
         {
             joined.Refused += Undo;
+            joined.Grabbed += OnGrabbed;
             joined.Withdrawn += (p, s) => NoteDeed(p.Chunk, s.Item, s.Count, s.Wear, s.Enchant);
         }
         session.Overruled += p =>
         {
             _bag.Overrule(p);
+            _dropped.RemoveOrigin(p);
             _hud.Refresh();
         };
         session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
@@ -576,6 +582,7 @@ public sealed partial class Game : Node3D
         Merged++;
         // Notre version de ce chunk est abandonnée : ses effets sur le sac aussi.
         _bag.Revert(pos);
+        _dropped.RemoveOrigin(pos);
         _hud.Refresh();
         _view.Reload(pos);
         UpdateMap(pos);
@@ -921,6 +928,7 @@ public sealed partial class Game : Node3D
         UpdateEssentials(delta);
         UpdateCreatures(delta);
         UpdateCompanion(delta);
+        UpdateDrops(delta, frozen);
         UpdateMagic(frozen ? 0 : delta);
         Wear();
         UpdateSounds(delta);
@@ -1126,7 +1134,13 @@ public sealed partial class Game : Node3D
     private void Gather(Interaction result)
     {
         if (result.Count > 0) Receive(result.Item, result.Count);
-        foreach (var (item, count) in result.Loot ?? []) Receive(item, count);
+        if (result.Loot is { } loot)
+        {
+            // Le butin tombe là où la créature est tombée ; en créatif, il va dans le sac comme avant.
+            if (!Creative && result.At is { } at) _dropped.Loot(at, loot);
+            else
+                foreach (var (item, count) in loot) Receive(item, count);
+        }
         if (result.Message is { } text) _hud.Announce(text);
     }
 
@@ -1139,22 +1153,12 @@ public sealed partial class Game : Node3D
             ? (Block?)top : null;
         // « Main heureuse » se décide avant que l'outil ne s'use.
         var times = Harvests(pos, block, held);
-        EmptyFrame(pos, block);
-        if (!Edit(pos, Block.Air)) return;
+        if (!Shed(pos, block, plant, held, times)) return;
         if (block == Block.Echafaudage) Collapse(pos);
         _sounds.PlayAt(Sound.Casser, new Vector3(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f));
         Shatter(pos, block);
         // Une herbe ou une fleur ne fatigue pas l'outil.
         if (held == Held && Durability.Strikes(held) && Blocks.Get(block).Shape != Shape.Cross) WearHeld();
-        // En créatif on a déjà tout : rien à ramasser.
-        if (!Creative)
-        {
-            foreach (var (item, count) in Items.Drops(block, held)) Harvest(pos, item, count * times);
-            // Le feuillage laisse parfois une jeune pousse.
-            if (Growth.Sapling(block, _chance) is var sapling and > 0) Harvest(pos, sapling, 1);
-            if (plant is { } flower)
-                foreach (var (item, count) in Items.Drops(flower, held)) Harvest(pos, item, count);
-        }
         // L'autre moitié d'une porte du catalogue disparaît avec elle.
         if (Kit.DoorHalf(block) is { } dy && _world.Peek(pos.Offset(0, dy, 0)) is { } rest && Kit.DoorHalf(rest) == -dy)
             Edit(pos.Offset(0, dy, 0), Block.Air);
@@ -1183,15 +1187,38 @@ public sealed partial class Game : Node3D
         return true;
     }
 
+    /// <summary>
+    /// Casse un bloc et fait tomber ce qu'il donne ; en créatif on a déjà tout, rien ne tombe.
+    /// Chez un invité, c'est l'hôte qui le fait tomber.
+    /// </summary>
+    private bool Shed(BlockPos pos, Block block, Block? plant, int held, int times)
+    {
+        if (Creative)
+        {
+            EmptyFrame(pos, block);
+            return Edit(pos, Block.Air);
+        }
+        // Un cadre garni ne se casse pas tant qu'il montre quelque chose.
+        Stack? framed = null;
+        if (Essentials.IsFrame(block) && _world.ChestAt(pos) is { } slots) (framed, slots[0]) = (slots[0], null);
+        if (!_world.Place(pos, Block.Air))
+        {
+            if (framed is not null) _world.Deposit(pos, framed.Item, framed.Count, framed.Wear, framed.Enchant);
+            return false;
+        }
+        if (Session is ClientSession client) client.Harvest(pos, held, times > 1);
+        else
+        {
+            Session?.LocalEdit(pos, Block.Air);
+            _dropped.Spill(pos, block, plant, framed, held, times);
+        }
+        _view.Refresh(pos);
+        UpdateMap(pos.Chunk);
+        return true;
+    }
+
     private readonly Gestures _gestures = new();
     private static double Clock => Godot.Time.GetTicksMsec() / 1000.0;
-
-    private void Harvest(BlockPos pos, int item, int count)
-    {
-        var before = _bag.Count(item);
-        Gain(pos.Chunk, item, count);
-        if (Session is ClientSession) _gestures.Note(pos, item, _bag.Count(item) - before, Clock);
-    }
 
     private void Use(BlockPos pos)
     {
@@ -1488,6 +1515,13 @@ public sealed partial class Game : Node3D
             MarkHere();
             return;
         }
+        // Dans le sac, la même touche jette l'objet que survole la souris.
+        if (e is InputEventKey { Pressed: true, Echo: false } toss && Keys.Of((long)toss.PhysicalKeycode) == Act.Drop &&
+            _hud.HoveredSlot is >= 0 and var hovered)
+        {
+            ThrowFromSlot(hovered, toss.CtrlPressed ? int.MaxValue : 1);
+            return;
+        }
         if (_hud.PanelOpen && !MapOpen) return;
         // M est à droite du L sur un clavier français, d'où les deux positions.
         if (e is InputEventKey { Pressed: true, Echo: false } map && (Keys.Of((long)map.PhysicalKeycode) == Act.Map ||
@@ -1532,6 +1566,8 @@ public sealed partial class Game : Node3D
                 case Act.View: _behind = !_behind; break;
                 case Act.Magic: Cast(); break;
                 case Act.NextGift: _magic.Next(); break;
+                // Avec Ctrl, toute la pile.
+                case Act.Drop: ThrowFromSlot(_slot, key.CtrlPressed ? int.MaxValue : 1); break;
             }
         }
     }
@@ -1686,6 +1722,7 @@ public sealed partial class Game : Node3D
         {
             if (background) _world.SaveLater();
             else _world.Save();
+            var drops = SaveDrops();
             var state = new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
                 _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime, SaveBooty(), SaveShrines());
             var storage = _world.Storage;
@@ -1693,6 +1730,7 @@ public sealed partial class Game : Node3D
             void Write()
             {
                 storage?.SavePlayer(state);
+                if (drops is not null) storage?.SaveDrops(drops);
                 map?.Invoke();
             }
             if (background) _writing = Task.Run(Write);

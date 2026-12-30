@@ -172,6 +172,13 @@ public sealed partial class InventoryPanel : Control
     /// <summary>L'apparence du joueur, pour son portrait.</summary>
     public int Look { get; set; }
     public Action<int>? ChestClicked, BagClicked;
+    public Action<int, int>? Thrown;
+    private PanelContainer _left = null!;
+    private int _hovered = -1, _pressed = -1;
+    private Vector2 _pressedAt;
+    private MouseButton _button;
+    /// <summary>La case du sac sous la souris, ou -1.</summary>
+    public int HoveredSlot => Visible && !_search.HasFocus() ? _hovered : -1;
     public Action? Changed, Traded, Cooked;
 
     public InventoryPanel(BlockMaterials materials, Bag bag, Func<Station, bool> near)
@@ -204,6 +211,7 @@ public sealed partial class InventoryPanel : Control
         var left = new PanelContainer { TextureFilter = TextureFilterEnum.Nearest, SizeFlagsVertical = SizeFlags.ShrinkCenter };
         left.AddThemeStyleboxOverride("panel", PixelUi.GreyPanel());
         row.AddChild(left);
+        _left = left;
         var column = new VBoxContainer();
         column.AddThemeConstantOverride("separation", 8);
         left.AddChild(column);
@@ -236,9 +244,13 @@ public sealed partial class InventoryPanel : Control
             var index = i;
             var cell = _slots[i] = i < Bag.HotbarSize ? new SlotButton { Grey = true, Number = i + 1 } : new SlotButton { Grey = true };
             cell.Pressed += () => Click(index);
+            cell.MouseEntered += () => _hovered = index;
+            cell.MouseExited += () => { if (_hovered == index) _hovered = -1; };
             cell.GuiInput += e =>
             {
-                if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }) RightClick(index);
+                // Au relâchement sur la même case : sinon c'est un glissement, traité plus bas.
+                if (e is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Right } up &&
+                    new Rect2(Vector2.Zero, cell.Size).HasPoint(up.Position)) RightClick(index);
             };
             (i < Bag.HotbarSize ? bar : main).AddChild(cell);
         }
@@ -339,10 +351,52 @@ public sealed partial class InventoryPanel : Control
     /// </summary>
     public override void _Input(InputEvent e)
     {
-        if (!Visible || !_search.HasFocus()) return;
+        if (!Visible) return;
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right } mouse) Drag(mouse);
+        if (!_search.HasFocus()) return;
         if (e is InputEventKey { Pressed: true, Keycode: Key.Escape } ||
             e is InputEventMouseButton { Pressed: true } click && !_search.GetGlobalRect().HasPoint(click.Position))
             _search.ReleaseFocus();
+    }
+
+    /// <summary>Glisser ou cliquer hors des fenêtres jette : la pile au clic gauche, un seul au clic droit.</summary>
+    private void Drag(InputEventMouseButton mouse)
+    {
+        var outside = !_left.GetGlobalRect().HasPoint(mouse.Position) &&
+            !(_book.Visible && _book.GetGlobalRect().HasPoint(mouse.Position));
+        var count = mouse.ButtonIndex == MouseButton.Left ? int.MaxValue : 1;
+        var over = Array.FindIndex(_slots, s => s.IsVisibleInTree() && s.GetGlobalRect().HasPoint(mouse.Position));
+        if (mouse.Pressed)
+        {
+            (_pressed, _pressedAt, _button) = (over >= 0 && _bag.Slots[over] is not null ? over : -1, mouse.Position, mouse.ButtonIndex);
+            // Un objet en main, un clic à côté : il part.
+            if (outside && _picked >= 0)
+            {
+                ThrowFrom(_picked, count);
+                GetViewport().SetInputAsHandled();
+            }
+            return;
+        }
+        var from = _picked >= 0 ? _picked : _pressed;
+        var dragged = _pressed >= 0 && mouse.ButtonIndex == _button && mouse.Position.DistanceTo(_pressedAt) > 8;
+        _pressed = -1;
+        if (!dragged || from < 0) return;
+        if (outside) ThrowFrom(from, count);
+        // Glisser d'une case à une autre déplace, comme deux clics.
+        else if (_chest is null && _picked < 0 && over >= 0 && over != from && mouse.ButtonIndex == MouseButton.Left)
+        {
+            _bag.Move(from, over);
+            Refresh();
+            Changed?.Invoke();
+        }
+    }
+
+    private void ThrowFrom(int slot, int count)
+    {
+        Thrown?.Invoke(slot, count);
+        if (_bag.Slots[slot] is null) _picked = -1;
+        Refresh();
+        Changed?.Invoke();
     }
 
     public override void _Process(double delta)
@@ -369,7 +423,7 @@ public sealed partial class InventoryPanel : Control
     public void Open(bool open)
     {
         Visible = open;
-        _picked = -1;
+        _picked = _pressed = _hovered = -1;
         if (open)
         {
             _search.Text = "";
@@ -459,7 +513,7 @@ public sealed partial class InventoryPanel : Control
         _cursorWear.Left = held is null ? 1 : Durability.Left(held.Item, held.Wear, held.Enchant);
         _hint.Text = _chest is not null
             ? "Clic : prendre dans le coffre, ou y ranger."
-            : "Clic : prendre et poser · Clic droit : la moitié, puis un par un";
+            : "Clic : prendre et poser · Clic droit : la moitié, puis un par un · Glisser dehors : jeter";
         if (_chest is not null)
         {
             for (var i = 0; i < _chestSlots.Count; i++) Fill(_chestSlots[i], _materials, _chest[i], false);
