@@ -21,7 +21,8 @@ public sealed partial class Main
         long done = Interlocked.Read(ref _received), total = Interlocked.Read(ref _expected);
         if (done == 0 || total <= 0) return;
         // La vitesse se mesure à partir de ce qu'on reçoit maintenant, pas de ce qui était déjà là.
-        if (_resumed < 0) (_resumed, _receivingSince) = (done, Time.GetTicksMsec());
+        // Un autre total : on est passé à l'archive complète, la mesure recommence.
+        if (_resumed < 0 || total != _measured) (_resumed, _receivingSince, _measured) = (done, Time.GetTicksMsec(), total);
         if (done >= total)
         {
             bar.Value = 100;
@@ -32,7 +33,7 @@ public sealed partial class Main
         var seconds = (Time.GetTicksMsec() - _receivingSince) / 1000.0;
         var speed = seconds > 2 ? (done - _resumed) / seconds : 0;
         var left = speed > 0 ? (total - done) / speed : -1;
-        text.Text = $"{100 * done / total} %  —  {done / 1e6:F0} / {total / 1e6:F0} Mo" +
+        text.Text = $"{100 * done / total} %  —  {done / 1e6:F1} / {total / 1e6:F1} Mo" +
             (speed > 0 ? $"  —  {speed / 1e6:F1} Mo/s" : "") +
             (left < 0 ? "" : left < 90 ? $"  —  encore {left:F0} s" : $"  —  encore {left / 60:F0} min");
     }

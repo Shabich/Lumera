@@ -36,7 +36,7 @@ public sealed partial class Main : Node
     private Task<AvailableUpdate?>? _checking;
     private Task<string>? _installing;
     private CancellationTokenSource? _stopInstall;
-    private long _received, _expected, _resumed;
+    private long _received, _expected, _resumed, _measured;
     private ulong _receivingSince;
     private ProgressBar? _installBar;
     private Label? _installText;
@@ -190,7 +190,7 @@ public sealed partial class Main : Node
         _checking = Task.Run(() => Updates.Find(_http, feed, Updates.PublicKey, GameInfo.Version, Updates.AssetName));
     }
 
-    /// <summary>Télécharge, vérifie et décompresse.</summary>
+    /// <summary>Télécharge (les différences seulement si possible), vérifie et prépare.</summary>
     private void InstallUpdate()
     {
         if (_update is not { } update || _installing is not null) return;
@@ -204,16 +204,12 @@ public sealed partial class Main : Node
         _stopInstall = new CancellationTokenSource();
         var stop = _stopInstall.Token;
         (_received, _expected, _resumed, _receivingSince) = (0, 0, -1, 0);
-        _installing = Task.Run(async () =>
+        _measured = 0;
+        _installing = Task.Run(() => Installer.Prepare(_http, update, target, work, Updates.AssetName, (done, total) =>
         {
-            var archive = Path.Combine(work, Updates.AssetName);
-            await Updates.Download(_http, update, archive, (done, total) =>
-            {
-                Interlocked.Exchange(ref _expected, total);
-                Interlocked.Exchange(ref _received, done);
-            }, stop);
-            return Installer.Unpack(archive, work);
-        });
+            Interlocked.Exchange(ref _expected, total);
+            Interlocked.Exchange(ref _received, done);
+        }, stop, note => GD.Print(note)));
         if (_game is null) ShowDownload(update.Version);
     }
 

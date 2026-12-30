@@ -85,6 +85,38 @@ public static class Installer
         }
     }
 
+    /// <summary>
+    /// Prépare la nouvelle version, vérifiée. D'abord en ne téléchargeant que les différences avec le jeu
+    /// en place ; au moindre problème, avec l'archive complète. Renvoie ce qui remplacera la cible.
+    /// </summary>
+    public static async Task<string> Prepare(HttpClient http, AvailableUpdate update, string target, string work,
+        string asset, Action<long, long>? progress = null, CancellationToken stop = default, Action<string>? note = null)
+    {
+        if (update.Delta is { } delta)
+        {
+            var staging = Path.Combine(work, "nouveau");
+            try
+            {
+                var mac = OperatingSystem.IsMacOS();
+                await Delta.Rebuild(http, update.Url, delta, target, staging, mac ? "Lumera.app/" : "", progress, stop);
+                if (!mac) return staging;
+                var app = Path.Combine(staging, "Lumera.app");
+                // Une application dont le sceau est cassé ne s'ouvrirait plus.
+                using var codesign = Process.Start(new ProcessStartInfo("/usr/bin/codesign", ["--verify", "--deep", "--strict", app]))!;
+                await codesign.WaitForExitAsync(stop);
+                return codesign.ExitCode == 0 ? app : throw new InvalidDataException("Sceau de l'application refusé.");
+            }
+            catch (Exception e) when (!stop.IsCancellationRequested)
+            {
+                note?.Invoke($"Mise à jour par différences abandonnée : {e.Message}");
+                if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
+            }
+        }
+        var archive = Path.Combine(work, asset);
+        await Updates.Download(http, update, archive, progress, stop);
+        return Unpack(archive, work);
+    }
+
     /// <summary>Décompresse l'archive déjà vérifiée. Renvoie ce qui remplacera la cible.</summary>
     public static string Unpack(string archive, string work)
     {
