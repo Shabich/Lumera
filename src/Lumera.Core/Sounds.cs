@@ -123,7 +123,7 @@ public static partial class Sounds
                 for (var echo = 0; echo < 3; echo++) m.Tone(at + echo * 0.22, 0.09, f, f * 1.6, 0.5 / (1 + echo * 2), 30);
             }
         }),
-        Sound.MusiqueJour => Music(night: false),
+        Sound.MusiqueJour => Mono(Synth.Render(Mood.Jour, 0)),
         Sound.Balancin => Mix(0.7, 6500, (m, _) =>
         {
             for (var i = 0; i < 4; i++) m.Tone(i * 0.13, 0.1, 500 + i * 140, 900 + i * 140, 1, 14);
@@ -205,7 +205,7 @@ public static partial class Sounds
             m.Noise(r, 0, 1.2, 250, 3);
             m.Tone(0, 1.3, 75, 48, 1, 2);
         }),
-        Sound.MusiqueNuit => Music(night: true),
+        Sound.MusiqueNuit => Mono(Synth.Render(Mood.Nuit, 0)),
         Sound.Aie => Mix(0.28, 9000, (m, r) => { m.Noise(r, 0, 0.07, 1200, 40); m.Tone(0, 0.24, 330, 150, 1, 11); m.Tone(0, 0.2, 247, 110, 0.5, 14); }),
         Sound.Impact => Mix(0.18, 10000, (m, r) => { m.Noise(r, 0, 0.09, 2600, 45); m.Tone(0, 0.16, 190, 80, 1, 24); }),
         Sound.Toc => Mix(0.09, 5000, (m, r) => { m.Noise(r, 0, 0.05, 1500, 80); m.Tone(0, 0.08, 170, 120, 0.8, 50); }),
@@ -223,29 +223,13 @@ public static partial class Sounds
         for (var n = 0; n < notes.Length; n++) m.Bell(n * 0.17, notes[n], 1.6, 1);
     });
 
-    /// <summary>Lente et clairsemée : nappe, cordes pincées, flûte et le motif du carillon.</summary>
-    private static short[] Music(bool night) => Mix(52, 7000, (m, r) =>
+    /// <summary>Les deux voies d'un morceau réunies en une seule (pour la galerie).</summary>
+    private static short[] Mono(Rendered music)
     {
-        const double bar = 6;
-        // Gamme de ré majeur sans les notes qui frottent.
-        double[] scale = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00];
-        double[] roots = night ? [123.47, 146.83, 98.00, 110.00] : [146.83, 98.00, 123.47, 110.00];
-        for (var b = 0; b < 8; b++)
-        {
-            var root = roots[b % roots.Length];
-            m.Pad(b * bar, root, bar + 1.5, 0.22);
-            m.Pad(b * bar, root * 1.5, bar + 1.5, 0.14);
-            for (var k = 0; k < (night ? 3 : 5); k++)
-                m.Pluck(r, b * bar + k * (night ? 1.9 : 1.15), scale[r.Next(scale.Length - 3)], 2.2, 0.4);
-            if (b is 2 or 3 or 6)
-                for (var k = 0; k < 3; k++) m.Flute(b * bar + 0.5 + k * 1.8, scale[3 + r.Next(6)], 1.7, 0.3);
-            if (b is 0 or 4 or 7)
-            {
-                double[] motif = [587.33, 880.00, 987.77, 1479.98];
-                for (var n = 0; n < 4; n++) m.Bell(b * bar + 3 + n * (night ? 0.5 : 0.32), motif[n], 2, night ? 0.3 : 0.22);
-            }
-        }
-    });
+        var mono = new short[music.Samples.Length / 2];
+        for (var i = 0; i < mono.Length; i++) mono[i] = (short)((music.Samples[2 * i] + music.Samples[2 * i + 1]) / 2);
+        return mono;
+    }
 
     private static short[] Mix(double seconds, int level, Action<Track, Random> write) => Render(seconds, level, false, write);
     private static short[] Loop(double seconds, int level, Action<Track, Random> write) => Render(seconds, level, true, write);
@@ -349,8 +333,8 @@ public static partial class Sounds
         }
     }
 
-    /// <summary>Fichier WAV mono 16 bits (pour la galerie).</summary>
-    public static byte[] Wav(short[] samples)
+    /// <summary>Fichier WAV 16 bits : mono (galerie) ou deux voies entrelacées.</summary>
+    public static byte[] Wav(short[] samples, int channels = 1)
     {
         var stream = new MemoryStream();
         using var w = new BinaryWriter(stream);
@@ -359,10 +343,10 @@ public static partial class Sounds
         w.Write("WAVEfmt "u8);
         w.Write(16);
         w.Write((short)1);
-        w.Write((short)1);
+        w.Write((short)channels);
         w.Write(Rate);
-        w.Write(Rate * 2);
-        w.Write((short)2);
+        w.Write(Rate * 2 * channels);
+        w.Write((short)(2 * channels));
         w.Write((short)16);
         w.Write("data"u8);
         w.Write(samples.Length * 2);
