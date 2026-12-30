@@ -44,7 +44,7 @@ public sealed class ChestTests
         using var client = await ClientSession.ConnectAsync("127.0.0.1", server.Port, "ABCD2345", "Brume");
         var guest = new World(3);
         var got = 0;
-        client.Received += (_, n) => got += n;
+        client.Received += (_, n, _) => got += n;
         void Until(Func<bool> done)
         {
             var watch = Stopwatch.StartNew();

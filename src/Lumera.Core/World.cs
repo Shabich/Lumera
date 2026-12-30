@@ -156,7 +156,7 @@ public sealed class World
     }
 
     /// <summary>Range des objets dans un coffre ; renvoie ce qui n'a pas tenu.</summary>
-    public int Deposit(BlockPos p, int item, int count)
+    public int Deposit(BlockPos p, int item, int count, int wear = 0)
     {
         if (ChestAt(p) is not { } slots || !Items.IsKnown(item) || count <= 0) return count;
         var max = Items.Get(item).MaxStack;
@@ -167,7 +167,7 @@ public sealed class World
             if (pass == 0 ? slots[i]?.Item != item : slots[i] is not null) continue;
             var put = Math.Min(left, max - (slots[i]?.Count ?? 0));
             if (put <= 0) continue;
-            slots[i] = new Stack(item, (slots[i]?.Count ?? 0) + put);
+            slots[i] = slots[i] is { } there ? there with { Count = there.Count + put } : new Stack(item, put, wear);
             left -= put;
         }
         if (left != count) Touch(p.Chunk);

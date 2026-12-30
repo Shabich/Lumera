@@ -98,6 +98,7 @@ public sealed partial class Game
         // Les appareils sans geste propre changent de couleur à main nue.
         if (next is null && Held == 0) next = Resonance.Retune(block);
         if (next is not { } wanted || !Edit(p, wanted)) return false;
+        if (Held == Items.Diapason) WearHeld();
         var (_, color, on, mode) = Resonance.Read(wanted);
         var kind = Resonance.Read(wanted).Kind;
         _hud.Announce(Resonance.Retune(block) == wanted ? $"Accord : {Resonance.ColorNames[color]}."

@@ -281,7 +281,8 @@ public sealed partial class Hud : CanvasLayer
         for (var i = 0; i < _hotbar.Count; i++)
         {
             var stack = _bag.Slots[i];
-            _hotbar[i].Show(stack is null ? null : _materials.IconOf(stack.Item), stack?.Count ?? 0, "", i == _selected);
+            _hotbar[i].Show(stack is null ? null : _materials.IconOf(stack.Item), stack?.Count ?? 0, "", i == _selected,
+                stack is null ? 1 : Durability.Left(stack.Item, stack.Wear));
         }
         ShowName(_bag.Slots[_selected] is { } held ? Items.Get(held.Item).Name : "");
         _inventory.Refresh();

@@ -82,10 +82,10 @@ public abstract class Session : IDisposable
     public abstract void Dispose();
 
     /// <summary>L'hôte nous remet des objets sortis d'un coffre.</summary>
-    public event Action<int, int>? Received;
+    public event Action<int, int, int>? Received;
     public event Action<BlockPos>? ChestChanged;
 
-    protected void OnReceived(int item, int count) => Received?.Invoke(item, count);
+    protected void OnReceived(int item, int count, int wear) => Received?.Invoke(item, count, wear);
     protected void OnChest(BlockPos p) => ChestChanged?.Invoke(p);
 
     /// <summary>Vrai si les changements faits maintenant sont transmis à quelqu'un.</summary>

@@ -160,6 +160,9 @@ public sealed partial class Game : Node3D
         var bar = new[] { (Items.EpeeLunargent, 1), (Items.EpeePierre, 1), (Items.EpeeBois, 1), (Items.PiocheLunargent, 1),
             (Items.HachePierre, 1), (Items.ViandeCuite, 16), (Items.Baume, 8), ((int)Block.Lanterne, 32), ((int)Block.Planches, 64) };
         for (var i = 0; i < bar.Length; i++) _bag.Slots[i] = new Stack(bar[i].Item1, bar[i].Item2);
+        // Des objets plus ou moins usés, pour voir la barre : presque neuf, à moitié, presque cassé.
+        foreach (var (slot, used) in new[] { (1, 0.15), (2, 0.55), (3, 0.9), (4, 0.7) })
+            _bag.Slots[slot] = _bag.Slots[slot]! with { Wear = (int)(used * Durability.MaxUses(_bag.Slots[slot]!.Item)) };
         _hud.Refresh();
     }
 
@@ -296,9 +299,9 @@ public sealed partial class Game : Node3D
             return;
         }
         if (_world.Withdraw(p, slot) is not { } stack) return;
-        var lost = _bag.Add(stack.Item, stack.Count);
-        if (lost > 0) _world.Deposit(p, stack.Item, lost);
-        NoteChest(p, stack.Item, stack.Count - lost);
+        var lost = _bag.Add(stack.Item, stack.Count, stack.Wear);
+        if (lost > 0) _world.Deposit(p, stack.Item, lost, stack.Wear);
+        NoteChest(p, stack.Item, stack.Count - lost, stack.Wear);
     }
 
     private void PutInChest(int index)
@@ -307,30 +310,32 @@ public sealed partial class Game : Node3D
         _bag.Slots[index] = null;
         if (Session is ClientSession client)
         {
-            client.Deposit(p, stack.Item, stack.Count);
+            client.Deposit(p, stack.Item, stack.Count, stack.Wear);
             _hud.Refresh();
             return;
         }
-        var left = _world.Deposit(p, stack.Item, stack.Count);
+        var left = _world.Deposit(p, stack.Item, stack.Count, stack.Wear);
         if (left > 0) _bag.Slots[index] = stack with { Count = left };
-        NoteChest(p, stack.Item, -(stack.Count - left));
+        NoteChest(p, stack.Item, -(stack.Count - left), stack.Wear);
     }
 
-    private void NoteChest(BlockPos p, int item, int delta)
+    private void NoteChest(BlockPos p, int item, int delta, int wear)
     {
-        if (Session is not { Connected: true } && delta != 0) _bag.Note(p.Chunk, item, delta);
+        if (Session is not { Connected: true } && delta != 0) _bag.Note(p.Chunk, item, delta, wear);
         (Session as HostSession)?.LocalChest(p);
         _hud.Refresh();
     }
 
-    private void Receive(int item, int count)
+    private void Receive(int item, int count) => Receive(item, count, 0);
+
+    private void Receive(int item, int count, int wear)
     {
-        var lost = _bag.Add(item, count);
+        var lost = _bag.Add(item, count, wear);
         // Sac plein : retour dans le coffre ouvert, sinon mis de côté jusqu'à ce qu'il y ait de la place.
-        if (lost > 0 && _chest is { } p && Session is ClientSession client) client.Deposit(p, item, lost);
+        if (lost > 0 && _chest is { } p && Session is ClientSession client) client.Deposit(p, item, lost, wear);
         else if (lost > 0)
         {
-            _bag.Keep(item, lost);
+            _bag.Keep(item, lost, wear);
             _hud.Announce("Ton sac est plein : le reste t'attend, fais de la place.");
         }
         _hud.Refresh();
@@ -666,10 +671,13 @@ public sealed partial class Game : Node3D
         {
             if (offered) TakeOne();
             client.Interact(creature.Id, held);
+            if (held == Items.Filet && creature.Species == Species.Carpe) WearHeld();
             return;
         }
+        var netted = held == Items.Filet && creature.Species == Species.Carpe;
         var result = _wildlife.Interact(creature.Id, held);
         if (result.Consumed) TakeOne();
+        if (netted && result.Item == Items.Poisson) WearHeld();
         Gather(result);
         (Session as HostSession)?.ShareFarm();
     }
@@ -931,11 +939,25 @@ public sealed partial class Game : Node3D
         if (Session is ClientSession client)
         {
             client.Interact(monster.Id, Wildlife.Strike(Held));
+            if (Durability.Strikes(Held)) WearHeld();
             return;
         }
         var result = _wildlife.Interact(monster.Id, Wildlife.Strike(Held));
+        if (Durability.Strikes(Held)) WearHeld();
         Gather(result);
         (Session as HostSession)?.ShareFarm();
+    }
+
+    /// <summary>Une utilisation de l'arme ou de l'outil en main ; en créatif, rien ne s'use.</summary>
+    private void WearHeld()
+    {
+        if (Creative || _bag.Slots[_slot] is not { } stack || Durability.MaxUses(stack.Item) == 0) return;
+        if (_bag.Wear(_slot))
+        {
+            _sounds.Play(Sound.Casser);
+            _hud.Announce($"Objet brisé : {Items.Get(stack.Item).Name}.");
+        }
+        _hud.Refresh();
     }
 
     /// <summary>Ramasse ce que donne un geste, et l'annonce.</summary>
@@ -956,6 +978,8 @@ public sealed partial class Game : Node3D
         if (!Edit(pos, Block.Air)) return;
         _sounds.PlayAt(Sound.Casser, new Vector3(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f));
         Shatter(pos, block);
+        // Une herbe ou une fleur ne fatigue pas l'outil.
+        if (held == Held && Durability.Strikes(held) && Blocks.Get(block).Shape != Shape.Cross) WearHeld();
         // En créatif on a déjà tout : rien à ramasser.
         if (!Creative)
         {
@@ -1050,6 +1074,7 @@ public sealed partial class Game : Node3D
             // Chez un ami, c'est l'hôte qui fait venir les bêtes.
             if (Session is ClientSession guest) guest.Interact(-1, Items.Flute);
             else _hud.Announce(_wildlife.Call(_body.X, _body.Y, _body.Z));
+            WearHeld();
             return;
         }
         if (Held == Items.Grappin && _body.Mount is null)
@@ -1165,13 +1190,13 @@ public sealed partial class Game : Node3D
         else if (Held == Items.Houe && target is Block.Herbe or Block.Terre or Block.Mousse)
         {
             if (_world.Peek(above) is { } plant && Blocks.Get(plant).Shape == Shape.Cross) BreakBlock(above, 0);
-            if (_world.Peek(above) == Block.Air) Edit(hit.Block, Block.Labour);
+            if (_world.Peek(above) == Block.Air && Edit(hit.Block, Block.Labour)) WearHeld();
         }
         else if (Held == Items.Arrosoir)
         {
             // On peut viser la terre ou la plante qui pousse dessus.
             var soil = target == Block.Labour ? hit.Block : hit.Block.Offset(0, -1, 0);
-            if (_world.Peek(soil) == Block.Labour) Edit(soil, Block.LabourHumide);
+            if (_world.Peek(soil) == Block.Labour && Edit(soil, Block.LabourHumide)) WearHeld();
         }
         else if (Held == Items.Graines)
         {
@@ -1242,6 +1267,7 @@ public sealed partial class Game : Node3D
         _body.Flying = false;
         _body.Hook(at.X + 0.5, at.Y + 0.05, at.Z + 0.5);
         _sounds.Play(Sound.Poser);
+        WearHeld();
     }
 
     private RayHit? Target()
