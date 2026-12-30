@@ -32,6 +32,8 @@ public interface IOnline : IPeerNet, IDisposable
     Task<bool> Publish(IReadOnlyDictionary<string, string> card);
     /// <summary>Les salons dont la fiche porte l'un de ces codes ; null si la recherche a échoué.</summary>
     Task<IReadOnlyList<OnlineLobby>?> Find(IReadOnlyList<string> codes);
+    /// <summary>Les salons dont la fiche porte ce tag (voir <see cref="OnlineFriends.TagOf"/>) ; null si échec.</summary>
+    Task<IReadOnlyList<OnlineLobby>?> FindTag(string tag);
     /// <summary>
     /// Entre dans le salon d'un ami en y montrant notre insigne (voir <see cref="OnlineFriends.Badge"/>).
     /// Renvoie un message d'erreur, ou null.

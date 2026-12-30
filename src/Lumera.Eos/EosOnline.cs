@@ -246,9 +246,13 @@ internal sealed class EosOnline : IOnline
         return ok;
     }
 
-    public async Task<IReadOnlyList<OnlineLobby>?> Find(IReadOnlyList<string> codes)
+    public Task<IReadOnlyList<OnlineLobby>?> Find(IReadOnlyList<string> codes) => Search("CODE", codes);
+
+    public Task<IReadOnlyList<OnlineLobby>?> FindTag(string tag) => Search("TAG", [tag]);
+
+    private async Task<IReadOnlyList<OnlineLobby>?> Search(string key, IReadOnlyList<string> values)
     {
-        if (_me is null || codes.Count == 0) return null;
+        if (_me is null || values.Count == 0) return null;
         var create = new CreateLobbySearchOptions { MaxResults = 50 };
         var result = _lobbies.CreateLobbySearch(ref create, out var search);
         if (result != Result.Success)
@@ -260,8 +264,8 @@ internal sealed class EosOnline : IOnline
         {
             var parameter = new LobbySearchSetParameterOptions
             {
-                Parameter = new AttributeData { Key = "CODE", Value = new AttributeDataValue { AsUtf8 = string.Join(';', codes) } },
-                ComparisonOp = codes.Count == 1 ? ComparisonOp.Equal : ComparisonOp.Anyof,
+                Parameter = new AttributeData { Key = key, Value = new AttributeDataValue { AsUtf8 = string.Join(';', values) } },
+                ComparisonOp = values.Count == 1 ? ComparisonOp.Equal : ComparisonOp.Anyof,
             };
             result = search.SetParameter(ref parameter);
             if (result != Result.Success)

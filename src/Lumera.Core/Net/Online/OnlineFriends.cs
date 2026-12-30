@@ -17,6 +17,9 @@ public sealed class OnlineFriend
     public bool InvitesMe { get; set; }
 }
 
+/// <summary>Un joueur trouvé par son pseudo et son tag : rien n'est accordé tant qu'on ne l'a pas ajouté.</summary>
+public sealed record FoundPlayer(string Code, string Name, string Tag);
+
 /// <summary>
 /// La liste d'amis, les codes amis, qui est en ligne et les invitations : tout est à nous, le service en ligne
 /// ne fait que porter les fiches. Le code ami est tiré de la clé publique du joueur (il le suit donc d'un
@@ -24,7 +27,7 @@ public sealed class OnlineFriend
 /// </summary>
 public sealed class OnlineFriends
 {
-    public const int Max = 32, CodeLength = 12;
+    public const int Max = 32, CodeLength = 12, TagLength = 6;
     private const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     /// <summary>Le service limite le nombre de recherches et de mises à jour par minute.</summary>
     private const double RefreshSeconds = 20, PublishSeconds = 3;
@@ -47,6 +50,7 @@ public sealed class OnlineFriends
     {
         (_online, _identity, _path) = (online, identity, path);
         MyCode = CodeOf(identity.PublicKey);
+        MyTag = TagOf(identity.PublicKey);
         if (path is null || !File.Exists(path)) return;
         try
         {
@@ -67,6 +71,10 @@ public sealed class OnlineFriends
     }
 
     public string MyCode { get; }
+    /// <summary>Les chiffres après le « # » : ils suivent l'identité, pas le pseudo.</summary>
+    public string MyTag { get; }
+    /// <summary>Ce qu'on donne à un ami pour qu'il nous trouve : « Alex#482913 ».</summary>
+    public string MyHandle => $"{Protocol.CleanName(MyName)}#{MyTag}";
     public string MyName { get; set; } = "";
     /// <summary>Notre partie est ouverte.</summary>
     public bool Open { get; set; }
@@ -85,6 +93,43 @@ public sealed class OnlineFriends
         {
             for (var i = 0; i < chars.Length; i++) chars[i] = Alphabet[bytes[i] % Alphabet.Length];
         });
+    }
+
+    public static string TagOf(string publicKey)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes("lumera:tag:" + publicKey));
+        return (BitConverter.ToUInt64(hash) % 1_000_000).ToString("D6");
+    }
+
+    /// <summary>« Alex#482913 » en pseudo et tag ; null si la saisie n'a pas cette forme.</summary>
+    public static (string Name, string Tag)? ParseHandle(string? text)
+    {
+        var mark = text?.LastIndexOf('#') ?? -1;
+        if (mark < 0) return null;
+        var typed = text![..mark].Trim();
+        var tag = text[(mark + 1)..].Trim();
+        var name = Protocol.CleanName(typed);
+        return typed.Length > 0 && tag.Length == TagLength && tag.All(char.IsAsciiDigit) ? (name, tag) : null;
+    }
+
+    /// <summary>
+    /// Cherche les joueurs en ligne portant ce pseudo et ce tag. Le tag annoncé par la fiche ne compte pas : on
+    /// le recalcule depuis la clé prouvée. Null : la recherche a échoué.
+    /// </summary>
+    public async Task<IReadOnlyList<FoundPlayer>?> Lookup(string name, string tag)
+    {
+        // Pas de ConfigureAwait : le service en ligne s'utilise depuis le fil du jeu.
+        if (!_online.Ready || await _online.FindTag(tag) is not { } lobbies) return null;
+        var found = new Dictionary<string, FoundPlayer>();
+        foreach (var lobby in lobbies)
+        {
+            if (!lobby.Card.TryGetValue("CODE", out var code) || code == MyCode || !Genuine(lobby, code)) continue;
+            if (TagOf(ProvenKey(lobby.Card, lobby.Owner)!) != tag) continue;
+            var theirs = Protocol.CleanName(lobby.Card.GetValueOrDefault("NAME") ?? "");
+            if (string.Equals(theirs, name, StringComparison.OrdinalIgnoreCase))
+                found[code] = new FoundPlayer(code, theirs, tag);
+        }
+        return [.. found.Values.OrderBy(p => p.Code)];
     }
 
     /// <summary>Le code saisi, sans tirets ni espaces ; null s'il ne ressemble pas à un code.</summary>
@@ -135,6 +180,7 @@ public sealed class OnlineFriends
         var card = new Dictionary<string, string>
         {
             ["CODE"] = MyCode,
+            ["TAG"] = MyTag,
             ["NAME"] = Protocol.CleanName(MyName),
             ["VER"] = GameInfo.Version,
             ["OPEN"] = Open ? "1" : "0",
