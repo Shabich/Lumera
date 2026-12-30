@@ -63,9 +63,9 @@ internal sealed partial class OumeDrawing
                 if (u * u + v * v * v * v > 1 && u * u + v * v > 1) continue;
                 var a = Math.Abs(x);
                 // La ceinture haute et le col en V, bordés d'or ; des plis dans la jupe.
-                var collar = y is >= 30 and <= 33 && z > 0 && a == y - 29;
+                var collar = y is >= 30 and <= 34 && z > 0 && a == y - 30;
                 var b = y is 20 or 22 ? Gold() : y == 21 ? K(Lacs, "Mosaïque") : collar ? Gold()
-                    : y >= 31 && z > 0 && a < y - 29 ? Skin(x, y, z)
+                    : y >= 31 && z > 0 && a < y - 30 ? Skin(x, y, z)
                     : y < 20 && z > 0 && x % 3 == 0 && a > 0 ? K(Brume, "Pierre polie")
                     : Robe(x, y, z);
                 Set(x, y, Z + z, b);
@@ -78,12 +78,13 @@ internal sealed partial class OumeDrawing
         {
             // L'épaule ronde, le bras le long du corps, le coude à la taille, l'avant-bras qui revient devant.
             (double, double, double) shoulder = (s * 7.6, 30, Z), elbow = (s * 10.6, 17, Z + 2), wrist = (s * 4.6, 21.4, Z + 9);
-            Limb(shoulder, elbow, 2.6, 2.1, (x, y, z, t) => t is > 0.88 ? Gold() : Robe(x, y, z));
-            Limb(elbow, wrist, 2.3, 1.2, (x, y, z, t) => t < 0.55 ? (t > 0.43 ? Gold() : Robe(x, y, z)) : Skin(x, y, z));
+            // Le manteau bleu couvre les épaules et les bras : ils se détachent de la robe claire.
+            Limb(shoulder, elbow, 2.6, 2.1, (x, y, z, t) => t is > 0.88 ? Gold() : Veil(x, y, z));
+            Limb(elbow, wrist, 2.3, 1.2, (x, y, z, t) => t < 0.78 ? (t > 0.66 ? Gold() : Veil(x, y, z)) : Skin(x, y, z));
             // La manche qui tombe du coude.
             for (var y = 9; y <= 16; y++)
             for (var z = 0; z <= 3; z++)
-                Set(s * (y < 12 ? 10 : 11), y, Z + z, y == 9 ? Gold() : Robe(s * 11, y, z));
+                Set(s * (y < 12 ? 10 : 11), y, Z + z, y == 9 ? Gold() : Veil(s * 11, y, z));
             // La main, fine, ouverte sous la vasque : la paume puis des doigts serrés, le pouce levé.
             for (var z = 9; z <= 12; z++)
             for (var a = 3; a <= 4; a++)
@@ -126,7 +127,7 @@ internal sealed partial class OumeDrawing
     private static bool Skull(int x, int y, int z)
     {
         // Un visage ovale : le bas se resserre vers un menton doux.
-        var taper = y < Crown - 6 ? 1 - (Crown - 6 - y) * 0.065 : 1;
+        var taper = y < Crown - 6 ? 1 - (Crown - 6 - y) * 0.055 : 1;
         return Sq(x / (4.35 * taper)) + Sq((y - (Crown - 5.0)) / 5.6) + Sq((z - StatueZ - 0.3) / (4.4 * (0.5 + taper / 2))) <= 1;
     }
 
