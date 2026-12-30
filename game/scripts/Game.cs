@@ -901,6 +901,12 @@ public sealed partial class Game : Node3D
     /// <summary>Film : la caméra avance droit devant et tourne un peu.</summary>
     public void Travel(double blocks, double turn)
     {
+        if (_flight is not null)
+        {
+            _yaw += (float)turn * 0.6f;
+            Fly(blocks / 2.2);
+            return;
+        }
         (_body.X, _body.Z) = (_body.X - Math.Sin(_yaw) * blocks, _body.Z - Math.Cos(_yaw) * blocks);
         _yaw += (float)turn;
     }

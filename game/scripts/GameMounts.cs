@@ -252,7 +252,7 @@ public sealed partial class Game
             _body.MountWalking ? MovingKeys ? Anim.Marche : Anim.Repos
             : Saddles.Flies(riding) || _body.Gliding ? Anim.Vol
             : _body.Climbing ? Anim.Marche
-            : MovingKeys ? Anim.Fuite : Anim.Repos,
+            : MovingKeys || _flight is not null ? Anim.Fuite : Anim.Repos,
             // La tortue montée marche plus vite qu'à l'état sauvage : ses pattes suivent.
             Colossi.Tramples(riding) && MovingKeys ? delta * 5 : delta, RideLook);
         ShowRider(delta);
@@ -368,20 +368,25 @@ public sealed partial class Game
             _camera.Position = eye;
             return;
         }
+        if (_flight is not null)
+        {
+            FlightCamera();
+            return;
+        }
         if (_body.Mount is not null) eye = Seat(eye);
         var colossus = Colossi.Tramples(_body.Mount);
         if (_behind)
         {
             // Recule tant qu'aucun bloc ne gêne.
             // Derrière la tortue-montagne, on prend de la hauteur pour voir par-dessus sa montagne.
-            if (colossus) _camera.Rotation = new Vector3(Math.Clamp(_pitch - 0.75f, -1.5f, 1.5f), _yaw, 0);
+            if (colossus) _camera.Rotation = new Vector3(Math.Clamp(_pitch - 0.95f, -1.5f, 1.5f), _yaw, 0);
             var back = new Basis(Quaternion.FromEuler(_camera.Rotation)).Z;
             var free = 0f;
             // Un peu plus haut que la tête, pour voir le cavalier et sa monture.
             // Les montures volantes sont larges : on recule davantage pour les voir en entier.
             var wide = Saddles.Flies(_body.Mount);
-            eye.Y += colossus ? 1.5f : wide ? 2.2f : 0.8f;
-            while (free < (colossus ? 20 : wide ? 10.5f : 7))
+            eye.Y += colossus ? 2.5f : wide ? 2.2f : 0.8f;
+            while (free < (colossus ? 15 : wide ? 10.5f : 7))
             {
                 var at = eye + back * (free + 0.4f);
                 // Les arbres que la tortue traverse ne ramènent pas la vue dans sa carapace.
