@@ -12,7 +12,7 @@ internal sealed partial class OumeDrawing
     /// <summary>Le centre de la statue et les tours d'eau qui l'encadrent.</summary>
     public const int StatueZ = -46, TowerX = 25;
 
-    public const int Canyon = 2, Brume = 3, Lacs = 4, Fonds = 5, Mer = 6, Ciel = 7, Vallees = 8;
+    public const int Canyon = 2, Brume = 3, Lacs = 4, Fonds = 5, Mer = 6, Ciel = 7, Vallees = 8, Veilleurs = 9;
     private const long Seed = 0x4F554D45;
 
     /// <summary>La coupole est une demi-boule posée un peu sous l'eau.</summary>
@@ -67,7 +67,7 @@ internal sealed partial class OumeDrawing
     private static Block Marble(int x, int y, int z) =>
         Roll(x, y, z, 2) < 6 ? K(Ciel, "Grandes dalles") : K(Ciel, "Pierre polie");
 
-    private static Block Gold() => K(Canyon, "Frise");
+    private static Block Gold() => K(Ciel, "Frise");
 
     // ----- Outils -----
 

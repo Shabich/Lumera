@@ -17,8 +17,10 @@ internal sealed partial class OumeDrawing
     private static Block Robe(int x, int y, int z) =>
         Roll(x, y, z, 4) < 5 ? K(Lacs, "Pierre polie") : K(Lacs, "Grandes dalles");
 
-    private static Block Veil(int x, int y, int z) =>
-        Roll(x, y, z, 5) < 5 ? K(Brume, "Briques") : K(Brume, "Pierre polie");
+    /// <summary>Le voile bleu des eaux profondes, et les cheveux sombres.</summary>
+    private static Block Veil(int x, int y, int z) => K(Lacs, "Étoffe");
+
+    private static Block Hair() => K(Veilleurs, "Lambris");
 
     /// <summary>Un membre : un fuseau arrondi d'un point à un autre.</summary>
     private void Limb((double X, double Y, double Z) a, (double X, double Y, double Z) b, double ra, double rb,
@@ -50,10 +52,10 @@ internal sealed partial class OumeDrawing
     {
         const int Z = StatueZ;
         // Le corps : hanches, taille fine, poitrine, épaules tombantes.
-        for (var y = Hips; y <= 33; y++)
+        for (var y = Hips; y <= 34; y++)
         {
-            var half = Curve(y, [(Hips, 8.4), (11, 7.4), (17, 5.3), (24, 6.8), (29, 8.6), (31, 8.4), (33, 4)]);
-            var deep = Curve(y, [(Hips, 7), (11, 5.6), (17, 3.8), (25, 5), (30, 4.2), (33, 2.8)]);
+            var half = Curve(y, [(Hips, 8.4), (11, 7.4), (17, 5.3), (24, 6.8), (29, 8.6), (31, 8.8), (33, 6.4), (34, 3.5)]);
+            var deep = Curve(y, [(Hips, 7), (11, 5.6), (17, 3.8), (25, 5), (30, 4.2), (34, 2.8)]);
             for (var z = -9; z <= 9; z++)
             for (var x = -10; x <= 10; x++)
             {
@@ -61,16 +63,16 @@ internal sealed partial class OumeDrawing
                 if (u * u + v * v * v * v > 1 && u * u + v * v > 1) continue;
                 var a = Math.Abs(x);
                 // La ceinture haute et le col en V, bordés d'or ; des plis dans la jupe.
-                var collar = y is >= 27 and <= 31 && z > 0 && Math.Abs(a - (y - 26) * 0.8) < 0.6;
+                var collar = y is >= 30 and <= 33 && z > 0 && a == y - 29;
                 var b = y is 20 or 22 ? Gold() : y == 21 ? K(Lacs, "Mosaïque") : collar ? Gold()
-                    : y >= 29 && z > 0 && a < (y - 26) * 0.8 ? Skin(x, y, z)
+                    : y >= 31 && z > 0 && a < y - 29 ? Skin(x, y, z)
                     : y < 20 && z > 0 && x % 3 == 0 && a > 0 ? K(Brume, "Pierre polie")
                     : Robe(x, y, z);
                 Set(x, y, Z + z, b);
             }
         }
         // Le cou.
-        Volume(-3, 3, 32, Chin + 1, Z - 3, Z + 3, (x, _, z) => x * x + Sq(z - Z) <= 7, Skin);
+        Volume(-3, 3, 33, Chin + 1, Z - 3, Z + 3, (x, _, z) => x * x + Sq(z - Z) <= 3, Skin);
 
         foreach (var s in (int[])[-1, 1])
         {
@@ -124,7 +126,7 @@ internal sealed partial class OumeDrawing
     private static bool Skull(int x, int y, int z)
     {
         // Un visage ovale : le bas se resserre vers un menton doux.
-        var taper = y < Crown - 6 ? 1 - (Crown - 6 - y) * 0.085 : 1;
+        var taper = y < Crown - 6 ? 1 - (Crown - 6 - y) * 0.065 : 1;
         return Sq(x / (4.35 * taper)) + Sq((y - (Crown - 5.0)) / 5.6) + Sq((z - StatueZ - 0.3) / (4.4 * (0.5 + taper / 2))) <= 1;
     }
 
@@ -135,7 +137,7 @@ internal sealed partial class OumeDrawing
         // Le voile : il coiffe la tête, encadre le visage et tombe en s'évasant dans le dos.
         for (var y = 14; y <= Crown + 1; y++)
         {
-            var half = Curve(y, [(14, 8.6), (24, 8), (31, 7), (36, 5.4), (Crown - 5, 5.7), (Crown - 1, 4.6), (Crown + 1, 2.4)]);
+            var half = Curve(y, [(14, 8.6), (24, 8.4), (31, 7.6), (36, 6.4), (Crown - 5, 6.6), (Crown - 1, 5.2), (Crown + 1, 2.6)]);
             var back = Curve(y, [(14, 8), (31, 6), (37, 5.6), (Crown - 5, 5.8), (Crown + 1, 3)]);
             var front = y >= Crown - 2 ? Curve(y, [(Crown - 2, 3.6), (Crown + 1, 1.5)]) : y >= 33 ? 1.6 : -2;
             for (var z = -(int)back - 1; z <= (int)Math.Ceiling(front); z++)
@@ -145,18 +147,20 @@ internal sealed partial class OumeDrawing
                 // Sous les épaules, le voile n'est qu'une nappe dans le dos.
                 if (y < 32 && !Free(x, y, Z + z)) continue;
                 if (y < 32 && z > -2) continue;
-                var hem = y == 14 || y >= 33 && z >= front - 0.9 && y < Crown;
-                Set(x, y, Z + z, hem ? Gold() : Veil(x, y, z));
+                Set(x, y, Z + z, y == 14 ? Gold() : Veil(x, y, z));
             }
         }
-        // Les cheveux partagés au milieu.
-        for (var x = -3; x <= 3; x++)
+        // Les cheveux partagés au milieu : ils encadrent le front et descendent le long des joues.
+        for (var x = -5; x <= 5; x++)
+        for (var y = Crown - 8; y <= Crown; y++)
         {
-            var y = Crown - 2 - Math.Abs(x) / 3;
-            for (var z = 5; z >= 0; z--)
+            var side = Math.Abs(x);
+            var line = side <= 1 ? Crown - 1 : side == 2 ? Crown - 2 : side == 3 ? Crown - 3 : Crown - 8;
+            if (y < line) continue;
+            for (var z = 6; z >= 0; z--)
                 if (Skull(x, y, Z + z))
                 {
-                    if (x != 0) Set(x, y, Z + z, K(Fonds, "Pierre polie"));
+                    Set(x, y, Z + z, Hair());
                     break;
                 }
         }
@@ -200,8 +204,10 @@ internal sealed partial class OumeDrawing
         const int Eyes = Crown - 5;
         foreach (var s in (int[])[-1, 1])
         {
-            // La paupière baissée : une marche renversée, son ombre fait le trait des yeux.
-            Set(s * 2, Eyes, FaceZ(s * 2, Eyes), K(Brume, "Escalier (pierre polie)", North + 4));
+            // La paupière baissée : une demi-dalle devant une ombre, qui ne laisse qu'un trait sombre.
+            var lid = FaceZ(s * 2, Eyes);
+            Set(s * 2, Eyes, lid, K(Ciel, "Dalle (pierre polie)", 1));
+            Set(s * 2, Eyes, lid - 1, K(Fonds, "Pierre polie"));
             // L'arcade, fine.
             for (var a = 1; a <= 3; a++)
                 Set(s * a, Eyes + 1, FaceZ(s * a, Eyes + 1) + (a == 2 ? 1 : 0), a == 2 ? K(Ciel, "Dalle (pierre polie)", 1) : Skin(a, Eyes, 0));
@@ -211,9 +217,7 @@ internal sealed partial class OumeDrawing
         Set(0, Eyes, nose - 1, Skin(0, Eyes, 0));
         Set(0, Eyes - 1, nose, K(Ciel, "Escalier (pierre polie)", North));
         for (var x = -1; x <= 1; x++)
-            Set(x, Eyes - 3, FaceZ(x, Eyes - 3), x == 0 ? K(Vallees, "Pierre polie") : K(Vallees, "Escalier (pierre polie)", North + 4));
-        // Une perle au front.
-        Set(0, Eyes + 2, FaceZ(0, Eyes + 2), K(Lacs, "Pierre gravée"));
+            Set(x, Eyes - 3, FaceZ(x, Eyes - 3), K(Vallees, "Dalle (pierre polie)", x == 0 ? 0 : 1));
     }
 
     /// <summary>Les gradins deviennent des pans : des dalles et des escaliers sur les arêtes.</summary>
