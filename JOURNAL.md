@@ -404,3 +404,4 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Le cuir, les plumes, les crocs et les écailles servent : autres recettes pour la cape, le grappin et le filet.
 - Outils et armes tenus à angle droit avec le bras (vérifié en photo : épée et pioche ; pas la vue d'un ami).
 - Vue à la première personne calée sur celle de Minecraft : bras seul si la main est vide, sinon l'objet seul. Photos vérifiées (bras, bloc, épée, pioche) ; le coup et le fait de manger pas encore vus en mouvement.
+- Accueil, sac, coffre, pause et options refaits d'après les images de référence, avec notre propre police en pixels. Vu en photo ; les clics et le mouvement de la caméra restent à essayer.
