@@ -94,8 +94,29 @@ jamais, ne le mets pas en ligne. Mot de passe oublié = fichier inutilisable.
 - **Minicarte** en bas à droite ; **M** ouvre la grande carte (molette : zoom). Elle montre ce que tu as
   déjà vu, tes amis et ton lit.
 - La nuit, les **lanternes** et le **four** éclairent autour d'eux.
-- **Options** (au menu) : qualité basse, moyenne ou élevée ; textures unies, 16 ou 32 ; distance
-  d'affichage ; minicarte ; sons et musique ; plein écran ; champ de vision ; vitesse de la souris.
+- **Options** (au menu), en quatre onglets :
+  - *Graphismes* : qualité, textures, distance d'affichage, **netteté**, **ombres** (Non, Proches, Loin),
+    plein écran, champ de vision ;
+  - *Son* : sons et musique ;
+  - *Jeu* : minicarte, conseils, vitesse de la souris ;
+  - *Commandes* : changer les touches.
+
+### Si le jeu rame
+
+Dans l'ordre : mets **Ombres** sur « Non », puis **Netteté** sur « Moyenne » (ou « Légère »), puis réduis
+la **distance d'affichage**. Sur un très grand écran, la netteté « Auto » dessine déjà le monde un peu plus
+petit et l'agrandit ; les menus restent nets.
+
+## Les navires
+
+En mer voguent des **marchands** et des **pêcheurs** (clic droit sur l'équipage pour échanger) et des
+**pirates**. Les écumeurs peuvent te voler : vide leur navire pour reprendre ton bien, et ouvre le coffre de
+la cabine. On ne peut ni casser ni poser de blocs sur un navire.
+
+## Les cauchemars
+
+La nuit, des créatures de cauchemar rôdent loin des lampes. Chacune attaque à sa manière : reste près de la
+lumière, ou frappe-les (clic gauche).
 
 ## Animaux
 
@@ -277,9 +298,8 @@ nénuphars-lampes. Quatre roseaux à l'établi font un **filet** ; tiens-le et c
 | Échap | menu |
 
 ## Ce qui n'est pas encore là
-- Liste d'amis, changement d'hôte automatique.
-- Villages orunes et aïrans, ruines, boss, légendaires, cinématiques.
-- Vie de l'océan.
+- Invitations par Epic, changement d'hôte automatique.
+- Boss, créatures légendaires, cinématiques.
 
 ## Pour développer
 - Il faut Godot 4.7 version **.NET** et le SDK .NET.
