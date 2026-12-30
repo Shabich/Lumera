@@ -13,7 +13,10 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
 
     public long Seed { get; } = seed;
 
-    /// <summary>La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons. Gardée par chaque monde.</summary>
+    /// <summary>
+    /// La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons, 3 avec les filons en couches.
+    /// Gardée par chaque monde.
+    /// </summary>
     public int Relief { get; } = relief;
 
     /// <summary>Hauteur du bloc de sol le plus haut, sanctuaires compris.</summary>
@@ -72,6 +75,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         int ox = pos.X * 16, oz = pos.Z * 16;
         var ground = new int[256];
         chunk.SetGround(ground);
+        var veins = Relief >= OreRelief;
 
         for (var z = 0; z < 16; z++)
         for (var x = 0; x < 16; x++)
@@ -98,8 +102,8 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
                 if (canyon && y > h - 40 && y > WorldConst.SeaLevel - 4) b = y > h - 1 ? Block.SableAmbre : Stratum(y);
                 if (mist && y > h - 75 && y > WorldConst.SeaLevel - 4)
                     b = y == h && !bare ? Block.HerbeBrume
-                        : Noise.Value3(Seed + 64, wx, y, wz, 3) > 57000 ? Block.Lunargent : Block.RocheBrume;
-                if (y > 0 && y < h - 4) b = Ore(b, wx, y, wz);
+                        : !veins && Noise.Value3(Seed + 64, wx, y, wz, 3) > 57000 ? Block.Lunargent : Block.RocheBrume;
+                if (!veins && y > 0 && y < h - 4) b = Ore(b, wx, y, wz);
                 // Les grottes ne percent pas les aiguilles.
                 if (b != Block.CoeurDuMonde && y < h - 6 - (mist ? (int)needle + 12 : 0) && IsCave(wx, y, wz)) b = Block.Air;
                 chunk.Set(x, y, z, b);
@@ -139,6 +143,8 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
             if (Options.Caves) PlaceCavern(chunk, x, z, wx, wz, h);
         }
 
+        // Les filons après les cavernes : ils ne remplacent que de la roche, et affleurent sur ses parois.
+        if (veins) PlaceOres(chunk, ground);
         if (Options.Caves) PlaceGrottoes(chunk, ox, oz);
         if (Options.Structures) DressShrineLands(chunk, ox, oz, ground);
         PlaceTrees(chunk, ox, oz);
@@ -164,7 +170,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         return chunk;
     }
 
-    /// <summary>Filons : l'ambre à moyenne profondeur, le lunargent au fond.</summary>
+    /// <summary>Les filons des mondes d'avant (relief 1 et 2), gardés pour que leur sous-sol ne change pas.</summary>
     private Block Ore(Block rock, int x, int y, int z)
     {
         if (y < 196 && y > 90 && Noise.Value3(Seed + 14, x, y, z, 5) > 54000) return Block.AmbreBraise;

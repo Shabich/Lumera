@@ -45,7 +45,7 @@ On commence les mains vides. **Garde le clic gauche enfoncé** pour casser : le 
 
 1. Coupe du bois, ouvre le sac avec **E**, fabrique des planches, puis des bâtons et un **établi**.
 2. Pose l'établi et reste à côté : tu peux fabriquer pioches, haches et lanternes.
-3. La pierre ne se récupère qu'avec une pioche. Le **lunargent** (profond) demande une pioche de pierre.
+3. La pierre ne se récupère qu'avec une pioche. Le **lunargent** et le **cristal** (profonds) demandent une pioche de pierre.
 4. L'**ambre de braise** (sous terre) sert aux lanternes.
 
 Si la fusion remplace un carré où tu avais récolté ou posé des blocs, ton sac est corrigé en même
@@ -261,6 +261,22 @@ cristaux d'azur qui font de belles lampes.
 
 La roche change avec la profondeur, et les grandes cavernes ne se ressemblent pas : cristaux, champignons géants,
 racines anciennes ou squelettes fossiles. Emporte des lanternes.
+
+## Les minerais
+
+Les minerais sont en **filons** (petits paquets) sous au moins 5 blocs de roche. À l'air libre, on n'en voit que
+sur les parois : cavernes, grottes, gorges et flancs des aiguilles. La mer est à la hauteur 192.
+
+| Minerai | Hauteur | Rareté | Pioche |
+| --- | --- | --- | --- |
+| Ambre de braise | 132 à 196 (et au cœur des montagnes, jusqu'à 260) | commun | bois clair |
+| Lunargent | 56 à 140 (et dans les aiguilles des Pics de Brume) | plus rare | pierre |
+| Cristal de mémoire | petites géodes de 8 à 52, et dans les cavernes | très rare | pierre |
+
+La roche change aussi en descendant : pierre (avec des bandes de calcaire), puis basalte sous 106, puis ardoise
+tout au fond. Dans un monde créé sans îles flottantes, la pierre-plume se trouve sous terre (entre 60 et 130).
+
+Ces filons sont pour les **mondes créés à partir de maintenant** : les mondes d'avant gardent leur sous-sol.
 
 ## Les ruines
 
