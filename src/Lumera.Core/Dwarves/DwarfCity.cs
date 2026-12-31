@@ -21,10 +21,18 @@ public sealed record DwarfTrack(string Name, IReadOnlyList<BlockPos> Cells);
 /// <summary>
 /// Les Forgefonds, une cité des Martelins sous la terre. (X, Floor, Z) est le milieu de la grand-place
 /// (Floor : le bloc du sol ; on marche à Floor + 1). Ground est le sol de la porte, en surface.
+/// Une cité « Deep » (relief 8) n'a rien en surface : Ground est alors le sol le plus bas au-dessus d'elle.
 /// </summary>
 public sealed record DwarfCity(int X, int Floor, int Z, int Ground, IReadOnlyList<DwarfTrack> Tracks, IReadOnlyList<DwarfSpot> Spots)
 {
     public const string Name = "Forgefonds";
+
+    /// <summary>Vrai pour la cité cachée des mondes au relief 8 : ni porte, ni escalier.</summary>
+    public bool Deep { get; init; }
+    /// <summary>Les boyaux qui montent vers les grottes : leurs cases, à la hauteur des pieds.</summary>
+    public IReadOnlyList<IReadOnlyList<BlockPos>> Burrows { get; init; } = [];
+    /// <summary>Ce qui désigne la cité dans les sauvegardes et le marchandage.</summary>
+    public int Key => unchecked(X * 31 + Z);
 
     /// <summary>Devant la porte colossale, en surface : on y arrive, tourné vers le nord.</summary>
     public BlockPos Gate => new(X, Ground + 1, Z + DwarfPlan.GateZ + 26);
@@ -33,8 +41,10 @@ public sealed record DwarfCity(int X, int Floor, int Z, int Ground, IReadOnlyLis
     public IEnumerable<DwarfSpot> Of(DwarfSpotKind kind) => Spots.Where(s => s.Kind == kind);
 
     /// <summary>Vrai sous terre, dans l'emprise de la cité.</summary>
-    public bool Contains(double x, double y, double z) =>
-        Math.Abs(x - X) <= DwarfPlan.HalfWidth && z - Z >= DwarfPlan.North && z - Z <= DwarfPlan.South &&
+    public bool Contains(double x, double y, double z) => Deep
+        ? Math.Abs(x - X) <= HiddenPlan.HalfWidth && z - Z >= HiddenPlan.NorthEdge && z - Z <= HiddenPlan.SouthEdge &&
+          y >= Floor - 34 && y <= Floor + 52
+        : Math.Abs(x - X) <= DwarfPlan.HalfWidth && z - Z >= DwarfPlan.North && z - Z <= DwarfPlan.South &&
         y >= Floor - 30 && y <= Floor + 50;
 }
 
@@ -43,17 +53,23 @@ public sealed partial class TerrainGenerator
 {
     /// <summary>Le relief des mondes qui ont les Forgefonds.</summary>
     public const int DwarfRelief = 7;
-    private bool HasDwarves => Relief >= DwarfRelief && Options.Structures;
+    /// <summary>Le relief où la cité est entièrement cachée sous terre, avec sa société.</summary>
+    public const int DeepDwarfRelief = 8;
+    /// <summary>Pour les essais : le même monde sans aucune cité, pour comparer colonne par colonne.</summary>
+    public bool WithoutDwarves { get; init; }
+    private bool HasDwarves => Relief >= DwarfRelief && Options.Structures && !WithoutDwarves;
+    private bool HasDeepDwarves => Relief >= DeepDwarfRelief && Options.Structures && !WithoutDwarves;
+    private int CityCell => HasDeepDwarves ? HiddenPlan.Cell : DwarfCell;
 
     public const int DwarfCell = 896;
     private const int DwarfMargin = 150, DwarfTries = 24;
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(int, int), DwarfCity?> _dwarves = new();
 
-    private static int DwarfIndex(int a) => (int)Math.Floor(a / (double)DwarfCell);
+    private int DwarfIndex(int a) => (int)Math.Floor(a / (double)CityCell);
 
-    /// <summary>La cité de cette grande région de 896×896 (au plus une), ou null.</summary>
-    public DwarfCity? DwarfCityIn(int cx, int cz) => HasDwarves ? _dwarves.GetOrAdd((cx, cz), c => FindDwarfCity(c.Item1, c.Item2)) : null;
+    /// <summary>La cité de cette grande région (896×896, ou 640×640 au relief 8 ; au plus une), ou null.</summary>
+    public DwarfCity? DwarfCityIn(int cx, int cz) => HasDwarves ? _dwarves.GetOrAdd((cx, cz), c => HasDeepDwarves ? FindDeepCity(c.Item1, c.Item2) : FindDwarfCity(c.Item1, c.Item2)) : null;
 
     /// <summary>La cité la plus proche, jusqu'à quelques régions à la ronde.</summary>
     public DwarfCity? NearestDwarfCity(double x, double z, int cells = 2)
@@ -74,7 +90,7 @@ public sealed partial class TerrainGenerator
 
     /// <summary>Autour de la porte en surface : rien n'y pousse.</summary>
     private bool NearDwarfGate(int x, int z) =>
-        DwarfCityIn(DwarfIndex(x), DwarfIndex(z)) is { } c && Math.Abs(x - c.X) <= 32 && z - c.Z >= DwarfPlan.GateZ - 26 && z - c.Z <= DwarfPlan.South + 8;
+        !HasDeepDwarves && DwarfCityIn(DwarfIndex(x), DwarfIndex(z)) is { } c && Math.Abs(x - c.X) <= 32 && z - c.Z >= DwarfPlan.GateZ - 26 && z - c.Z <= DwarfPlan.South + 8;
 
     private DwarfCity? FindDwarfCity(int cx, int cz)
     {
@@ -126,6 +142,13 @@ public sealed partial class TerrainGenerator
     {
         // La marge garde toute l'emprise dans sa région : une seule cité peut toucher ce chunk.
         if (!HasDwarves || DwarfCityIn(DwarfIndex(ox), DwarfIndex(oz)) is not { } city) return;
+        if (city.Deep)
+        {
+            if (ox + 15 >= city.X - HiddenPlan.HalfWidth && ox <= city.X + HiddenPlan.HalfWidth &&
+                oz + 15 >= city.Z + HiddenPlan.NorthEdge && oz <= city.Z + HiddenPlan.SouthEdge)
+                new DwarfBuilder(this, chunk, ox, oz, city).Build();
+            return;
+        }
         if (ox + 15 < city.X - DwarfPlan.HalfWidth || ox > city.X + DwarfPlan.HalfWidth ||
             oz + 15 < city.Z + DwarfPlan.North || oz > city.Z + DwarfPlan.South) return;
         new DwarfBuilder(this, chunk, ox, oz, city).Build();

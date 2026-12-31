@@ -362,3 +362,9 @@ public static partial class Creatures
 
     private static CreatureModel[] DwarfBeasts() => [Martelin()];
 }
+
+public static partial class Creatures
+{
+    /// <summary>Vrai si cette apparence de Martelin est celle d'une femme (pour son prénom).</summary>
+    public static bool IsDwarfWoman(int look) => Dwarfs[look].Woman;
+}
