@@ -95,4 +95,5 @@ supprimer le client sur le portail Epic, en créer un autre et publier une nouve
 
 - Versions (demandé) : en 0.x, on est en développement ; une mise à jour ne garde pas l'ancienne version. À partir de 1.0, chaque version sera essayée avant d'être rendue publique.
 
+- Licence (31/12, demandée) : code visible mais non libre (`LICENSE.md`). On peut copier le dépôt et travailler sur ses branches pour contribuer ; pas de version à part ni de redistribution. `main` : seuls le propriétaire et les personnes désignées dans `.github/CODEOWNERS`. Remplace « pas de licence pour l'instant ».
 - Rust (31/12) : pas de réécriture du jeu. Gardé en réserve pour l'optimisation : d'abord mesurer où part le temps, optimiser en C# et dans les shaders, et seulement si un calcul précis reste trop lent, réécrire ce seul morceau en Rust (demander avant de l'installer).
