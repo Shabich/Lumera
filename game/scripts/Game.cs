@@ -147,6 +147,7 @@ public sealed partial class Game : Node3D
         _hud.Select(_slot);
         StartChat();
         StartEssentials();
+        StartCinematics(newArrival: state is null);
         _ = Fx;
     }
 
@@ -946,7 +947,9 @@ public sealed partial class Game : Node3D
         UpdateMoving(delta);
         UpdateBlazes(delta);
         var lying = UpdateBed(delta, frozen);
-        if (!lying && !Paused && !_hud.PanelOpen && !Writing) Control(delta);
+        // Pendant une scène, le joueur reste à sa place : il ne tombe pas, ne se noie pas, rien ne le touche.
+        if (InScene) StopMining();
+        else if (!lying && !Paused && !_hud.PanelOpen && !Writing) Control(delta);
         else
         {
             StopMining();
@@ -985,6 +988,7 @@ public sealed partial class Game : Node3D
         _beacons.Update(_camera.Position);
         _view.AnimatePlants(frozen ? 0 : delta, _camera.Position, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z));
         Jolt(delta);
+        UpdateCinematic(delta);
         UpdateWeather(delta);
         // La main suit la marche, et s'éclaire comme le paysage.
         var moved = Math.Sqrt((_body.X - _previous.X) * (_body.X - _previous.X) + (_body.Z - _previous.Z) * (_body.Z - _previous.Z));
@@ -995,7 +999,7 @@ public sealed partial class Game : Node3D
         UpdateSky();
 
         var hit = Target();
-        _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen && _bed is null;
+        _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen && _bed is null && !InScene;
         if (hit is { } h) FrameTarget(h.Block);
 
         if (_bag.Reclaim()) _hud.Refresh();
