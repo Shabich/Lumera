@@ -66,7 +66,8 @@ public sealed class ChatTests : IDisposable
     {
         var (_, atLou) = await Join("Lou");
         var (sacha, _) = await Join("Sacha");
-        Assert.Contains(atLou, l => l.IsSystem && l.Text == "Sacha a rejoint le rêve.");
+        // L'annonce peut arriver chez Lou un instant après qu'elle est arrivée chez Sacha.
+        Until(() => atLou.Any(l => l.IsSystem && l.Text == "Sacha a rejoint le rêve."));
 
         sacha.ReportFaint();
         Until(() => atLou.Contains(ChatLine.System("Sacha a perdu connaissance.")));
