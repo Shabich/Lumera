@@ -25,7 +25,7 @@ public sealed partial class WorldView : Node3D
     private readonly World _world;
     private readonly BlockMaterials _materials;
     private readonly ConcurrentQueue<Chunk> _generated = new();
-    private readonly ConcurrentQueue<(SectionKey Key, int Version, MeshData Solid, MeshData Water)> _meshed = new();
+    private readonly ConcurrentQueue<(SectionKey Key, int Version, Prepared? Solid, Prepared? Water, List<System.Numerics.Vector3> Plants)> _meshed = new();
     private readonly HashSet<ChunkPos> _generating = [];
     private readonly HashSet<ChunkPos> _displayed = [];
     private readonly Dictionary<SectionKey, SectionView> _sections = [];
@@ -143,7 +143,7 @@ public sealed partial class WorldView : Node3D
         var spent = System.Diagnostics.Stopwatch.StartNew();
         for (var i = 0; i < 12 && (!Settled || spent.Elapsed.TotalMilliseconds < UploadBudgetMs) && _meshed.TryDequeue(out var done); i++)
             if (_sections.TryGetValue(done.Key, out var view) && view.Version == done.Version)
-                Show(done.Key, view, done.Solid, done.Water);
+                Show(done.Key, view, done.Solid, done.Water, done.Plants);
         if (!Settled && IsIdle) Settled = true;
     }
 
@@ -224,7 +224,7 @@ public sealed partial class WorldView : Node3D
                 if (_sections.TryGetValue(key, out var stale))
                 {
                     stale.Version++;
-                    Show(key, stale, new MeshData(), new MeshData());
+                    Show(key, stale, null, null, []);
                 }
                 continue;
             }
@@ -238,7 +238,8 @@ public sealed partial class WorldView : Node3D
                 try
                 {
                     var (solid, water) = Mesher.Build(snapshot);
-                    _meshed.Enqueue((key, version, solid, water));
+                    // La mise en forme des sommets se fait ici aussi : il ne reste que l'envoi à la carte graphique.
+                    _meshed.Enqueue((key, version, Prepare(solid), Prepare(water), solid.Plants));
                 }
                 catch (Exception e) { _error = $"Affichage {key} : {e.Message}"; }
                 finally { Interlocked.Decrement(ref _meshJobs); }
@@ -263,7 +264,7 @@ public sealed partial class WorldView : Node3D
             var snapshot = Capture(key);
             var (solid, water) = snapshot is null ? (new MeshData(), new MeshData()) : Mesher.Build(snapshot);
             MarkLit(key, snapshot?.Light is not null);
-            Show(key, view, solid, water);
+            Show(key, view, Prepare(solid), Prepare(water), solid.Plants);
         }
         RefreshLight(p, done);
     }
@@ -325,22 +326,22 @@ public sealed partial class WorldView : Node3D
         return view;
     }
 
-    private void Show(SectionKey key, SectionView view, MeshData solid, MeshData water)
+    private void Show(SectionKey key, SectionView view, Prepared? solid, Prepared? water, List<System.Numerics.Vector3> plants)
     {
         view.Solid = Apply(view.Solid, solid, _materials.Solid, key);
         view.Water = Apply(view.Water, water, _materials.Water, key);
         if (view.Water is not null) view.Water.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
-        PlacePlants(key, view, solid.Plants);
+        PlacePlants(key, view, plants);
     }
 
-    private MeshInstance3D? Apply(MeshInstance3D? node, MeshData data, Material material, SectionKey key)
+    private MeshInstance3D? Apply(MeshInstance3D? node, Prepared? data, Material material, SectionKey key)
     {
-        if (data.IsEmpty)
+        if (data is null)
         {
             node?.QueueFree();
             return null;
         }
-        var mesh = ToMesh(data, material);
+        var mesh = Upload(data, material);
         if (node is null)
         {
             node = new MeshInstance3D { Position = new Vector3(key.Pos.X * 16, key.Index * 16, key.Pos.Z * 16) };
@@ -350,8 +351,12 @@ public sealed partial class WorldView : Node3D
         return node;
     }
 
-    public static ArrayMesh ToMesh(MeshData data, Material material)
+    /// <summary>Les sommets d'un dessin, prêts à envoyer ; préparés hors du fil d'affichage.</summary>
+    private sealed record Prepared(Vector3[] Positions, Vector3[] Normals, Vector2[] Uvs, Vector2[] Extra, int[] Indices);
+
+    private static Prepared? Prepare(MeshData data)
     {
+        if (data.IsEmpty) return null;
         var count = data.Positions.Count;
         var positions = new Vector3[count];
         var normals = new Vector3[count];
@@ -369,18 +374,26 @@ public sealed partial class WorldView : Node3D
             var sky = i < data.Sky.Count ? Mathf.RoundToInt(data.Sky[i] * 15) : 15;
             extra[i] = new Vector2(data.Layers[i] + 1000 * sky, lamp * 2 + data.Shade[i]);
         }
+        return new Prepared(positions, normals, uvs, extra, data.Indices.ToArray());
+    }
+
+    private static ArrayMesh Upload(Prepared data, Material material)
+    {
         var arrays = new Godot.Collections.Array();
         arrays.Resize((int)Mesh.ArrayType.Max);
-        arrays[(int)Mesh.ArrayType.Vertex] = positions;
-        arrays[(int)Mesh.ArrayType.Normal] = normals;
-        arrays[(int)Mesh.ArrayType.TexUV] = uvs;
-        arrays[(int)Mesh.ArrayType.TexUV2] = extra;
-        arrays[(int)Mesh.ArrayType.Index] = data.Indices.ToArray();
+        arrays[(int)Mesh.ArrayType.Vertex] = data.Positions;
+        arrays[(int)Mesh.ArrayType.Normal] = data.Normals;
+        arrays[(int)Mesh.ArrayType.TexUV] = data.Uvs;
+        arrays[(int)Mesh.ArrayType.TexUV2] = data.Extra;
+        arrays[(int)Mesh.ArrayType.Index] = data.Indices;
         var mesh = new ArrayMesh();
         mesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
         mesh.SurfaceSetMaterial(0, material);
         return mesh;
     }
+
+    public static ArrayMesh ToMesh(MeshData data, Material material) =>
+        Prepare(data) is { } prepared ? Upload(prepared, material) : new ArrayMesh();
 
     private void Recenter(ChunkPos center)
     {
