@@ -93,6 +93,7 @@ public sealed partial class Game : Node3D
     {
         _deck.Time = c => c == _walker.Body ? _walkerView?.Time ?? 0 : _animals.TryGetValue(c.Id, out var seen) ? seen.Time : 0;
         _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle, Enchanted = () => { _sounds.Play(Sound.Don); Did("enchant"); } };
+        StartLegends();
         _view.ChunkLoaded += _farming.Scan;
         if (MapFile is { } file) _map = WorldMap.Load(file);
         _view.ChunkLoaded += _map.Update;
@@ -547,6 +548,7 @@ public sealed partial class Game : Node3D
     {
         Session = session;
         session.Farm = _wildlife.Farm;
+        session.Legends = _wildlife.Legends;
         if (session is HostSession host)
         {
             host.Interact = InteractFor;
@@ -713,9 +715,9 @@ public sealed partial class Game : Node3D
         // Seul, le menu met les animaux en pause ; à plusieurs, ils continuent de vivre.
         if (Session is not ClientSession && (!Paused || Session is not null || _filming))
         {
-            List<Presence> players = [new(0, _body.X, _body.Y, _body.Z, Held)];
+            List<Presence> players = [new(0, _body.X, _body.Y, _body.Z, Held, _yaw)];
             if (Session is not null)
-                players.AddRange(Session.Others.Values.Select(o => new Presence(o.Id, o.X, o.Y, o.Z, o.Held)));
+                players.AddRange(Session.Others.Values.Select(o => new Presence(o.Id, o.X, o.Y, o.Z, o.Held, o.Yaw)));
             _wildlife.Update(_world, players, night, delta);
         }
         // Avant la liste des animaux : une morte doit être racontée avant de disparaître.
@@ -745,6 +747,7 @@ public sealed partial class Game : Node3D
             var smooth = (float)Math.Min(1, delta * 10);
             view.Position = view.Position.Lerp(target, smooth);
             view.Rotation = new Vector3(0, Mathf.LerpAngle(view.Rotation.Y, c.Yaw, smooth), 0);
+            if (Creatures.IsLegend(c.Species)) ShowLegend(c, view);
             view.Animate(c.Anim, delta, c.Young);
         }
         foreach (var id in _animals.Keys.Where(id => !seen.Contains(id)).ToArray())
@@ -773,9 +776,9 @@ public sealed partial class Game : Node3D
         if (creatureId == -1 && held == Items.Flute) return new(false, 0, 0, _wildlife.Call(player.X, player.Y, player.Z));
         var c = _wildlife.All.FirstOrDefault(c => c.Id == creatureId);
         // Un peu large : la baleine est grande, et l'invité la voit avec un léger retard.
-        var reach = held == Wildlife.TameGesture ? 80 : 11;
+        var reach = held == Wildlife.TameGesture ? 80 : c is not null && Creatures.IsLegend(c.Species) ? 20 : 11;
         if (c is null || Math.Abs(c.X - player.X) > reach || Math.Abs(c.Z - player.Z) > reach) return new(false, 0, 0, "Elle s'est éloignée.", Refund: true);
-        return _wildlife.Interact(creatureId, held, new(player.Id, player.X, player.Y, player.Z, held));
+        return _wildlife.Interact(creatureId, held, new(player.Id, player.X, player.Y, player.Z, held, player.Yaw));
     }
 
     /// <summary>L'animal visé, s'il est devant le bloc visé.</summary>
@@ -806,6 +809,8 @@ public sealed partial class Game : Node3D
             if (c.Species == Species.Baleine && distance <= 0) continue;
             // Sur la carapace de la tortue, un bloc en main se pose : il faut la main vide ou sa friandise.
             if (c.Species == Species.TortueMontagne && distance <= 0 && Held != 0 && !Wildlife.Takes(c.Species, Held)) continue;
+            // Sur le dos d'une légendaire, on ne la vise pas : la promenade ne la défie jamais.
+            if (Creatures.IsLegend(c.Species) && (distance <= 0 || _deck.Riding == c.Id)) continue;
             if (distance < best) (best, found) = (distance, c);
         }
         return found;
@@ -865,7 +870,7 @@ public sealed partial class Game : Node3D
     /// <summary>Test : un modèle de profil et de trois quarts face.</summary>
     public void ShowModel(Species species, Anim anim)
     {
-        var big = species == Species.Dragon ? 2.6f : species == Species.TortueMontagne ? 5.5f : Wildlife.IsBoss(species) ? 3f : 1;
+        var big = Creatures.IsLegend(species) ? 7f : species == Species.Dragon ? 2.6f : species == Species.TortueMontagne ? 5.5f : Wildlife.IsBoss(species) ? 3f : 1;
         for (var i = 0; i < 2; i++)
         {
             var view = new CreatureView(species)

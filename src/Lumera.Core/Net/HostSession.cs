@@ -523,6 +523,10 @@ public sealed class HostSession : Session
                 Farm?.Merge(r.ReadFarm());
                 ShareFarm();
                 break;
+            case Msg.Legends:
+                Legends?.Merge(r.ReadLegends());
+                ShareFarm();
+                break;
             case Msg.Interact:
                 int creature = r.ReadInt32(), offered = r.ReadInt32();
                 // Seul le cavalier d'un basilic peut pétrifier.
@@ -814,6 +818,8 @@ public sealed class HostSession : Session
     public void ShareFarm()
     {
         if (Farm is { } farm) Broadcast(FarmMessage(farm));
+        // Les légendaires voyagent avec l'élevage : mêmes moments, même règle de fusion.
+        if (Legends is { } legends) Broadcast(Protocol.Build(Msg.Legends, w => w.WriteLegends(legends.All)));
     }
 
     private static byte[] FarmMessage(Livestock farm) => Protocol.Build(Msg.Farm, w => w.WriteFarm(farm.All));
@@ -1283,6 +1289,11 @@ public sealed class HostSession : Session
                     w.Write((byte)c.Anim);
                     w.Write(c.Young);
                     if (Wildlife.IsBoss(c.Species)) w.Write((byte)Math.Round(c.Vigor * 255));
+                    if (Creatures.IsLegend(c.Species))
+                    {
+                        w.Write((byte)Math.Round(c.Wake * 255));
+                        w.Write((byte)c.Legend);
+                    }
                 }
             }));
         }

@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Lumera.Core;
 
 /// <summary>
-/// Les géants sont solides : la baleine céleste, la tortue-montagne et le golem-montagne. Leurs volumes
+/// Les géants sont solides : la baleine céleste, la tortue-montagne, le golem-montagne et les légendaires. Leurs volumes
 /// suivent l'animation ; on marche dessus et ils portent le joueur ; contre un flanc, on est repoussé.
 /// La baleine et la tortue sont faites de pavés ; le golem, sculpté en cubes, a ses grilles de cubes.
 /// </summary>
@@ -80,26 +80,28 @@ public sealed class GiantDeck
     private double TimeOf(Creature w) => Time?.Invoke(w) ?? 0;
 
     /// <summary>Ceux sur qui l'on peut marcher.</summary>
-    public static bool Walkable(Species s) => s is Species.Baleine or Species.TortueMontagne or Species.GolemMontagne;
+    public static bool Walkable(Species s) => s is Species.Baleine or Species.TortueMontagne or Species.GolemMontagne || Creatures.IsLegend(s);
 
     /// <summary>La baleine vole toujours ; les autres suivent leur geste du moment.</summary>
     private static Anim AnimOf(Species s, Anim anim) => s == Species.Baleine ? Anim.Vol : anim;
 
     /// <summary>Un membre à un instant donné : où part un point de son dessin.</summary>
-    internal static Matrix4x4 Move(CreatureModel model, Limb limb, Anim anim, double t)
+    internal static Matrix4x4 Move(CreatureModel model, Limb limb, Anim anim, double t, float wake)
     {
+        // Les légendaires ont leur réveil en plus du geste du moment.
+        var legend = Creatures.IsLegend(model.Species);
         var all = Matrix4x4.Identity;
         for (Limb? l = limb; l is { } now; l = Creatures.Parent(now))
         {
             if (now == Limb.Body) break;
-            var pose = Creatures.Pose(model.Species, now, anim, t);
+            var pose = legend ? Creatures.LegendPose(model.Species, now, anim, t, wake) : Creatures.Pose(model.Species, now, anim, t);
             var pivot = model.Pivots[now];
             all *= Matrix4x4.CreateTranslation(-pivot) *
                    Matrix4x4.CreateFromQuaternion(Quaternion.CreateFromYawPitchRoll(pose.Yaw, pose.Pitch, pose.Roll)) *
                    Matrix4x4.CreateTranslation(pivot);
         }
         // Le corps entier monte et descend (la tortue qui se couche pour dormir).
-        return all * Matrix4x4.CreateTranslation(0, Creatures.Lift(model.Species, anim, t), 0);
+        return all * Matrix4x4.CreateTranslation(0, legend ? Creatures.LegendLift(model.Species, anim, t, wake) : Creatures.Lift(model.Species, anim, t), 0);
     }
 
     /// <summary>Le géant figé à un instant : tout est dans son repère, les pieds du joueur aussi.</summary>
@@ -112,20 +114,20 @@ public sealed class GiantDeck
         bool Inside(Vector3 feet);
     }
 
-    private static IPosed Pose(CreatureModel model, Anim anim, double t) =>
-        model.Grids.Count > 0 ? new Cubes(model, anim, t) : new Blocks_(model, anim, t);
+    private static IPosed Pose(CreatureModel model, Anim anim, double t, float wake) =>
+        model.Grids.Count > 0 ? new Cubes(model, anim, t) : new Blocks_(model, anim, t, wake);
 
     private sealed class Blocks_ : IPosed
     {
         private readonly List<Placed> _solids;
         private static readonly Vector3 Up = new(0, Middle, 0);
 
-        public Blocks_(CreatureModel model, Anim anim, double t)
+        public Blocks_(CreatureModel model, Anim anim, double t, float wake)
         {
             _solids = new(model.Solids.Count);
             foreach (var s in model.Solids)
             {
-                var move = Move(model, s.Limb, anim, t);
+                var move = Move(model, s.Limb, anim, t, wake);
                 Vector3 Axis(Vector3 v) => Vector3.TransformNormal(Vector3.Transform(v, s.Turn), move);
                 Vector3 x = Axis(Vector3.UnitX), y = Axis(Vector3.UnitY), z = Axis(Vector3.UnitZ);
                 static float Room(Vector3 a) => (float)PlayerBody.HalfWidth * MathF.Sqrt(a.X * a.X + a.Z * a.Z) + Middle * MathF.Abs(a.Y);
@@ -179,7 +181,7 @@ public sealed class GiantDeck
     {
         private readonly (VoxelGrid Grid, Matrix4x4 Back)[] _parts = model.Grids.Select(g =>
         {
-            Matrix4x4.Invert(Move(model, g.Limb, anim, t), out var back);
+            Matrix4x4.Invert(Move(model, g.Limb, anim, t, 1), out var back);
             return (g, back);
         }).ToArray();
 
@@ -282,7 +284,7 @@ public sealed class GiantDeck
             return;
         }
         var model = Creatures.Get(w.Species);
-        var now = World(w, Vector3.Transform(_held, Move(model, _limb, AnimOf(w.Species, w.Anim), TimeOf(w))));
+        var now = World(w, Vector3.Transform(_held, Move(model, _limb, AnimOf(w.Species, w.Anim), TimeOf(w), w.Wake)));
         double dx = now.X - _x, dy = now.Y - _y, dz = now.Z - _z;
         if (blockAt is null) (body.X, body.Y, body.Z) = (body.X + dx, body.Y + dy, body.Z + dz);
         else body.Nudge(blockAt, dx, dy, dz);
@@ -306,7 +308,7 @@ public sealed class GiantDeck
                 body.Y - w.Y < low - 6 || body.Y - w.Y > high + 8) continue;
             var t = TimeOf(w);
             var anim = AnimOf(w.Species, w.Anim);
-            var posed = Pose(model, anim, t);
+            var posed = Pose(model, anim, t, w.Wake);
             var feet = Local(w, body.X, body.Y, body.Z);
             var landed = false;
             // En vol ou en selle, on ne se pose pas : il faut mettre pied à terre pour marcher.
@@ -317,7 +319,7 @@ public sealed class GiantDeck
                 {
                     var there = new Vector3(feet.X, top, feet.Z);
                     body.Land(w.Y + top);
-                    Matrix4x4.Invert(Move(model, limb, anim, t), out var back);
+                    Matrix4x4.Invert(Move(model, limb, anim, t, w.Wake), out var back);
                     (_id, _limb, _held, _x, _y, _z) = (w.Id, limb, Vector3.Transform(there, back), body.X, body.Y, body.Z);
                     (feet, landed) = (there, true);
                 }
@@ -349,6 +351,6 @@ public sealed class GiantDeck
     });
 
     /// <summary>Vrai si un joueur aux pieds placés là, dans le repère de la bête, la traverserait.</summary>
-    public static bool Inside(Vector3 feet, double t, Species species = Species.Baleine, Anim anim = Anim.Vol) =>
-        Pose(Creatures.Get(species), AnimOf(species, anim), t).Inside(feet);
+    public static bool Inside(Vector3 feet, double t, Species species = Species.Baleine, Anim anim = Anim.Vol, float wake = 0) =>
+        Pose(Creatures.Get(species), AnimOf(species, anim), t, wake).Inside(feet);
 }

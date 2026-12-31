@@ -56,6 +56,7 @@ public enum Msg : byte
     Mined,       // hôte → invité : ton coup de pioche a bien cassé ce bloc (position, bloc, outil)
     Lie,         // invité → hôte : je me couche dans ce lit, ou je me lève ; hôte → invités : numéro, et le lit
     Spill,       // invité → hôte : je suis mort, voici mon sac à poser au sol
+    Legends,     // dans les deux sens : ce qu'on sait des légendaires (vaincue, capturée, où elle dort)
 }
 
 public static class Protocol
@@ -151,6 +152,36 @@ public static class Protocol
                 r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64(), r.ReadInt64());
             if (!Livestock.IsValid(a)) throw new InvalidDataException("Animal invalide.");
             list.Add(a);
+        }
+        return list;
+    }
+
+    public static void WriteLegends(this BinaryWriter w, IReadOnlyCollection<LegendRecord> legends)
+    {
+        w.Write(legends.Count);
+        foreach (var l in legends)
+        {
+            w.Write((byte)l.Species);
+            w.Write((byte)l.State);
+            w.Write(l.X);
+            w.Write(l.Y);
+            w.Write(l.Z);
+            w.Write(l.Yaw);
+            w.Write(l.UpdatedUtcMs);
+        }
+    }
+
+    public static List<LegendRecord> ReadLegends(this BinaryReader r)
+    {
+        var count = r.ReadInt32();
+        if (count is < 0 or > LegendBook.Count) throw new InvalidDataException("Trop de légendaires.");
+        var list = new List<LegendRecord>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var record = new LegendRecord((Species)r.ReadByte(), (LegendState)r.ReadByte(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(),
+                r.ReadSingle(), r.ReadInt64());
+            if (!LegendBook.IsValid(record)) throw new InvalidDataException("Légendaire invalide.");
+            list.Add(record);
         }
         return list;
     }

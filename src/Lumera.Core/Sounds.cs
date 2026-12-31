@@ -33,6 +33,8 @@ public enum Sound
     Ramasse,
     // Les Forgefonds : marteaux sur les enclumes, pics au loin, le souffle des forges.
     AmbianceForge,
+    // Les quatre légendaires.
+    VoixFeeDragonAncestrale, VoixDrakeAncestral, VoixBasilicAncestral, VoixOrqueAncestrale,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>

@@ -125,6 +125,10 @@ public sealed partial class Wildlife
 
         // Les boss : chacun laisse à coup sûr une pièce d'équipement.
         [Species.GolemMontagne] = Boss(300, Gem(Block.Pierre, 1, 4, 10)),
+        [Species.FeeDragonAncestrale] = Boss(140, Of(Items.TalismanLunargent, 1), Feather(10, 20), Scale(8, 14)),
+        [Species.DrakeAncestral] = Boss(150, Of(Items.TalismanAmbre, 1), Scale(10, 18), Fang(1, 6)),
+        [Species.BasilicAncestral] = Boss(170, Of(Items.TalismanAmbre, 1), Gem(Block.Cristal, 1, 8, 14), Scale(8, 14)),
+        [Species.OrqueAncestrale] = Boss(150, Of(Items.TalismanLunargent, 1), Meat(8, 14), Fang(1, 5)),
         [Species.GuivreCavernes] = Boss(80, Of(Items.BottesCarmine, 1), Scale(4, 8), Fang(1, 3)),
         [Species.HarpieOrage] = Boss(70, Of(Items.CapeCristal, 1), Feather(5, 10)),
         [Species.LeviathanNuages] = Boss(100, Of(Items.CapeCarmine, 1), Hide(1, 3, 6), Meat(6, 12)),
@@ -195,7 +199,7 @@ public sealed partial class Wildlife
         var all = Creatures.Get(key).Triangles;
         var bottom = Math.Clamp(body.Min(p => p.Y) - 0.6f, -1, 0);
         // La tortue-montagne est si grande qu'on la vise jusqu'au bord de sa carapace.
-        var colossus = Colossi.Tramples(key);
+        var colossus = Colossi.Tramples(key) || Creatures.IsLegend(key);
         var top = Math.Clamp(all.Max(t => Math.Max(t.A.Y, Math.Max(t.B.Y, t.C.Y))), 0.8f, colossus ? 7.5f : 5);
         return (Math.Clamp(half, 0.45f, colossus ? WidestColossus : 3), bottom, top);
     });

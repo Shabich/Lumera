@@ -88,6 +88,8 @@ public sealed class SpeciesTests
     [Theory, MemberData(nameof(All))]
     public void ElleSeVaincEtLaisseCeQueDitSaTable(Species species)
     {
+        // Les légendaires ne disparaissent pas : voir LegendTests.
+        if (Creatures.IsLegend(species)) return;
         var life = new Wildlife(new Random(11));
         var beast = life.Add(species, 0, 300, 0);
         var table = Wildlife.Table(species).Select(l => l.Item).ToHashSet();

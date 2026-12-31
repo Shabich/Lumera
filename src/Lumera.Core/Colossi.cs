@@ -99,6 +99,6 @@ public sealed partial class Wildlife
 
     /// <summary>Celles qui marchent en ce moment, et qu'on peut donc dégager.</summary>
     private static bool OnFoot(Creature c) =>
-        c.Aboard is null && c.Carry <= 0 && c.Called <= 0 && c.Reeling <= 0 &&
+        c.Aboard is null && !Creatures.IsLegend(c.Species) && c.Carry <= 0 && c.Called <= 0 && c.Reeling <= 0 &&
         (c.Species == Species.FeeDragon ? c.Anger <= 0 && c.Anim != Anim.Vol : WayOf(c.Species) == Motion.Walk);
 }

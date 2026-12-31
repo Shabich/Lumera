@@ -45,6 +45,19 @@ public sealed partial class Wildlife
         [Species.Leviathan] = new(Motion.Swim, 34, 56, 0, 13,
             Hit(5.5, 4.5) with { Push = 14, Lift = true }, Spit(2.5, 0x40C8E8) with { Choke = 1.5 },
             "boss : tourne dans les fonds, charge, puis remonte souffler près de la surface"),
+        // Les légendaires : on ne les réveille pas en approchant (Wake négatif), seulement d'un coup d'arme.
+        [Species.FeeDragonAncestrale] = new(Motion.Fly, -1, 60, 9, 16,
+            Hit(13, 4) with { Push = 10 }, Spit(2.5, 0xFF9CE8) with { Slow = 0.6 },
+            "légendaire : elle tourne en semant des pétales de lumière, puis fond sur toi et reste au sol"),
+        [Species.DrakeAncestral] = new(Motion.Walk, -1, 60, 0, 0,
+            Hit(13, 4.5) with { Push = 14 }, Spit(3, 0xFF9030),
+            "légendaire : charge à toute allure, puis crache des braises ; de plus en plus vive"),
+        [Species.BasilicAncestral] = new(Motion.Walk, -1, 60, 0, 0,
+            Hit(13, 5) with { Push = 8, Lift = true }, Spit(2.5, 0x7CF8FF) with { Slow = 0.3 },
+            "légendaire : lent et lourd, il soulève tout ce qu'il heurte ; son regard de cristal ralentit"),
+        [Species.OrqueAncestrale] = new(Motion.Swim, -1, 60, 0, 18,
+            Hit(13, 4.5) with { Push = 14, Lift = true }, Spit(2.5, 0x40E8FF) with { Choke = 1.5 },
+            "légendaire : tourne autour de son anneau, charge, puis remonte souffler à la surface"),
     };
 
     public static bool IsBoss(Species s) => Bosses.ContainsKey(s);
@@ -56,7 +69,7 @@ public sealed partial class Wildlife
     public static int Fan(Creature c) => IsBoss(c.Species) && BossPhase(c.Vigor) == 3 ? 3 : 1;
 
     /// <summary>Vrai si ce boss est en combat (éveillé, ou déjà blessé) : sa barre de vie s'affiche.</summary>
-    public static bool Fighting(Creature c) => IsBoss(c.Species) && (c.Anim is not Anim.Sommeil || c.Vigor < 1);
+    public static bool Fighting(Creature c) => IsBoss(c.Species) && c.Legend == LegendState.Intact && (c.Anim is not Anim.Sommeil || c.Vigor < 1);
 
     private readonly Dictionary<Species, long> _slain = [];
 

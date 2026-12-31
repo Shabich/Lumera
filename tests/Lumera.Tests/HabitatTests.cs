@@ -14,7 +14,9 @@ public sealed class HabitatTests
             // Les cauchemars apparaissent la nuit, sans pays à eux.
             Species.Songecreux, Species.Chuchoteur, Species.Pantin, Species.MangeReves, Species.BrameNuit, Species.MainRampante,
             // Les Écumeurs viennent de leurs navires.
-            Species.Ecumeur, Species.CapitaineEcumeur], missing);
+            Species.Ecumeur, Species.CapitaineEcumeur,
+            // Les légendaires attendent dans leur antre.
+            Species.FeeDragonAncestrale, Species.DrakeAncestral, Species.BasilicAncestral, Species.OrqueAncestrale], missing);
     }
 
     [Fact]
