@@ -16,11 +16,13 @@ public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balanci
     Ecumeur, CapitaineEcumeur,
     // Les abysses (Bestiary/Abysses.cs).
     MeduseCathedrale, NautileSpirale, DragonVarech, Benitier, Nudibranche, BernardCitadelle, OursinAstre, CalmarEncre, AnguilleFoudre, Scaphandrier, VerCheminee,
-    BaudroieLanterne, ChapeletGouffres, RaieConstellation, Lampyre }
+    BaudroieLanterne, ChapeletGouffres, RaieConstellation, Lampyre,
+    // Le petit peuple des forges (Dwarves/Martelins.cs).
+    Martelin }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR }
 
-public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol, Riposte }
+public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol, Riposte, Travail }
 
 /// <summary>Un animal ou un personnage. Le modèle regarde vers -Z, les pieds à la hauteur 0.</summary>
 public sealed record CreatureModel(
@@ -55,12 +57,12 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 public static partial class Creatures
 {
     public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant(), SkyFolk(), Needlefish(), Shark(), Crab(),
-        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts(), .. BossBeasts(), .. NightmareBeasts(), .. PirateBeasts(), .. AbyssBeasts()];
+        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts(), .. BossBeasts(), .. NightmareBeasts(), .. PirateBeasts(), .. AbyssBeasts(), .. DwarfBeasts()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
     /// <summary>Combien d'apparences a cette espèce. Elles bougent toutes de la même façon.</summary>
-    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, Species.Orune => 2, Species.Airan => 2, Species.ParesseuxJardin => Nesters.Length, Species.FeeDragon => FairyPalette.All.Count, _ => 1 };
+    public static int Variants(Species s) => s switch { Species.Veilleur => Looks.Length, Species.Kitsa => Foxes.Length, Species.Neli => 3, Species.Orune => 2, Species.Airan => 2, Species.ParesseuxJardin => Nesters.Length, Species.FeeDragon => FairyPalette.All.Count, Species.Martelin => Martelins.Looks, _ => 1 };
 
     /// <summary>L'apparence d'une bête d'après son numéro : la même chez l'hôte et chez les invités.</summary>
     public static int LookOf(Species s, int id) => Math.Abs(id % Variants(s));
@@ -74,7 +76,7 @@ public static partial class Creatures
         if (v == 0) return Get(s);
         return Others.GetOrAdd((s, v), key => key.Item1 switch
         {
-            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), Species.Orune => Giant(key.Item2), Species.Airan => SkyFolk(key.Item2), Species.ParesseuxJardin => ParesseuxJardinModel(key.Item2), Species.FeeDragon => FairyDragon(FairyPalette.All[key.Item2].Colors), _ => Fisher(key.Item2),
+            Species.Veilleur => Watcher(key.Item2), Species.Kitsa => Kitsune(key.Item2), Species.Orune => Giant(key.Item2), Species.Airan => SkyFolk(key.Item2), Species.ParesseuxJardin => ParesseuxJardinModel(key.Item2), Species.Martelin => Martelin(key.Item2), Species.FeeDragon => FairyDragon(FairyPalette.All[key.Item2].Colors), _ => Fisher(key.Item2),
         });
     }
 
@@ -570,6 +572,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (c.Species == Species.Crabe) Scuttle(world, c, players, dt);
             else if (c.Species is Species.Orque or Species.Carpe) Swim(world, c, players, dt);
             else if (Homes.TryGetValue(c.Species, out var habitat)) Roam(world, c, habitat, players, night, dt);
+            else if (c.Post is { } post) Toil(world, c, post, players, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
         foreach (var c in _creatures) Settle(world, c, dt);
@@ -589,6 +592,9 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             // Les villageois restent : ils font partie des constructions, pas de la faune.
             SettleVillage(world, p);
             SettleShips(world, p);
+            SettleCity(world, p);
+            // Sous la montagne des Martelins, pas de bêtes sauvages : la cité est habitée.
+            var inCity = world.Generator.DwarfCityAt(p.X, p.Y, p.Z) is not null;
             if (options.Creatures == Amount.Aucun) continue;
             SummonBosses(world, p);
             SummonGolem(world, p);
@@ -600,15 +606,15 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                 SummonSea(world, p);
                 SummonAbyss(world, p);
             }
-            if (options.Animals) SummonFlock(world, p);
-            if (options.Beasts) SummonBeasts(world, p, night);
+            if (options.Animals && !inCity) SummonFlock(world, p);
+            if (options.Beasts && !inCity) SummonBeasts(world, p, night);
             if (IsDeep(world, p))
             {
                 // Dans les cités des Martelins, les forges tiennent les ombres à distance.
-                if (options.Shadows && world.Generator.DwarfCityAt(p.X, p.Y, p.Z) is null && _creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < options.Crowd(2))
+                if (options.Shadows && !inCity && _creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < options.Crowd(2))
                     SpawnShadow(world, p);
             }
-            else if (_creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet && !IsBoss(c.Species) && !Homes.ContainsKey(c.Species) &&
+            else if (!inCity && _creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet && !IsBoss(c.Species) && !Homes.ContainsKey(c.Species) &&
                 Distance2(c, p) < 56 * 56) < options.Crowd(PerPlayer))
                 Spawn(world, p);
         }
@@ -647,6 +653,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
 
     private Interaction Respond(Creature c, int held, Presence? by)
     {
+        if (c.Species == Species.Martelin)
+            return new(false, 0, 0, held <= Strike(0) ? "On ne lève pas la main sur un Martelin." : "« Bonne mine à toi ! »");
         if (held <= Strike(0)) return Fight(c, Strike(0) - held, by);
         if (IsBoss(c.Species)) return new(false, 0, 0, $"{Creatures.Get(c.Species).Name} ne veut rien de toi.");
         // Avant les pays : les montures du bestiaire s'apprivoisent aussi, même depuis une partie rejointe.

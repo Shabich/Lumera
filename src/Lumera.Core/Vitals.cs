@@ -68,6 +68,12 @@ public sealed class Vitals
             (Food, Health) = (Math.Min(Max, Food + 12), Math.Min(Max, Health + 4));
             return true;
         }
+        if (item == Items.BiereNoire)
+        {
+            if (Food > Max - 1 && Health > Max - 1) return false;
+            (Food, Health) = (Math.Min(Max, Food + 9), Math.Min(Max, Health + 6));
+            return true;
+        }
         if (item is Items.Confiture or Items.Soupe)
         {
             if (Food > Max - 1 && Health > Max - 1) return false;

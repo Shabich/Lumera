@@ -337,6 +337,10 @@ public sealed class ClientSession : Session
             case Msg.Left:
                 Others.Remove(r.ReadInt32());
                 break;
+            case Msg.Carts:
+                var carts = r.ReadCarts();
+                Carts?.Reset(carts);
+                break;
             case Msg.Move:
                 if (Others.TryGetValue(r.ReadInt32(), out var v))
                     (v.X, v.Y, v.Z, v.Yaw, v.Held, v.Mounting) =
@@ -352,7 +356,7 @@ public sealed class ClientSession : Session
                     float cx = r.ReadSingle(), cy = r.ReadSingle(), cz = r.ReadSingle(), cyaw = r.ReadSingle();
                     int anim = r.ReadByte();
                     var young = r.ReadBoolean();
-                    if (!Enum.IsDefined((Species)species) || species == (int)Species.Veilleur || anim > (int)Anim.Riposte ||
+                    if (!Enum.IsDefined((Species)species) || species == (int)Species.Veilleur || anim > (int)Anim.Travail ||
                         !float.IsFinite(cx + cy + cz + cyaw))
                         throw new InvalidDataException("Créature invalide.");
                     var vigor = Wildlife.IsBoss((Species)species) ? r.ReadByte() / 255f : 1;
@@ -446,14 +450,23 @@ public sealed class ClientSession : Session
     public override void SetStance(byte stance) =>
         _link.Send(Protocol.Build(Msg.Stance, w => { w.Write(_id); w.Write(stance); }));
 
+    private void CartAct(byte action, Action<BinaryWriter>? write = null) =>
+        _link.Send(Protocol.Build(Msg.CartAct, w => { w.Write(action); write?.Invoke(w); }));
+
+    public override void PlaceCart(BlockPos rail, float yaw) => CartAct(0, w => { w.Write(rail); w.Write(yaw); });
+    public override void TakeCart(int id) => CartAct(1, w => w.Write(id));
+    public override void BoardCart(int id) => CartAct(2, w => w.Write(id));
+    public override void LeaveCart() => CartAct(3);
+    public override void PushCart(float push) => CartAct(4, w => w.Write(push));
+
+    /// <summary>Notre numéro dans la partie.</summary>
+    public int Me => _id;
+
     protected override void SendWorn(int worn) =>
         _link.Send(Protocol.Build(Msg.Wear, w => { w.Write(_id); w.Write(worn); }));
 
     /// <summary>Les coups racontés par l'hôte, à montrer (le jeu vide la liste).</summary>
     public readonly List<Blow> Blows = [];
-
-    /// <summary>Notre numéro dans la partie.</summary>
-    public int Me => _id;
 
     /// <summary>L'hôte a refusé notre geste sur ce bloc : ce qu'on y a gagné ou dépensé est à annuler.</summary>
     public event Action<BlockPos>? Refused;

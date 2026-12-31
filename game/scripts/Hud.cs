@@ -53,7 +53,7 @@ public sealed partial class Hud : CanvasLayer
     public Action<int, int>? Thrown;
     /// <summary>La case du sac sous la souris, ou -1.</summary>
     public int HoveredSlot => _inventory.HoveredSlot;
-    public bool PanelOpen => _inventory.Visible || AltarOpen || Chat.IsOpen || MapOpen;
+    public bool PanelOpen => _inventory.Visible || AltarOpen || BarterOpen || Chat.IsOpen || MapOpen;
     /// <summary>Le sac, un coffre ou l'autel : ce que la touche du sac referme.</summary>
     public bool BagOpen => _inventory.Visible || AltarOpen;
     public ChatPanel Chat { get; } = new(BarWidth);
@@ -185,6 +185,7 @@ public sealed partial class Hud : CanvasLayer
         };
         root.AddChild(_inventory);
         AddAltar(root);
+        AddBarter(root);
     }
 
     /// <summary>L'apparence du joueur, montrée dans son sac.</summary>

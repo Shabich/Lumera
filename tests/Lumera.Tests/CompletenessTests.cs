@@ -61,8 +61,8 @@ public sealed class CompletenessTests(Places places) : IClassFixture<Places>
 {
     public static IEnumerable<object[]> All => Enum.GetValues<Species>().Select(s => new object[] { s });
     public static IEnumerable<object[]> Wild => Enum.GetValues<Species>().Where(CreatureSheet.IsWild).Select(s => new object[] { s });
-    // Les boss attendent dans leur antre : voir LairTests.
-    public static IEnumerable<object[]> WildOldAndNew => Wild.Where(s => !Wildlife.IsBoss((Species)s[0])).SelectMany(s => new[] { new[] { s[0], false }, [s[0], true] });
+    // Les boss attendent dans leur antre : voir LairTests. Les Martelins dans leur cité : voir DwarfFolkTests.
+    public static IEnumerable<object[]> WildOldAndNew => Wild.Where(s => !Wildlife.IsBoss((Species)s[0]) && (Species)s[0] != Species.Martelin).SelectMany(s => new[] { new[] { s[0], false }, [s[0], true] });
 
     /// <summary>Là où un joueur irait la chercher.</summary>
     private static string[] Haunts(Species s)

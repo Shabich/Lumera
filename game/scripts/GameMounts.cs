@@ -185,6 +185,7 @@ public sealed partial class Game
     /// <summary>Avant d'être ramené chez soi : on quitte la balade et on lâche la liane.</summary>
     private void LeaveEverything()
     {
+        LeaveCart();
         _ride = null;
         _body.Unhook();
     }

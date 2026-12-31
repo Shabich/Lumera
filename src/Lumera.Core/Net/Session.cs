@@ -115,6 +115,16 @@ public abstract class Session : IDisposable
     /// <summary>Notre posture change (arme bandée, pavois levé) : les autres la verront.</summary>
     public abstract void SetStance(byte stance);
 
+    /// <summary>Les chariots du monde : l'hôte les fait rouler, les invités en reçoivent l'état.</summary>
+    public Carts? Carts { get; set; }
+
+    /// <summary>Poser un chariot sur ce rail (l'objet a déjà quitté le sac).</summary>
+    public virtual void PlaceCart(BlockPos rail, float yaw) { }
+    public virtual void TakeCart(int id) { }
+    public virtual void BoardCart(int id) { }
+    public virtual void LeaveCart() { }
+    public virtual void PushCart(float push) { }
+
     private int _worn;
     /// <summary>Nos parures changent : les autres les verront. Rien n'est envoyé si rien ne change.</summary>
     public void SetWorn(int worn)

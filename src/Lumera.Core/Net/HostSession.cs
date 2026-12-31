@@ -429,6 +429,7 @@ public sealed class HostSession : Session
         CheckBeds();
         SharePlan();
         if (_clock.Elapsed.TotalSeconds - _dropsSent >= 0.15) ShareDrops();
+        ShareCarts();
     }
 
     /// <summary>Les objets par terre de ce monde (le jeu de l'hôte les fait vivre).</summary>
@@ -494,6 +495,9 @@ public sealed class HostSession : Session
                     if (list.Count < 512) list.Add((at, wanted, tool, lucky));
                 }
                 else Edit(guest, at, wanted, tool, lucky);
+                break;
+            case Msg.CartAct:
+                CartRequest(guest, r);
                 break;
             case Msg.Open or Msg.Deposit or Msg.Take:
                 ChestRequest(guest, type, r);
@@ -792,6 +796,52 @@ public sealed class HostSession : Session
         }
         else if (reachable && _world.ChestAt(p) is { } slots) guest.Link.Send(ChestMessage(p, slots));
         OnChest(p);
+    }
+
+    private void CartRequest(Guest guest, BinaryReader r)
+    {
+        var action = r.ReadByte();
+        var player = guest.Player!;
+        switch (action)
+        {
+            case 0:
+                var rail = r.ReadPos();
+                var yaw = r.ReadSingle();
+                // Refusé : le chariot, déjà sorti de son sac, lui revient.
+                if (!float.IsFinite(yaw) || !Reaches(guest, rail) || Carts?.Place(_world.Peek, rail, yaw) is null)
+                    guest.Link.Send(GiveMessage(Items.Chariot, 1));
+                break;
+            case 1:
+                // Un seul le reprend : le premier.
+                var taken = r.ReadInt32();
+                if (Carts?.Find(taken) is { } cart && Reaches(guest, cart.Cell) && Carts.Remove(taken))
+                    guest.Link.Send(GiveMessage(Items.Chariot, 1));
+                break;
+            case 2:
+                var id = r.ReadInt32();
+                if (Carts?.Find(id) is { } seat && Reaches(guest, seat.Cell)) Carts.Board(id, player.Id);
+                break;
+            case 3:
+                Carts?.Leave(player.Id);
+                break;
+            case 4:
+                Carts?.Push(player.Id, r.ReadSingle());
+                break;
+            default:
+                throw new InvalidDataException("Geste de chariot inconnu.");
+        }
+        _cartsSent = 0;
+    }
+
+    private double _cartsSent;
+    private bool _cartsShown;
+
+    /// <summary>Envoie les chariots quand il y en a ; une dernière liste vide quand il n'y en a plus.</summary>
+    private void ShareCarts()
+    {
+        if (Carts is not { } carts || carts.All.Count == 0 && !_cartsShown || _clock.Elapsed.TotalSeconds - _cartsSent < 0.1) return;
+        (_cartsSent, _cartsShown) = (_clock.Elapsed.TotalSeconds, carts.All.Count > 0);
+        Broadcast(Protocol.Build(Msg.Carts, w => w.WriteCarts(carts.All)));
     }
 
     /// <summary>Retire quelqu'un de la bande ; s'il est connecté, il est déconnecté.</summary>
@@ -1336,6 +1386,7 @@ public sealed class HostSession : Session
         if (guest.Player is not { } player) return;
         if (!gone) Expect(guest.Key, new DateTimeOffset(guest.Heard).ToUnixTimeMilliseconds());
         Others.Remove(player.Id);
+        Carts?.Leave(player.Id);
         Broadcast(Protocol.Build(Msg.Left, w => w.Write(player.Id)));
         Relay(ChatLine.System($"{player.Name} a quitté le rêve."));
         CountSleepers();

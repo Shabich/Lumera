@@ -46,7 +46,7 @@ public sealed partial class Wildlife
     public static int ShotColor(Creature c, Menace menace) => c.Species == Species.FeeDragon
         ? FairyPalette.All[Creatures.LookOf(c.Species, c.Id)].Colors.Spot : menace.Shot;
 
-    public static bool CanBeStruck(Creature c) => c.Id >= 0 && c.Carry <= 0;
+    public static bool CanBeStruck(Creature c) => c.Id >= 0 && c.Carry <= 0 && c.Species != Species.Martelin;
 
     private const double Grudge = 18, Fright = 6;
 

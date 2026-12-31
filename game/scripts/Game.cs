@@ -124,6 +124,7 @@ public sealed partial class Game : Node3D
         if (Arrival is null && state?.Sail is { } sail && double.IsFinite(sail)) _world.SailTime = sail;
         LoadBooty(state?.Booty);
         LoadDrops();
+        LoadCarts();
         if (state?.Home is [var hx, var hy, var hz]) _home = new BlockPos(hx, hy, hz);
         if (Arrival is { } arrival)
         {
@@ -160,7 +161,7 @@ public sealed partial class Game : Node3D
         _hud.ShowChest(null);
         _hud.ShowOffers(null, null);
         // L'autel se ferme avec les mêmes touches que le sac.
-        if (!CloseAltar()) _hud.TogglePanel();
+        if (!_hud.CloseBarter() && !CloseAltar()) _hud.TogglePanel();
         Pointer.Mode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
@@ -547,6 +548,11 @@ public sealed partial class Game : Node3D
     {
         Session = session;
         session.Farm = _wildlife.Farm;
+        // Chez un ami, les chariots sont les siens.
+        LeaveCart();
+        if (session is ClientSession) _carts.Reset([]);
+        session.Carts = _carts;
+        foreach (var cart in _carts.All) cart.Rider = -1;
         if (session is HostSession host)
         {
             host.Interact = InteractFor;
@@ -745,7 +751,9 @@ public sealed partial class Game : Node3D
             var smooth = (float)Math.Min(1, delta * 10);
             view.Position = view.Position.Lerp(target, smooth);
             view.Rotation = new Vector3(0, Mathf.LerpAngle(view.Rotation.Y, c.Yaw, smooth), 0);
+            var before = view.Time;
             view.Animate(c.Anim, delta, c.Young);
+            if (c.Species == Species.Martelin) DwarfWork(view, c, before);
         }
         foreach (var id in _animals.Keys.Where(id => !seen.Contains(id)).ToArray())
         {
@@ -1007,6 +1015,7 @@ public sealed partial class Game : Node3D
         UpdateCreatures(delta);
         UpdateCompanion(delta);
         UpdateDrops(delta, frozen);
+        UpdateCarts(delta, frozen);
         UpdateMagic(frozen ? 0 : delta);
         Wear();
         UpdateSounds(delta);
@@ -1057,7 +1066,7 @@ public sealed partial class Game : Node3D
 
     private void Drift(double delta)
     {
-        if (_trial is not null || _ride is not null) return;
+        if (_trial is not null || _ride is not null || _inCart is not null) return;
         _deck.Carry(_body, Walkables, _world.Peek);
         _ships.Step(_world, _body, new MoveInput(0, 0, false, false, false), delta);
         _deck.Settle(_body, Walkables, _world.Peek);
@@ -1075,6 +1084,12 @@ public sealed partial class Game : Node3D
         var forward = Axis(Act.Back, Act.Forward);
         // En épreuve ou en balade, on ne casse plus rien : les fissures s'effacent.
         if (_trial is not null || _ride is not null) StopMining();
+        if (_inCart is not null)
+        {
+            StopMining();
+            CartControl(delta);
+            return;
+        }
         if (_trial is not null)
         {
             RideTrial(side, delta);
@@ -1149,6 +1164,16 @@ public sealed partial class Game : Node3D
     private void Mine(double delta)
     {
         if (_actionCooldown <= 0 && Petrify()) return;
+        if (HitCart()) return;
+        // On ne frappe pas un Martelin (et on ne creuse pas au travers).
+        if (TargetCreature(Arms.ReachOf(Held)) is { Species: Species.Martelin })
+        {
+            StopMining();
+            if (_actionCooldown > 0) return;
+            _actionCooldown = 1;
+            _hud.Announce("On ne lève pas la main sur un Martelin.");
+            return;
+        }
         // Devant une créature, le clic gauche frappe (les compagnons exceptés).
         if (!Out(Held, MyId) && TargetCreature(Arms.ReachOf(Held)) is { } prey && prey != _walker.Body && prey.Id != _ride?.CreatureId && Wildlife.CanBeStruck(prey))
         {
@@ -1348,6 +1373,7 @@ public sealed partial class Game : Node3D
         _actionCooldown = 0.22;
         // L'autel passe avant tout : on y enchante aussi la flûte ou le grappin.
         if (UseAltar()) return;
+        if (UseCart()) return;
         if (Held == Items.Flute)
         {
             _actionCooldown = 3;
@@ -1399,6 +1425,7 @@ public sealed partial class Game : Node3D
         {
             _actionCooldown = 0.6;
             if (animal == _walker.Body) Mount();
+            else if (animal.Species == Species.Martelin) TalkDwarf(animal);
             else if (animal.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan) Talk(animal);
             else if (CompanionData.IsMount(animal.Species) &&
                      (Held == CompanionData.FavoriteFood(animal.Species) || !Wildlife.Homes.ContainsKey(animal.Species))) Offer(animal);
@@ -1836,6 +1863,7 @@ public sealed partial class Game : Node3D
             if (background) _world.SaveLater();
             else _world.Save();
             var drops = SaveDrops();
+            var carts = SaveCarts();
             var state = new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
                 _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime, SaveBooty(), SaveShrines());
             var storage = _world.Storage;
@@ -1844,6 +1872,7 @@ public sealed partial class Game : Node3D
             {
                 storage?.SavePlayer(state);
                 if (drops is not null) storage?.SaveDrops(drops);
+                if (carts is not null) storage?.SaveCarts(carts);
                 map?.Invoke();
             }
             if (background) _writing = Task.Run(Write);

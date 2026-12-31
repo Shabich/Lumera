@@ -12,6 +12,7 @@ public static class Durability
         Items.PiocheBois or Items.HacheBois or Items.EpeeBois => 150,
         Items.PiochePierre or Items.HachePierre or Items.EpeePierre => 350,
         Items.PiocheLunargent or Items.EpeeLunargent => 1200,
+        Items.PiocheRunique => 2400,
         Items.PelleBois => 150,
         Items.PellePierre => 350,
         Items.PelleLunargent => 1200,

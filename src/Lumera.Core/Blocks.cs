@@ -218,6 +218,7 @@ public enum Tile
     // Les Forgefonds (Dwarves/DwarfTextures.cs).
     PierreForgee, PierreRunique, DallageMartele, BriqueSuie, CuivreMartele, CuivreOxyde, Dorure, FerForge, GrilleFer, Braises,
     CristalLampe, Houille, FilonCuivre, FilonOr, Cadran, BoisEtai, VerreAmbre, TasMinerai,
+    IconeChariot, IconePiocheRunique, IconeCasqueLanterne, IconeBiereNoire,
 }
 
 public sealed record BlockInfo(

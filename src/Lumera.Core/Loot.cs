@@ -122,6 +122,7 @@ public sealed partial class Wildlife
         [Species.Neli] = Folk(20, Of(Items.Poisson, 0.5, 1, 2)),
         [Species.Orune] = Folk(30, Of(Items.Ble, 0.6, 1, 4)),
         [Species.Airan] = Folk(20, Feather(1, 2)),
+        [Species.Martelin] = Folk(30),
 
         // Les boss : chacun laisse à coup sûr une pièce d'équipement.
         [Species.GolemMontagne] = Boss(300, Gem(Block.Pierre, 1, 4, 10)),

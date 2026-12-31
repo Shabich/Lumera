@@ -224,6 +224,22 @@ public sealed class WorldStorage
         catch (Exception e) when (e is JsonException or IOException) { return []; }
     }
 
+    private string CartsPath => Path.Combine(_root, "carts.json");
+
+    /// <summary>Les chariots posés par les joueurs. Aucun : pas de fichier.</summary>
+    public void SaveCarts(List<CartState> carts)
+    {
+        if (carts.Count > 0) WriteAtomic(CartsPath, JsonSerializer.SerializeToUtf8Bytes(carts));
+        else if (File.Exists(CartsPath)) File.Delete(CartsPath);
+    }
+
+    public List<CartState> LoadCarts()
+    {
+        if (!File.Exists(CartsPath)) return [];
+        try { return JsonSerializer.Deserialize<List<CartState>>(File.ReadAllBytes(CartsPath)) ?? []; }
+        catch (Exception e) when (e is JsonException or IOException) { return []; }
+    }
+
     /// <summary>Écrit à côté puis renomme : une coupure de courant ne laisse pas un fichier à moitié écrit.</summary>
     internal static void WriteAtomic(string path, byte[] data)
     {

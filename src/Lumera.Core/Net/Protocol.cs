@@ -56,6 +56,8 @@ public enum Msg : byte
     Mined,       // hôte → invité : ton coup de pioche a bien cassé ce bloc (position, bloc, outil)
     Lie,         // invité → hôte : je me couche dans ce lit, ou je me lève ; hôte → invités : numéro, et le lit
     Spill,       // invité → hôte : je suis mort, voici mon sac à poser au sol
+    Carts,       // hôte → invité : les chariots posés par les joueurs
+    CartAct,     // invité → hôte : poser, reprendre, monter, descendre ou pousser un chariot
 }
 
 public static class Protocol
@@ -219,6 +221,35 @@ public static class Protocol
     }
 
     public static BlockPos? ReadBed(this BinaryReader r) => r.ReadBoolean() ? r.ReadPos() : null;
+
+    public static void WriteCarts(this BinaryWriter w, IReadOnlyList<Cart> carts)
+    {
+        w.Write(carts.Count);
+        foreach (var c in carts)
+        {
+            w.Write(c.Id);
+            w.Write(c.Cell);
+            w.Write((byte)c.Way);
+            w.Write((float)c.T);
+            w.Write((float)c.Speed);
+            w.Write(c.Rider);
+        }
+    }
+
+    public static List<Cart> ReadCarts(this BinaryReader r)
+    {
+        var count = r.ReadInt32();
+        if (count is < 0 or > Lumera.Core.Carts.Max) throw new InvalidDataException("Trop de chariots.");
+        var list = new List<Cart>(count);
+        for (var i = 0; i < count; i++)
+        {
+            var id = r.ReadInt32();
+            var cart = new Cart { Id = id, Cell = r.ReadPos(), Way = r.ReadByte() & 3, T = r.ReadSingle(), Speed = r.ReadSingle(), Rider = r.ReadInt32() };
+            if (!double.IsFinite(cart.T + cart.Speed)) throw new InvalidDataException("Chariot invalide.");
+            list.Add(cart);
+        }
+        return list;
+    }
 
     public static byte[] Build(Msg type, Action<BinaryWriter>? write = null)
     {

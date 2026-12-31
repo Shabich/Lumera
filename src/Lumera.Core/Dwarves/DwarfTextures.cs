@@ -5,7 +5,7 @@ public static partial class Textures
 {
     private static bool DrawDwarf(Tile tile, Image32 color, Image32 glow)
     {
-        if (tile is < Tile.PierreForgee or > Tile.TasMinerai) return false;
+        if (tile is < Tile.PierreForgee or > Tile.IconeBiereNoire) return false;
 
         uint Rnd(int x, int y, int salt = 0) => Noise.Hash(1300 + salt * 61 + (int)tile, x, y, 0);
         static float Grain(uint r) => 0.94f + r % 13 / 100f;
@@ -50,6 +50,19 @@ public static partial class Textures
                 if (glows) Lit(cx - 1, cy - 1, shine); else color.Set(cx - 1, cy - 1, shine);
             }
         }
+
+        // Les icônes : des aplats, sur fond vide (-1 efface).
+        void Fill(int x0, int y0, int x1, int y1, Func<int, int, int> paint)
+        {
+            for (var y = Math.Max(0, y0); y < Math.Min(32, y1); y++)
+            for (var x = Math.Max(0, x0); x < Math.Min(32, x1); x++)
+                if (paint(x, y) is var c && c >= 0) color.Set(x, y, c);
+                else color.Rgba[(y * 32 + x) * 4 + 3] = 0;
+        }
+        void Disc(int cx, int cy, int r, int rgb) =>
+            Fill(cx - r, cy - r, cx + r + 1, cy + r + 1, (x, y) =>
+                (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r ? Tone(rgb, x + y < cx + cy ? 1.2f : 0.85f)
+                : color.Rgba[(y * 32 + x) * 4 + 3] == 0 ? -1 : (color.Rgba[(y * 32 + x) * 4] << 16) | (color.Rgba[(y * 32 + x) * 4 + 1] << 8) | color.Rgba[(y * 32 + x) * 4 + 2]);
 
         const int Stone = 0x5D5754, Joint = 0x2C2827, Copper = 0xC8703C, Verdigris = 0x4E9A86, Gold = 0xF0B840, Iron = 0x3E3C44, Oak = 0x6A4526, Ember = 0xFF7A22;
         switch (tile)
@@ -176,6 +189,47 @@ public static partial class Textures
                 for (var y = 0; y < 32; y++)
                 for (var x = 0; x < 32; x++)
                     Lit(x, y, x % 10 == 0 ? Tone(Copper, 0.8f) : Tone(0xFFB44A, 1.2f - Math.Abs(y - 18) / 40f - Math.Abs(x % 10 - 5) / 30f));
+                break;
+            case Tile.IconeChariot:
+                Fill(4, 9, 27, 21, (x, y) => x % 7 == 4 || y is 9 or 10 ? Iron : Tone(Oak, (y % 4 == 0 ? 0.7f : 1) * Grain(Rnd(x, y))));
+                foreach (var (x, y, c) in ((int, int, int)[])[(8, 7, 0x2A2830), (14, 5, Copper), (19, 7, 0x6A645E), (23, 6, Gold)])
+                    Disc(x, y, 3, c);
+                Disc(10, 25, 4, Iron);
+                Disc(22, 25, 4, Iron);
+                Disc(10, 25, 1, Copper);
+                Disc(22, 25, 1, Copper);
+                break;
+            case Tile.IconePiocheRunique:
+            {
+                // La pioche de lunargent, au fer doré et aux runes qui luisent.
+                var pick = Draw(Tile.PiocheLunargent).Color.Rgba;
+                for (var y = 0; y < 32; y++)
+                for (var x = 0; x < 32; x++)
+                {
+                    var i = (y * 32 + x) * 4;
+                    if (pick[i + 3] == 0) continue;
+                    var metal = pick[i + 2] > pick[i] + 12;
+                    var light = (pick[i] + pick[i + 1] + pick[i + 2]) / 3f / 170f;
+                    var rgb = metal ? Tone(Gold, light) : (pick[i] << 16) | (pick[i + 1] << 8) | pick[i + 2];
+                    if (metal && (x + y * 3) % 11 == 0) Lit(x, y, 0xFFF0B0);
+                    else color.Set(x, y, rgb);
+                }
+                break;
+            }
+            case Tile.IconeCasqueLanterne:
+                Disc(16, 18, 11, Copper);
+                Fill(3, 19, 29, 32, (_, _) => -1);
+                Fill(4, 19, 28, 23, (x, _) => x % 6 == 0 ? Gold : Iron);
+                Fill(12, 9, 20, 18, (_, _) => Gold);
+                for (var y = 11; y < 16; y++)
+                for (var x = 14; x < 18; x++) Lit(x, y, 0xFFE8A0);
+                break;
+            case Tile.IconeBiereNoire:
+                Fill(8, 11, 22, 28, (x, y) => y is 14 or 15 or 24 or 25 ? Copper : Tone(Oak, x % 4 == 0 ? 0.7f : 1));
+                Fill(22, 14, 27, 17, (_, _) => Copper);
+                Fill(25, 17, 27, 22, (_, _) => Copper);
+                Fill(22, 22, 27, 25, (_, _) => Copper);
+                foreach (var (x, r) in ((int, int)[])[(10, 3), (15, 4), (20, 3)]) Disc(x, 10, r, 0xF4ECD8);
                 break;
             default: // TasMinerai
                 Each((x, y) =>

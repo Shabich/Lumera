@@ -123,6 +123,7 @@ public static class Dwarves
         yield return R(Block.Enclume, 1, Bench, (Block.FerForge, 5));
         yield return R(Block.TasMinerai, 2, Bench, (Block.Houille, 1), (Block.FilonCuivre, 1));
         yield return R(Block.Rail, 16, Bench, (Block.FerForge, 1), (Block.Planches, 1));
+        yield return new(Items.Chariot, 1, [((int)Block.FerForge, 3), ((int)Block.Planches, 4)], Station.Workbench);
         yield return R(Block.Butoir, 1, Bench, (Block.Planches, 2), (Block.FerForge, 1));
     }
 }

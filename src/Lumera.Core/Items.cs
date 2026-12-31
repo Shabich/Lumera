@@ -45,6 +45,9 @@ public static class Items
     /// <summary>Les douze pigments se suivent, dans l'ordre des couleurs.</summary>
     public const int Pigment = 1176;
 
+    // Les Forgefonds : le chariot, et les trois pièces qu'on n'obtient que chez les Martelins.
+    public const int Chariot = 1300, PiocheRunique = 1301, CasqueLanterne = 1302, BiereNoire = 1303;
+
     private static readonly Dictionary<int, ItemInfo> All = Build();
 
     private static Dictionary<int, ItemInfo> Build()
@@ -140,6 +143,10 @@ public static class Items
             new(CasqueEcaille, "Heaume d'écaille", "Très rare. Dans ton sac : les coups font 10 % moins mal.", Tile.CasqueEcaille, 1),
             new(PlastronEcaille, "Cuirasse d'écaille", "Très rare. Dans ton sac : les coups font 20 % moins mal.", Tile.PlastronEcaille, 1),
             new(JambieresEcaille, "Grèves d'écaille", "Très rare. Dans ton sac : les coups font 14 % moins mal.", Tile.JambieresEcaille, 1),
+            new(Chariot, "Chariot", "Clic droit sur un rail : le poser. Clic droit dessus : monter. Clic gauche : le reprendre.", Tile.IconeChariot, 16),
+            new(PiocheRunique, "Pioche runique", "Forgée aux Forgefonds : la plus rapide des pioches.", Tile.IconePiocheRunique, 1, ToolKind.Pickaxe, 4),
+            new(CasqueLanterne, "Casque à lanterne", "Dans ton sac : sa flamme t'éclaire la nuit et sous terre, jusqu'à 9 blocs.", Tile.IconeCasqueLanterne, 1),
+            new(BiereNoire, "Bière noire des forges", "Épaisse comme un ragoût : faim et vie (clic droit).", Tile.IconeBiereNoire, 16),
         ]);
         for (var c = 0; c < Essentials.Colors; c++)
             items.Add(new(Pigment + c, $"Pigment {Essentials.ColorNames[c]}", "Sert à teindre l'enduit, la laine et le verre.", Tile.PigmentBlanc + c));

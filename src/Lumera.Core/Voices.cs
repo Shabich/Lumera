@@ -24,6 +24,8 @@ public static partial class Sounds
         Sound.VoixChapeletGouffres => Mix(1.8, 5500, (m, r) => { for (var i = 0; i < 6; i++) m.Bell(i * 0.19, 988 - i * 110, 0.9, 0.4); }),
         Sound.VoixRaieConstellation => Mix(2.4, 4000, (m, r) => { m.Flute(0, 220, 1.0, 0.8); m.Flute(0.8, 330, 1.3, 0.6); m.Bell(1.0, 1760, 1.0, 0.15); }),
         Sound.VoixLampyre => Mix(0.4, 7000, (m, r) => { for (var i = 0; i < 3; i++) m.Tone(i * 0.08, 0.05, 1800 + i * 300, 2300 + i * 300, 0.5, 40); }),
+        // Un Martelin : un « hm-ho » grave et bourru.
+        Sound.VoixMartelin => Mix(0.7, 6000, (m, _) => { m.Flute(0, 165, 0.22, 1); m.Flute(0.28, 131, 0.36, 0.9); m.Tone(0, 0.2, 82, 80, 0.4, 6); }),
         Sound.VoixMeduse => Mix(1.6, 4500, (m, r) => { m.Bell(0, 1046, 1.4, 0.7); m.Bell(0.35, 1318, 1.2, 0.5); }),
         Sound.VoixTortue => Mix(0.9, 6000, (m, r) => { m.Tone(0, 0.35, 160, 130, 1, 6); m.Tone(0.4, 0.45, 140, 110, 0.8, 6); }),
         Sound.VoixGolem => Mix(1.2, 9000, (m, r) => { m.Noise(r, 0, 0.3, 600, 9); m.Tone(0, 0.5, 90, 70, 1, 5); m.Noise(r, 0.45, 0.4, 400, 8); m.Tone(0.45, 0.7, 70, 55, 0.9, 4); }),

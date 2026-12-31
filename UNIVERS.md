@@ -47,7 +47,7 @@ Les cristaux gardent la mémoire du réseau de Lumera. Taillés et accordés sur
 | **Orunes**, géants paisibles | hautes vallées | halles de pierre aux portes immenses | maçons, jardiniers | des matériaux en grande quantité |
 | **Nélis**, cueilleurs des lacs | lacs et deltas | maisons sur pilotis, barques | pêcheurs, herboristes | des plantes rares, des filets |
 | **Aïrans**, peuple du ciel | îles flottantes | tours à voiles, ports aériens | cartographes, éleveurs de montures | de la pierre-plume, des nouvelles du sol |
-| **Martelins**, petit peuple des forges (les nains) | les Forgefonds, sous la terre | cités taillées, fer riveté, cuivre | mineurs, forgerons, marchands | à venir avec les habitants |
+| **Martelins**, petit peuple des forges (les nains) | les Forgefonds, sous la terre | cités taillées, fer riveté, cuivre | mineurs, forgerons, marchands | dans le jeu |
 
 ## Biomes
 
@@ -95,3 +95,16 @@ la grand-place et sa **Grande Cloche** à quatre cadrans, la salle de l'**Enclum
 Forgeron, la **Gueule de forge**, les maisons à coursives, le gouffre et son pont, les mines et leurs voies.
 
 Leurs runes sont d'or : la turquoise, le violet et le bleu restent réservés au vivant et à la magie.
+
+Les habitants sont petits et larges, adultes, barbes tressées ou longues nattes, casque à lanterne ou coiffe de métier.
+On ne lève pas la main sur eux. Les **mineurs** frappent leurs veines, les **forgerons** battent l'enclume, les
+**marchands** (minerais, outils, lampes, vivres) tiennent leurs étals et les autres flânent, s'assoient et causent.
+
+**Marchandage** : on choisit un article, avec quoi payer, et on propose. Le marchand conclut, fait une contre-offre,
+refuse ou boude. Son humeur et ses prix bougent. Chaque affaire conclue fait monter la renommée (Étranger, Visage
+connu, Ami de la forge, Frère d'enclume) ; les plus belles pièces (pioche runique, casque à lanterne) ne se vendent
+qu'à qui s'est fait un nom dans la cité.
+
+**Chariots** : ceux de la cité roulent sur ses voies, chargés de minerai. On peut fabriquer le sien (3 fers forgés et
+4 planches à l'établi), poser des rails, monter dedans (clic droit), avancer pour le pousser, sauter pour descendre.
+Un coup sur un chariot vide le reprend.

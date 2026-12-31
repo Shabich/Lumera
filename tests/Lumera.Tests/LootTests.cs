@@ -31,7 +31,7 @@ public sealed class LootTests
     public void ChaqueEspecePeutMourir()
     {
         var wildlife = new Wildlife(new Random(1));
-        foreach (var species in Enum.GetValues<Species>())
+        foreach (var species in Enum.GetValues<Species>().Where(s => s != Species.Martelin))
         {
             var c = wildlife.Add(species, 0, 200, 0);
             var result = Kill(wildlife, c);

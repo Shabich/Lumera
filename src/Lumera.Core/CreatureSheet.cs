@@ -76,6 +76,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
             Species.Neli => "villages lacustres, bateaux de pêche",
             Species.Orune => "villages des vallées",
             Species.Airan => "villages du ciel",
+            Species.Martelin => "les Forgefonds, la cité sous la terre",
             Species.Orque => "au large",
             Species.Basilic => "canyons d'ambre",
             Species.Cabri => "herbe des pics de brume",
@@ -112,6 +113,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
         var back = Wildlife.Ripostes.GetValueOrDefault(s);
         var text = monster is not null ? "attaque " + Attack(monster)
             : back is not null ? "paisible, mais se défend " + Attack(back)
+            : s == Species.Martelin ? "habitant : mine, forge, marchande ; on ne peut pas le frapper"
             : s is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan ? "habitant, propose des échanges"
             : "paisible, s'enfuit si on la frappe";
         if (CompanionData.IsMount(s)) text += $" ; monture (aime : {Items.Get(CompanionData.FavoriteFood(s)).Name})";

@@ -195,7 +195,7 @@ public sealed class PlayerProfile
     public static int KillXp(Species s, bool young)
     {
         if (Wildlife.IsBoss(s)) return 50;
-        if (young || s is Species.Veilleur or Species.Kitsa or Species.Neli or Species.Orune or Species.Airan) return 0;
+        if (young || s is Species.Veilleur or Species.Kitsa or Species.Neli or Species.Orune or Species.Airan or Species.Martelin) return 0;
         return Wildlife.Monsters.ContainsKey(s)
             ? Math.Min(50, 4 + Wildlife.Health(s) / 2)
             : Math.Min(8, 1 + Wildlife.Health(s) / 6);

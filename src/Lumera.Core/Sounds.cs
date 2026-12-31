@@ -33,6 +33,9 @@ public enum Sound
     Ramasse,
     // Les Forgefonds : marteaux sur les enclumes, pics au loin, le souffle des forges.
     AmbianceForge,
+    VoixMartelin,
+    // La pioche sur la roche, le marteau sur l'enclume, les roues du chariot.
+    Pioche, Enclume, Chariot,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -63,6 +66,7 @@ public static partial class Sounds
         Sound.CoupLourd => "Coup de masse", Sound.Parade => "Coup arrêté par le pavois", Sound.Fouet => "Claquement du fouet",
         Sound.Ramasse => "Objet ramassé",
         Sound.AmbianceForge => "Les Forgefonds",
+        Sound.Pioche => "Coup de pioche", Sound.Enclume => "Marteau sur l'enclume", Sound.Chariot => "Chariot sur les rails",
         _ => VoiceName(s),
     };
 
@@ -107,6 +111,26 @@ public static partial class Sounds
         Sound.Drake => Mix(1.0, 9000, (m, r) =>
         {
             for (var i = 0; i < 8; i++) { m.Tone(i * 0.07, 0.08, 170 - i * 9, 120, 1, 14); m.Noise(r, i * 0.07, 0.05, 500, 50); }
+        }),
+        // La pioche : un choc sec, le tintement du fer, les éclats qui retombent.
+        Sound.Pioche => Mix(0.45, 7000, (m, r) =>
+        {
+            m.Noise(r, 0, 0.05, 3200, 70);
+            m.Tone(0, 0.09, 1900, 1700, 0.5, 40);
+            m.Tone(0, 0.12, 240, 140, 0.7, 30);
+            for (var i = 0; i < 4; i++) m.Noise(r, 0.08 + i * 0.07 + r.Next(30) / 1000.0, 0.02, 2200, 110);
+        }),
+        // Le marteau sur l'enclume : une note claire qui dure.
+        Sound.Enclume => Mix(0.9, 6500, (m, r) => { m.Noise(r, 0, 0.02, 4000, 100); m.Bell(0, 1174.66, 0.8, 0.8); m.Bell(0, 1760, 0.5, 0.35); }),
+        // Les roues du chariot : un grondement et le claquement des joints de rail.
+        Sound.Chariot => Mix(0.55, 6000, (m, r) =>
+        {
+            m.Noise(r, 0, 0.5, 350, 3);
+            foreach (var at in (double[])[0.02, 0.1, 0.3, 0.38])
+            {
+                m.Noise(r, at, 0.025, 2400, 120);
+                m.Tone(at, 0.05, 520, 380, 0.45, 60);
+            }
         }),
         Sound.AmbianceForge => Loop(14, 3400, (m, r) =>
         {
