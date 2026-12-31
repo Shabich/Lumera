@@ -42,8 +42,10 @@ public sealed record CreatureModel(
     public float SleepLift { get; init; } = -0.3f;
     /// <summary>Appuis des pattes à genoux ; null pour des pattes simples.</summary>
     internal Creatures.Rig? Legs { get; init; }
-    /// <summary>Les volumes qu'on ne traverse pas (la baleine céleste seulement).</summary>
-    internal IReadOnlyList<WhaleDeck.Solid> Solids { get; init; } = [];
+    /// <summary>Les volumes qu'on ne traverse pas (la baleine céleste et la tortue-montagne).</summary>
+    internal IReadOnlyList<GiantDeck.Solid> Solids { get; init; } = [];
+    /// <summary>Les grilles de cubes d'un géant sculpté (le golem-montagne).</summary>
+    internal IReadOnlyList<VoxelGrid> Grids { get; init; } = [];
 }
 
 /// <summary>Rotation d'un membre : Pitch positif lève la tête ou avance un pied ; Roll bat des ailes.</summary>
@@ -517,6 +519,9 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         return c;
     }
 
+    /// <summary>Au-delà, une bête s'efface.</summary>
+    private static double Far(Species s) => s is Species.GolemMontagne ? GolemSight : s is Species.Dragon or Species.Baleine ? 190 : 72;
+
     private static double Distance2(Creature c, Presence p) => (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
 
     public void Update(World world, IReadOnlyList<Presence> players, bool night, double dt)
@@ -535,12 +540,14 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             _players[p.Id] = (p.X, p.Z, speed);
         }
 
-        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > (c.Species is Species.Dragon or Species.Baleine ? 190 * 190 : 72 * 72)) ||
-                                  world.Peek(Cell(c.X, c.Y, c.Z)) is null);
+        // Le golem se voit de loin, et vit même là où le monde n'est pas chargé.
+        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > Far(c.Species) * Far(c.Species)) ||
+                                  c.Species != Species.GolemMontagne && world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
             // Sonnée par un coup, elle recule et ne fait rien d'autre (à bord, le navire la porte toujours).
-            if (c.Reeling > 0 && c.Aboard is null) Reel(world, c, dt);
+            if (c.Species == Species.GolemMontagne) Stroll(world, c, dt);
+            else if (c.Reeling > 0 && c.Aboard is null) Reel(world, c, dt);
             else if (c.Dozing > 0 && c.Aboard is null) { c.Dozing -= dt; c.Anim = Anim.Repos; }
             else if (c.Aboard is { } ship)
             {
@@ -581,6 +588,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             SettleVillage(world, p);
             SettleShips(world, p);
             if (options.Creatures == Amount.Aucun) continue;
+            SummonGolem(world, p);
             if (options.Dragons) SummonDragon(world, p);
             if (options.SeaLife)
             {
@@ -1228,6 +1236,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     /// <summary>La demi-largeur d'une large bête (mesurée sur son corps et ses pattes), 0 si elle est fine.</summary>
     public static float Girth(Species s) => Girths.GetOrAdd(s, species =>
     {
+        // Le golem ne se heurte à rien : sa ronde est tracée d'avance.
+        if (species == Species.GolemMontagne) return 0;
         var half = 0f;
         foreach (var t in Creatures.Get(species).Triangles)
             if (t.Limb is Limb.Body or (>= Limb.LegFL and <= Limb.LegBR))

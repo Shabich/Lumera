@@ -10,7 +10,7 @@ public class WhaleTests
     {
         var whale = new Creature { Id = 7, Species = Species.Baleine, X = 100, Y = 300, Z = 40 };
         var body = new PlayerBody { X = 101, Y = 313, Z = 38 };
-        var deck = new WhaleDeck();
+        var deck = new GiantDeck();
         for (var i = 0; i < 120; i++)
         {
             deck.Carry(body, [whale]);
@@ -47,7 +47,7 @@ public class WhaleTests
     /// <summary>Une nageoire au loin du corps, au milieu de sa rame.</summary>
     private static (float X, float Y, float Z) Fin => (15, 1.8f, -3);
 
-    private static void Frame(WhaleDeck deck, PlayerBody body, Creature whale, MoveInput input)
+    private static void Frame(GiantDeck deck, PlayerBody body, Creature whale, MoveInput input)
     {
         deck.Carry(body, [whale]);
         body.Step(_ => Block.Air, input, 1 / 60.0);
@@ -58,13 +58,13 @@ public class WhaleTests
     public void OnNeTraversePasUneNageoireEnVolant()
     {
         var whale = Whale();
-        var deck = new WhaleDeck();
+        var deck = new GiantDeck();
         // On descend en volant sur la nageoire droite.
         var body = new PlayerBody { X = Fin.X, Y = 310, Z = Fin.Z, Flying = true };
         for (var i = 0; i < 180; i++)
         {
             Frame(deck, body, whale, new MoveInput(0, 0, false, false, true));
-            Assert.False(WhaleDeck.Inside(new((float)body.X, (float)body.Y - 300 + 0.01f, (float)body.Z), 0));
+            Assert.False(GiantDeck.Inside(new((float)body.X, (float)body.Y - 300 + 0.01f, (float)body.Z), 0));
         }
         Assert.InRange(body.Y, 300, 305);
         Assert.Equal(0, deck.Riding);
@@ -78,7 +78,7 @@ public class WhaleTests
     public void NiLeFlancNiLaQueue()
     {
         var whale = Whale();
-        var deck = new WhaleDeck();
+        var deck = new GiantDeck();
         var body = new PlayerBody { X = 20, Y = 303, Z = -15, Flying = true };
         for (var i = 0; i < 240; i++) Frame(deck, body, whale, new MoveInput(-1, 0, false, false, false));
         Assert.True(body.X > 7, $"{body.X}");
@@ -93,7 +93,7 @@ public class WhaleTests
     {
         var whale = Whale();
         var time = 0.0;
-        var deck = new WhaleDeck { Time = _ => time };
+        var deck = new GiantDeck { Time = _ => time };
         var body = new PlayerBody { X = Fin.X, Y = 306, Z = Fin.Z };
         var (low, high, last) = (double.MaxValue, double.MinValue, body.Y);
         // Deux battements complets.
@@ -113,7 +113,7 @@ public class WhaleTests
     public void JamaisCoinceDedans()
     {
         var whale = Whale();
-        var deck = new WhaleDeck();
+        var deck = new GiantDeck();
         var random = new Random(3);
         for (var n = 0; n < 200; n++)
         {
@@ -122,7 +122,7 @@ public class WhaleTests
                 X = random.NextDouble() * 40 - 20, Y = 298 + random.NextDouble() * 14, Z = random.NextDouble() * 56 - 26, Flying = true,
             };
             for (var i = 0; i < 60; i++) Frame(deck, body, whale, default);
-            Assert.False(WhaleDeck.Inside(new((float)body.X, (float)body.Y - 300, (float)body.Z), 0), $"essai {n} : {body.X:0.0} {body.Y:0.0} {body.Z:0.0}");
+            Assert.False(GiantDeck.Inside(new((float)body.X, (float)body.Y - 300, (float)body.Z), 0), $"essai {n} : {body.X:0.0} {body.Y:0.0} {body.Z:0.0}");
         }
     }
 }

@@ -91,7 +91,7 @@ public sealed partial class Game : Node3D
 
     public override void _Ready()
     {
-        _deck.Time = c => _animals.TryGetValue(c.Id, out var seen) ? seen.Time : 0;
+        _deck.Time = c => c == _walker.Body ? _walkerView?.Time ?? 0 : _animals.TryGetValue(c.Id, out var seen) ? seen.Time : 0;
         _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle, Enchanted = () => { _sounds.Play(Sound.Don); Did("enchant"); } };
         _view.ChunkLoaded += _farming.Scan;
         if (MapFile is { } file) _map = WorldMap.Load(file);
@@ -736,6 +736,7 @@ public sealed partial class Game : Node3D
             var target = new Vector3((float)c.X, (float)c.Y, (float)c.Z);
             if (!_animals.TryGetValue(c.Id, out var view))
             {
+                if (c.Species == Species.GolemMontagne) _hud.Announce("Au loin, une montagne marche…");
                 _animals[c.Id] = view = new CreatureView(c.Species, id: c.Id);
                 view.Position = target;
                 view.Rotation = new Vector3(0, c.Yaw, 0);
@@ -785,6 +786,8 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
+            // On ne vise pas une montagne.
+            if (c.Species == Species.GolemMontagne) continue;
             var (half, bottom, top) = Wildlife.Hitbox(c.Species);
             var scale = c.Young ? 0.6f : 1;
             var min = new Vector3((float)c.X - half * scale, (float)c.Y + bottom * scale, (float)c.Z - half * scale);
@@ -792,6 +795,8 @@ public sealed partial class Game : Node3D
             if (RayBox(eye, direction, min, max) is not { } distance) continue;
             // Debout dans la baleine (sur son dos), on doit la regarder pour la toucher.
             if (c.Species == Species.Baleine && distance <= 0) continue;
+            // Sur la carapace de la tortue, un bloc en main se pose : il faut la main vide ou sa friandise.
+            if (c.Species == Species.TortueMontagne && distance <= 0 && Held != 0 && !Wildlife.Takes(c.Species, Held)) continue;
             if (distance < best) (best, found) = (distance, c);
         }
         return found;
@@ -1014,9 +1019,9 @@ public sealed partial class Game : Node3D
     private void Drift(double delta)
     {
         if (_trial is not null || _ride is not null) return;
-        _deck.Carry(_body, Wild);
+        _deck.Carry(_body, Walkables, _world.Peek);
         _ships.Step(_world, _body, new MoveInput(0, 0, false, false, false), delta);
-        _deck.Settle(_body, Wild, _world.Peek);
+        _deck.Settle(_body, Walkables, _world.Peek);
         Breathe();
         CatchFall(_world.PeekAfloat);
         Live(delta);
@@ -1043,7 +1048,7 @@ public sealed partial class Game : Node3D
         }
         var sin = MathF.Sin(_yaw);
         var cos = MathF.Cos(_yaw);
-        _deck.Carry(_body, Wild);
+        _deck.Carry(_body, Walkables, _world.Peek);
         // En vol ou à la nage sur une monture, on va là où vise le repère du milieu.
         var aimed = Saddles.Flies(_body.Mount) || Saddles.Swims(_body.Mount);
         var level = aimed && !_body.MountWalking ? forward * MathF.Cos(_pitch) : forward;
@@ -1055,7 +1060,7 @@ public sealed partial class Game : Node3D
             Pressed(Act.Run),
             Pressed(Act.Descend),
             aimed ? forward * MathF.Sin(_pitch) : 0), delta);
-        _deck.Settle(_body, Wild, _world.Peek);
+        _deck.Settle(_body, Walkables, _world.Peek);
         Breathe();
         CatchFall(_world.PeekAfloat);
         Live(delta);
@@ -1707,13 +1712,18 @@ public sealed partial class Game : Node3D
         _materials.Set("nuit", 1 - day);
         _materials.Set("brume_debut", begin);
         _materials.Set("brume_fin", end);
+        // Les géants se découpent bien au-delà du monde affiché.
+        CreatureView.Haze(sky, far * 0.6f, Math.Max(420, far * 3));
         // En qualité basse, seuls les nuages peints du ciel restent.
         _clouds.Update(GetProcessDeltaTime(), _camera.GlobalPosition, day, _rain, sky,
             buried > 0.5f || HeadInWater || !_materials.Fine, !Paused);
         UpdateSun(sunward, day, dusk, buried);
     }
 
-    private readonly WhaleDeck _deck = new();
+    private readonly GiantDeck _deck = new();
+
+    /// <summary>Les bêtes qui peuvent porter le joueur : les sauvages, et son propre compagnon (une tortue se gravit aussi).</summary>
+    private IEnumerable<Creature> Walkables => _walker.Present ? Wild.Append(_walker.Body) : Wild;
 
     /// <summary>Le cadre de visée épouse ce qu'on vise : petit autour d'une torche, plat sur un tapis.</summary>
     private void FrameTarget(BlockPos p)

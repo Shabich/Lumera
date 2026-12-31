@@ -5,7 +5,7 @@ namespace Lumera.Core;
 /// <summary>Bestiaire — les boss (non légendaires) et ce qui sert à les dessiner.</summary>
 public static partial class Creatures
 {
-    private static CreatureModel[] BossBeasts() => [GolemMontagneModel(), GuivreCavernesModel(), HarpieOrageModel(), LeviathanNuagesModel(), HydreRoseauxModel()];
+    private static CreatureModel[] BossBeasts() => [MountainGolemModel(), GuivreCavernesModel(), HarpieOrageModel(), LeviathanNuagesModel(), HydreRoseauxModel()];
 
     /// <summary>Des taches de 3×3 pixels : la base de toutes les matières des boss.</summary>
     private static int BossGrain(Pixel px, int salt, int of, int size = 3) =>

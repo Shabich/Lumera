@@ -69,7 +69,9 @@ public sealed partial class Wildlife
 
     /// <summary>Comment se déplace une espèce quand elle chasse ou fuit.</summary>
     private static Motion WayOf(Species s) =>
-        Homes.TryGetValue(s, out var home) ? home.Way
+        // Le golem suit son propre chemin : ni chute ni dégagement.
+        s == Species.GolemMontagne ? Motion.Fly
+        : Homes.TryGetValue(s, out var home) ? home.Way
         : Saddles.All.TryGetValue(s, out var saddle) && saddle.Way != MountWay.Pied ? saddle.Way == MountWay.Vol ? Motion.Fly : Motion.Swim
         : s is Species.Dragon or Species.Meduse or Species.Chuchoteur or Species.Plumet or Species.Baleine ? Motion.Fly
         : s == Species.Crabe ? Motion.Seabed
