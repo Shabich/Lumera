@@ -26,12 +26,11 @@
       (fait : carte, pluie, sous l'eau, biomes Clairières, Jungle, Canyons, Pics de Brume, Lacs Miroirs,
       Profondeurs ; contenu des îles flottantes fait ; à juger en jouant)
 - [ ] 9. Montures, magie, créatures, survie
-      (fait : fée-dragon, drake, basilic, orque, dragon carmin, 3 dons, trajets sur cerf et baleine ; reste :
-      motifs du lien ; fait : rattrapage en chute, force du lien au profil)
+      (fait : fée-dragon, drake, basilic, orque, dragon carmin, 3 dons, trajets sur cerf et baleine ; faits : motifs du lien (pas encore vus par les amis) ; fait : rattrapage en chute, force du lien au profil)
 - [ ] 10. Villages, coopération, boss
       (fait : village kitsa ; fait : Nélis, Orunes, Aïrans, ruines ; trois lieux rares de plus ; boss mis de côté à la demande)
 - [ ] 11. Sons, finitions, mises à jour, exports
-      (fait : sons, mises à jour signées, exports ; reste : visage de Lumera, cinématiques, finitions)
+      (fait : sons, mises à jour signées, exports ; faites : cinématiques ; reste : visage de Lumera (essai à juger), finitions)
 
 Une étape n'est cochée que si ses tests passent et que le jeu se lance sans erreur.
 La galerie commence dès l'étape 1 et grandit avec le jeu.
