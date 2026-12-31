@@ -271,7 +271,9 @@ public sealed partial class Game
             var shown = _farewell?.Body ?? (_walker.Present ? walking : null);
             var at = shown ?? walking;
             Session.Mounting = new(riding, shown?.Species, (float)at.X, (float)at.Y, (float)at.Z, at.Yaw, at.Anim,
-                (byte)(_farewell is not null ? _farewellLook : riding is not null ? RideLook : _companion?.Look ?? 0));
+                (byte)(_farewell is not null ? _farewellLook : riding is not null ? RideLook : _companion?.Look ?? 0),
+                // Pas de motifs sur une bête sauvage (épreuve) ni sur une autre que le compagnon.
+                (byte)(_trial is null && _companion is { } bound && (riding is null || riding == bound.Species) ? bound.Strength : 0));
         }
     }
 
@@ -365,6 +367,14 @@ public sealed partial class Game
         Show(ref views.Ride, m.Ride, at, other.Yaw,
             landed ? moving ? Anim.Marche : Anim.Repos : Saddles.Flies(m.Ride) ? Anim.Vol : Anim.Marche, delta, m.Look);
         Show(ref views.Companion, m.Companion, new Vector3(m.X, m.Y, m.Z), m.Yaw, m.Anim, delta, m.Look);
+        // Ses motifs du lien, sur lui, sa monture et son compagnon.
+        if ((m.Ride ?? m.Companion) is { } bonded)
+        {
+            views.Ride?.SetBond(m.Bond, bonded);
+            views.Companion?.SetBond(m.Bond, bonded);
+            _avatars.GetValueOrDefault(id)?.SetBond(m.Bond, bonded);
+        }
+        else _avatars.GetValueOrDefault(id)?.SetBond(0, default);
         _others[id] = views;
     }
 

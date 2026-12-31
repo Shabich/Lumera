@@ -18,8 +18,11 @@ public sealed class Veilleur
     public BlockPos? Bed;
 }
 
-/// <summary>Ce qu'un joueur monte, et où est son compagnon resté à pied. Chacun gère le sien.</summary>
-public readonly record struct Mounting(Species? Ride, Species? Companion, float X, float Y, float Z, float Yaw, Anim Anim, byte Look = 0)
+/// <summary>
+/// Ce qu'un joueur monte, et où est son compagnon resté à pied. Chacun gère le sien.
+/// Bond : le cran de son lien (1 à 5), pour que les amis voient les motifs ; 0 : aucun.
+/// </summary>
+public readonly record struct Mounting(Species? Ride, Species? Companion, float X, float Y, float Z, float Yaw, Anim Anim, byte Look = 0, byte Bond = 0)
 {
     public void Write(BinaryWriter w)
     {
@@ -31,6 +34,7 @@ public readonly record struct Mounting(Species? Ride, Species? Companion, float 
         w.Write(Yaw);
         w.Write((byte)Anim);
         w.Write(Look);
+        w.Write(Bond);
     }
 
     public static Mounting Read(BinaryReader r)
@@ -39,8 +43,8 @@ public readonly record struct Mounting(Species? Ride, Species? Companion, float 
             : CompanionData.IsMount((Species)b) ? (Species)b
             : throw new InvalidDataException("Monture invalide.");
         var m = new Mounting(Kind(r.ReadByte()), Kind(r.ReadByte()),
-            r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), (Anim)r.ReadByte(), r.ReadByte());
-        if (!float.IsFinite(m.X + m.Y + m.Z + m.Yaw) || !Enum.IsDefined(m.Anim))
+            r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), (Anim)r.ReadByte(), r.ReadByte(), r.ReadByte());
+        if (!float.IsFinite(m.X + m.Y + m.Z + m.Yaw) || !Enum.IsDefined(m.Anim) || m.Bond > 5)
             throw new InvalidDataException("Compagnon invalide.");
         return m;
     }

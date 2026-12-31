@@ -196,11 +196,11 @@ public sealed class NetTests : IDisposable
         _clients.Add(client);
         Until(() => client.Welcome is not null);
         client.Attach(new World(Seed));
-        var riding = new Mounting(Species.Drake, null, 0, 0, 0, 0, Anim.Repos);
+        var riding = new Mounting(Species.Drake, null, 0, 0, 0, 0, Anim.Repos, Bond: 3);
         client.Mounting = riding;
         client.LocalMove(1, 300, 1, 0);
         Until(() => _host.Others.Values.Any(v => v.Mounting == riding));
-        _host.Mounting = new Mounting(null, Species.FeeDragon, 4, 300, 5, 1, Anim.Sommeil);
+        _host.Mounting = new Mounting(null, Species.FeeDragon, 4, 300, 5, 1, Anim.Sommeil, 2, 5);
         _host.LocalMove(0, 300, 0, 0);
         Until(() => client.Others.Values.Any(v => v.Mounting == _host.Mounting));
     }
