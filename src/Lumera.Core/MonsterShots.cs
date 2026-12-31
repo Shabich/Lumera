@@ -62,19 +62,28 @@ public sealed partial class Wildlife
         return menace is { Tactic: Tactic.Shoot } ? menace : null;
     }
 
+    /// <summary>Où est sa gueule : de combien devant elle, et à quelle hauteur.</summary>
+    private static (double Ahead, double High) Mouth(Species s)
+    {
+        // La boîte de visée du grand dragon ne va pas jusqu'à sa tête, loin devant.
+        if (s == Species.Dragon) return (21, 18.5);
+        var (half, _, top) = Hitbox(s);
+        return (half, top * 0.65);
+    }
+
     /// <summary>D'où part son tir : devant elle, à la hauteur de sa tête (haut pour un dragon, bas pour une salamandre).</summary>
     public static (double X, double Y, double Z) Muzzle(Creature c)
     {
-        var (half, _, top) = Hitbox(c.Species);
-        return (c.X - Math.Sin(c.Yaw) * half, c.Y + top * 0.65, c.Z - Math.Cos(c.Yaw) * half);
+        var (ahead, high) = Mouth(c.Species);
+        return (c.X - Math.Sin(c.Yaw) * ahead, c.Y + high, c.Z - Math.Cos(c.Yaw) * ahead);
     }
 
     /// <summary>Vrai si la boule, partie de sa gueule tournée vers la cible, l'atteindrait sans rencontrer de mur.</summary>
     public static bool LineOfFire(Func<BlockPos, Block?> blockAt, Creature c, double x, double y, double z)
     {
-        var (half, _, top) = Hitbox(c.Species);
+        var (ahead, high) = Mouth(c.Species);
         double flat = Math.Max(0.01, Math.Sqrt((x - c.X) * (x - c.X) + (z - c.Z) * (z - c.Z)));
-        double fx = c.X + (x - c.X) / flat * half, fy = c.Y + top * 0.65, fz = c.Z + (z - c.Z) / flat * half;
+        double fx = c.X + (x - c.X) / flat * ahead, fy = c.Y + high, fz = c.Z + (z - c.Z) / flat * ahead;
         double dx = x - fx, dy = y + 1.1 - fy, dz = z - fz;
         var far = Math.Sqrt(dx * dx + dy * dy + dz * dz);
         for (var t = 0.0; t < far - MonsterShot.Touch; t += 0.25)

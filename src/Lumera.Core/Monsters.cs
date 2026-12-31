@@ -201,7 +201,7 @@ public sealed partial class Wildlife
         var dies = c.Wounds >= Health(c.Species) * 2;
         // Une légendaire vaincue ne disparaît pas, et rien ne la fait reculer.
         var legend = Creatures.IsLegend(c.Species);
-        Struck(c, by, dies && !legend, legend ? 0 : knock);
+        Struck(c, by, dies && !legend, legend || c.Species == Species.Dragon ? 0 : knock);
         // Les chasseurs de nuit, paisibles de jour, se défendent quand on les frappe.
         if (!dies && Monsters.TryGetValue(c.Species, out var menace) && menace.NightOnly) c.Anger = Grudge;
         if (!dies) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);

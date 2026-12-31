@@ -9,7 +9,12 @@ using FakeOnline = Lumera.Tests.OnlineTests.FakeOnline;
 
 namespace Lumera.Tests;
 
+/// <summary>Les tests chronométrés tournent seuls : sur une petite machine, la génération des mondes des autres les affame.</summary>
+[CollectionDefinition("chronometre", DisableParallelization = true)]
+public sealed class Chronometre;
+
 /// <summary>La relève : plusieurs joueurs dans le même programme, chacun sa copie, sur la boucle locale.</summary>
+[Collection("chronometre")]
 public sealed class TakeoverTests : IDisposable
 {
     private const long Seed = 21;
@@ -31,7 +36,7 @@ public sealed class TakeoverTests : IDisposable
     {
         public required string Name { get; init; }
         public required World World { get; set; }
-        public required NetPaths Net { get; init; }
+        public required NetPaths Net { get; set; }
         public Identity Identity { get; } = Identity.Create();
         public Relay Relay { get; set; } = null!;
         public Bag Bag { get; } = new();
@@ -342,6 +347,13 @@ public sealed class TakeoverTests : IDisposable
         Assert.True(a.World.Place(alone, Block.Lanterne));
         a.World.Save();
         a.Gone = false;
+        // Il ne cherche la partie que douze veilles de temps : au dixième de seconde des tests, une machine
+        // lente n'a pas le temps de la trouver.
+        a.Net = new NetPaths(IPAddress.Loopback, a.Net.Port)
+        {
+            Turn = a.Net.Turn, OnlineTurn = a.Net.OnlineTurn, Link = a.Net.Link,
+            Watch = TimeSpan.FromSeconds(1), OnlineWatch = a.Net.OnlineWatch,
+        };
         Attach(a);
         Everyone(b, c, a);
         Until(() => b.World.GetBlock(alone) == Block.Lanterne && c.World.GetBlock(alone) == Block.Lanterne);

@@ -22,7 +22,7 @@ public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balanci
     // Les légendaires (Bestiary/Legends.cs).
     FeeDragonAncestrale, DrakeAncestral, BasilicAncestral, OrqueAncestrale }
 
-public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR }
+public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR, Jaw, HandL, HandR, FingerAL, FingerAR, FingerBL, FingerBR }
 
 public enum Anim { Repos, Marche, Fuite, Sommeil, Curieux, Vol, Riposte, Travail }
 
@@ -114,12 +114,16 @@ public static partial class Creatures
             Anim.Sommeil => s switch
                 {
                     Species.CerfLanterne => -0.66f, Species.Pelotin => -0.18f, Species.FeeDragon => -0.56f * FairySize,
-                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -1.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Orune => -0.8f, Species.Airan => -0.45f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine or Species.Etincelle or Species.Hippocampe or Species.Plumet or Species.Aiguillette or Species.Requin or Species.Crabe => 0, Species.Colosse => -0.96f, _ => -0.6f,
+                    Species.Drake => -0.46f, Species.Balancin => -0.3f, Species.Fouisseur => -0.16f, Species.Rodeur => -0.4f, Species.Kitsa => -0.3f, Species.Orque => -0.08f, Species.Basilic => -0.4f, Species.Cabri => -0.55f, Species.Dragon => -5.2f, Species.Carpe => -0.04f, Species.Neli => -0.42f, Species.Orune => -0.8f, Species.Airan => -0.45f, Species.Meduse => -0.3f, Species.Tortue => -0.22f, Species.Golem => -0.55f, Species.Baleine or Species.Etincelle or Species.Hippocampe or Species.Plumet or Species.Aiguillette or Species.Requin or Species.Crabe => 0, Species.Colosse => -0.96f, _ => -0.6f,
                 }
                             + MathF.Sin(f * 1.2f) * 0.012f,
             _ when s == Species.Meduse => MathF.Sin(f * 1.3f) * 0.16f,
             // La baleine ne tressaute pas : on marche dessus.
             _ when s == Species.Baleine => 0,
+            // Le grand dragon respire lentement, et monte à chaque battement d'aile.
+            Anim.Vol or Anim.Fuite when s == Species.Dragon => MathF.Sin(f * MathF.PI - 1.4f) * 0.8f,
+            Anim.Marche when s == Species.Dragon => -0.4f + MathF.Sin(f * Step / 3 * 2) * 0.15f,
+            _ when s == Species.Dragon => MathF.Sin(f * MathF.PI / 2) * 0.1f,
             // Le grand corps monte et descend au rythme lent de ses ailes.
             Anim.Vol when s == Species.FeeDragon => MathF.Sin(f * MathF.PI - 1.2f) * 0.22f,
             Anim.Vol => MathF.Sin(f * 9) * 0.07f,
@@ -160,7 +164,8 @@ public static partial class Creatures
     {
         Limb.Neck2 => Limb.Head, Limb.Neck3 => Limb.Neck2, Limb.Skull => Limb.Neck3, Limb.Tail2 => Limb.Tail,
         >= Limb.Tail3 and <= Limb.Tail9 => limb - 1,
-        Limb.WingTipL => Limb.WingL, Limb.WingTipR => Limb.WingR, Limb.KneeFL => Limb.LegFL, Limb.KneeFR => Limb.LegFR, Limb.KneeBL => Limb.LegBL, Limb.KneeBR => Limb.LegBR,
+        Limb.WingTipL => Limb.WingL, Limb.WingTipR => Limb.WingR, Limb.Jaw => Limb.Skull,
+        Limb.HandL => Limb.WingTipL, Limb.HandR => Limb.WingTipR, Limb.FingerAL or Limb.FingerBL => Limb.HandL, Limb.FingerAR or Limb.FingerBR => Limb.HandR, Limb.KneeFL => Limb.LegFL, Limb.KneeFR => Limb.LegFR, Limb.KneeBL => Limb.LegBL, Limb.KneeBR => Limb.LegBR,
         >= Limb.PawFL and <= Limb.PawBR => limb - 4, _ => null,
     };
 
@@ -208,14 +213,8 @@ public static partial class Creatures
         ? new(d.Shoulder * ColossusSize, d.Elbow * ColossusSize, d.Wrist * ColossusSize, d.Hip * ColossusSize, d.Knee * ColossusSize, d.Ankle * ColossusSize, d.Speed * 1.3f)
         : d;
 
-    /// <summary>La taille du grand dragon par rapport à son dessin.</summary>
-    private const float GreatSize = 2.2f;
-
-    internal static Rig GreatDesign => new(new(-0.42f, 1.1f), new(-0.24f, 0.68f), new(-0.5f, 0.22f), new(0.52f, 1.1f), new(0.3f, 0.7f), new(0.66f, 0.32f), 3f);
-
-    private static Rig GreatRig => GreatDesign is var d
-        ? new(d.Shoulder * GreatSize, d.Elbow * GreatSize, d.Wrist * GreatSize, d.Hip * GreatSize, d.Knee * GreatSize, d.Ankle * GreatSize, d.Speed)
-        : d;
+    /// <summary>Les appuis du grand dragon, déjà en blocs.</summary>
+    internal static Rig GreatDesign => new(new(-4.5f, 11), new(-2.2f, 6.4f), new(-5, 2), new(5.5f, 11.2f), new(3, 6.8f), new(7, 2.6f), 4);
 
     /// <summary>La marche : arrière gauche, avant gauche, arrière droit, avant droit, à un quart de pas d'écart.</summary>
     private static LimbPose? DragonLegs(Species s, Limb limb, Anim anim, float f)
@@ -231,7 +230,7 @@ public static partial class Creatures
         var rig = Extra(s)?.Legs ?? s switch
         {
             Species.FeeDragon => FairyRig, Species.Basilic => BasiliskRig, Species.CerfLanterne => DeerRig,
-            Species.Cabri => GoatRig, Species.Rodeur => ProwlerRig, Species.Colosse => ColossusRig, Species.Dragon => GreatRig, _ => DrakeRig,
+            Species.Cabri => GoatRig, Species.Rodeur => ProwlerRig, Species.Colosse => ColossusRig, Species.Dragon => GreatDesign, _ => DrakeRig,
         };
         // Avant gauche et avant droit d'abord, puis les deux pattes arrière.
         var front = index < 2;
@@ -247,12 +246,14 @@ public static partial class Creatures
         if (anim != Anim.Marche && !folding) return part == 0 ? null : default(LimbPose);
         var (back, up) = (0f, 0f);
         // Un géant lève les pattes à la mesure de sa taille.
-        var size = s == Species.FeeDragon ? FairySize : s == Species.Dragon ? GreatSize : s == Species.Colosse ? ColossusSize : 1;
+        var size = s == Species.FeeDragon ? FairySize : s == Species.Dragon ? 9 : s == Species.Colosse ? ColossusSize : 1;
         if (anim == Anim.Marche)
         {
-            var phase = f * Step / MathF.Tau + index switch { 0 => 0.75f, 1 => 0.25f, 2 => 0f, _ => 0.5f };
+            // Un géant marche à pas lents.
+            var cadence = s == Species.Dragon ? Step / 3 : Step;
+            var phase = f * cadence / MathF.Tau + index switch { 0 => 0.75f, 1 => 0.25f, 2 => 0f, _ => 0.5f };
             // Le pied posé recule à la vitesse à laquelle le corps avance.
-            (back, up) = Gait.Foot(phase, rig.Speed * Gait.Stance / 1.5f, (front ? 0.17f : 0.14f) * size);
+            (back, up) = Gait.Foot(phase, rig.Speed * Gait.Stance / (cadence / MathF.Tau), (front ? 0.17f : 0.14f) * size);
         }
         // Le corps monte et descend : la cible compense pour que le pied reste au sol.
         var target = end + new System.Numerics.Vector2(back, up - Lift(s, anim, f));
@@ -324,6 +325,7 @@ public static partial class Creatures
         var f = (float)t;
         if (s == Species.Veilleur && WatcherPose(limb, anim, f) is { } worn) return worn;
         if (Extra(s)?.Moves?.Invoke(limb, anim, f) is { } move) return move;
+        if (s == Species.Dragon && GreatPose(limb, anim, f) is { } great) return great;
         if (Jointed(s) && DragonSpine(s, limb, anim, f) is { } spine) return spine;
         if (Walks(s) && DragonLegs(s, limb, anim, f) is { } step) return step;
         var leg = limb is Limb.LegFL or Limb.LegFR or Limb.LegBL or Limb.LegBR;
@@ -406,9 +408,6 @@ public static partial class Creatures
         }
         // Les membranes du drake ondulent quand il plane.
         if (wing != 0 && s == Species.Drake) return new(0, 0, wing * (0.12f + MathF.Sin(f * 3) * 0.16f));
-        // Les grandes ailes battent lentement.
-        if (wing != 0 && s == Species.Dragon && anim is Anim.Vol or Anim.Fuite)
-            return new(0, 0, wing * (0.1f + MathF.Sin(f * 3) * 0.55f));
         if (wing != 0)
             return anim switch
             {
@@ -524,8 +523,11 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         return c;
     }
 
+    /// <summary>Le grand dragon se voit de loin.</summary>
+    private const double GreatSight = 260;
+
     /// <summary>Au-delà, une bête s'efface.</summary>
-    private static double Far(Species s) => s is Species.GolemMontagne ? GolemSight : Creatures.IsLegend(s) ? LegendSight : s is Species.Dragon or Species.Baleine ? 190 : IsBoss(s) ? 100 : 72;
+    private static double Far(Species s) => s is Species.GolemMontagne ? GolemSight : Creatures.IsLegend(s) ? LegendSight : s is Species.Dragon ? GreatSight : s is Species.Baleine ? 190 : IsBoss(s) ? 100 : 72;
 
     private static double Distance2(Creature c, Presence p) => (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
 
@@ -852,7 +854,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             _creatures.Any(c => c.Species == Species.Dragon))
             return;
         var angle = random.NextDouble() * Math.Tau;
-        var dragon = Add(Species.Dragon, near.X + Math.Cos(angle) * 56, 300, near.Z + Math.Sin(angle) * 56);
+        var dragon = Add(Species.Dragon, near.X + Math.Cos(angle) * 90, 300, near.Z + Math.Sin(angle) * 90);
         (dragon.AnchorX, dragon.AnchorZ, dragon.Anim, dragon.Timer) = (near.X, near.Z, Anim.Vol, 30);
     }
 
@@ -871,8 +873,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         // Pile au centre de son cercle, il n'aurait aucune direction à suivre.
         if (dx * dx + dz * dz < 0.01) dx = 1;
         var radius = Math.Max(1, Math.Sqrt(dx * dx + dz * dz));
-        // La tangente du cercle, ramenée vers un rayon de 40 blocs.
-        var pull = Math.Clamp((radius - 40) / 30, -1, 1);
+        // La tangente du cercle, ramenée vers un rayon de 60 blocs.
+        var pull = Math.Clamp((radius - 60) / 30, -1, 1);
         double vx = -dz / radius - dx / radius * pull, vz = dx / radius - dz / radius * pull;
         var length = Math.Sqrt(vx * vx + vz * vz);
         c.Yaw = (float)Math.Atan2(-vx, -vz);
@@ -883,7 +885,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         c.X += vx / length * speed;
         c.Z += vz / length * speed;
         if (perch is { Height: <= 0 }) perch = (ground, true);
-        var wanted = perch?.Height ?? Math.Min(330, Math.Max(ground + 25, 285));
+        var wanted = perch?.Height ?? Math.Min(340, Math.Max(ground + 40, 290));
         // Un obstacle qui se dresse devant lui se franchit plus vite qu'on ne descend.
         c.Y += Math.Clamp(wanted - c.Y, -10 * dt, (landing ? 30 : 10) * dt);
         // Jamais sur l'eau ni la lave : il continue son tour et cherche plus loin.
@@ -892,7 +894,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     }
 
     /// <summary>La place que prend le dragon posé.</summary>
-    private const double PerchRadius = 2;
+    private const double PerchRadius = 5;
 
     /// <summary>
     /// Le dessus du plus haut bloc (solide ou liquide) sous tout son corps, à partir d'un peu au-dessus de lui ;
