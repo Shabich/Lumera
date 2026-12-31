@@ -94,3 +94,5 @@ supprimer le client sur le portail Epic, en créer un autre et publier une nouve
 - Dépôt protégé (demandé) : `main` ne peut être ni effacée ni réécrite ; les autres passent par une demande à approuver ; les étiquettes `v*` et les fichiers des versions publiées ne changent plus. Pour corriger une version publiée, on en publie une nouvelle.
 
 - Versions (demandé) : en 0.x, on est en développement ; une mise à jour ne garde pas l'ancienne version. À partir de 1.0, chaque version sera essayée avant d'être rendue publique.
+
+- Licence (31/12, demandée) : code visible mais non libre (`LICENSE.md`). On peut copier le dépôt et travailler sur ses branches pour contribuer ; pas de version à part ni de redistribution. `main` : seuls le propriétaire et les personnes désignées dans `.github/CODEOWNERS`. Remplace « pas de licence pour l'instant ».

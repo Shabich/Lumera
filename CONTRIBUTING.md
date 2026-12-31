@@ -2,8 +2,8 @@
 
 Merci de t'intéresser au jeu. Les contributions en français sont les bienvenues.
 
-> **À savoir avant de proposer du code :** le dépôt n'a pas encore de licence. Tant qu'elle n'est pas
-> choisie, ouvre d'abord une issue pour en parler.
+> **À savoir avant de proposer du code :** lis la [licence](LICENSE.md). Le code est visible par tous, mais le
+> projet se développe ici : une copie (*fork*) sert à proposer des changements, pas à faire son jeu à part.
 
 ## Comment proposer un changement
 
@@ -13,7 +13,8 @@ Merci de t'intéresser au jeu. Les contributions en français sont les bienvenue
 4. Vérifie que `dotnet test` réussit et que `cd game && dotnet build` ne donne ni erreur ni avertissement.
 5. Ouvre une *pull request* : ce que ça change, comment tu l'as essayé, ce que tu n'as pas pu essayer.
 
-Personne ne pousse directement sur `main` : chaque demande est relue avant d'être acceptée.
+Personne ne pousse directement sur `main` : chaque demande est relue, et seuls Shabich et les personnes désignées
+dans [CODEOWNERS](.github/CODEOWNERS) peuvent l'accepter.
 
 ## Règles du code
 
