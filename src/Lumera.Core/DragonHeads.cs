@@ -4,7 +4,7 @@ namespace Lumera.Core;
 
 /// <summary>
 /// Quatre propositions de tête pour le grand dragon, sur le même cou (tête vers -Z) : royale, prédateur,
-/// bélier, ancienne. Toutes ont leur mâchoire articulée (Limb.Jaw). Voir Creatures.DragonHead.
+/// bélier, ancienne (et une cinquième : l'ancienne avec les yeux de l'actuelle). Toutes ont leur mâchoire articulée (Limb.Jaw). Voir Creatures.DragonHead.
 /// </summary>
 public static partial class Creatures
 {
@@ -259,7 +259,7 @@ public static partial class Creatures
 
     // ==================== 4. L'ancienne : barbillons, crinière de flammes, longs bois ====================
 
-    private static void ElderHead(Model m)
+    private static void ElderHead(Model m, bool currentEyes = false)
     {
         m.Beam(Limb.Skull, H(0, 25.3f, -12.8f), H(0, 25, -16.2f), 2.6f, 0.8f, WyrmPlate(261));
         m.Beam(Limb.Skull, H(0, 23.3f, -16.4f), H(0, 23, -20), 2.6f, 1.8f, WyrmHide(262, false));
@@ -298,10 +298,12 @@ public static partial class Creatures
             Curl(m, Limb.Skull, 0.65f, 0.22f, Dark(1), H(side * 2.3f, 27.1f, -11.6f), H(side * 3.3f, 29.3f, -11.2f), H(side * 3.5f, 31.2f, -10));
             Curl(m, Limb.Skull, 0.55f, 0.2f, Dark(1), H(side * 3.6f, 29.3f, -5.8f), H(side * 4.4f, 31.4f, -5), H(side * 4.6f, 33, -3.6f));
             Nostril(m, side, 0.85f, 24.05f, -21.3f, 0.85f);
-            // De longs sourcils d'ivoire, qui retombent en arrière.
-            Curl(m, Limb.Skull, 0.95f, 0.2f, Ivory, H(side * 1.6f, 25, -16.8f), H(side * 2.5f, 25.7f, -15),
-                H(side * 3.4f, 25.6f, -13.2f), H(side * 4, 24.6f, -12));
-            Eye(m, side, H(2.3f, 24.1f, -16), 1.1f, 1.7f, WyrmSpark, WyrmTooth, 0.2f);
+            // De longs sourcils d'ivoire, qui retombent en arrière (au-dessus de l'arcade sombre de l'actuelle).
+            var lift = currentEyes ? 0.7f : 0;
+            Curl(m, Limb.Skull, 0.95f, 0.2f, Ivory, H(side * 1.6f, 25 + lift, -16.8f), H(side * 2.5f, 25.7f + lift, -15),
+                H(side * 3.4f, 25.6f + lift, -13.2f), H(side * 4, 24.6f + lift, -12));
+            if (currentEyes) CurrentEye(m, side);
+            else Eye(m, side, H(2.3f, 24.1f, -16), 1.1f, 1.7f, WyrmSpark, WyrmTooth, 0.2f);
             m.Beam(Limb.Skull, H(side * 2, 22.8f, -13), H(side * 1.7f, 22.7f, -16.6f), 0.6f, 1.1f, WyrmPlate(266));
             // Les barbillons, qui partent du nez et flottent loin derrière.
             Curl(m, Limb.Skull, 0.5f, 0.14f, i => px => i >= 4 ? new Paint(WyrmFlame, true) : px.X % 4 == 0 ? WyrmShade : WyrmFire,

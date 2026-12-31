@@ -25,7 +25,8 @@ public static partial class Creatures
     private static Vector2 WingP => new(13, 13);
 
     /// <summary>
-    /// La tête du grand dragon à montrer : 0 l'actuelle ; 1 royale, 2 prédateur, 3 bélier, 4 ancienne (voir
+    /// La tête du grand dragon à montrer : 0 l'actuelle ; 1 royale, 2 prédateur, 3 bélier, 4 ancienne,
+    /// 5 ancienne aux yeux de l'actuelle (voir
     /// DragonHeads.cs). À régler avant d'afficher quoi que ce soit ; les autres partiront après le choix.
     /// </summary>
     public static int DragonHead { get; set; }
@@ -144,6 +145,7 @@ public static partial class Creatures
             case 2: HunterHead(m); break;
             case 3: RamHead(m); break;
             case 4: ElderHead(m); break;
+            case 5: ElderHead(m, currentEyes: true); break;
             default: CurrentHead(m); break;
         }
 
@@ -197,6 +199,24 @@ public static partial class Creatures
         }
     }
 
+    /// <summary>L'œil de la tête actuelle et son arcade, d'un côté.</summary>
+    private static void CurrentEye(Model m, float side)
+    {
+        static Vector3 P(float x, float y, float z) => new(x, y, z);
+        // L'œil : un globe qui luit, la pupille fendue, sous une arcade lourde.
+        m.Box(Limb.Skull, P(side * 2.14f, 24.05f, -15.35f), P(0.24f, 1.25f, 1.9f), px =>
+        {
+            if (px.Face is not (Face.Left or Face.Right)) return WyrmInk;
+            var u = (px.X + 0.5f) / px.Columns - 0.5f;
+            var v = (px.Y + 0.5f) / px.Rows - 0.5f;
+            if (px.X == 0 || px.X == px.Columns - 1 || px.Y == 0 || px.Y == px.Rows - 1) return WyrmInk;
+            if (MathF.Abs(u + 0.06f) < 0.08f) return 0x1A0206;
+            if (px.X == 1 && px.Y == px.Rows - 2) return new(0xFFFFFF, true);
+            return new(MathF.Abs(v) > 0.18f || MathF.Abs(u) > 0.28f ? WyrmFlame : WyrmSpark, true);
+        });
+        m.Beam(Limb.Skull, P(side * 2.05f, 25.15f, -16.7f), P(side * 2.35f, 25.45f, -13.6f), 0.9f, 0.75f, WyrmPlate(72));
+    }
+
     private static void CurrentHead(Model m)
     {
         static Vector3 P(float x, float y, float z) => new(x, y, z);
@@ -227,18 +247,7 @@ public static partial class Creatures
             for (var i = 0; i < 3; i++)
                 Horns(m, Limb.Skull, 0.55f - i * 0.08f, P(side * 2.1f, 22.6f - i * 0.45f, -13.2f - i * 0.6f),
                     P(side * (3.1f - i * 0.25f), 22.2f - i * 0.65f, -11.8f - i * 0.5f), P(side * (3.4f - i * 0.3f), 22.3f - i * 0.8f, -10.4f - i * 0.4f));
-            // L'œil : un globe qui luit, la pupille fendue, sous une arcade lourde.
-            m.Box(Limb.Skull, P(side * 2.14f, 24.05f, -15.35f), P(0.24f, 1.25f, 1.9f), px =>
-            {
-                if (px.Face is not (Face.Left or Face.Right)) return WyrmInk;
-                var u = (px.X + 0.5f) / px.Columns - 0.5f;
-                var v = (px.Y + 0.5f) / px.Rows - 0.5f;
-                if (px.X == 0 || px.X == px.Columns - 1 || px.Y == 0 || px.Y == px.Rows - 1) return WyrmInk;
-                if (MathF.Abs(u + 0.06f) < 0.08f) return 0x1A0206;
-                if (px.X == 1 && px.Y == px.Rows - 2) return new(0xFFFFFF, true);
-                return new(MathF.Abs(v) > 0.18f || MathF.Abs(u) > 0.28f ? WyrmFlame : WyrmSpark, true);
-            });
-            m.Beam(Limb.Skull, P(side * 2.05f, 25.15f, -16.7f), P(side * 2.35f, 25.45f, -13.6f), 0.9f, 0.75f, WyrmPlate(72));
+            CurrentEye(m, side);
             // La couronne : deux grandes cornes, deux moyennes, et la petite de l'arcade.
             Horns(m, Limb.Skull, 1.35f, P(side * 1.35f, 25, -13.8f), P(side * 2.5f, 26.9f, -11.6f), P(side * 3.3f, 28, -8.8f), P(side * 3.6f, 28.3f, -5.8f), P(side * 3.5f, 29.1f, -3.4f));
             Horns(m, Limb.Skull, 0.9f, P(side * 2, 24.2f, -12.9f), P(side * 3.7f, 24.8f, -10.8f), P(side * 4.7f, 25.6f, -8.6f), P(side * 4.9f, 26.8f, -7));
