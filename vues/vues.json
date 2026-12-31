@@ -778,5 +778,101 @@
     "titre": "Barque de pêche : au soir",
     "texte": "Voiles au couchant.",
     "rubrique": "Navires"
+  },
+  {
+      "fichier": "nains-porte.jpg",
+      "titre": "La porte en surface",
+      "texte": "L'entrée de la cité des Martelins.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-avenue.jpg",
+      "titre": "L'avenue des Anciens",
+      "texte": "La descente vers la grand-place.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-place.jpg",
+      "titre": "La grand-place",
+      "texte": "La Grande Cloche et les étals.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-salle.jpg",
+      "titre": "La grande salle",
+      "texte": "Colonnes, enclume et visage sculpté.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-forge.jpg",
+      "titre": "La Gueule de forge",
+      "texte": "Les coulées de lave.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-mine.jpg",
+      "titre": "La mine",
+      "texte": "Les veines et les mineurs.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "golem-montagne.jpg",
+      "titre": "Le golem-montagne",
+      "texte": "Vu de trois quarts, en plein ciel.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "legende-fee-dragon.jpg",
+      "titre": "Aubéclose, la fée-dragon",
+      "texte": "Créature légendaire, dans son antre.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "legende-drake.jpg",
+      "titre": "Cendrepic, le drake",
+      "texte": "Créature légendaire, dans son antre.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "legende-basilic.jpg",
+      "titre": "Ocrelune, le basilic",
+      "texte": "Créature légendaire, dans son antre.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "legende-orque.jpg",
+      "titre": "Nacrélia, l'orque",
+      "texte": "Créature légendaire, dans son antre.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "antre-hydre.jpg",
+      "titre": "Le marais de l'hydre",
+      "texte": "L'antre d'un boss et son gardien.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "antre-guivre.jpg",
+      "titre": "La fosse de la guivre",
+      "texte": "L'antre d'un boss et son gardien.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "antre-harpie.jpg",
+      "titre": "L'aire d'orage de la harpie",
+      "texte": "L'antre d'un boss et son gardien.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "antre-nuees.jpg",
+      "titre": "L'autel des nuées",
+      "texte": "L'antre d'un boss et son gardien.",
+      "rubrique": "Géants et antres"
+  },
+  {
+      "fichier": "antre-leviathan.jpg",
+      "titre": "Le cercle englouti du léviathan",
+      "texte": "L'antre d'un boss et son gardien.",
+      "rubrique": "Géants et antres"
   }
 ]
