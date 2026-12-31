@@ -168,5 +168,21 @@ navire-pirate-soir|-257,202,256|0.7|-0.16|0.73|10|--navire=24 --genre=Pirate
 navire-pirate-pont|-257,202,256|0.7|-0.3|0.33|10|--navire=17 --genre=Pirate
 barque-de-peche|-73,200,133|0.7|-0.2|0.36|10|--navire=14 --genre=Peche
 barque-de-peche-soir|-73,200,133|0.7|-0.16|0.73|10|--navire=14 --genre=Peche
+nains-porte|1085,220,882|0|0|0.36|12|
+nains-avenue|1085,74,813|0|0|0.36|10|
+nains-place|1085,78,762|0|-0.12|0.36|10|--alive=1
+nains-salle|1085,76,668|0|0|0.36|10|--alive=1
+nains-forge|1037,74,728|1.5708|0|0.36|10|--alive=1
+nains-mine|1026,65,666.5|1.5708|0|0.36|8|--alive=1
+golem-montagne|0,200,0|0|0|0.36|10|--golem=35 --loin=95 --haut=40 --ciel=1
+legende-fee-dragon|0,200,0|0|0|0.36|10|--legende=0 --angle=80 --loin=24 --haut=15 --eveil=1
+legende-drake|0,200,0|0|0|0.36|10|--legende=1 --angle=35 --loin=34 --haut=14 --eveil=1
+legende-basilic|0,200,0|0|0|0.36|10|--legende=2 --angle=35 --loin=34 --haut=14 --eveil=1
+legende-orque|0,200,0|0|0|0.36|10|--legende=3 --angle=35 --loin=34 --haut=14 --eveil=1
+antre-hydre|355,212,-321|0|-0.45|0.36|10|--alive=1
+antre-guivre|386,226,193|0|-0.45|0.36|10|--alive=1
+antre-harpie|-496,225,-171|0|-0.45|0.36|10|--alive=1
+antre-nuees|-420,221,34|0|-0.45|0.36|10|--alive=1
+antre-leviathan|-159,146,-366|0|-0.45|0.36|10|--alive=1
 LIST
 rm -rf "$TMP"

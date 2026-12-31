@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
+[Collection("chronometre")]
 public sealed class NetTests : IDisposable
 {
     private const long Seed = 5;

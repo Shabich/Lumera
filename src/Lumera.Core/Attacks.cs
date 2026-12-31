@@ -79,11 +79,8 @@ public static partial class Creatures
                 if (head) return new(0.2f, 0);
                 return tail >= 0 ? new(0.35f + Hit(t * 5) * 0.4f, 0) : null;
 
-            case Species.Dragon: // il arme son cou puis souffle, ailes hautes
-                if (neck) return new(Wind(t * 2.4f) * 0.35f - Hit(t * 2.4f) * 0.3f, 0);
-                if (head) return new(Wind(t * 2.4f) * 0.4f - Hit(t * 2.4f) * 0.15f, Hit(t * 2.4f) * Sin(t * 9) * 0.25f);
-                if (wing) return new(0, 0, side * (0.55f + Sin(t * 4.8f) * 0.2f));
-                return tail >= 0 ? new(0, Sin(t * 2.4f - tail * 0.5f) * 0.22f) : null;
+            case Species.Dragon: // il arme son cou puis souffle, gueule ouverte et ailes dressées
+                return GreatPose(limb, Anim.Riposte, t);
             case Species.FeeDragon: // elle danse et sème sa poussière
                 if (front) return new(0.7f + Sin(t * 6 + side * 1.6f) * 0.5f, side * 0.25f);
                 if (neck || head) return new(Sin(t * 3 - (int)limb) * 0.18f, Sin(t * 6) * 0.22f);

@@ -85,6 +85,17 @@ public abstract class Session : IDisposable
     /// <summary>Le joueur local envoie un de ses repères aux amis.</summary>
     public abstract void ShareWaypoint(Waypoint point);
 
+    /// <summary>Le joueur local a touché ce joueur avec cet objet (voir <see cref="Pvp"/>).</summary>
+    public abstract void Strike(int targetId, int held);
+    /// <summary>Le joueur local donne un coup : les autres le voient.</summary>
+    public abstract void Swing();
+    /// <summary>Un joueur nous a touchés : son numéro, son arme, et d'où (x, z).</summary>
+    public event Action<int, int, double, double>? Struck;
+    protected void OnStruck(int by, int held, double x, double z) => Struck?.Invoke(by, held, x, z);
+    /// <summary>Un autre joueur donne un coup.</summary>
+    public event Action<int>? Swung;
+    protected void OnSwung(int id) => Swung?.Invoke(id);
+
     /// <summary>Le joueur local écrit un message.</summary>
     public abstract void Say(string text);
     /// <summary>Le joueur local s'est évanoui : les autres en sont prévenus.</summary>

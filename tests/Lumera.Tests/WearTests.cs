@@ -8,6 +8,7 @@ using Xunit;
 namespace Lumera.Tests;
 
 /// <summary>L'usure des armes et des outils : elle avance, elle casse, et elle suit l'objet partout.</summary>
+[Collection("chronometre")]
 public sealed class WearTests
 {
     private static readonly BlockPos Chest = new(1, 300, 1);

@@ -485,3 +485,11 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Vu en photo et couvert par les tests. Pas joué à la main : monter au clavier sur les géants, rouler en chariot,
   marchander à la souris. La monte et la capture des légendaires n'ont jamais été essayées à deux vrais joueurs.
 - À faire avant la prochaine version publiée : monter le numéro de version (nouveaux messages réseau, nouveaux blocs).
+
+## 31/12 : se taper entre joueurs (branche `jour31/pvp`)
+
+- Au corps à corps, les joueurs peuvent se blesser. Celui qui frappe décide qu'il a touché, la victime enlève sa vie
+  (armure, pavois, répit). Voir `PVP.md`.
+- Essayé avec deux fenêtres du jeu sur ce Mac (les deux se blessent) ; pas joué à la main, ni entre deux ordinateurs.
+- Les flèches et les sorts ne touchent pas encore les joueurs.
+- Nouveaux messages réseau : à publier sous un nouveau numéro de version.
