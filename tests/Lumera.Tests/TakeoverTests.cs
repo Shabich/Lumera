@@ -9,7 +9,12 @@ using FakeOnline = Lumera.Tests.OnlineTests.FakeOnline;
 
 namespace Lumera.Tests;
 
+/// <summary>Les tests chronométrés tournent seuls : sur une petite machine, la génération des mondes des autres les affame.</summary>
+[CollectionDefinition("chronometre", DisableParallelization = true)]
+public sealed class Chronometre;
+
 /// <summary>La relève : plusieurs joueurs dans le même programme, chacun sa copie, sur la boucle locale.</summary>
+[Collection("chronometre")]
 public sealed class TakeoverTests : IDisposable
 {
     private const long Seed = 21;
