@@ -485,4 +485,3 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Vu en photo et couvert par les tests. Pas joué à la main : monter au clavier sur les géants, rouler en chariot,
   marchander à la souris. La monte et la capture des légendaires n'ont jamais été essayées à deux vrais joueurs.
 - À faire avant la prochaine version publiée : monter le numéro de version (nouveaux messages réseau, nouveaux blocs).
-- Motifs du lien visibles par les amis (branche `motifs-amis`) : vu avec deux jeux sur ce Mac, pas entre deux ordinateurs.
