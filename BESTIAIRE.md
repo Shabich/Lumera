@@ -1,11 +1,11 @@
 # Bestiaire : ce que fait chaque créature
 
-Fait le 30/12, espèce par espèce. Les boss sont mis de côté.
+Fait le 30/12, espèce par espèce ; boss ajoutés le 31/12.
 
 ## Tableau de complétude (toutes les créatures modélisées)
 
-**Mis de côté (boss, combat pas encore fait)** : Léviathan, Golem-montagne, Guivre des cavernes, Harpie d'orage,
-Léviathan des nuages, Hydre des roseaux. Le **Veilleur** n'est pas une créature sauvage : c'est toi et tes amis.
+**Boss** : voir la partie « Les boss et leurs antres ». Le golem-montagne est traité à part.
+Le **Veilleur** n'est pas une créature sauvage : c'est toi et tes amis.
 Les robes (fée-dragon, Kitsa, Nélis…) se répartissent d'après le numéro de la bête.
 
 **Comment c'est mesuré** (`tests/Lumera.Tests/CompletenessTests.cs` et une simulation à part) : « Vue en 1 min » est la
@@ -83,7 +83,7 @@ C'est une simulation avec un joueur immobile : en jeu, les chiffres peuvent diff
 | Dauphin-comète | 78 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 7 | — | mer | jour et nuit |
 | Poisson-lanterne des abysses | 100 % / 100 % | oui | oui (Aquatique) | oui | 3 | 0,5 | mer | jour et nuit |
 | Homard-forteresse | 50 % / 50 % | oui | oui (Insecte) | oui | 10 | 2 | mer (rare) | jour et nuit |
-| Léviathan | boss : pas encore | oui | oui (Grande) | oui | 35 | — | pas encore dans le monde (boss) | — |
+| Léviathan | dans son antre | oui | oui (Grande) | oui | 90 | 4,5 | son antre : le cercle englouti, au fond de la mer | jour et nuit |
 | Raie des nuages | 50 % / 83 % | oui | oui (Grande) | oui | 8 | 1,5 | ciel | jour et nuit |
 | Colibri-prisme | 50 % / 83 % | oui | oui (Oiseau) | oui (pas d'attaque) | 1 | — | ciel | jour et nuit |
 | Panthère ailée | 58 % / 50 % | oui | oui (Bete) | oui | 10 | 4 | ciel | jour et nuit |
@@ -95,10 +95,10 @@ C'est une simulation avec un joueur immobile : en jeu, les chiffres peuvent diff
 | Feu-follet | 72 % / 72 % | oui | oui (Esprit) | oui | 2 | 0,5 | grottes | jour et nuit dans les grottes, la nuit dans les prés |
 | Tortue-montagne | 33 % / 33 % | oui | oui (Grande) | oui (pas d'attaque) | 24 | — | prés (rare) | jour et nuit |
 | Golem-montagne | boss : pas encore | oui | oui (Pierre) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
-| Guivre des cavernes | boss : pas encore | oui | oui (Reptile) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
-| Harpie d'orage | boss : pas encore | oui | oui (Oiseau) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
-| Léviathan des nuages | boss : pas encore | oui | oui (Grande) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
-| Hydre des roseaux | boss : pas encore | oui | oui (Reptile) | oui (pas d'attaque) | 40 | — | pas encore dans le monde (boss) | — |
+| Guivre des cavernes | dans son antre | oui | oui (Reptile) | oui | 80 | 4 | son antre : la fosse de la guivre | jour et nuit |
+| Harpie d'orage | dans son antre | oui | oui (Oiseau) | oui | 70 | 3,5 | son antre : l'aire d'orage | jour et nuit |
+| Léviathan des nuages | dans son antre | oui | oui (Grande) | oui | 100 | 4 | au-dessus de l'autel des nuées | jour et nuit |
+| Hydre des roseaux | dans son antre | oui | oui (Reptile) | oui | 80 | 4 | son antre : le marais de l'hydre | jour et nuit |
 | Songecreux | 33 % / 67 % | oui | oui (Esprit) | oui | 14 | 3,5 | en surface, loin des lampes | la nuit seulement |
 | Chuchoteur | 50 % / 50 % | oui | oui (Esprit) | oui | 3 | 0,8 | en surface, loin des lampes | la nuit seulement |
 | Pantin | 39 % / 50 % | oui | oui (Esprit) | oui | 5 | 2,5 | en surface, loin des lampes | la nuit seulement |
@@ -123,9 +123,39 @@ C'est une simulation avec un joueur immobile : en jeu, les chiffres peuvent diff
 | Raie-constellation | 92 % / 92 % | oui | oui (Aquatique) | oui (pas d'attaque) | 14 | — | grands fonds : champs de coquilles, jardins des fonds | jour et nuit |
 | Lampyre des fonds | 100 % / 100 % | oui | oui (Aquatique) | oui (pas d'attaque) | 1 | — | grands fonds : récifs de corail, forêts de varech, jardins des fonds, fosses | jour et nuit |
 
+## Les boss et leurs antres
+
+Chaque monde a cinq antres, toujours aux mêmes endroits pour une graine, à quelques centaines de blocs du départ.
+Ils sont marqués en rose sur la carte (touche M). Les constructions n'apparaissent que dans les **mondes neufs** ;
+dans un monde d'avant, le boss est bien là, mais sur le paysage tel quel.
+
+**Comment se passe un combat** : il dort. Approche, il rugit (il se redresse) puis frappe ou lance quelque chose,
+et reste un instant sans défense : c'est là qu'il faut frapper. La cible est choisie au rugissement, un pas de côté
+suffit. Sous les deux tiers puis sous le tiers de sa vie, il change de phase : plus rapide, et au dernier tiers il
+lance trois boules en éventail. Si tu t'éloignes, il rentre et guérit. Vaincu, il revient après 30 minutes.
+Il ne casse aucun bloc, et il dort en mode créatif.
+
+| Boss | Antre | Particularité | Récompense assurée |
+|---|---|---|---|
+| Hydre des roseaux | marais : un îlot entouré de grands troncs, dans un lac | crache du venin ; au dernier tiers, elle se referme lentement | Talisman d'ambre |
+| Guivre des cavernes | fosse à gradins, côtes géantes et cristaux | tient ta pioche pour un appel : elle se réveille de deux fois plus loin | Bottes carmines |
+| Harpie d'orage | aire de basalte, six aiguilles et un grand nid | tourne en lançant la foudre, puis pique | Cape de cristal |
+| Léviathan des nuages | autel pâle à quatre colonnes | orages d'en haut, puis il fond sur toi | Cape carmine |
+| Léviathan | cercle de colonnes au fond de la mer | charge dans l'eau, remonte souffler près de la surface | Talisman de lunargent |
+
+Code : `src/Lumera.Core/BossFight.cs` (combats), `src/Lumera.Core/Lairs.cs` (antres), tests `LairTests.cs`.
+
+## Ce qui manque par rapport à la demande d'origine
+
+- **Les quatre légendaires** (une fée-dragon, un drake, un basilic et une orque géants, avec antre, combat, capture
+  et monture à plusieurs) : rien n'est fait.
+- **Léviathan des nuages « à dos de dragon »** : il se combat à pied ; on peut l'attaquer depuis une monture, sans
+  combat aérien prévu exprès.
+- **Plantes-mâchoires** : présentes comme plantes qui mordent, pas comme créatures (ni vie, ni butin, ni fiche).
+
 ## Ce qui a été vérifié, et comment
 
-- **Tests automatiques, pour les 89 espèces** (`tests/Lumera.Tests/SpeciesTests.cs`) : elle se déplace sans
+- **Tests automatiques, pour toutes les espèces** (`tests/Lumera.Tests/SpeciesTests.cs`) : elle se déplace sans
   s'enfoncer ni rester en l'air, même frappée ; elle peut être vaincue et laisse un butin de sa table ; son cadeau et
   son apprivoisement marchent ; ses tirs partent de sa tête ; son attaque se voit.
 - **Apparition** : un monde a été simulé de jour et de nuit dans chaque pays, les grottes, les îles et près des
@@ -211,7 +241,7 @@ Les dégâts sont en points de vie par seconde. La galerie affiche toutes ces cr
 | Dauphin-comète | mer (jusqu'à 3), nage | monture (Carpe-lune) | Fuit | 7 | Carpe-lune, Viande crue, Cuir | apprivoisement corrigé en partie rejointe (la bête sauvage restait) |
 | Poisson-lanterne des abysses | mer (jusqu'à 2), nage |  | Monstre : tir (portée 7), 0,5/s, souffle coupé | 3 | Lunargent, Carpe-lune | Tir évitable, arrêté par les murs, visible par les amis |
 | Homard-forteresse | mer (rare), au fond | monture (Carpe grillée) | Monstre : contact, 2/s, ralentit, cuirassé | 10 | Coquillage nacré, Viande crue, Écaille | S'affaisse au lieu de se coucher ; apprivoisement corrigé en partie rejointe (la bête sauvage restait) |
-| Léviathan | pas encore dans le monde (boss) |  | pas de combat (à venir) | 35 | Viande crue, Écaille, Croc, Lunargent | Rien à signaler |
+| Léviathan | son antre : le cercle englouti, au fond de la mer |  | Boss en trois phases | 90 | voir plus bas | Testé |
 | Raie des nuages | ciel, vole | monture (Nectar de lanterne) | Riposte : contact, 1,5/s, repousse | 8 | Viande crue, Cuir, Duvet de lune | S'affaisse au lieu de se coucher ; apprivoisement corrigé en partie rejointe (la bête sauvage restait) |
 | Colibri-prisme | ciel (jusqu'à 3), vole | Nectar de lanterne → Graines de blé-lune | Fuit | 1 | Plume, Cristal de mémoire | Rien à signaler |
 | Panthère ailée | ciel, vole | monture (Carpe-lune) | Riposte : bond, 4/s, repousse | 10 | Viande crue, Cuir, Plume, Croc | apprivoisement corrigé en partie rejointe (la bête sauvage restait) |
@@ -223,10 +253,10 @@ Les dégâts sont en points de vie par seconde. La galerie affiche toutes ces cr
 | Feu-follet | grottes (jusqu'à 2), vole |  | Riposte : pique et repart, 0,5/s, affame | 2 | Cristal de mémoire, Ambre de braise | Rien à signaler |
 | Tortue-montagne | prés (rare), marche | main vide → Cristal de mémoire | Fuit | 24 | Viande crue, Écaille, Cristal de mémoire | S'affaisse au lieu de se coucher ; ne flotte plus. |
 | Golem-montagne | pas encore dans le monde (boss) |  | pas de combat (à venir) | 40 | Cristal de mémoire, Lunargent, Pierre | Rien à signaler |
-| Guivre des cavernes | pas encore dans le monde (boss) |  | pas de combat (à venir) | 40 | Cristal de mémoire, Lunargent, Écaille, Croc | Rien à signaler |
-| Harpie d'orage | pas encore dans le monde (boss) |  | pas de combat (à venir) | 40 | Cristal de mémoire, Lunargent, Plume | Rien à signaler |
-| Léviathan des nuages | pas encore dans le monde (boss) |  | pas de combat (à venir) | 40 | Cristal de mémoire, Lunargent, Cuir, Viande crue | Rien à signaler |
-| Hydre des roseaux | pas encore dans le monde (boss) |  | pas de combat (à venir) | 40 | Cristal de mémoire, Lunargent, Écaille, Viande crue | Rien à signaler |
+| Guivre des cavernes | son antre : la fosse de la guivre |  | Boss en trois phases | 80 | voir plus bas | Testé |
+| Harpie d'orage | son antre : l'aire d'orage |  | Boss en trois phases | 70 | voir plus bas | Testé |
+| Léviathan des nuages | au-dessus de l'autel des nuées |  | Boss en trois phases | 100 | voir plus bas | Testé |
+| Hydre des roseaux | son antre : le marais de l'hydre |  | Boss en trois phases | 80 | voir plus bas | Testé |
 | Songecreux | la nuit, en surface, loin des lampes |  | Monstre : contact, 3,5/s, ralentit | 14 | Cristal de mémoire | Rien à signaler |
 | Chuchoteur | la nuit, en surface, loin des lampes |  | Monstre : tir (portée 9), 0,8/s, affame | 3 | Cristal de mémoire | Tir évitable, arrêté par les murs, visible par les amis |
 | Pantin | la nuit, en surface, loin des lampes |  | Monstre : saccades, 2,5/s | 5 | Bâton | Rien à signaler |

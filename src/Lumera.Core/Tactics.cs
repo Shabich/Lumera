@@ -34,7 +34,6 @@ public sealed partial class Wildlife
         [Species.Meduse] = Back(1.6, 0.8) with { Venom = 5 },
         [Species.PieuvrePeintre] = Back(7, 0.5) with { Tactic = Tactic.Shoot, Choke = 1, Shot = 0x301848 }, // jet d'encre
         [Species.RaieManteau] = Back(2.4, 1.5) with { Slow = 0.2 },                                          // décharge
-        [Species.Leviathan] = Back(6, 5) with { Push = 14, Lift = true, Armored = true },
     };
 
     private static Menace Back(double reach, double damage) => new(40, reach, damage, 0, 0, 0) { Pace = 0.85 };
@@ -47,7 +46,7 @@ public sealed partial class Wildlife
     public static int ShotColor(Creature c, Menace menace) => c.Species == Species.FeeDragon
         ? FairyPalette.All[Creatures.LookOf(c.Species, c.Id)].Colors.Spot : menace.Shot;
 
-    public static bool CanBeStruck(Creature c) => c.Id >= 0 && c.Carry <= 0;
+    public static bool CanBeStruck(Creature c) => c.Id >= 0 && c.Carry <= 0 && c.Species != Species.Martelin;
 
     private const double Grudge = 18, Fright = 6;
 
@@ -56,6 +55,7 @@ public sealed partial class Wildlife
     {
         var name = Creatures.Get(c.Species).Name;
         c.Called = 0;
+        if (IsBoss(c.Species)) return new(false, 0, 0, $"{name} : {Math.Ceiling(c.Vigor * 100)} % de vie.");
         if (!Ripostes.ContainsKey(c.Species))
         {
             c.Anger = Fright;
@@ -69,7 +69,10 @@ public sealed partial class Wildlife
 
     /// <summary>Comment se déplace une espèce quand elle chasse ou fuit.</summary>
     private static Motion WayOf(Species s) =>
-        Homes.TryGetValue(s, out var home) ? home.Way
+        // Le golem suit son propre chemin : ni chute ni dégagement.
+        s == Species.GolemMontagne ? Motion.Fly
+        : Bosses.TryGetValue(s, out var boss) ? boss.Way
+        : Homes.TryGetValue(s, out var home) ? home.Way
         : Saddles.All.TryGetValue(s, out var saddle) && saddle.Way != MountWay.Pied ? saddle.Way == MountWay.Vol ? Motion.Fly : Motion.Swim
         : s is Species.Dragon or Species.Meduse or Species.Chuchoteur or Species.Plumet or Species.Baleine ? Motion.Fly
         : s == Species.Crabe ? Motion.Seabed

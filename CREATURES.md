@@ -79,7 +79,7 @@ Liste proposée le 2026-12-29. Cocher celles qui sont faites ; à l'utilisateur 
 Modèles dans `src/Lumera.Core/Bestiary/` (un fichier par région), visibles dans la galerie, rubrique « Créatures ».
 Image d'une créature sans ouvrir le jeu : `dotnet run --project tools/apercu -- <dossier> NomEspece`.
 
-**Dans le monde :** elles apparaissent chacune dans son pays (sauf le Léviathan, un boss). Clic droit avec
+**Dans le monde :** elles apparaissent chacune dans son pays (le Léviathan, un boss, dans son antre). Clic droit avec
 ce qu'elle aime (ou la main vide) pour recevoir un présent ; la tenir en main la fait approcher.
 
 | Créature | Ce qu'elle attend | Ce qu'elle donne |
@@ -156,10 +156,10 @@ usages de leur description (filons indiqués, grottes, traînées…).
 | 47 | Feu-follet | Petite flamme curieuse qui ne brûle pas. Elle éclaire les grottes et mène parfois vers un souvenir oublié. | 1022 |
 | 48 | Tortue-montagne | Une colline qui marche. Elle dort des jours entiers ; grimpe sur son dos pour cueillir cristaux et fleurs rares. | 22678 |
 
-## Boss (modèles faits, pas encore dans le monde)
+## Boss
 
-Modèles et animations dans `src/Lumera.Core/Bestiary/Boss*.cs`. Ni comportement, ni combat, ni apparition pour l'instant.
-Gestes : « Curieux » = menace (rugissement, écoute), « Fuite » = attaque.
+Modèles et animations dans `src/Lumera.Core/Bestiary/Boss*.cs`. Antres et combats : voir BESTIAIRE.md (le golem-montagne
+est traité à part). Gestes : « Curieux » = menace (rugissement), « Fuite » = attaque.
 
 | Boss | Où il est prévu | Signe particulier |
 |---|---|---|
@@ -184,7 +184,7 @@ Gestes : « Curieux » = menace (rugissement, écoute), « Fuite » = attaque.
 **Pacifiques** : toutes les autres (dont les montures, les dragons, les peuples et le requin, qui chasse les poissons).
 
 Se protéger : une lanterne tient les monstres à distance ; certains se calment si tu tiens ce qu'ils aiment.
-Les boss viendront avec leurs combats. Le mode créatif n'a ni attaques ni cauchemars.
+Les boss se combattent dans leurs antres (voir BESTIAIRE.md). Le mode créatif n'a ni attaques ni cauchemars.
 
 ## Montures (16) et ce qu'il faut leur offrir
 

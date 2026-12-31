@@ -52,6 +52,25 @@ public static partial class Mesher
         return m;
     }
 
+    /// <summary>La hauteur (dans la case) où le couvercle du tonneau se sépare du fût.</summary>
+    public const float BarrelHinge = 14 / 16f;
+
+    /// <summary>Le fût ouvert, centré sur sa case : on voit le fond sombre à la place du couvercle.</summary>
+    public static MeshData BarrelBody()
+    {
+        var info = Blocks.Get(Block.Tonneau);
+        Box[] body = [.. info.Shapes!.Select(b => b with { Y1 = MathF.Min(b.Y1, BarrelHinge) })];
+        return Parts(body, info with { Top = Tile.FeuBois }, new Vector3(0.5f, 0, 0.5f));
+    }
+
+    /// <summary>Le couvercle, dans le repère de sa charnière (au bord du côté -Z).</summary>
+    public static MeshData BarrelLid()
+    {
+        var info = Blocks.Get(Block.Tonneau);
+        Box[] lid = [.. info.Shapes!.Select(b => b with { Y0 = BarrelHinge })];
+        return Parts(lid, info, new Vector3(0.5f, BarrelHinge, 1 / 16f));
+    }
+
     /// <summary>Le panneau d'une porte, centré : large selon X si <paramref name="alongX"/>, sinon selon Z.</summary>
     public static MeshData DoorPanel(bool alongX)
     {

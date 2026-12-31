@@ -32,40 +32,44 @@ void vertex() {
 }
 
 #ifdef REFLETS
+// La distance devant la caméra d'après la profondeur, sans multiplier de matrice à chaque lecture.
+float loin(vec2 uv, mat4 projection) {
+	return projection[3][2] / (textureLod(profondeur, uv, 0.0).r + projection[2][2]);
+}
+
 // Le point du décor derrière un point de l'écran, vu depuis la caméra.
-vec3 derriere(vec2 uv, mat4 inverse_projection) {
-	vec4 v = inverse_projection * vec4(uv * 2.0 - 1.0, textureLod(profondeur, uv, 0.0).r, 1.0);
-	return v.xyz / v.w;
+vec3 derriere(vec2 uv, mat4 projection) {
+	float z = loin(uv, projection);
+	return vec3((uv * 2.0 - 1.0 - vec2(projection[2][0], projection[2][1])) * z / vec2(projection[0][0], projection[1][1]), -z);
 }
 
 vec2 sur_ecran(vec3 p, mat4 projection) {
-	vec4 c = projection * vec4(p, 1.0);
-	return c.xy / c.w * 0.5 + 0.5;
+	return (vec2(projection[0][0] * p.x, projection[1][1] * p.y) / -p.z - vec2(projection[2][0], projection[2][1])) * 0.5 + 0.5;
 }
 
 // On avance le long du rayon renvoyé jusqu'à passer derrière le décor, à pas de plus en plus grands.
-vec4 reflet(vec3 depart, vec3 rayon, mat4 projection, mat4 inverse_projection, float hasard) {
-	float pas = 0.45;
+vec4 reflet(vec3 depart, vec3 rayon, mat4 projection, float hasard) {
+	float pas = 0.7;
 	vec3 avant = depart;
 	vec3 p = depart + rayon * pas * hasard;
-	for (int i = 0; i < 18; i++) {
+	for (int i = 0; i < 11; i++) {
 		p += rayon * pas;
 		if (p.z > -0.1) break;
 		vec2 uv = sur_ecran(p, projection);
 		if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
-		float ecart = derriere(uv, inverse_projection).z - p.z;
+		float ecart = -loin(uv, projection) - p.z;
 		if (ecart > 0.0 && ecart < pas * 1.6 + 0.6) {
 			vec3 a = avant, b = p;
-			for (int j = 0; j < 4; j++) {
+			for (int j = 0; j < 3; j++) {
 				vec3 m = (a + b) * 0.5;
-				if (derriere(sur_ecran(m, projection), inverse_projection).z > m.z) b = m; else a = m;
+				if (-loin(sur_ecran(m, projection), projection) > m.z) b = m; else a = m;
 			}
 			uv = sur_ecran(b, projection);
 			vec2 bord = smoothstep(vec2(0.0), vec2(0.08), uv) * smoothstep(vec2(0.0), vec2(0.08), 1.0 - uv);
 			return vec4(textureLod(ecran, uv, 0.0).rgb, bord.x * bord.y);
 		}
 		avant = p;
-		pas *= 1.34;
+		pas *= 1.55;
 	}
 	return vec4(0.0);
 }
@@ -129,37 +133,45 @@ void fragment() {
 	if (dessus > 0.5 && vers_oeil.y > 0.0) {
 		vec3 n = normalize(vec3(-pente.x, 1.0, -pente.y));
 		// Ce qu'on voit à travers : le fond, un peu déformé par les vagues.
-		vec3 fond = derriere(SCREEN_UV, INV_PROJECTION_MATRIX);
+		vec3 fond = derriere(SCREEN_UV, PROJECTION_MATRIX);
 		float epaisseur = max(length(fond) - distance_oeil, 0.0);
-		vec2 uv = SCREEN_UV + pente * 0.10 * clamp(epaisseur, 0.0, 1.0) / max(distance_oeil * 0.2, 1.0);
-		vec3 devie = derriere(uv, INV_PROJECTION_MATRIX);
-		// Ce qui est devant l'eau ne doit pas être emporté par la déformation.
-		if (length(devie) < distance_oeil) { uv = SCREEN_UV; devie = fond; }
-		epaisseur = max(length(devie) - distance_oeil, 0.0);
-		vec3 point = (INV_VIEW_MATRIX * vec4(devie, 1.0)).xyz;
-		float creux = max(monde.y - point.y, 0.0);
-		vec3 dessous = textureLod(ecran, uv, 0.0).rgb;
-		float jour = 1.0 - nuit;
-		dessous *= 1.0 + caustiques(point.xz + pente * 2.0, TIME * mouvement) * 0.9 * jour * ciel_vu
-			* smoothstep(0.1, 0.8, creux) * exp(-creux * 0.22);
-		// Peu profond : clair et turquoise ; profond : la couleur de l'eau reprend le dessus.
-		vec3 eau_claire = mix(vec3(1.0), vec3(0.55, 0.95, 0.92), clamp(creux * 0.5, 0.0, 1.0));
+		float creux = max(monde.y - (INV_VIEW_MATRIX * vec4(fond, 1.0)).y, 0.0);
 		float transparence = exp(-epaisseur * 0.13 - creux * 0.12);
-		vec3 masse = mix(c.rgb * eclairage * 0.8, dessous * eau_claire, transparence);
+		vec3 masse = c.rgb * eclairage * 0.8;
+		// En eau profonde on ne voit plus le fond : rien à aller lire.
+		if (transparence > 0.04) {
+			vec2 uv = SCREEN_UV + pente * 0.10 * clamp(epaisseur, 0.0, 1.0) / max(distance_oeil * 0.2, 1.0);
+			vec3 devie = derriere(uv, PROJECTION_MATRIX);
+			// Ce qui est devant l'eau ne doit pas être emporté par la déformation.
+			if (length(devie) < distance_oeil) { uv = SCREEN_UV; devie = fond; }
+			epaisseur = max(length(devie) - distance_oeil, 0.0);
+			vec3 point = (INV_VIEW_MATRIX * vec4(devie, 1.0)).xyz;
+			creux = max(monde.y - point.y, 0.0);
+			transparence = exp(-epaisseur * 0.13 - creux * 0.12);
+			vec3 dessous = textureLod(ecran, uv, 0.0).rgb;
+			float lumiere_fond = smoothstep(0.1, 0.8, creux) * exp(-creux * 0.22) * (1.0 - nuit) * ciel_vu;
+			if (lumiere_fond > 0.03 && distance_oeil < 60.0)
+				dessous *= 1.0 + caustiques(point.xz + pente * 2.0, TIME * mouvement) * 0.9 * lumiere_fond;
+			// Peu profond : clair et turquoise ; profond : la couleur de l'eau reprend le dessus.
+			vec3 eau_claire = mix(vec3(1.0), vec3(0.55, 0.95, 0.92), clamp(creux * 0.5, 0.0, 1.0));
+			masse = mix(masse, dessous * eau_claire, transparence);
+		}
 		// Ce que la surface renvoie : le ciel, puis le paysage quand le rayon le rencontre.
+		float jour = 1.0 - nuit;
 		vec3 monde_rayon = reflect(-vers_oeil, n);
 		monde_rayon.y = abs(monde_rayon.y);
 		float haut = smoothstep(0.0, 0.75, monde_rayon.y);
 		vec3 renvoi = mix(brume, brume * mix(vec3(0.55, 0.72, 0.98), vec3(0.42, 0.40, 0.72), nuit), haut);
 		renvoi += vec3(0.45, 0.28, 0.08) * pow(max(dot(monde_rayon, soleil), 0.0), 12.0) * jour * ciel_vu;
 		renvoi *= mix(0.25, 1.0, ciel_vu);
-		if (distance_oeil < brume_fin * 0.8) {
+		float part = 0.04 + 0.96 * pow(1.0 - clamp(dot(vers_oeil, n), 0.0, 1.0), 4.0);
+		// Le paysage n'est cherché que là où son reflet se voit : vue rasante, pas trop loin, rayon pas trop raide.
+		if (part > 0.09 && distance_oeil < min(brume_fin * 0.8, 110.0) && monde_rayon.y < 0.55) {
 			vec3 rayon = normalize((VIEW_MATRIX * vec4(monde_rayon, 0.0)).xyz);
 			float decale = fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.0058))));
-			vec4 paysage = reflet(VERTEX, rayon, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, decale);
+			vec4 paysage = reflet(VERTEX, rayon, PROJECTION_MATRIX, decale);
 			renvoi = mix(renvoi, paysage.rgb, paysage.a);
 		}
-		float part = 0.04 + 0.96 * pow(1.0 - clamp(dot(vers_oeil, n), 0.0, 1.0), 4.0);
 		couleur = mix(masse, renvoi, part);
 		// L'écume : un liseré qui vient et repart sur la rive, troué par endroits.
 		float rive = 1.0 - smoothstep(0.0, 0.34, min(creux, epaisseur));

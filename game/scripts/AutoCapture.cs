@@ -14,6 +14,20 @@ public sealed partial class AutoCapture : Node
         string Capture, string World, long Seed, int Radius, double Time, float Yaw, float Pitch, double? Height, bool Menu, bool Build,
         string? Host, string? Join, string? Code, double Wait, double Back, bool Effect, bool Inventory, bool Dig, bool Garden, bool Chest, bool Friends, bool Map, bool Settings, string? Zoo, bool Alive, bool Farm, string? Ride, string? Whistle, bool Profile, string? Trial, string? Magic, bool Altar, int Jungle, int Canyon, string? At, int Village, bool Talk, bool Rain, int Mist, string? Model, int Lake, string? Farewell, int Island, string? People, int Kit, bool Moving, int Held, int Friend, bool Photo, bool Controls, bool Invite, bool Sea, bool Whale, bool Facings, bool Echos, bool Worlds, bool NewWorld, bool Creative, bool Skin, double Run, int FullScreen)
     {
+        /// <summary>--lien=1 à 5 : la force du lien du compagnon d'essai ; --eclair=1 : l'éclair de sa création.</summary>
+        public int Bond { get; init; } = 1;
+        public bool BondFlash { get; init; }
+        /// <summary>--profil=Espece : le compagnon lié, de profil à --loin blocs.</summary>
+        public string? Profiled { get; init; }
+        public double Away { get; init; }
+        /// <summary>--planche=N : seize espèces à la fois, à la même échelle de case.</summary>
+        public int Plate { get; init; } = -1;
+        public double? Golem { get; init; }
+        /// <summary>--legende=N --angle --loin --haut --eveil : une légendaire dans son antre.</summary>
+        public int? Legend { get; init; }
+        public float Waking { get; init; }
+        public double High { get; init; }
+        public bool Sky { get; init; }
         /// <summary>Dossier des images d'un film, et leur nombre.</summary>
         public string? Film { get; init; }
         public string? Flight { get; init; }
@@ -74,6 +88,14 @@ public sealed partial class AutoCapture : Node
         public bool Wearables { get; init; }
         /// <summary>--succes=1 : quelques succès pour voir la barre et les annonces ; 2 : l'écran des succès.</summary>
         public int Progress { get; init; }
+        /// <summary>--cinematique=arrivee, lien ou sanctuaire : joue la scène ; la capture est prise après --wait secondes.</summary>
+        public string? Cinematic { get; init; }
+        /// <summary>--etal=N : ouvre le marchandage (1 minerais, 2 outils, 3 lampes, 4 vivres).</summary>
+        public int Stall { get; init; }
+        /// <summary>--chariot=1 : pose une voie et un chariot devant soi ; 2 : monte en plus dans un chariot.</summary>
+        public int Cart { get; init; }
+        /// <summary>--nains=Repos, Marche, Travail… : les treize Martelins en rang devant le joueur.</summary>
+        public string? Dwarves { get; init; }
     }
 
     public static Options? Parse(string[] args)
@@ -92,7 +114,7 @@ public sealed partial class AutoCapture : Node
             (int)Number("radius", 8), Number("time", 0.3), (float)Number("yaw", 0), (float)Number("pitch", -0.2),
             map.ContainsKey("height") ? Number("height", 0) : null, map.ContainsKey("menu"), map.ContainsKey("build"),
             map.GetValueOrDefault("host"), map.GetValueOrDefault("join"), map.GetValueOrDefault("code"), Number("wait", 4),
-            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Shrine = map.ContainsKey("sanctuaire") ? Number("sanctuaire", 0) : null, ShrinePitch = map.ContainsKey("pitch") ? (float)Number("pitch", 0) : null, ShrineView = map.GetValueOrDefault("vue"), God = Lumera.Core.Gods.Named(map.GetValueOrDefault("dieu") ?? "")?.God ?? Lumera.Core.God.Dorrun, Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Offering = map.ContainsKey("autel"), Offerings = map.ContainsKey("offrandes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1), Chat = (int)Number("chat", 0), Waypoints = (int)Number("reperes", 0), Deaths = map.GetValueOrDefault("mort"), Shooters = map.GetValueOrDefault("attaque"), Age = Number("age", 1.2), Essentials = (int)Number("essentiels", 0), Arm = map.ContainsKey("arme") ? (int)Number("arme", 0) : null, Pose = (int)Number("pose", 0), FriendArm = map.ContainsKey("amiarme") ? (int)Number("amiarme", 0) : null, Fire = map.ContainsKey("tir"), Arsenal = map.ContainsKey("arsenal"), Trials = map.GetValueOrDefault("essais"), Wardrobe = map.ContainsKey("parure") ? (int)Number("parure", 0) : null, Angle = (float)Number("angle", 0), Gait = map.GetValueOrDefault("allure", "repos"), Figure = (int)Number("peau", 0), Abysses = map.GetValueOrDefault("abysses"), Wearables = map.GetValueOrDefault("inventory") == "2", Progress = (int)Number("succes", 0), Film = map.GetValueOrDefault("film"), Flight = map.GetValueOrDefault("vol"), FilmFrames = (int)Number("images", 120) };
+            Number("back", map.ContainsKey("join") ? 4 : 0), map.ContainsKey("effect"), map.ContainsKey("inventory"), map.ContainsKey("dig"), map.ContainsKey("garden"), map.ContainsKey("chest"), map.ContainsKey("friends"), map.ContainsKey("map"), map.ContainsKey("options"), map.GetValueOrDefault("zoo"), map.ContainsKey("alive"), map.ContainsKey("farm"), map.GetValueOrDefault("ride"), map.GetValueOrDefault("whistle"), map.ContainsKey("profile"), map.GetValueOrDefault("trial"), map.GetValueOrDefault("magic"), map.ContainsKey("altar"), (int)Number("jungle", 0), (int)Number("canyon", 0), map.GetValueOrDefault("at"), (int)Number("village", 0), map.ContainsKey("talk"), map.ContainsKey("rain"), (int)Number("mist", 0), map.GetValueOrDefault("model"), (int)Number("lake", 0), map.GetValueOrDefault("farewell"), (int)Number("island", 0), map.GetValueOrDefault("people"), (int)Number("kit", 0), map.ContainsKey("vivants"), (int)Number("main", 0), (int)Number("ami", 0), map.ContainsKey("photo"), map.ContainsKey("commandes"), map.ContainsKey("invitation"), map.ContainsKey("banc"), map.ContainsKey("baleine"), map.ContainsKey("avants"), map.ContainsKey("echos"), map.ContainsKey("mondes"), map.ContainsKey("nouveau"), map.ContainsKey("creatif"), map.ContainsKey("apparence"), Number("course", 0), (int)Number("plein", -1)) { Ship = (int)Number("navire", 0), Shrine = map.ContainsKey("sanctuaire") ? Number("sanctuaire", 0) : null, ShrinePitch = map.ContainsKey("pitch") ? (float)Number("pitch", 0) : null, ShrineView = map.GetValueOrDefault("vue"), God = Lumera.Core.Gods.Named(map.GetValueOrDefault("dieu") ?? "")?.God ?? Lumera.Core.God.Dorrun, Plant = Number("plante", 0), Grove = (int)Number("plantes", 0), Weapons = map.ContainsKey("armes"), Offering = map.ContainsKey("autel"), Offerings = map.ContainsKey("offrandes"), Kind = map.TryGetValue("genre", out var kind) ? Enum.Parse<Lumera.Core.ShipKind>(kind) : null, Shadows = (int)Number("ombres", -1), Chat = (int)Number("chat", 0), Waypoints = (int)Number("reperes", 0), Deaths = map.GetValueOrDefault("mort"), Shooters = map.GetValueOrDefault("attaque"), Age = Number("age", 1.2), Essentials = (int)Number("essentiels", 0), Arm = map.ContainsKey("arme") ? (int)Number("arme", 0) : null, Pose = (int)Number("pose", 0), FriendArm = map.ContainsKey("amiarme") ? (int)Number("amiarme", 0) : null, Fire = map.ContainsKey("tir"), Arsenal = map.ContainsKey("arsenal"), Trials = map.GetValueOrDefault("essais"), Wardrobe = map.ContainsKey("parure") ? (int)Number("parure", 0) : null, Angle = (float)Number("angle", 0), Gait = map.GetValueOrDefault("allure", "repos"), Figure = (int)Number("peau", 0), Abysses = map.GetValueOrDefault("abysses"), Wearables = map.GetValueOrDefault("inventory") == "2", Progress = (int)Number("succes", 0), Cinematic = map.GetValueOrDefault("cinematique"), Film = map.GetValueOrDefault("film"), Flight = map.GetValueOrDefault("vol"), FilmFrames = (int)Number("images", 120), Bond = (int)Number("lien", 1), BondFlash = map.ContainsKey("eclair"), Profiled = map.GetValueOrDefault("profil"), Away = Number("loin", 5), Plate = (int)Number("planche", -1), Golem = map.ContainsKey("golem") ? Number("golem", 0) : null, High = Number("haut", 30), Sky = map.ContainsKey("ciel"), Stall = (int)Number("etal", 0), Cart = (int)Number("chariot", 0), Dwarves = map.GetValueOrDefault("nains"), Legend = map.ContainsKey("legende") ? (int)Number("legende", 0) : null, Waking = (float)Number("eveil", 0) };
     }
 
     private readonly Game _game;
@@ -131,6 +153,9 @@ public sealed partial class AutoCapture : Node
         if (_options.Jungle > 0) _game.GoToJungle(_options.Jungle);
         if (_options.Canyon > 0) _game.GoToCanyon(_options.Canyon);
         if (_options.At is { } place) _game.GoTo(place);
+        // --golem=angle --loin=distance --haut=hauteur de l'œil
+        if (_options.Golem is { } around) _game.StageGolem(around, _options.Away, _options.High, _options.Sky);
+        if (_options.Legend is { } elder) _game.StageLegend(elder, _options.Angle, _options.Away, _options.High, _options.Waking);
         if (_options.Village > 0) _game.GoToVillage(_options.Village,
                     System.Enum.TryParse<Lumera.Core.People>(_options.People, out var people) ? people
                     : _options.Lake > 0 ? Lumera.Core.People.Neli : Lumera.Core.People.Kitsa);
@@ -183,10 +208,14 @@ public sealed partial class AutoCapture : Node
                 if (_options.Essentials > 0) _game.TestEssentials(_options.Essentials);
                 if (_options.Plant > 0) _game.TestPlant(_options.Plant, _options.Grove);
                 if (_options.Garden) _game.BuildTestGarden();
-                if (_options.Model is { } model)
+                if (_options.Plate >= 0)
+                    _game.ShowPlate(_options.Plate, Enum.Parse<Lumera.Core.Anim>(_options.Zoo ?? "Repos"));
+                else if (_options.Model is { } model)
                     _game.ShowModel(Enum.Parse<Lumera.Core.Species>(model), Enum.Parse<Lumera.Core.Anim>(_options.Zoo ?? "Repos"));
                 else if (_options.Zoo is { } anim) _game.ShowZoo(Enum.Parse<Lumera.Core.Anim>(anim));
+                _game.TestBond = _options.Bond;
                 if (_options.Ride is { } ride) _game.TestCompanion(Enum.Parse<Lumera.Core.Species>(ride), true);
+                if (_options.Profiled is { } side) _game.TestProfile(Enum.Parse<Lumera.Core.Species>(side), _options.Away);
                 if (_options.Whistle is { } call) _game.TestCompanion(Enum.Parse<Lumera.Core.Species>(call), false);
                 if (_options.Farewell is { } gone)
                 {
@@ -222,6 +251,10 @@ public sealed partial class AutoCapture : Node
                     _game.StageDeaths(shooters);
                     _game.TestShooters();
                 }
+                if (_options.Cinematic is { } scene) _game.TestCinematic(scene);
+                if (_options.Cart > 0) _game.TestCart(_options.Cart);
+                if (_options.Dwarves is { } pose) _game.ShowDwarves(Enum.Parse<Lumera.Core.Anim>(pose));
+                if (_options.Stall > 0) _game.TestBarter(_options.Stall);
             }
             else if (_elapsed > (_options.Film is null ? 90 : 900)) Fail("le monde n'est pas affiché après 90 s");
             return;
@@ -237,8 +270,12 @@ public sealed partial class AutoCapture : Node
             _game.TestDeaths(doomed);
             _struck = true;
         }
+        if (_options.BondFlash && _elapsed - _ready > _options.Wait - 0.3)
+        {
+            _game.TestBondFlash();
+        }
         // La fenêtre d'essai n'a pas la main : sans ceci, le jeu resterait en pause.
-        if (_options.Deaths is not null || _options.Shooters is not null) _game.Paused = false;
+        if (_options.Deaths is not null || _options.Shooters is not null || _options.Cart > 0) _game.Paused = false;
         if (_options.Fire && !_fired && _elapsed - _ready > _options.Wait - 0.25)
         {
             _game.Paused = false;

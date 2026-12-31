@@ -10,10 +10,15 @@ public sealed class HabitatTests
     {
         var missing = Enum.GetValues<Species>().Where(s => s > Species.Crabe && !Wildlife.Homes.ContainsKey(s));
         Assert.Equal([Species.Leviathan, Species.GolemMontagne, Species.GuivreCavernes, Species.HarpieOrage, Species.LeviathanNuages, Species.HydreRoseaux,
+            // (Le golem-montagne a sa propre ronde, loin des villages.)
             // Les cauchemars apparaissent la nuit, sans pays à eux.
             Species.Songecreux, Species.Chuchoteur, Species.Pantin, Species.MangeReves, Species.BrameNuit, Species.MainRampante,
             // Les Écumeurs viennent de leurs navires.
-            Species.Ecumeur, Species.CapitaineEcumeur], missing);
+            Species.Ecumeur, Species.CapitaineEcumeur,
+            // Les Martelins habitent les Forgefonds, leur cité sous la terre.
+            Species.Martelin,
+            // Les légendaires attendent dans leur antre.
+            Species.FeeDragonAncestrale, Species.DrakeAncestral, Species.BasilicAncestral, Species.OrqueAncestrale], missing);
     }
 
     [Fact]

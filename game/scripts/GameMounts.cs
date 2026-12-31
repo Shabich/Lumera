@@ -105,7 +105,8 @@ public sealed partial class Game
         if (Session is ClientSession client) client.Interact(_trialCreature, Wildlife.TameGesture);
         else _wildlife.Tame(_trialCreature);
         _merge.Play(new Vector3((float)_body.X, (float)_body.Y + 1, (float)_body.Z));
-        _hud.Announce($"Le lien est créé ! {name} est ton compagnon. X : descendre · G : siffler · V : vue.");
+        _sinceBond = 0;
+        CelebrateBond(name, () => _hud.Announce($"Le lien est créé ! {name} est ton compagnon. X : descendre · G : siffler · V : vue."));
     }
 
     /// <summary>Monté sur le basilic : le rôdeur le plus proche devient pierre.</summary>
@@ -184,6 +185,7 @@ public sealed partial class Game
     /// <summary>Avant d'être ramené chez soi : on quitte la balade et on lâche la liane.</summary>
     private void LeaveEverything()
     {
+        LeaveCart();
         _ride = null;
         _body.Unhook();
     }
@@ -256,10 +258,12 @@ public sealed partial class Game
             // La tortue montée marche plus vite qu'à l'état sauvage : ses pattes suivent.
             Colossi.Tramples(riding) && MovingKeys ? delta * 5 : delta, RideLook);
         ShowRider(delta);
+        ShowBond(delta, riding);
         UpdateFarewell(delta);
         var walking = _walker.Body;
         Show(ref _walkerView, _walker.Present ? walking.Species : null,
             new Vector3((float)walking.X, (float)walking.Y, (float)walking.Z), walking.Yaw, walking.Anim, delta, _companion?.Look ?? 0);
+        _walkerView?.SetBond(_companion?.Strength ?? 0, walking.Species);
 
         if (Session is not null)
         {
@@ -269,6 +273,20 @@ public sealed partial class Game
             Session.Mounting = new(riding, shown?.Species, (float)at.X, (float)at.Y, (float)at.Z, at.Yaw, at.Anim,
                 (byte)(_farewell is not null ? _farewellLook : riding is not null ? RideLook : _companion?.Look ?? 0));
         }
+    }
+
+    /// <summary>Depuis combien de temps le lien a été créé : au début, les motifs jettent un éclair.</summary>
+    private double _sinceBond = 1000;
+
+    /// <summary>Les mêmes motifs sur le bras, sur le cavalier et sur la bête liée (pas sur la sauvage de l'épreuve).</summary>
+    private void ShowBond(double delta, Species? riding)
+    {
+        if (!Paused) _sinceBond += delta;
+        var level = _trial is null ? _companion?.Strength ?? 0 : 0;
+        var mount = _companion?.Species ?? default;
+        _mountView?.SetBond(riding == mount ? level : 0, mount);
+        _riderView?.SetBond(level, mount);
+        _hands.SetBond(level, mount);
     }
 
     private void ShowRider(double delta)
@@ -484,6 +502,17 @@ public sealed partial class Game
         ForgetCompanion();
     }
 
+    /// <summary>Test : la force du lien d'essai, et l'éclair de sa création.</summary>
+    public int TestBond = 1;
+    public void TestBondFlash() => _sinceBond = 0.15;
+
+    /// <summary>Test : le compagnon de profil, posé devant nous, pour voir ses motifs et ceux du bras.</summary>
+    public void TestProfile(Species species, double away)
+    {
+        TestCompanion(species, false);
+        _walker.Leave(species, _body.X - Math.Sin(_yaw) * away, _body.Y, _body.Z - Math.Cos(_yaw) * away, _yaw + MathF.PI / 2);
+    }
+
     /// <summary>Test : lie un compagnon et le monte, ou le siffle.</summary>
     public void TestCompanion(Species species, bool ride)
     {
@@ -496,7 +525,7 @@ public sealed partial class Game
             Paused = false;
             return;
         }
-        _companion = new CompanionData(species, "Essai", 1);
+        _companion = new CompanionData(species, "Essai", 1, Seconds: (Math.Clamp(TestBond, 1, 5) - 1) * CompanionData.SecondsPerLevel);
         if (ride)
         {
             _body.Mount = species;

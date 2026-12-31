@@ -33,7 +33,7 @@ public static class Hits
 
     public static HurtFamily Family(Species s) => s switch
     {
-        Species.Veilleur or Species.Kitsa or Species.Neli or Species.Orune or Species.Airan
+        Species.Veilleur or Species.Kitsa or Species.Neli or Species.Orune or Species.Airan or Species.Martelin
             or Species.Ecumeur or Species.CapitaineEcumeur => HurtFamily.Personne,
         Species.Pelotin or Species.Balancin or Species.Fouisseur or Species.Mousseron or Species.LievrePissenlit
             or Species.EcureuilPlaneur or Species.GrenouilleCloche or Species.FennecEcho or Species.LoutrePerle
@@ -66,7 +66,8 @@ public static class Hits
         : airborne ? Fall.Drop
         // Couché sur le flanc, un corps aussi large balaierait tout autour de lui.
         : s is Species.Dragon or Species.Tortue or Species.TortueMontagne or Species.RaieNuages or Species.HomardForteresse
-            or Species.Leviathan or Species.GolemMontagne ? Fall.Slump
+            or Species.Leviathan or Species.GolemMontagne
+            or Species.GuivreCavernes or Species.HydreRoseaux or Species.LeviathanNuages ? Fall.Slump
         : Fall.Side;
 
     /// <summary>

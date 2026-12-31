@@ -52,10 +52,51 @@ public sealed partial class Hands : Node3D
         _chest = chest;
         var old = _arm;
         _arm = Arm();
+        _marks = null;
+        ShowMarks();
         _arm.Transform = old.Transform;
         _arm.Visible = old.Visible;
         AddChild(_arm);
         old.QueueFree();
+    }
+
+    private (int Level, Species Mount) _bond;
+    private MeshInstance3D? _marks;
+
+    /// <summary>Les motifs du lien sur le bras ; 0 : aucun.</summary>
+    public void SetBond(int level, Species mount)
+    {
+        if (_bond == (level, mount)) return;
+        _bond = (level, mount);
+        _marks?.QueueFree();
+        _marks = null;
+        ShowMarks();
+    }
+
+    private void ShowMarks()
+    {
+        const float Width = 0.0095f;
+        var quads = new List<(Vector3, Vector3, Vector3, Vector3, int)>();
+        foreach (var mark in BondMarks.OnArm(_bond.Mount, _bond.Level))
+        {
+            // La tranche 0 est au bout de la main ; le reste remonte vers l'épaule.
+            var z = -0.1f + mark.Along * BondMarks.ArmStep;
+            // La moitié de l'épaisseur à cet endroit : main, bracelet, manche ou brassard.
+            var half = _chest > 0 && z is > 0.01f and < 0.19f ? 0.0525f
+                : z < -0.006f ? 0.033f : z < 0.018f ? 0.036f : 0.041f;
+            half += 0.0007f;
+            var across = (mark.Across - BondMarks.ArmColumns / 2f) * Width * (half / 0.041f);
+            var next = across + Width * (half / 0.041f);
+            Vector3 At(float u, float w) => mark.Face switch
+            {
+                0 => new(u, half, w), 1 => new(-half, u, w), 2 => new(half, u, w), _ => new(u, -half, w),
+            };
+            var end = z + BondMarks.ArmStep;
+            quads.Add((At(across, z), At(next, z), At(next, end), At(across, end), mark.Color));
+        }
+        if (BondGlow.Mesh(quads) is not { } mesh) return;
+        _marks = new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        _arm.AddChild(_marks);
     }
 
     public Hands(BlockMaterials materials)

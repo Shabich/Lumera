@@ -38,6 +38,8 @@ public readonly record struct Gear(int Cape, int Boots, int Talisman)
             boots = Math.Max(boots, RankIn(Bootses, item));
             talisman = Math.Max(talisman, RankIn(Talismans, item));
         }
+        // Le casque à lanterne éclaire comme un talisman de lunargent.
+        if (items.Contains(Items.CasqueLanterne)) talisman = Math.Max(talisman, 2);
         var conch = 0;
         foreach (var item in items) conch = Math.Max(conch, RankIn(Conches, item));
         int helmet = 0, chest = 0, legs = 0;

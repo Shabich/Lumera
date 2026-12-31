@@ -468,3 +468,20 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Nuit du 30/12 : lit à deux blocs, affaires au sol à la mort, tortue montable, points de vie, expérience (pas encore publiés) ; cavaliers assis sur le dos ; vidéo de la page à dos de monture.
 - 31/12 : depuis la 0.45.0 (pas encore publiés) : on vise depuis la selle sur la tortue ; frange d'herbe à mi-bloc ; essais en jeu 255/255.
 - 31/12, nuit : eau refaite (fond visible et déformé, lumière qui danse au fond, écume sur les rives, reflets du paysage), vrai soleil dans le ciel, rayons de soleil, air qui tremble dans les canyons à midi. Qualité basse : eau simple, sans ces effets. Vu en photo ; le mouvement et la chaleur des canyons sont à juger en jouant.
+- 31/12, nuit, avec des assistants Sonnet : motifs du lien (monture et bras) ; trois cinématiques (arrivée, lien, premier sanctuaire ; Échap ou Espace pour passer) ; tonneau qui s'ouvre, flammes des feux et braseros ; prés, cercle chantant et fleurs géantes (nouveaux mondes) ; filets de lumière sous l'eau. Vus en photo, pas joués à la main.
+- Essai du visage de Lumera en volume : à part (option --visage=1), à juger avant de l'intégrer.
+- Optimisation, mesurée en plein écran (3440x1440, distance 12, ombres) : village 94, jungle 107, lac 82, océan 91, course 110 images par seconde (pire 1 % : 70 au début de la nuit, 77 à 92 maintenant). Agrandissement simple au lieu de FSR (un peu plus doux), reflets et nuages allégés, maillages préparés à côté.
+- Pas fait : les motifs vus par les amis en ligne ; publication d'une nouvelle version (le relief 6 et le réseau demandent de monter la version).
+
+## 31/12 : géants, créatures et Nains (branche `jour31/ensemble`, avec des assistants Sonnet)
+
+- On marche sur la tortue-montagne et sur le golem-montagne, comme sur la baleine. Le golem est refait : environ 110 blocs,
+  un escalier monte jusqu'à son sommet. Il vit dans les grands prés, tourne lentement, et la carte le montre quand il est à portée.
+- Les cinq boss (hydre, guivre, harpie, léviathan des nuages, léviathan) ont leur antre, leur combat en trois phases,
+  leur barre de vie et leur récompense (nouveaux mondes).
+- Les quatre légendaires (fée-dragon, drake, basilic, orque) : antre, sommeil, réveil, combat, capture, monture à plusieurs.
+- Biome des Nains : la cité des Forgefonds sous terre (porte, avenue, grand-place, forge, maisons, mines), les Martelins
+  qui minent et forgent, chariots sur rails (on peut monter dedans et poser ses propres voies), marchandage et renommée.
+- Vu en photo et couvert par les tests. Pas joué à la main : monter au clavier sur les géants, rouler en chariot,
+  marchander à la souris. La monte et la capture des légendaires n'ont jamais été essayées à deux vrais joueurs.
+- À faire avant la prochaine version publiée : monter le numéro de version (nouveaux messages réseau, nouveaux blocs).

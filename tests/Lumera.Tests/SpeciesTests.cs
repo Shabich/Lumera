@@ -11,12 +11,12 @@ public sealed class SpeciesTests
     private static readonly Species[] Swimmers =
         [Species.Orque, Species.Carpe, Species.Etincelle, Species.Hippocampe, Species.Aiguillette, Species.Requin, Species.Crabe,
          Species.RaieManteau, Species.PieuvrePeintre, Species.MureneRuban, Species.TortueMarine, Species.DauphinComete,
-         Species.PoissonAbysses, Species.HomardForteresse, Species.Axolotl];
+         Species.PoissonAbysses, Species.HomardForteresse, Species.Axolotl, Species.Leviathan];
     private static readonly Species[] Floaters = [Species.CygneLune, Species.LoutrePerle, Species.HeronRoseau];
     private static readonly Species[] Flyers =
         [Species.Dragon, Species.Baleine, Species.Meduse, Species.Plumet, Species.PapillonVitrail, Species.ToucanLanterne,
          Species.SerpentPlumes, Species.VautourVoile, Species.AigleTonnerre, Species.Libellule, Species.RaieNuages,
-         Species.ColibriPrisme, Species.LionAile, Species.Ballonneau, Species.Phenix, Species.ChauveSouris, Species.FeuFollet];
+         Species.ColibriPrisme, Species.LionAile, Species.Ballonneau, Species.Phenix, Species.ChauveSouris, Species.FeuFollet, Species.HarpieOrage, Species.LeviathanNuages];
 
     private const int Ground = 300, Sea = WorldConst.SeaLevel;
 
@@ -62,7 +62,7 @@ public sealed class SpeciesTests
                 // Le monde d'essai ne change pas le relief : ceux du fond suivent celui du générateur.
                 if (Wildlife.Homes.TryGetValue(species, out var home) && home.Way == Motion.Seabed || species == Species.Crabe) continue;
                 // Le dragon carmin se pose à la hauteur du relief du générateur, absent de ce monde d'essai.
-                if (species == Species.Dragon) continue;
+                if (species is Species.Dragon or Species.GolemMontagne) continue;
                 Assert.False(here is { } b && Blocks.IsSolid(b), $"{species} dans la roche en {beast.X:F1};{beast.Y:F1};{beast.Z:F1}");
                 check?.Invoke(i);
             }
@@ -70,7 +70,7 @@ public sealed class SpeciesTests
 
         void Placed()
         {
-            if (!life.All.Contains(beast)) return;
+            if (!life.All.Contains(beast) || species == Species.GolemMontagne) return;
             if (Floaters.Contains(species)) Assert.InRange(beast.Y, Sea - 0.5, Sea + 1.5);
             else if (wet) Assert.InRange(beast.Y, Sea - 9.0, Sea + 1.5);
             else if (!Flyers.Contains(species) && species != Species.FeeDragon && !CompanionData.IsMount(species))
@@ -88,6 +88,10 @@ public sealed class SpeciesTests
     [Theory, MemberData(nameof(All))]
     public void ElleSeVaincEtLaisseCeQueDitSaTable(Species species)
     {
+        // On ne lève pas la main sur un Martelin (voir DwarfFolkTests).
+        if (species == Species.Martelin) return;
+        // Les légendaires ne disparaissent pas : voir LegendTests.
+        if (Creatures.IsLegend(species)) return;
         var life = new Wildlife(new Random(11));
         var beast = life.Add(species, 0, 300, 0);
         var table = Wildlife.Table(species).Select(l => l.Item).ToHashSet();

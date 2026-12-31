@@ -30,7 +30,7 @@ public sealed class WorldStorage
         Meta = meta;
     }
 
-    public static WorldStorage OpenOrCreate(string root, long newSeed, string? newId = null, string newName = "", int newRelief = TerrainGenerator.DecorRelief,
+    public static WorldStorage OpenOrCreate(string root, long newSeed, string? newId = null, string newName = "", int newRelief = TerrainGenerator.DwarfRelief,
         WorldOptions? options = null)
     {
         Directory.CreateDirectory(Path.Combine(root, "chunks"));
@@ -221,6 +221,22 @@ public sealed class WorldStorage
     {
         if (!File.Exists(DropsPath)) return [];
         try { return JsonSerializer.Deserialize<List<DropState>>(File.ReadAllBytes(DropsPath)) ?? []; }
+        catch (Exception e) when (e is JsonException or IOException) { return []; }
+    }
+
+    private string CartsPath => Path.Combine(_root, "carts.json");
+
+    /// <summary>Les chariots posés par les joueurs. Aucun : pas de fichier.</summary>
+    public void SaveCarts(List<CartState> carts)
+    {
+        if (carts.Count > 0) WriteAtomic(CartsPath, JsonSerializer.SerializeToUtf8Bytes(carts));
+        else if (File.Exists(CartsPath)) File.Delete(CartsPath);
+    }
+
+    public List<CartState> LoadCarts()
+    {
+        if (!File.Exists(CartsPath)) return [];
+        try { return JsonSerializer.Deserialize<List<CartState>>(File.ReadAllBytes(CartsPath)) ?? []; }
         catch (Exception e) when (e is JsonException or IOException) { return []; }
     }
 

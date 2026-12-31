@@ -141,6 +141,15 @@ public enum Block : ushort
     VoileDAir = 516, LampeNacre = 517, CheminéeThermale = 518, BoisEpave = 519,
     EauCoulante = 480, EauChute = 487,
     LaveCoulante = 490, LaveChute = 493,
+    // Les Forgefonds, la cité des Martelins (Dwarves/DwarfBlocks.cs) : 600 à 649.
+    PierreForgee = 600, PierreRunique = 601, DallageMartele = 602, BriqueSuie = 603, CuivreMartele = 604, CuivreOxyde = 605,
+    Dorure = 606, FerForge = 607, GrilleFer = 608, Braises = 609, CristalLampe = 610, Houille = 611, FilonCuivre = 612,
+    FilonOr = 613, Cadran = 614, EtaiMine = 615, ChapeauEtai = 616, ChapeauEtaiEO = 617, LanterneMine = 618,
+    LanterneMineSuspendue = 619, ChaineFer = 620, Enclume = 621, EnclumeEO = 622, TasMinerai = 623,
+    // Les rails (Dwarves/Rails.cs) : droits, courbes, pentes (nommées d'après le côté qui monte), butoirs.
+    Rail = 630, RailEO = 631, RailNE = 632, RailES = 633, RailSO = 634, RailON = 635,
+    PenteNord = 636, PenteEst = 637, PenteSud = 638, PenteOuest = 639,
+    Butoir = 640, ButoirEst = 641, ButoirSud = 642, ButoirOuest = 643,
 }
 
 public enum Shape { None, Cube, Cross, Liquid, Door, Boxes }
@@ -206,6 +215,10 @@ public enum Tile
     EventailAbyssal, AnemoneMarine, PlumeDeMer, VersTubes, FrondeVarech, TigeVarech, TigeVarechBout, BulbeVarech, CorailCerveau, CorailLueur,
     CorailTube, Nacre, NacreRose, PerleGeante, PaveNacre, BriqueAbysse, VerreDesFonds, VoileDAir, LampeNacre, Cheminee, ChemineeBouche, BoisEpave,
     IconePerle, IconeEncre, IconeEpine, IconeCoeur, IconeConque, IconeGrandeConque, IconeDoublon, IconeSalade,
+    // Les Forgefonds (Dwarves/DwarfTextures.cs).
+    PierreForgee, PierreRunique, DallageMartele, BriqueSuie, CuivreMartele, CuivreOxyde, Dorure, FerForge, GrilleFer, Braises,
+    CristalLampe, Houille, FilonCuivre, FilonOr, Cadran, BoisEtai, VerreAmbre, TasMinerai,
+    IconeChariot, IconePiocheRunique, IconeCasqueLanterne, IconeBiereNoire,
 }
 
 public sealed record BlockInfo(
@@ -505,7 +518,7 @@ public static class Blocks
         new(id, name, role, Shape.Cube, true, true, true, top, side, bottom);
 
     /// <summary>Tous les blocs, ceux du jeu puis ceux du catalogue ; la table est creuse.</summary>
-    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Fluids.Build(), .. Abysses.Build(), .. Beds.Parts(), .. Kit.Build()];
+    private static readonly BlockInfo[] Registered = [.. All, .. Resonance.Build(), .. Essentials.Build(), .. Fluids.Build(), .. Abysses.Build(), .. Beds.Parts(), .. Dwarves.Build(), .. Kit.Build()];
     private static readonly BlockInfo?[] Table = BuildTable();
 
     private static BlockInfo?[] BuildTable()

@@ -429,6 +429,7 @@ public sealed class HostSession : Session
         CheckBeds();
         SharePlan();
         if (_clock.Elapsed.TotalSeconds - _dropsSent >= 0.15) ShareDrops();
+        ShareCarts();
     }
 
     /// <summary>Les objets par terre de ce monde (le jeu de l'hôte les fait vivre).</summary>
@@ -495,6 +496,9 @@ public sealed class HostSession : Session
                 }
                 else Edit(guest, at, wanted, tool, lucky);
                 break;
+            case Msg.CartAct:
+                CartRequest(guest, r);
+                break;
             case Msg.Open or Msg.Deposit or Msg.Take:
                 ChestRequest(guest, type, r);
                 break;
@@ -521,6 +525,10 @@ public sealed class HostSession : Session
                 break;
             case Msg.Farm:
                 Farm?.Merge(r.ReadFarm());
+                ShareFarm();
+                break;
+            case Msg.Legends:
+                Legends?.Merge(r.ReadLegends());
                 ShareFarm();
                 break;
             case Msg.Interact:
@@ -794,6 +802,52 @@ public sealed class HostSession : Session
         OnChest(p);
     }
 
+    private void CartRequest(Guest guest, BinaryReader r)
+    {
+        var action = r.ReadByte();
+        var player = guest.Player!;
+        switch (action)
+        {
+            case 0:
+                var rail = r.ReadPos();
+                var yaw = r.ReadSingle();
+                // Refusé : le chariot, déjà sorti de son sac, lui revient.
+                if (!float.IsFinite(yaw) || !Reaches(guest, rail) || Carts?.Place(_world.Peek, rail, yaw) is null)
+                    guest.Link.Send(GiveMessage(Items.Chariot, 1));
+                break;
+            case 1:
+                // Un seul le reprend : le premier.
+                var taken = r.ReadInt32();
+                if (Carts?.Find(taken) is { } cart && Reaches(guest, cart.Cell) && Carts.Remove(taken))
+                    guest.Link.Send(GiveMessage(Items.Chariot, 1));
+                break;
+            case 2:
+                var id = r.ReadInt32();
+                if (Carts?.Find(id) is { } seat && Reaches(guest, seat.Cell)) Carts.Board(id, player.Id);
+                break;
+            case 3:
+                Carts?.Leave(player.Id);
+                break;
+            case 4:
+                Carts?.Push(player.Id, r.ReadSingle());
+                break;
+            default:
+                throw new InvalidDataException("Geste de chariot inconnu.");
+        }
+        _cartsSent = 0;
+    }
+
+    private double _cartsSent;
+    private bool _cartsShown;
+
+    /// <summary>Envoie les chariots quand il y en a ; une dernière liste vide quand il n'y en a plus.</summary>
+    private void ShareCarts()
+    {
+        if (Carts is not { } carts || carts.All.Count == 0 && !_cartsShown || _clock.Elapsed.TotalSeconds - _cartsSent < 0.1) return;
+        (_cartsSent, _cartsShown) = (_clock.Elapsed.TotalSeconds, carts.All.Count > 0);
+        Broadcast(Protocol.Build(Msg.Carts, w => w.WriteCarts(carts.All)));
+    }
+
     /// <summary>Retire quelqu'un de la bande ; s'il est connecté, il est déconnecté.</summary>
     public void Expel(string key)
     {
@@ -814,6 +868,8 @@ public sealed class HostSession : Session
     public void ShareFarm()
     {
         if (Farm is { } farm) Broadcast(FarmMessage(farm));
+        // Les légendaires voyagent avec l'élevage : mêmes moments, même règle de fusion.
+        if (Legends is { } legends) Broadcast(Protocol.Build(Msg.Legends, w => w.WriteLegends(legends.All)));
     }
 
     private static byte[] FarmMessage(Livestock farm) => Protocol.Build(Msg.Farm, w => w.WriteFarm(farm.All));
@@ -1185,7 +1241,7 @@ public sealed class HostSession : Session
         foreach (var guest in _guests)
         {
             if (guest.Player is not { } player) continue;
-            var far = blow.Species is Species.Baleine or Species.Dragon ? 190 : 72;
+            var far = Wildlife.SeenFrom(blow.Species);
             if (blow.By != player.Id && (Math.Abs(blow.X - player.X) >= far || Math.Abs(blow.Z - player.Z) >= far)) continue;
             guest.Link.Send(Protocol.Build(Msg.Struck, w =>
             {
@@ -1266,7 +1322,7 @@ public sealed class HostSession : Session
             if (guest.Player is not { } player) continue;
             // Les géants du ciel se voient de loin ; s'il y en a trop, les plus proches d'abord.
             var near = creatures
-                .Where(c => (c.Species is Species.Baleine or Species.Dragon ? 190 : 72) is var far &&
+                .Where(c => Wildlife.SeenFrom(c.Species) is var far &&
                     Math.Abs(c.X - player.X) < far && Math.Abs(c.Z - player.Z) < far)
                 .OrderBy(c => Math.Abs(c.X - player.X) + Math.Abs(c.Z - player.Z)).Take(128).ToList();
             guest.Link.Send(Protocol.Build(Msg.Creatures, w =>
@@ -1282,6 +1338,12 @@ public sealed class HostSession : Session
                     w.Write(c.Yaw);
                     w.Write((byte)c.Anim);
                     w.Write(c.Young);
+                    if (Wildlife.IsBoss(c.Species)) w.Write((byte)Math.Round(c.Vigor * 255));
+                    if (Creatures.IsLegend(c.Species))
+                    {
+                        w.Write((byte)Math.Round(c.Wake * 255));
+                        w.Write((byte)c.Legend);
+                    }
                 }
             }));
         }
@@ -1335,6 +1397,7 @@ public sealed class HostSession : Session
         if (guest.Player is not { } player) return;
         if (!gone) Expect(guest.Key, new DateTimeOffset(guest.Heard).ToUnixTimeMilliseconds());
         Others.Remove(player.Id);
+        Carts?.Leave(player.Id);
         Broadcast(Protocol.Build(Msg.Left, w => w.Write(player.Id)));
         Relay(ChatLine.System($"{player.Name} a quitté le rêve."));
         CountSleepers();

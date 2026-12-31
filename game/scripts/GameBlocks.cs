@@ -54,10 +54,9 @@ public sealed partial class Game
             already.Closing = false;
             return;
         }
-        // Un tonneau n'a pas de couvercle qui bascule.
         if (_world.Peek(p) == Block.Tonneau)
         {
-            _sounds.Play(Sound.Poser);
+            OpenBarrel(p);
             return;
         }
         var root = new Node3D { Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f) };
@@ -79,6 +78,25 @@ public sealed partial class Game
         root.AddChild(lid);
         Hide(p);
         _moving[p] = new MovingBlock { At = p, Root = root, Lid = lid, Was = chest };
+        _sounds.Play(Sound.Poser);
+    }
+
+    /// <summary>Le couvercle du tonneau bascule à l'opposé de celui qui ouvre.</summary>
+    private void OpenBarrel(BlockPos p)
+    {
+        // Le fût est pareil à chaque quart de tour : on le tourne pour que la charnière soit au fond.
+        var root = new Node3D
+        {
+            Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f),
+            Rotation = new Vector3(0, Mathf.Round(_yaw / (Mathf.Pi / 2)) * Mathf.Pi / 2, 0),
+        };
+        AddChild(root);
+        root.AddChild(Piece(Mesher.BarrelBody(), p));
+        var lid = new Node3D { Position = new Vector3(0, Mesher.BarrelHinge, -0.5f + 1 / 16f) };
+        lid.AddChild(Piece(Mesher.BarrelLid(), p));
+        root.AddChild(lid);
+        Hide(p);
+        _moving[p] = new MovingBlock { At = p, Root = root, Lid = lid, Was = Block.Tonneau };
         _sounds.Play(Sound.Poser);
     }
 
@@ -208,6 +226,53 @@ public sealed partial class Game
         view.Animate(Anim.Vol, 0.4);
     }
 
+    /// <summary>
+    /// Test : va voir le golem-montagne le plus proche. Angle en degrés autour de lui (0 : de face, 90 : de
+    /// profil), à tant de blocs, l'œil à telle hauteur au-dessus du sol. Un veilleur près du poing donne l'échelle.
+    /// </summary>
+    public void StageGolem(double angle, double distance, double height, bool sky)
+    {
+        var generator = _world.Generator;
+        var site = (from x in Enumerable.Range(-3, 7)
+                    from z in Enumerable.Range(-3, 7)
+                    let found = generator.GolemIn(x, z)
+                    where found is not null
+                    orderby (double)found.X * found.X + (double)found.Z * found.Z
+                    select found).First();
+        // La même place à chaque capture : il est arrêté, au sud de sa ronde.
+        var golem = _wildlife.AddGolem(generator, site, Math.PI / 2);
+        golem.Anim = Anim.Repos;
+        // --ciel : en plein ciel, sans arbres devant, pour juger sa forme.
+        if (sky) golem.Y = 420;
+        var turn = golem.Yaw + angle * Math.PI / 180;
+        (_body.X, _body.Z) = (golem.X - Math.Sin(turn) * distance, golem.Z - Math.Cos(turn) * distance);
+        (_body.Y, _body.Flying) = (golem.Y + height - PlayerBody.EyeHeight, true);
+        _yaw = (float)Math.Atan2(_body.X - golem.X, _body.Z - golem.Z);
+        _pitch = (float)Math.Atan2(golem.Y + 27 - (golem.Y + height), distance);
+        // --haut négatif : debout sur sa terrasse, le regard vers l'escalier. S'il ne nous portait pas, on tomberait.
+        if (height < 0)
+        {
+            double c = Math.Cos(golem.Yaw), s = Math.Sin(golem.Yaw);
+            (_body.X, _body.Y, _body.Z, _body.Flying) = (golem.X - 12 * s, golem.Y + 47, golem.Z - 12 * c, false);
+            (_yaw, _pitch) = (golem.Yaw + Mathf.Pi, -0.35f);
+            Paused = false;
+        }
+        // Devant son poing droit, puis au milieu de l'escalier.
+        foreach (var (x, y, z) in new[] { (15.0, 0.0, -44.0), (0.0, (double)GiantScaleStep, 40.0) })
+        {
+            double c = Math.Cos(golem.Yaw), s = Math.Sin(golem.Yaw);
+            var view = new CreatureView(Species.Veilleur)
+            {
+                Position = new Vector3((float)(golem.X + x * c + z * s), (float)(golem.Y + y), (float)(golem.Z - x * s + z * c)),
+                Rotation = new Vector3(0, golem.Yaw, 0),
+            };
+            AddChild(view);
+        }
+        GD.Print($"golem en {golem.X:F0} {golem.Y:F0} {golem.Z:F0}, {site}");
+    }
+
+    private const int GiantScaleStep = 20;
+
     /// <summary>Pour la vue des fonds : un banc qui file, le requin derrière lui, des crabes au premier plan.</summary>
     public void StageSea()
     {
@@ -316,6 +381,9 @@ public sealed partial class Game
             Set(places[i], 0, 2, swing.Open);
             SwingPanels(at.Offset(places[i], 0, 2), swing);
         }
+        Set(-2, 0, 0, Block.Tonneau);
+        Set(0, 0, 0, Block.FeuDeCampAllume);
+        SwingChest(at.Offset(-2, 0, 0));
         SwingChest(at.Offset(-1, 0, 0));
         _chest = at.Offset(-1, 0, 0);
         SwingDoor(at.Offset(1, 0, 0));

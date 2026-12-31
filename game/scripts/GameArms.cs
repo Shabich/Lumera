@@ -97,8 +97,9 @@ public sealed partial class Game
     /// <summary>Le clic droit a-t-il mieux à faire : une porte, un coffre, un autel, quelqu'un à qui parler ?</summary>
     private bool Interactive()
     {
+        if (TargetCart() is not null || Held == Items.Chariot) return true;
         if (TargetCreature() is { } c)
-            return c == _walker.Body || c.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan || CompanionData.IsMount(c.Species);
+            return c == _walker.Body || c.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan or Species.Martelin || CompanionData.IsMount(c.Species);
         return Target() is { } hit && _world.Peek(hit.Block) is { } block &&
             (Blocks.IsChest(block) || Beds.IsBed(block) || block == Block.Autel || Gods.FromAltar(block) is not null ||
              Kit.SwingOf(block, _yaw) is not null || Rules.IsDoor(block) || Resonance.Is(block) ||

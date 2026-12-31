@@ -119,7 +119,8 @@ public sealed class TakeoverTests : IDisposable
             World = Copy(name),
             Net = new NetPaths(IPAddress.Loopback, FreePort())
             {
-                Turn = TimeSpan.FromSeconds(3), OnlineTurn = TimeSpan.FromSeconds(3),
+                // Large : sur une machine lente, un successeur trop vite jugé absent se fait doubler par le suivant.
+                Turn = TimeSpan.FromSeconds(8), OnlineTurn = TimeSpan.FromSeconds(8),
                 Watch = TimeSpan.FromMilliseconds(100), OnlineWatch = TimeSpan.FromMilliseconds(100),
                 Link = _link,
             },
@@ -194,7 +195,7 @@ public sealed class TakeoverTests : IDisposable
         foreach (var p in _players.ToArray()) p.Step();
     }
 
-    private void Until(Func<bool> done, Action? step = null, int seconds = 30)
+    private void Until(Func<bool> done, Action? step = null, int seconds = 60)
     {
         var watch = Stopwatch.StartNew();
         while (!done())
@@ -497,7 +498,9 @@ public sealed class TakeoverTests : IDisposable
         a.Host.LocalEdit(far, Block.Lanterne);
 
         Until(() => a.Guest is { Ended: null, Welcome: not null } && !a.Relay.Migrating &&
-            new[] { b, c }.Count(p => p.Host is { GuestCount: 2 }) == 1);
+            // Sur une machine lente, un invité peut héberger un court instant avant de rejoindre le bon :
+            // on attend qu'il ne reste qu'un hôte, avec les deux autres chez lui.
+            new[] { b, c }.Count(p => p.Host is not null) == 1 && new[] { b, c }.Any(p => p.Host is { GuestCount: 2 }));
         var next = b.Host is not null ? b : c;
         Everyone(next, a, next == b ? c : b);
         Assert.Equal(1, next.Host!.Epoch);

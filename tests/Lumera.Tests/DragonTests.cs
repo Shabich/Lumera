@@ -90,7 +90,8 @@ public sealed class DragonTests
         Assert.All(Creatures.Models, m =>
         {
             Assert.All(m.Triangles, t => Assert.True(m.Pivots.ContainsKey(t.Limb) && float.IsFinite(t.A.X + t.B.Y + t.C.Z), m.Name));
-            Assert.InRange(m.Triangles.Count, 12, 90_000);
+            // Le golem-montagne fait plus de cent blocs : il a droit à davantage.
+            Assert.InRange(m.Triangles.Count, 12, m.Species == Species.GolemMontagne ? 160_000 : 90_000);
         });
 
     [Fact]

@@ -26,7 +26,7 @@ public sealed partial class Wildlife
 
     // Les gens ne laissent que ce qu'ils avaient dans les poches.
     private static Prey Folk(int health, params Loot[] more) => new(health, [Of(Items.Galette, 0.6, 1, 2), Of(Items.Graines, 0.4, 1, 3), .. more]);
-    private static Prey Boss(params Loot[] more) => new(300, [Gem(Block.Cristal, 1, 4, 8), Gem(Block.Lunargent, 0.6, 2, 4), .. more]);
+    private static Prey Boss(int health, params Loot[] more) => new(health, [Gem(Block.Cristal, 1, 4, 8), Gem(Block.Lunargent, 0.6, 2, 4), .. more]);
 
     public static readonly IReadOnlyDictionary<Species, Prey> Preys = new Dictionary<Species, Prey>
     {
@@ -86,7 +86,6 @@ public sealed partial class Wildlife
         [Species.PieuvrePeintre] = new(16, Meat(1, 2), Gem(Block.Coquillage, 0.3)),
         [Species.TortueMarine] = Reptile(30, 2, 4, Gem(Block.Coquillage, 0.5)),
         [Species.DauphinComete] = Fishy(22, Meat(1, 3), Hide(0.5)),
-        [Species.Leviathan] = Reptile(250, 8, 10, Fang(0.9, 4), Gem(Block.Lunargent, 0.7, 1, 4)),
 
         // Les abysses.
         [Species.MeduseCathedrale] = new(40, Of(Items.Nectar, 0.8, 1, 3), Of(Abysses.Perle, 0.3)),
@@ -123,13 +122,19 @@ public sealed partial class Wildlife
         [Species.Neli] = Folk(20, Of(Items.Poisson, 0.5, 1, 2)),
         [Species.Orune] = Folk(30, Of(Items.Ble, 0.6, 1, 4)),
         [Species.Airan] = Folk(20, Feather(1, 2)),
+        [Species.Martelin] = Folk(30),
 
-        // Les grands gardiens (pas encore dans le monde).
-        [Species.GolemMontagne] = Boss(Gem(Block.Pierre, 1, 4, 10)),
-        [Species.GuivreCavernes] = Boss(Scale(4, 8), Fang(1, 3)),
-        [Species.HarpieOrage] = Boss(Feather(5, 10)),
-        [Species.LeviathanNuages] = Boss(Hide(1, 3, 6), Meat(6, 12)),
-        [Species.HydreRoseaux] = Boss(Scale(4, 8), Meat(4, 8)),
+        // Les boss : chacun laisse à coup sûr une pièce d'équipement.
+        [Species.GolemMontagne] = Boss(300, Gem(Block.Pierre, 1, 4, 10)),
+        [Species.FeeDragonAncestrale] = Boss(140, Of(Items.TalismanLunargent, 1), Feather(10, 20), Scale(8, 14)),
+        [Species.DrakeAncestral] = Boss(150, Of(Items.TalismanAmbre, 1), Scale(10, 18), Fang(1, 6)),
+        [Species.BasilicAncestral] = Boss(170, Of(Items.TalismanAmbre, 1), Gem(Block.Cristal, 1, 8, 14), Scale(8, 14)),
+        [Species.OrqueAncestrale] = Boss(150, Of(Items.TalismanLunargent, 1), Meat(8, 14), Fang(1, 5)),
+        [Species.GuivreCavernes] = Boss(80, Of(Items.BottesCarmine, 1), Scale(4, 8), Fang(1, 3)),
+        [Species.HarpieOrage] = Boss(70, Of(Items.CapeCristal, 1), Feather(5, 10)),
+        [Species.LeviathanNuages] = Boss(100, Of(Items.CapeCarmine, 1), Hide(1, 3, 6), Meat(6, 12)),
+        [Species.HydreRoseaux] = Boss(80, Of(Items.TalismanAmbre, 1), Scale(4, 8), Meat(4, 8)),
+        [Species.Leviathan] = Boss(90, Of(Items.TalismanLunargent, 1), Meat(6, 10), Scale(4, 8), Fang(1, 4)),
     };
 
     /// <summary>Ce que les monstres laissent en plus de leur objet habituel.</summary>
@@ -186,6 +191,8 @@ public sealed partial class Wildlife
     /// <summary>La place que prend une créature quand on la vise : un demi-côté, et de Bottom à Top au-dessus de ses pieds.</summary>
     public static (float Half, float Bottom, float Top) Hitbox(Species s) => Hitboxes.GetOrAdd(s, key =>
     {
+        // On ne vise pas une montagne : ni coups ni flèches, et l'on pose ses blocs depuis son dos.
+        if (key == Species.GolemMontagne) return (0, 0, 0);
         var body = Creatures.Get(key).Triangles.Where(t => t.Limb == Limb.Body)
             .SelectMany(t => (System.Numerics.Vector3[])[t.A, t.B, t.C]).ToList();
         if (body.Count == 0) return (0.45f, 0, 1.8f);
@@ -193,7 +200,7 @@ public sealed partial class Wildlife
         var all = Creatures.Get(key).Triangles;
         var bottom = Math.Clamp(body.Min(p => p.Y) - 0.6f, -1, 0);
         // La tortue-montagne est si grande qu'on la vise jusqu'au bord de sa carapace.
-        var colossus = Colossi.Tramples(key);
+        var colossus = Colossi.Tramples(key) || Creatures.IsLegend(key);
         var top = Math.Clamp(all.Max(t => Math.Max(t.A.Y, Math.Max(t.B.Y, t.C.Y))), 0.8f, colossus ? 7.5f : 5);
         return (Math.Clamp(half, 0.45f, colossus ? WidestColossus : 3), bottom, top);
     });

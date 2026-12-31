@@ -46,7 +46,10 @@ public sealed partial class TerrainGenerator
             {
                 case SkyWonder.Etang: SkyPond(chunk, ox, oz, island); break;
                 case SkyWonder.Cristaux: CrystalGarden(chunk, ox, oz, island); break;
-                case SkyWonder.Corolles: GiantBlooms(chunk, ox, oz, island); break;
+                case SkyWonder.Corolles:
+                    if (HasFinish) BrightBlooms(chunk, ox, oz, island);
+                    else GiantBlooms(chunk, ox, oz, island);
+                    break;
                 default: Orchard(chunk, ox, oz, island); break;
             }
             if (island.Radius >= 22) Geode(chunk, ox, oz, island);

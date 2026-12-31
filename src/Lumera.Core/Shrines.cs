@@ -136,7 +136,7 @@ public sealed partial class TerrainGenerator
         for (var rx = Cell(x - rare - 20, RareCell); rx <= Cell(x + rare + 20, RareCell); rx++)
             if (RareIn(rx, rz) is { } place && Math.Abs(place.X - x) < rare && Math.Abs(place.Z - z) < rare)
                 return false;
-        return !NearDeep(x, z, deep) && !NearDeep(x, z - 40, deep - 20);
+        return !NearLair(x, z, rare - LairReach) && !NearDeep(x, z, deep) && !NearDeep(x, z - 40, deep - 20);
     }
 
     private void DressShrineLands(Chunk chunk, int ox, int oz, int[] ground)

@@ -36,19 +36,27 @@ public partial class Game
                         (x, y, z, best, me) = (o.X, o.Y, o.Z, Flat(animal, o.X, o.Z), false);
             if (best > (menace.Reach + 2) * (menace.Reach + 2)) continue;
             var (fx, fy, fz) = Wildlife.Muzzle(animal);
-            var shot = MonsterShot.Aim((fx, fy, fz), (x, y + 1.1, z));
             var color = new Color(((uint)Wildlife.ShotColor(animal, menace) << 8) | 0xFF);
-            var view = new MeshInstance3D
+            // Un boss acculé en lance trois, en éventail : on passe entre deux.
+            var fan = Wildlife.Fan(animal);
+            for (var i = 0; i < fan; i++)
             {
-                Mesh = new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 },
-                MaterialOverride = new StandardMaterial3D
+                var turn = (i - (fan - 1) / 2.0) * 0.28;
+                double dx = x - fx, dz = z - fz;
+                var shot = MonsterShot.Aim((fx, fy, fz),
+                    (fx + dx * Math.Cos(turn) - dz * Math.Sin(turn), y + 1.1, fz + dx * Math.Sin(turn) + dz * Math.Cos(turn)));
+                var view = new MeshInstance3D
                 {
-                    AlbedoColor = color, EmissionEnabled = true, Emission = color, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                },
-                Position = new Vector3((float)fx, (float)fy, (float)fz),
-            };
-            AddChild(view);
-            _orbs.Add((shot, view, me ? menace : null, new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z)));
+                    Mesh = new SphereMesh { Radius = 0.22f, Height = 0.44f, RadialSegments = 8, Rings = 4 },
+                    MaterialOverride = new StandardMaterial3D
+                    {
+                        AlbedoColor = color, EmissionEnabled = true, Emission = color, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    },
+                    Position = new Vector3((float)fx, (float)fy, (float)fz),
+                };
+                AddChild(view);
+                _orbs.Add((shot, view, me ? menace : null, new Vector3((float)animal.X, (float)animal.Y, (float)animal.Z)));
+            }
         }
     }
 

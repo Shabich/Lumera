@@ -91,8 +91,9 @@ public sealed partial class Game : Node3D
 
     public override void _Ready()
     {
-        _deck.Time = c => _animals.TryGetValue(c.Id, out var seen) ? seen.Time : 0;
+        _deck.Time = c => c == _walker.Body ? _walkerView?.Time ?? 0 : _animals.TryGetValue(c.Id, out var seen) ? seen.Time : 0;
         _hud = new Hud(_materials, _bag) { Near = NearStation, Cooked = Kindle, Enchanted = () => { _sounds.Play(Sound.Don); Did("enchant"); } };
+        StartLegends();
         _view.ChunkLoaded += _farming.Scan;
         if (MapFile is { } file) _map = WorldMap.Load(file);
         _view.ChunkLoaded += _map.Update;
@@ -124,6 +125,7 @@ public sealed partial class Game : Node3D
         if (Arrival is null && state?.Sail is { } sail && double.IsFinite(sail)) _world.SailTime = sail;
         LoadBooty(state?.Booty);
         LoadDrops();
+        LoadCarts();
         if (state?.Home is [var hx, var hy, var hz]) _home = new BlockPos(hx, hy, hz);
         if (Arrival is { } arrival)
         {
@@ -147,6 +149,7 @@ public sealed partial class Game : Node3D
         _hud.Select(_slot);
         StartChat();
         StartEssentials();
+        StartCinematics(newArrival: state is null);
         _ = Fx;
     }
 
@@ -159,7 +162,7 @@ public sealed partial class Game : Node3D
         _hud.ShowChest(null);
         _hud.ShowOffers(null, null);
         // L'autel se ferme avec les mêmes touches que le sac.
-        if (!CloseAltar()) _hud.TogglePanel();
+        if (!_hud.CloseBarter() && !CloseAltar()) _hud.TogglePanel();
         Pointer.Mode = _hud.PanelOpen ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
     }
 
@@ -546,6 +549,12 @@ public sealed partial class Game : Node3D
     {
         Session = session;
         session.Farm = _wildlife.Farm;
+        // Chez un ami, les chariots sont les siens.
+        LeaveCart();
+        if (session is ClientSession) _carts.Reset([]);
+        session.Carts = _carts;
+        foreach (var cart in _carts.All) cart.Rider = -1;
+        session.Legends = _wildlife.Legends;
         if (session is HostSession host)
         {
             host.Interact = InteractFor;
@@ -712,9 +721,9 @@ public sealed partial class Game : Node3D
         // Seul, le menu met les animaux en pause ; à plusieurs, ils continuent de vivre.
         if (Session is not ClientSession && (!Paused || Session is not null || _filming))
         {
-            List<Presence> players = [new(0, _body.X, _body.Y, _body.Z, Held)];
+            List<Presence> players = [new(0, _body.X, _body.Y, _body.Z, Held, _yaw)];
             if (Session is not null)
-                players.AddRange(Session.Others.Values.Select(o => new Presence(o.Id, o.X, o.Y, o.Z, o.Held)));
+                players.AddRange(Session.Others.Values.Select(o => new Presence(o.Id, o.X, o.Y, o.Z, o.Held, o.Yaw)));
             _wildlife.Update(_world, players, night, delta);
         }
         // Avant la liste des animaux : une morte doit être racontée avant de disparaître.
@@ -735,6 +744,7 @@ public sealed partial class Game : Node3D
             var target = new Vector3((float)c.X, (float)c.Y, (float)c.Z);
             if (!_animals.TryGetValue(c.Id, out var view))
             {
+                if (c.Species == Species.GolemMontagne) _hud.Announce("Au loin, une montagne marche…");
                 _animals[c.Id] = view = new CreatureView(c.Species, id: c.Id);
                 view.Position = target;
                 view.Rotation = new Vector3(0, c.Yaw, 0);
@@ -743,7 +753,10 @@ public sealed partial class Game : Node3D
             var smooth = (float)Math.Min(1, delta * 10);
             view.Position = view.Position.Lerp(target, smooth);
             view.Rotation = new Vector3(0, Mathf.LerpAngle(view.Rotation.Y, c.Yaw, smooth), 0);
+            if (Creatures.IsLegend(c.Species)) ShowLegend(c, view);
+            var before = view.Time;
             view.Animate(c.Anim, delta, c.Young);
+            if (c.Species == Species.Martelin) DwarfWork(view, c, before);
         }
         foreach (var id in _animals.Keys.Where(id => !seen.Contains(id)).ToArray())
         {
@@ -751,10 +764,19 @@ public sealed partial class Game : Node3D
             _animals.Remove(id);
         }
         foreach (var (view, anim) in _zoo) view.Animate(anim, delta);
+        ShowBossBar(all);
         UpdateCorpses(Paused && Session is null && !_filming ? 0 : delta);
     }
 
     public int AnimalCount => _animals.Count;
+
+    /// <summary>La barre de vie du boss qu'on combat, s'il y en a un à portée.</summary>
+    private void ShowBossBar(IEnumerable<Creature> all)
+    {
+        var boss = all.FirstOrDefault(c => Wildlife.Fighting(c) && Flat(c, _body.X, _body.Z) < 40 * 40 && Math.Abs(c.Y - _body.Y) < 50);
+        if (boss is null) _hud.SetBoss(null, 0, 0);
+        else _hud.SetBoss(Creatures.Get(boss.Species).Name, boss.Vigor, Wildlife.BossPhase(boss.Vigor));
+    }
 
     /// <summary>Le geste d'un invité, vérifié par l'hôte.</summary>
     private Interaction InteractFor(Veilleur player, int creatureId, int held)
@@ -762,9 +784,9 @@ public sealed partial class Game : Node3D
         if (creatureId == -1 && held == Items.Flute) return new(false, 0, 0, _wildlife.Call(player.X, player.Y, player.Z));
         var c = _wildlife.All.FirstOrDefault(c => c.Id == creatureId);
         // Un peu large : la baleine est grande, et l'invité la voit avec un léger retard.
-        var reach = held == Wildlife.TameGesture ? 80 : 11;
+        var reach = held == Wildlife.TameGesture ? 80 : c is not null && Creatures.IsLegend(c.Species) ? 20 : 11;
         if (c is null || Math.Abs(c.X - player.X) > reach || Math.Abs(c.Z - player.Z) > reach) return new(false, 0, 0, "Elle s'est éloignée.", Refund: true);
-        return _wildlife.Interact(creatureId, held, new(player.Id, player.X, player.Y, player.Z, held));
+        return _wildlife.Interact(creatureId, held, new(player.Id, player.X, player.Y, player.Z, held, player.Yaw));
     }
 
     /// <summary>L'animal visé, s'il est devant le bloc visé.</summary>
@@ -784,6 +806,8 @@ public sealed partial class Game : Node3D
         if (_walker.Present) all = all.Append(_walker.Body);
         foreach (var c in all)
         {
+            // On ne vise pas une montagne.
+            if (c.Species == Species.GolemMontagne) continue;
             var (half, bottom, top) = Wildlife.Hitbox(c.Species);
             var scale = c.Young ? 0.6f : 1;
             var min = new Vector3((float)c.X - half * scale, (float)c.Y + bottom * scale, (float)c.Z - half * scale);
@@ -791,6 +815,10 @@ public sealed partial class Game : Node3D
             if (RayBox(eye, direction, min, max) is not { } distance) continue;
             // Debout dans la baleine (sur son dos), on doit la regarder pour la toucher.
             if (c.Species == Species.Baleine && distance <= 0) continue;
+            // Sur la carapace de la tortue, un bloc en main se pose : il faut la main vide ou sa friandise.
+            if (c.Species == Species.TortueMontagne && distance <= 0 && Held != 0 && !Wildlife.Takes(c.Species, Held)) continue;
+            // Sur le dos d'une légendaire, on ne la vise pas : la promenade ne la défie jamais.
+            if (Creatures.IsLegend(c.Species) && (distance <= 0 || _deck.Riding == c.Id)) continue;
             if (distance < best) (best, found) = (distance, c);
         }
         return found;
@@ -850,7 +878,7 @@ public sealed partial class Game : Node3D
     /// <summary>Test : un modèle de profil et de trois quarts face.</summary>
     public void ShowModel(Species species, Anim anim)
     {
-        var big = species == Species.Dragon ? 2.6f : 1;
+        var big = Creatures.IsLegend(species) ? 7f : species == Species.Dragon ? 2.6f : species == Species.TortueMontagne ? 5.5f : Wildlife.IsBoss(species) ? 3f : 1;
         for (var i = 0; i < 2; i++)
         {
             var view = new CreatureView(species)
@@ -860,6 +888,36 @@ public sealed partial class Game : Node3D
             };
             _zoo.Add((view, anim));
             AddChild(view);
+        }
+    }
+
+    public void ShowPlate(int page, Anim anim)
+    {
+        // Seize espèces par planche, chacune ramenée à la taille de sa case (--planche=N).
+        var models = Creatures.Models.Skip(page * 16).Take(16).ToList();
+        for (var i = 0; i < models.Count; i++)
+        {
+            var points = models[i].Triangles.SelectMany(t => new[] { t.A, t.B, t.C }).ToList();
+            var low = points.Aggregate(System.Numerics.Vector3.Min);
+            var size = points.Aggregate(System.Numerics.Vector3.Max) - low;
+            var scale = Math.Min(2.3f / Math.Max(size.X, size.Z), 1.7f / size.Y);
+            // La taille se règle sur un parent : la créature règle elle-même la sienne.
+            var stand = new Node3D
+            {
+                Position = new Vector3((float)_body.X - 4.2f + i % 4 * 2.8f, (float)_body.Y + 4.2f - i / 4 * 1.95f, (float)_body.Z - 7),
+                Rotation = new Vector3(0, Mathf.Pi * 0.72f, 0),
+                Scale = Vector3.One * scale,
+            };
+            var view = new CreatureView(models[i].Species);
+            stand.AddChild(view);
+            _zoo.Add((view, anim));
+            AddChild(stand);
+            var name = new Label3D
+            {
+                Text = models[i].Name, FontSize = 26, PixelSize = 0.006f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true,
+                Position = stand.Position + new Vector3(0, -0.12f, 0.3f),
+            };
+            AddChild(name);
         }
     }
 
@@ -945,8 +1003,11 @@ public sealed partial class Game : Node3D
         UpdateShips(frozen, delta);
         UpdateMoving(delta);
         UpdateBlazes(delta);
+        UpdateHearths(delta);
         var lying = UpdateBed(delta, frozen);
-        if (!lying && !Paused && !_hud.PanelOpen && !Writing) Control(delta);
+        // Pendant une scène, le joueur reste à sa place : il ne tombe pas, ne se noie pas, rien ne le touche.
+        if (InScene) StopMining();
+        else if (!lying && !Paused && !_hud.PanelOpen && !Writing) Control(delta);
         else
         {
             StopMining();
@@ -959,6 +1020,7 @@ public sealed partial class Game : Node3D
         UpdateCreatures(delta);
         UpdateCompanion(delta);
         UpdateDrops(delta, frozen);
+        UpdateCarts(delta, frozen);
         UpdateMagic(frozen ? 0 : delta);
         Wear();
         UpdateSounds(delta);
@@ -985,6 +1047,7 @@ public sealed partial class Game : Node3D
         _beacons.Update(_camera.Position);
         _view.AnimatePlants(frozen ? 0 : delta, _camera.Position, new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z));
         Jolt(delta);
+        UpdateCinematic(delta);
         UpdateWeather(delta);
         // La main suit la marche, et s'éclaire comme le paysage.
         var moved = Math.Sqrt((_body.X - _previous.X) * (_body.X - _previous.X) + (_body.Z - _previous.Z) * (_body.Z - _previous.Z));
@@ -995,7 +1058,7 @@ public sealed partial class Game : Node3D
         UpdateSky();
 
         var hit = Target();
-        _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen && _bed is null;
+        _outline.Visible = hit is not null && !Paused && !_hud.PanelOpen && _bed is null && !InScene;
         if (hit is { } h) FrameTarget(h.Block);
 
         if (_bag.Reclaim()) _hud.Refresh();
@@ -1008,10 +1071,10 @@ public sealed partial class Game : Node3D
 
     private void Drift(double delta)
     {
-        if (_trial is not null || _ride is not null) return;
-        _deck.Carry(_body, Wild);
+        if (_trial is not null || _ride is not null || _inCart is not null) return;
+        _deck.Carry(_body, Walkables, _world.Peek);
         _ships.Step(_world, _body, new MoveInput(0, 0, false, false, false), delta);
-        _deck.Settle(_body, Wild, _world.Peek);
+        _deck.Settle(_body, Walkables, _world.Peek);
         Breathe();
         CatchFall(_world.PeekAfloat);
         Live(delta);
@@ -1026,6 +1089,12 @@ public sealed partial class Game : Node3D
         var forward = Axis(Act.Back, Act.Forward);
         // En épreuve ou en balade, on ne casse plus rien : les fissures s'effacent.
         if (_trial is not null || _ride is not null) StopMining();
+        if (_inCart is not null)
+        {
+            StopMining();
+            CartControl(delta);
+            return;
+        }
         if (_trial is not null)
         {
             RideTrial(side, delta);
@@ -1038,7 +1107,7 @@ public sealed partial class Game : Node3D
         }
         var sin = MathF.Sin(_yaw);
         var cos = MathF.Cos(_yaw);
-        _deck.Carry(_body, Wild);
+        _deck.Carry(_body, Walkables, _world.Peek);
         // En vol ou à la nage sur une monture, on va là où vise le repère du milieu.
         var aimed = Saddles.Flies(_body.Mount) || Saddles.Swims(_body.Mount);
         var level = aimed && !_body.MountWalking ? forward * MathF.Cos(_pitch) : forward;
@@ -1050,7 +1119,7 @@ public sealed partial class Game : Node3D
             Pressed(Act.Run),
             Pressed(Act.Descend),
             aimed ? forward * MathF.Sin(_pitch) : 0), delta);
-        _deck.Settle(_body, Wild, _world.Peek);
+        _deck.Settle(_body, Walkables, _world.Peek);
         Breathe();
         CatchFall(_world.PeekAfloat);
         Live(delta);
@@ -1100,6 +1169,16 @@ public sealed partial class Game : Node3D
     private void Mine(double delta)
     {
         if (_actionCooldown <= 0 && Petrify()) return;
+        if (HitCart()) return;
+        // On ne frappe pas un Martelin (et on ne creuse pas au travers).
+        if (TargetCreature(Arms.ReachOf(Held)) is { Species: Species.Martelin })
+        {
+            StopMining();
+            if (_actionCooldown > 0) return;
+            _actionCooldown = 1;
+            _hud.Announce("On ne lève pas la main sur un Martelin.");
+            return;
+        }
         // Devant une créature, le clic gauche frappe (les compagnons exceptés).
         if (!Out(Held, MyId) && TargetCreature(Arms.ReachOf(Held)) is { } prey && prey != _walker.Body && prey.Id != _ride?.CreatureId && Wildlife.CanBeStruck(prey))
         {
@@ -1299,6 +1378,7 @@ public sealed partial class Game : Node3D
         _actionCooldown = 0.22;
         // L'autel passe avant tout : on y enchante aussi la flûte ou le grappin.
         if (UseAltar()) return;
+        if (UseCart()) return;
         if (Held == Items.Flute)
         {
             _actionCooldown = 3;
@@ -1350,6 +1430,7 @@ public sealed partial class Game : Node3D
         {
             _actionCooldown = 0.6;
             if (animal == _walker.Body) Mount();
+            else if (animal.Species == Species.Martelin) TalkDwarf(animal);
             else if (animal.Species is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan) Talk(animal);
             else if (CompanionData.IsMount(animal.Species) &&
                      (Held == CompanionData.FavoriteFood(animal.Species) || !Wildlife.Homes.ContainsKey(animal.Species))) Offer(animal);
@@ -1460,6 +1541,8 @@ public sealed partial class Game : Node3D
             // Sous un plafond, ou dans la moitié haute d'un mur : la dalle monte, l'escalier se renverse.
             var upper = pos.Y < hit.Block.Y || pos.Y == hit.Block.Y && AimHeight(hit) > 0.5;
             block = Resonance.Oriented(Essentials.Oriented(Kit.Oriented(block, _yaw, upper), _yaw, upper), _yaw);
+            if (Dwarves.Is(block))
+                block = DwarvesPlacing.Oriented(block, _yaw, pos.Y < hit.Block.Y, _world.Peek, pos);
             var top = pos.Offset(0, 1, 0);
             var door = block == Block.PorteFermee;
             if (door && (_world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
@@ -1472,6 +1555,10 @@ public sealed partial class Game : Node3D
             }
             if (!Edit(pos, block)) return;
             _placed.Add(pos);
+            // Les rails voisins se tournent vers le nouveau.
+            if (Rails.IsTrack(block))
+                foreach (var (beside, shape) in System.Linq.Enumerable.ToList(Rails.Reshaped(_world.Peek, pos)))
+                    Edit(beside, shape);
             if (door) Edit(top, block);
             if (tall) Edit(top, (Block)((int)block + 4));
             Use(pos);
@@ -1660,6 +1747,10 @@ public sealed partial class Game : Node3D
         var onLake = _world.Generator.IsLake((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z));
         _blue = Mathf.MoveToward(_blue, onLake ? 1 : 0, (float)GetProcessDeltaTime() / 3);
         sky = sky.Lerp(new Color("101a52").Lerp(new Color("5f8fe8"), day), _blue * 0.6f);
+        // Dans les Forgefonds, l'air est chaud et chargé de poussière.
+        var inCity = _world.Generator.DwarfCityAt(_body.X, _body.Y, _body.Z) is { } city && _body.Y < city.Floor + 60;
+        _forge = Mathf.MoveToward(_forge, inCity ? 1 : 0, (float)GetProcessDeltaTime() / 2);
+        UpdateDwarfAir(inCity);
         // Sous terre, ce qu'on ne voit pas n'est pas le ciel : le fond devient noir.
         var depth = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 8 - _body.Y;
         var buried = (float)Math.Clamp(depth / 12, 0, 1);
@@ -1668,10 +1759,17 @@ public sealed partial class Game : Node3D
         var glow = new Vector4((float)_body.X, (float)_body.Y + 1.2f, (float)_body.Z, _vitals.Gear.LightRadius);
         _materials.Set("talisman", glow);
         CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day), glow);
+        BondGlow.Light(_companion?.Strength ?? 0, day, _sinceBond);
 
         var far = _view.Radius * 16f;
         var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
         var (begin, end) = (far * (0.6f - 0.35f * _rain - 0.15f * _haze), far * 0.95f);
+        if (_forge > 0)
+        {
+            (above, flat) = (above.Lerp(new Color("2b140a"), _forge), Math.Max(flat, _forge));
+            sky = sky.Lerp(new Color("2b140a"), _forge);
+            (begin, end) = (Mathf.Lerp(begin, 26, _forge), Mathf.Lerp(end, Math.Max(120, far * 0.95f), _forge));
+        }
         if (HeadInWater)
         {
             // Sous l'eau, on ne voit ni loin ni le ciel.
@@ -1689,6 +1787,7 @@ public sealed partial class Game : Node3D
         var angle = (Time - 0.25) * Math.Tau;
         var sunward = new Vector3((float)Math.Cos(angle), (float)Math.Abs(Math.Sin(angle)) + 0.12f, 0.42f).Normalized();
         _materials.Set("soleil", sunward);
+        _materials.Set("sous_eau", HeadInWater && _materials.Fine ? 1f : 0f);
         _skyMaterial.SetShaderParameter("soleil", sunward);
         UpdateShadows(angle);
         // Un léger halo autour de ce qui luit.
@@ -1700,13 +1799,18 @@ public sealed partial class Game : Node3D
         _materials.Set("nuit", 1 - day);
         _materials.Set("brume_debut", begin);
         _materials.Set("brume_fin", end);
+        // Les géants se découpent bien au-delà du monde affiché.
+        CreatureView.Haze(sky, far * 0.6f, Math.Max(320, far * 2.2f));
         // En qualité basse, seuls les nuages peints du ciel restent.
         _clouds.Update(GetProcessDeltaTime(), _camera.GlobalPosition, day, _rain, sky,
             buried > 0.5f || HeadInWater || !_materials.Fine, !Paused);
         UpdateSun(sunward, day, dusk, buried);
     }
 
-    private readonly WhaleDeck _deck = new();
+    private readonly GiantDeck _deck = new();
+
+    /// <summary>Les bêtes qui peuvent porter le joueur : les sauvages, et son propre compagnon (une tortue se gravit aussi).</summary>
+    private IEnumerable<Creature> Walkables => _walker.Present ? Wild.Append(_walker.Body) : Wild;
 
     /// <summary>Le cadre de visée épouse ce qu'on vise : petit autour d'une torche, plat sur un tapis.</summary>
     private void FrameTarget(BlockPos p)
@@ -1764,6 +1868,7 @@ public sealed partial class Game : Node3D
             if (background) _world.SaveLater();
             else _world.Save();
             var drops = SaveDrops();
+            var carts = SaveCarts();
             var state = new PlayerState(_body.X, _body.Y, _body.Z, _yaw, _pitch, _bag.Save(), _vitals.Save(),
                 _home is { } h ? [h.X, h.Y, h.Z] : null, Time, _world.SailTime, SaveBooty(), SaveShrines());
             var storage = _world.Storage;
@@ -1772,6 +1877,7 @@ public sealed partial class Game : Node3D
             {
                 storage?.SavePlayer(state);
                 if (drops is not null) storage?.SaveDrops(drops);
+                if (carts is not null) storage?.SaveCarts(carts);
                 map?.Invoke();
             }
             if (background) _writing = Task.Run(Write);

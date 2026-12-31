@@ -54,6 +54,7 @@ public sealed partial class Wildlife
     {
         var menace = c.Anim switch
         {
+            Anim.Riposte when c.Legend != LegendState.Captured && Bosses.TryGetValue(c.Species, out var boss) => boss.Volley,
             Anim.Curieux => Monsters.GetValueOrDefault(c.Species),
             Anim.Riposte => Ripostes.GetValueOrDefault(c.Species),
             _ => null,

@@ -31,6 +31,13 @@ public enum Sound
     BandeArc, TirArc, Lancer, Sarbacane, Eclair, Eclatement, CoupLourd, Parade, Fouet,
     // Un objet ramassé par terre.
     Ramasse,
+    // Les Forgefonds : marteaux sur les enclumes, pics au loin, le souffle des forges.
+    AmbianceForge,
+    VoixMartelin,
+    // La pioche sur la roche, le marteau sur l'enclume, les roues du chariot.
+    Pioche, Enclume, Chariot,
+    // Les quatre légendaires.
+    VoixFeeDragonAncestrale, VoixDrakeAncestral, VoixBasilicAncestral, VoixOrqueAncestrale,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
@@ -38,7 +45,7 @@ public static partial class Sounds
 {
     public const int Rate = 22050;
 
-    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle or Sound.AmbianceCanyon or Sound.AmbiancePluie or Sound.AmbiancePics or Sound.AmbianceLacs;
+    public static bool Loops(Sound s) => s is Sound.AmbianceJour or Sound.AmbianceNuit or Sound.AmbianceGrotte or Sound.AmbianceJungle or Sound.AmbianceCanyon or Sound.AmbiancePluie or Sound.AmbiancePics or Sound.AmbianceLacs or Sound.AmbianceForge;
 
     public static string Name(Sound s) => s switch
     {
@@ -60,6 +67,8 @@ public static partial class Sounds
         Sound.Sarbacane => "Sarbacane", Sound.Eclair => "Trait d'éclats", Sound.Eclatement => "Pot qui éclate",
         Sound.CoupLourd => "Coup de masse", Sound.Parade => "Coup arrêté par le pavois", Sound.Fouet => "Claquement du fouet",
         Sound.Ramasse => "Objet ramassé",
+        Sound.AmbianceForge => "Les Forgefonds",
+        Sound.Pioche => "Coup de pioche", Sound.Enclume => "Marteau sur l'enclume", Sound.Chariot => "Chariot sur les rails",
         _ => VoiceName(s),
     };
 
@@ -104,6 +113,46 @@ public static partial class Sounds
         Sound.Drake => Mix(1.0, 9000, (m, r) =>
         {
             for (var i = 0; i < 8; i++) { m.Tone(i * 0.07, 0.08, 170 - i * 9, 120, 1, 14); m.Noise(r, i * 0.07, 0.05, 500, 50); }
+        }),
+        // La pioche : un choc sec, le tintement du fer, les éclats qui retombent.
+        Sound.Pioche => Mix(0.45, 7000, (m, r) =>
+        {
+            m.Noise(r, 0, 0.05, 3200, 70);
+            m.Tone(0, 0.09, 1900, 1700, 0.5, 40);
+            m.Tone(0, 0.12, 240, 140, 0.7, 30);
+            for (var i = 0; i < 4; i++) m.Noise(r, 0.08 + i * 0.07 + r.Next(30) / 1000.0, 0.02, 2200, 110);
+        }),
+        // Le marteau sur l'enclume : une note claire qui dure.
+        Sound.Enclume => Mix(0.9, 6500, (m, r) => { m.Noise(r, 0, 0.02, 4000, 100); m.Bell(0, 1174.66, 0.8, 0.8); m.Bell(0, 1760, 0.5, 0.35); }),
+        // Les roues du chariot : un grondement et le claquement des joints de rail.
+        Sound.Chariot => Mix(0.55, 6000, (m, r) =>
+        {
+            m.Noise(r, 0, 0.5, 350, 3);
+            foreach (var at in (double[])[0.02, 0.1, 0.3, 0.38])
+            {
+                m.Noise(r, at, 0.025, 2400, 120);
+                m.Tone(at, 0.05, 520, 380, 0.45, 60);
+            }
+        }),
+        Sound.AmbianceForge => Loop(14, 3400, (m, r) =>
+        {
+            // Le souffle grave des forges.
+            m.Wind(r, 110, 0.75);
+            // Un marteau sur une enclume : des volées de trois coups clairs.
+            foreach (var at in (double[])[0.8, 5.6, 9.9])
+            for (var k = 0; k < 3; k++)
+            {
+                m.Noise(r, at + k * 0.46, 0.03, 4000, 90);
+                m.Bell(at + k * 0.46, k == 2 ? 1174.66 : 880, 0.7, 0.34);
+            }
+            // Des pics qui mordent la roche, au loin, avec leur écho.
+            for (var i = 0; i < 16; i++)
+            {
+                var (at, f) = (r.Next(13000) / 1000.0, 260 + r.Next(260));
+                for (var echo = 0; echo < 3; echo++) m.Tone(at + echo * 0.19, 0.06, f, f * 0.6, 0.6 / (1 + echo * 2), 45);
+            }
+            // Les braises qui crépitent.
+            for (var i = 0; i < 90; i++) m.Noise(r, r.Next(14000) / 1000.0, 0.012, 2500, 140);
         }),
         Sound.AmbianceJour => Loop(12, 2600, (m, r) =>
         {

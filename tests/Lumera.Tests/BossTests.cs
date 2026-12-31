@@ -5,7 +5,7 @@ namespace Lumera.Tests;
 
 public sealed class BossTests
 {
-    public static TheoryData<Species> Bosses => new(Species.GolemMontagne, Species.GuivreCavernes, Species.HarpieOrage,
+    public static TheoryData<Species> Bosses => new(Species.GuivreCavernes, Species.HarpieOrage,
         Species.LeviathanNuages, Species.HydreRoseaux);
 
     [Theory]

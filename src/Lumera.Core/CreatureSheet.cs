@@ -7,7 +7,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
 {
     /// <summary>Les gardiens de boss : modélisés, mais leur combat n'est pas encore dans le monde.</summary>
     public static readonly IReadOnlyList<Species> Legendaries =
-        [Species.Leviathan, Species.GolemMontagne, Species.GuivreCavernes, Species.HarpieOrage, Species.LeviathanNuages, Species.HydreRoseaux];
+        [];
 
     /// <summary>Le Veilleur, c'est le joueur (et ses amis) : il n'apparaît pas seul.</summary>
     public static bool IsWild(Species s) => s != Species.Veilleur && !Legendaries.Contains(s);
@@ -17,7 +17,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
     public static CreatureSheet Of(Species s)
     {
         var model = Creatures.Get(s);
-        var menace = Wildlife.Monsters.GetValueOrDefault(s) ?? Wildlife.Ripostes.GetValueOrDefault(s);
+        var menace = Wildlife.Monsters.GetValueOrDefault(s) ?? Wildlife.Ripostes.GetValueOrDefault(s) ?? Wildlife.Bosses.GetValueOrDefault(s)?.Strike;
         var loot = string.Join(", ", Wildlife.Table(s).Select(l =>
             $"{Items.Get(l.Item).Name} ×{(l.Min == l.Max ? $"{l.Max}" : $"{l.Min}-{l.Max}")} ({(l.Chance >= 1 ? "toujours" : $"{Math.Round(l.Chance * 100)} %")})"));
         return new(Wildlife.Health(s), Legendaries.Contains(s) ? 0 : menace?.Damage ?? 0, model.Walk, model.Run,
@@ -59,7 +59,17 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
         }
         return s switch
         {
+            Species.FeeDragonAncestrale => "son antre : le jardin de cristal, très loin (voir la carte)",
+            Species.DrakeAncestral => "son antre : le cirque de basalte, très loin (voir la carte)",
+            Species.BasilicAncestral => "son antre : la cour des statues, très loin (voir la carte)",
+            Species.OrqueAncestrale => "son antre : l'anneau des marées, en pleine mer (voir la carte)",
+            Species.HydreRoseaux => "son antre : le marais de l'hydre, dans un lac (voir la carte)",
+            Species.GuivreCavernes => "son antre : la fosse de la guivre (voir la carte)",
+            Species.HarpieOrage => "son antre : l'aire d'orage (voir la carte)",
+            Species.LeviathanNuages => "au-dessus de l'autel des nuées (voir la carte)",
+            Species.Leviathan => "son antre : le cercle englouti, au fond de la mer (voir la carte)",
             Species.Veilleur => "c'est toi, et tes amis",
+            Species.GolemMontagne => "grands prés dégagés (très rare) ; on le voit de loin",
             Species.CerfLanterne or Species.Pelotin => "prés",
             Species.FeeDragon => "prés, jungle et pics (rare) ; la flûte à dragon l'appelle",
             Species.Drake => "prés, jungle et pics (rare)",
@@ -70,6 +80,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
             Species.Neli => "villages lacustres, bateaux de pêche",
             Species.Orune => "villages des vallées",
             Species.Airan => "villages du ciel",
+            Species.Martelin => "les Forgefonds, la cité sous la terre",
             Species.Orque => "au large",
             Species.Basilic => "canyons d'ambre",
             Species.Cabri => "herbe des pics de brume",
@@ -100,10 +111,13 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
     private static string Manner(Species s)
     {
         if (Legendaries.Contains(s)) return "gardien, son combat viendra";
+        if (Wildlife.Bosses.TryGetValue(s, out var guardian)) return guardian.Behaviour;
+        if (s == Species.GolemMontagne) return "paisible, marche très lentement ; on grimpe sur son dos par la traîne de roches";
         var monster = Wildlife.Monsters.GetValueOrDefault(s);
         var back = Wildlife.Ripostes.GetValueOrDefault(s);
         var text = monster is not null ? "attaque " + Attack(monster)
             : back is not null ? "paisible, mais se défend " + Attack(back)
+            : s == Species.Martelin ? "habitant : mine, forge, marchande ; on ne peut pas le frapper"
             : s is Species.Kitsa or Species.Neli or Species.Orune or Species.Airan ? "habitant, propose des échanges"
             : "paisible, s'enfuit si on la frappe";
         if (CompanionData.IsMount(s)) text += $" ; monture (aime : {Items.Get(CompanionData.FavoriteFood(s)).Name})";

@@ -198,8 +198,11 @@ public sealed partial class Wildlife
         // Un coup réveille.
         c.Dozing = 0;
         c.Wounds += halves;
+        c.Vigor = Math.Max(0, 1 - c.Wounds / (2f * Health(c.Species)));
         var dies = c.Wounds >= Health(c.Species) * 2;
-        Struck(c, by, dies, knock);
+        // Une légendaire vaincue ne disparaît pas, et rien ne la fait reculer.
+        var legend = Creatures.IsLegend(c.Species);
+        Struck(c, by, dies && !legend, legend ? 0 : knock);
         // Les chasseurs de nuit, paisibles de jour, se défendent quand on les frappe.
         if (!dies && Monsters.TryGetValue(c.Species, out var menace) && menace.NightOnly) c.Anger = Grudge;
         if (!dies) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);
@@ -208,7 +211,9 @@ public sealed partial class Wildlife
 
     private Interaction Slay(Creature c, string name, int looting)
     {
+        if (Creatures.IsLegend(c.Species)) return Fall(c, looting);
         _creatures.Remove(c);
+        if (IsBoss(c.Species)) _slain[c.Species] = _clock();
         // Une bête d'élevage ne revient pas.
         if (c.FarmId is { } id) Farm.Bury(id, _clock());
         if (c.Home is { } nest && !IsPirate(c.Species)) _mourned[(c.Aboard, nest)] = _clock();
@@ -222,11 +227,19 @@ public sealed partial class Wildlife
     }
 
     /// <summary>Vrai si ce monstre atteint quelqu'un qui se trouve là (chacun le calcule chez soi).</summary>
-    public static bool Assails(Creature c, double x, double y, double z, out Menace menace) =>
-        (c.Anim == Anim.Curieux && Monsters.TryGetValue(c.Species, out menace!) ||
-         c.Anim == Anim.Riposte && Ripostes.TryGetValue(c.Species, out menace!) || (menace = null!) is not null) &&
-        (c.X - x) * (c.X - x) + (c.Z - z) * (c.Z - z) < menace.Reach * menace.Reach &&
-        Math.Abs(c.Y - y) < (menace.Tactic == Tactic.Shoot ? 6 : 1.8);
+    public static bool Assails(Creature c, double x, double y, double z, out Menace menace)
+    {
+        var flat = (c.X - x) * (c.X - x) + (c.Z - z) * (c.Z - z);
+        // Un boss frappe pendant son élan, et de plus haut : il est grand.
+        if (Bosses.TryGetValue(c.Species, out var boss))
+        {
+            menace = boss.Strike;
+            return c.Anim == Anim.Fuite && flat < menace.Reach * menace.Reach && Math.Abs(c.Y - y) < 3.5;
+        }
+        return (c.Anim == Anim.Curieux && Monsters.TryGetValue(c.Species, out menace!) ||
+                c.Anim == Anim.Riposte && Ripostes.TryGetValue(c.Species, out menace!) || (menace = null!) is not null) &&
+            flat < menace.Reach * menace.Reach && Math.Abs(c.Y - y) < (menace.Tactic == Tactic.Shoot ? 6 : 1.8);
+    }
 
     /// <summary>Les effets d'un monstre sur sa victime, pendant ce temps.</summary>
     public static void Afflict(Creature c, Menace menace, Vitals vitals, PlayerBody body, Func<BlockPos, Block?> blockAt, double dt)

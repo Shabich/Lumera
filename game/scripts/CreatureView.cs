@@ -18,6 +18,11 @@ public sealed partial class CreatureView : Node3D
     private Anim _anim;
 
     public Species Species => _model.Species;
+    /// <summary>Le réveil d'une légendaire (0 endormie, 1 dressée).</summary>
+    public float Wake;
+    /// <summary>Ses motifs ont leur propre peinture : éteints quand elle dort, vifs à l'éveil.</summary>
+    private StandardMaterial3D? _motifs;
+    private CpuParticles3D? _motes;
     /// <summary>L'instant de son animation : la baleine solide suit ce qu'on voit.</summary>
     public double Time => _time;
     public int Variant => _variant;
@@ -99,7 +104,15 @@ public sealed partial class CreatureView : Node3D
         foreach (var (limb, node) in _limbs)
         foreach (var glow in (bool[])[false, true])
             if (Mesh(species, _variant, _worn, limb, glow, thread < 0 ? null : threads[thread]) is { } mesh)
-                node.AddChild(new MeshInstance3D { Mesh = mesh });
+            {
+                var part = new MeshInstance3D { Mesh = mesh };
+                // Un géant se voit de loin, et son ombre coûterait trop cher.
+                if (species == Species.GolemMontagne)
+                    (part.MaterialOverride, part.CastShadow) = (glow ? FarShining : Far, GeometryInstance3D.ShadowCastingSetting.Off);
+                if (glow && Creatures.IsLegend(species)) part.MaterialOverride = _motifs ??= Paint();
+                node.AddChild(part);
+            }
+        if (Creatures.IsLegend(species)) AddChild(_motes = Motes(species));
         if (name is not null)
             AddChild(_label = new Label3D
             {
@@ -127,6 +140,42 @@ public sealed partial class CreatureView : Node3D
         _away = away.Rotated(Vector3.Up, -Rotation.Y);
         _struck = 0;
         Tint(Red);
+    }
+
+    private (int Level, Species Mount) _bond;
+    private readonly List<MeshInstance3D> _marks = [];
+    private static readonly Dictionary<(Species, int, int, int, Species), List<(Limb, ArrayMesh)>> Marks = [];
+
+    /// <summary>
+    /// Les motifs du lien, au cran donné (0 : aucun). Pour un veilleur, mount est la bête à laquelle il est lié.
+    /// </summary>
+    public void SetBond(int level, Species mount)
+    {
+        if (_bond == (level, mount)) return;
+        _bond = (level, mount);
+        foreach (var old in _marks) old.QueueFree();
+        _marks.Clear();
+        if (level <= 0) return;
+        foreach (var (limb, mesh) in BondMeshes(level, mount))
+        {
+            if (!_limbs.TryGetValue(limb, out var node)) continue;
+            var part = new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            node.AddChild(part);
+            _marks.Add(part);
+        }
+    }
+
+    // Calculés une fois par bête et par cran.
+    private List<(Limb, ArrayMesh)> BondMeshes(int level, Species mount)
+    {
+        var key = (_model.Species, _variant, _worn, level, mount);
+        if (Marks.TryGetValue(key, out var known)) return known;
+        var quads = _model.Species == Species.Veilleur ? BondMarks.OnRider(_model, mount, level) : BondMarks.OnMount(_model, level);
+        return Marks[key] = quads.GroupBy(q => q.Limb).Select(g =>
+        {
+            var pivot = Vec(_model.Pivots[g.Key]);
+            return (g.Key, BondGlow.Mesh(g.Select(q => (Vec(q.A) - pivot, Vec(q.B) - pivot, Vec(q.C) - pivot, Vec(q.D) - pivot, q.Color)).ToList())!);
+        }).ToList();
     }
 
     /// <summary>En pleine lumière, même la nuit : pour le portrait dans les menus.</summary>
@@ -166,6 +215,38 @@ public sealed partial class CreatureView : Node3D
         }
     }
 
+    /// <summary>Les lucioles qui montent d'une légendaire pendant qu'elle s'éveille.</summary>
+    private static CpuParticles3D Motes(Species species)
+    {
+        var color = species switch
+        {
+            Species.FeeDragonAncestrale => 0xFFB0F0, Species.DrakeAncestral => 0xFFA040,
+            Species.BasilicAncestral => 0x90FFE8, _ => 0x60E8FF,
+        };
+        var glow = Paint();
+        glow.AlbedoColor = Rgb(color);
+        glow.VertexColorUseAsAlbedo = false;
+        return new CpuParticles3D
+        {
+            Mesh = new BoxMesh { Size = Vector3.One * 0.14f, Material = glow },
+            Amount = 140,
+            Lifetime = 3.2,
+            Preprocess = 2,
+            Emitting = false,
+            EmissionShape = CpuParticles3D.EmissionShapeEnum.Box,
+            EmissionBoxExtents = new Vector3(4.5f, 1.2f, 9),
+            Position = new Vector3(0, 4, 0),
+            Direction = Vector3.Up,
+            Spread = 25,
+            InitialVelocityMin = 0.6f,
+            InitialVelocityMax = 1.8f,
+            Gravity = new Vector3(0, 0.3f, 0),
+            ScaleAmountMin = 0.4f,
+            ScaleAmountMax = 1.3f,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+    }
+
     public void Animate(Anim anim, double delta, bool young = false)
     {
         if (_struck < 1)
@@ -182,7 +263,17 @@ public sealed partial class CreatureView : Node3D
         _since = anim == _anim ? _since + delta : 0;
         _anim = anim;
         var blend = _since > 0.4 ? 1 : (float)Math.Min(1, delta * 10);
-        _body.Position = _body.Position.Lerp(new Vector3(0, Creatures.Lift(_model.Species, anim, _time), 0), blend);
+        var legend = Creatures.IsLegend(_model.Species);
+        var up = legend ? Creatures.LegendLift(_model.Species, anim, _time, Wake) : Creatures.Lift(_model.Species, anim, _time);
+        _body.Position = _body.Position.Lerp(new Vector3(0, up, 0), blend);
+        if (legend)
+        {
+            var lit = 0.38f + 0.62f * Creatures.Kindled(Wake);
+            // Éveillés, ils battent doucement, comme un souffle.
+            lit *= 1 - 0.12f * Creatures.Kindled(Wake) * (0.5f + 0.5f * Mathf.Sin((float)_time * 2.2f));
+            if (_motifs is not null) _motifs.AlbedoColor = new Color(lit, lit, lit);
+            if (_motes is not null) _motes.Emitting = Wake is > 0.08f and < 0.995f;
+        }
         // Planant ou nageant, le corps pivote autour du bassin.
         _lean = Mathf.MoveToward(_lean, Gliding ? 1.15f : Swimming ? 1.3f : 0, (float)delta * 4);
         _dive = Mathf.MoveToward(_dive, Dive, (float)delta * 2.2f);
@@ -198,7 +289,16 @@ public sealed partial class CreatureView : Node3D
         _leaning.Transform = new Transform3D(turn, hips - turn * hips);
         foreach (var (limb, node) in _limbs)
         {
-            var pose = Creatures.Pose(_model.Species, limb, anim, _time);
+            var pose = legend ? Creatures.LegendPose(_model.Species, limb, anim, _time, Wake) : Creatures.Pose(_model.Species, limb, anim, _time);
+            if (legend && limb == Limb.Neck2)
+            {
+                // Les paupières se relèvent.
+                var shut = 1 - Creatures.EyesOpen(Wake);
+                node.Visible = shut > 0.02f;
+                node.Scale = new Vector3(1, Math.Max(0.02f, shut), 1);
+                node.Rotation = Vector3.Zero;
+                continue;
+            }
             node.Visible = Creatures.Visible(_model.Species, limb, folds ? _spread > 0.15f ? Anim.Vol : Anim.Repos : anim);
             // Le bras qui tient quelque chose se relève un peu devant.
             var lift = limb == Limb.ArmR && _item is not null ? 0.45f : 0;
@@ -228,12 +328,33 @@ public sealed partial class CreatureView : Node3D
     public static void Light(Color light, Vector4 talisman = default)
     {
         HeldPaint.AlbedoColor = light;
+        Far.SetShaderParameter("lumiere", light);
         Plain.SetShaderParameter("lumiere", light);
         Plain.SetShaderParameter("talisman", talisman);
     }
 
     private static readonly ShaderMaterial Plain = new() { Shader = GD.Load<Shader>("res://shaders/creature.gdshader") };
     private static readonly StandardMaterial3D Shining = Paint();
+
+    private static readonly ShaderMaterial Far = Giant(false), FarShining = Giant(true);
+
+    private static ShaderMaterial Giant(bool glow)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/geant.gdshader") };
+        material.SetShaderParameter("luit", glow);
+        return material;
+    }
+
+    /// <summary>La couleur de la brume, et à partir de quelle distance elle bleuit les géants.</summary>
+    public static void Haze(Color color, float begin, float end)
+    {
+        foreach (var material in (ReadOnlySpan<ShaderMaterial>)[Far, FarShining])
+        {
+            material.SetShaderParameter("brume", color);
+            material.SetShaderParameter("debut", begin);
+            material.SetShaderParameter("fin", end);
+        }
+    }
 
     private static StandardMaterial3D Paint() => new()
     {

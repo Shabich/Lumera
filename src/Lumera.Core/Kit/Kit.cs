@@ -23,7 +23,7 @@ public static partial class Kit
     /// <summary>Premier numéro de bloc du catalogue ; chaque famille dispose de 512 numéros.</summary>
     public const int FirstId = 4096;
     public const int PerFamily = 512;
-    public const int FirstTile = (int)Tile.IconeSalade + 1;
+    public const int FirstTile = (int)Tile.IconeBiereNoire + 1;
     public static int Mats => Enum.GetValues<Mat>().Length;
     public static int TileCount => Families.Length * Mats;
 
