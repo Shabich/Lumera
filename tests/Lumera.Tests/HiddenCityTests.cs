@@ -112,6 +112,7 @@ public sealed class HiddenCityTests(HiddenPlace place, ITestOutputHelper output)
                     Assert.True(place.At(path[i].Offset(0, h, 0)) is { } b && !Blocks.IsSolid(b), $"boyau bouché en {path[i]} + {h} : {place.At(path[i].Offset(0, h, 0))}");
                 if (i > 0) Assert.True(Math.Abs(path[i].Y - path[i - 1].Y) <= 1 && Math.Abs(path[i].X - path[i - 1].X) <= 2 && Math.Abs(path[i].Z - path[i - 1].Z) <= 2, $"saut de {path[i - 1]} à {path[i]}");
             }
+            output.WriteLine($"repère {path[^30].X},{path[^30].Y},{path[^30].Z} vers {path[^24].X},{path[^24].Z}");
             output.WriteLine($"boyau : {path[0]} → {path[^1]}, {path.Count} cases, caverne à la sortie : {place.Generator.CavernAt(path[^1].X, path[^1].Z) is not null}");
         }
     }

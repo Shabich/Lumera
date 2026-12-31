@@ -780,39 +780,57 @@
     "rubrique": "Navires"
   },
   {
-      "fichier": "nains-porte.jpg",
-      "titre": "La porte en surface",
-      "texte": "L'entrée de la cité des Martelins.",
-      "rubrique": "Les Forgefonds (Nains)"
-  },
-  {
-      "fichier": "nains-avenue.jpg",
-      "titre": "L'avenue des Anciens",
-      "texte": "La descente vers la grand-place.",
-      "rubrique": "Les Forgefonds (Nains)"
-  },
-  {
       "fichier": "nains-place.jpg",
       "titre": "La grand-place",
-      "texte": "La Grande Cloche et les étals.",
+      "texte": "La Grande Cloche et les étals, très loin sous la terre.",
       "rubrique": "Les Forgefonds (Nains)"
   },
   {
-      "fichier": "nains-salle.jpg",
-      "titre": "La grande salle",
-      "texte": "Colonnes, enclume et visage sculpté.",
+      "fichier": "nains-commune.jpg",
+      "titre": "La salle commune",
+      "texte": "L'heure du repas : une équipe entière à table.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-taverne.jpg",
+      "titre": "La taverne",
+      "texte": "Après le travail, on cause autour d'une chope.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-dortoir.jpg",
+      "titre": "Le dortoir",
+      "texte": "Une équipe dort pendant que les autres travaillent.",
       "rubrique": "Les Forgefonds (Nains)"
   },
   {
       "fichier": "nains-forge.jpg",
       "titre": "La Gueule de forge",
-      "texte": "Les coulées de lave.",
+      "texte": "Les coulées de lave et les enclumes.",
       "rubrique": "Les Forgefonds (Nains)"
   },
   {
       "fichier": "nains-mine.jpg",
       "titre": "La mine",
-      "texte": "Les veines et les mineurs.",
+      "texte": "Les rails, les étais et les tailles.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-boutiques.jpg",
+      "titre": "La rue des marchands",
+      "texte": "Des boutiques qui ne vendent que ce qu'on leur livre.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-champignons.jpg",
+      "titre": "La champignonnière",
+      "texte": "Ce qu'on mange sous la montagne.",
+      "rubrique": "Les Forgefonds (Nains)"
+  },
+  {
+      "fichier": "nains-entrepot.jpg",
+      "titre": "Les entrepôts",
+      "texte": "Caisses, tonneaux et tas de minerai.",
       "rubrique": "Les Forgefonds (Nains)"
   },
   {

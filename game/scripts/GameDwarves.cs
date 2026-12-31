@@ -17,7 +17,12 @@ public sealed partial class Game
         if (CitizenOfView(c) is not var (society, citizen)) return null;
         var state = society.At(citizen, _world.SailTime);
         view.Hold(state.Carrying, _materials);
-        if (state.Bed is { } bed && !state.Walking && c.Anim == Anim.Repos) Recline(view, bed);
+        if (state.Bed is { } bed && !state.Walking && c.Anim == Anim.Repos)
+        {
+            Recline(view, bed);
+            // Plus petit et plus large qu'un veilleur : posé sur le matelas, pas dedans.
+            view.Position += Vector3.Up * 0.2f;
+        }
         else if (view.Lying) (view.Lying, view.Position) = (false, target);
         return state;
     }

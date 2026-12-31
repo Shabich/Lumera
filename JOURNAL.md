@@ -499,3 +499,20 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - `graves.json`, dans le dossier du monde : boss et habitants (30 min), bêtes sauvages (20 min, même espèce à moins de 64 blocs), navires repris à leurs écumeurs (pour de bon). Avant, relancer le jeu faisait tout revenir.
 - Les ombres de la nuit reviennent comme avant.
 - Reste hors de ce lot : les bêtes vivantes ne sont pas enregistrées (elles renaissent au hasard).
+
+## 31/12 : la cité des Nains cachée sous terre (branche `jour31/cite-naine`)
+
+- Nouveaux mondes (relief 8) : rien en surface, ni porte, ni puits, ni repère sur la carte. On tombe dessus en
+  creusant, ou par quatre boyaux étroits qui montent vers les grottes (rails abandonnés, lanternes oubliées,
+  coups de pioche au loin). La carte ne la montre qu'après l'avoir découverte.
+- Les mondes faits avec la 0.46.0 (relief 7) gardent leur cité à porte, au bloc près (vérifié par un test).
+- Cité plus grande : salle commune, taverne, entrepôts, dortoirs, champignonnière, rue des marchands, en plus de
+  la place, la forge, les maisons et les mines.
+- 87 Martelins avec un nom, un métier, un lit et une journée de 20 minutes en trois équipes. Ils marchent par les
+  rues ; le minerai va du front de taille à la forge puis aux boutiques, dont la réserve change le prix.
+  Ils bavardent, se saluent, et se fâchent si on casse leur cité.
+- Chance : environ 7 régions sur 10 (640 blocs) ont une cité ; une galerie de 200 blocs creusée au hasard au fond
+  (vers y = 54) en traverse une environ une fois sur cinq.
+- Vu en photo et couvert par les tests. Pas joué à la main, pas essayé à deux, images par seconde pas mesurées en
+  plein écran.
+- À faire avant de publier : monter le numéro de version (nouveau relief).
