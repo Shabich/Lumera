@@ -36,10 +36,31 @@ public sealed class OldReliefTests(ITestOutputHelper output)
     [InlineData(1, 3, 10017910885217476321UL)]
     [InlineData(1, 4, 10941648229044927188UL)]
     [InlineData(98765, 4, 11241786782221682318UL)]
+    [InlineData(1, 7, 5621839684738272419UL)]
     public void UnAncienReliefDonneExactementLesMemesBlocs(long seed, int relief, ulong expected)
     {
         var got = Print(seed, relief);
         output.WriteLine($"{seed} {relief} {got}UL");
         Assert.Equal(expected, got);
+    }
+
+    /// <summary>La première cité des Martelins (relief 7, publiée en 0.46.0) : porte en surface comprise.</summary>
+    [Fact]
+    public void LaPremiereCiteNaPasBouge()
+    {
+        var generator = new TerrainGenerator(1, 7);
+        var city = generator.NearestDwarfCity(0, 0)!;
+        var hash = 14695981039346656037UL;
+        for (var cz = (city.Z - 116) >> 4; cz <= (city.Z + 136) >> 4; cz++)
+        for (var cx = (city.X - 118) >> 4; cx <= (city.X + 118) >> 4; cx++)
+        {
+            var chunk = generator.Generate(new ChunkPos(cx, cz));
+            for (var y = 0; y < WorldConst.Height; y++)
+            for (var lz = 0; lz < 16; lz++)
+            for (var lx = 0; lx < 16; lx++)
+                hash = (hash ^ (ulong)chunk.Get(lx, y, lz)) * 1099511628211UL;
+        }
+        output.WriteLine($"cité 7 : {hash}UL");
+        Assert.Equal(17271832055235983865UL, hash);
     }
 }
