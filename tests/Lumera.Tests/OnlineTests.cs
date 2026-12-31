@@ -7,6 +7,7 @@ using Xunit;
 namespace Lumera.Tests;
 
 /// <summary>Le jeu par Internet, avec un faux service en mémoire à la place d'Epic.</summary>
+[Collection("chronometre")]
 public sealed class OnlineTests
 {
     private const long Seed = 5;

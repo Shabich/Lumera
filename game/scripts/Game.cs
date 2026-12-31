@@ -490,6 +490,7 @@ public sealed partial class Game : Node3D
             LeaveEverything();
             (_body.X, _body.Y, _body.Z, _body.VelocityY) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
             _vitals.Revive();
+            _respite = Pvp.Revival;
             Session?.ReportFaint();
             _knock.Stop();
             _hud.Announce(lost ? "Tu t'es évanoui. Ton sac est resté là où tu es tombé : quinze minutes pour le reprendre."
@@ -593,6 +594,8 @@ public sealed partial class Game : Node3D
         session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
         session.Notice += text => _hud.Announce(text);
         session.Chatted += _hud.Chat.Add;
+        session.Struck += TakeBlow;
+        session.Swung += id => { if (_avatars.TryGetValue(id, out var fighter)) fighter.Swing(); };
         session.WaypointShared += ReceiveWaypoint;
     }
 
@@ -1194,6 +1197,7 @@ public sealed partial class Game : Node3D
     {
         if (_actionCooldown <= 0 && Petrify()) return;
         if (HitCart()) return;
+        if (HitFriend()) return;
         // On ne frappe pas un Martelin (et on ne creuse pas au travers).
         if (TargetCreature(Arms.ReachOf(Held)) is { Species: Species.Martelin })
         {
@@ -1211,6 +1215,7 @@ public sealed partial class Game : Node3D
             _actionCooldown = Arms.CooldownOf(Held);
             ShowStrike(prey);
             ArmStrike(Held);
+            Session?.Swing();
             Hit(prey);
             return;
         }
