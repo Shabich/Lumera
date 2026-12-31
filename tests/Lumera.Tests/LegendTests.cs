@@ -253,4 +253,23 @@ public sealed class LegendTests(ITestOutputHelper output) : IDisposable
         Assert.True(Wildlife.Enough(2, 3));
         Assert.False(Wildlife.Enough(2, 4));
     }
+
+    [Theory]
+    [InlineData(Species.FeeDragonAncestrale)]
+    [InlineData(Species.DrakeAncestral)]
+    [InlineData(Species.BasilicAncestral)]
+    [InlineData(Species.OrqueAncestrale)]
+    public void PrisDansUneLegendaireAuSolOnEnSort(Species species)
+    {
+        var w = new Creature { Id = 1, Species = species, Anim = Anim.Sommeil, X = 0.5, Y = 10, Z = 0.5 };
+        Block? Ground(BlockPos p) => p.Y < 10 ? Block.Pierre : Block.Air;
+        var deck = new GiantDeck();
+        foreach (var z in (double[])[-3, 0, 1.5, 3.9])
+        {
+            var body = new PlayerBody { X = w.X, Y = w.Y, Z = w.Z + z };
+            for (var i = 0; i < 10; i++) deck.Settle(body, [w], Ground);
+            Assert.False(GiantDeck.Inside(new((float)(body.X - w.X), (float)(body.Y - w.Y), (float)(body.Z - w.Z)), 0, species, Anim.Sommeil),
+                $"encore dedans à z = {z}");
+        }
+    }
 }

@@ -13,6 +13,8 @@ public sealed partial class Game
 {
     private readonly Dictionary<int, float> _wakes = [];
     private string? _seat;
+    /// <summary>Vue d'essai « sur le dos » : la hauteur où reposer le joueur quand la bête apparaît.</summary>
+    private double? _stageTop;
 
     private void StartLegends()
     {
@@ -31,6 +33,10 @@ public sealed partial class Game
         var before = _wakes.GetValueOrDefault(c.Id, c.Wake);
         _wakes[c.Id] = c.Wake;
         view.Wake = c.Wake;
+        if (_stageTop is { } top)
+        {
+            (_body.Y, _body.VelocityY, _stageTop) = (top, 0, null);
+        }
         var name = Creatures.Get(c.Species).Name;
         var near = Flat(c, _body.X, _body.Z) < 60 * 60;
         if (near && before <= 0 && c.Wake > 0) _hud.Announce($"{name} s'éveille…");
@@ -115,6 +121,7 @@ public sealed partial class Game
         {
             var top = y + Creatures.LegendBack + Creatures.LegendLift(lair.Boss, Anim.Repos, 0, wake);
             (_body.X, _body.Y, _body.Z, _body.Flying) = (x, top + 0.05, z + distance, false);
+            _stageTop = top + 0.3;
             (_yaw, _pitch) = ((float)(angle * Math.PI / 180), -0.45f);
             Paused = false;
         }

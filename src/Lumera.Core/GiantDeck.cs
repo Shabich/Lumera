@@ -110,7 +110,7 @@ public sealed class GiantDeck
         /// <summary>Le plus haut dessus sous les pieds, entre ces deux hauteurs.</summary>
         bool Floor(Vector3 feet, float lowest, float highest, out float top, out Limb limb);
         /// <summary>De combien bouger pour ne plus être dedans ; null si l'on est dehors.</summary>
-        Vector3? Out(Vector3 feet, bool sideways);
+        Vector3? Out(Vector3 feet, bool sideways, bool grounded);
         bool Inside(Vector3 feet);
     }
 
@@ -151,7 +151,7 @@ public sealed class GiantDeck
         public bool Inside(Vector3 feet) => _solids.Any(s => s.Holds(feet + Up));
 
         /// <summary>Le plus court chemin pour sortir de tous les pavés.</summary>
-        public Vector3? Out(Vector3 feet, bool sideways)
+        public Vector3? Out(Vector3 feet, bool sideways, bool grounded)
         {
             var p = feet + Up;
             var inside = _solids.Where(s => s.Holds(p)).ToList();
@@ -159,6 +159,8 @@ public sealed class GiantDeck
             var (best, length) = (Vector3.UnitY, float.MaxValue);
             foreach (var way in inside.SelectMany(s => (Vector3[])[s.X, -s.X, s.Y, -s.Y, s.Z, -s.Z]).Append(Vector3.UnitY))
             {
+                // Les pieds sur le sol, on ne sort pas par en dessous : la terre nous y retiendrait.
+                if (grounded && way.Y < -0.1f) continue;
                 var gone = 0f;
                 // En sortant d'un pavé on peut entrer dans le voisin : on continue jusqu'à l'air libre.
                 for (var i = 0; i < 40 && gone < length; i++)
@@ -241,7 +243,7 @@ public sealed class GiantDeck
         }
 
         /// <summary>Posé sur un dessus (sideways), on ne sort que par les côtés.</summary>
-        public Vector3? Out(Vector3 feet, bool sideways)
+        public Vector3? Out(Vector3 feet, bool sideways, bool grounded)
         {
             if (!Inside(feet)) return null;
             const float step = 0.1f;
@@ -250,7 +252,7 @@ public sealed class GiantDeck
             var count = sideways ? 4 : 6;
             for (var gone = step; gone <= 24; gone += gone < Push ? step : 0.5f)
                 for (var i = 0; i < count; i++)
-                    if (!Inside(feet + ways[i] * gone)) return ways[i] * MathF.Min(gone, Push);
+                    if (!(grounded && ways[i].Y < 0) && !Inside(feet + ways[i] * gone)) return ways[i] * MathF.Min(gone, Push);
             return sideways ? null : Vector3.UnitY * Push;
         }
     }
@@ -324,7 +326,9 @@ public sealed class GiantDeck
                     (feet, landed) = (there, true);
                 }
             }
-            if (posed.Out(feet, landed) is not { } push) continue;
+            var grounded = blockAt(new BlockPos((int)Math.Floor(body.X), (int)Math.Floor(body.Y - 0.05), (int)Math.Floor(body.Z))) is { } under &&
+                           Blocks.IsSolid(under);
+            if (posed.Out(feet, landed, grounded) is not { } push) continue;
             var (tx, ty, tz) = World(w, feet + push);
             double bx = body.X, bz = body.Z;
             body.Nudge(blockAt, tx - body.X, ty - body.Y, tz - body.Z);
