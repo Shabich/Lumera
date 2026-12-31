@@ -497,7 +497,9 @@ public sealed class TakeoverTests : IDisposable
         a.Host.LocalEdit(far, Block.Lanterne);
 
         Until(() => a.Guest is { Ended: null, Welcome: not null } && !a.Relay.Migrating &&
-            new[] { b, c }.Count(p => p.Host is { GuestCount: 2 }) == 1);
+            // Sur une machine lente, un invité peut héberger un court instant avant de rejoindre le bon :
+            // on attend qu'il ne reste qu'un hôte, avec les deux autres chez lui.
+            new[] { b, c }.Count(p => p.Host is not null) == 1 && new[] { b, c }.Any(p => p.Host is { GuestCount: 2 }));
         var next = b.Host is not null ? b : c;
         Everyone(next, a, next == b ? c : b);
         Assert.Equal(1, next.Host!.Epoch);
