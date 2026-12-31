@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
+[Collection("chronometre")]
 public sealed class FriendsTests
 {
     [Fact]

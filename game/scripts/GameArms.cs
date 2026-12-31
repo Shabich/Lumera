@@ -155,6 +155,7 @@ public sealed partial class Game
     private void UpdateArms(double delta)
     {
         _parried -= delta;
+        _respite -= delta;
         if (Session is not ClientSession)
         {
             var gains = _wildlife.TakeGains();

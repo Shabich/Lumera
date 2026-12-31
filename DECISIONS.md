@@ -94,3 +94,5 @@ supprimer le client sur le portail Epic, en créer un autre et publier une nouve
 - Dépôt protégé (demandé) : `main` ne peut être ni effacée ni réécrite ; les autres passent par une demande à approuver ; les étiquettes `v*` et les fichiers des versions publiées ne changent plus. Pour corriger une version publiée, on en publie une nouvelle.
 
 - Versions (demandé) : en 0.x, on est en développement ; une mise à jour ne garde pas l'ancienne version. À partir de 1.0, chaque version sera essayée avant d'être rendue publique.
+
+- Rust (31/12) : pas de réécriture du jeu. Gardé en réserve pour l'optimisation : d'abord mesurer où part le temps, optimiser en C# et dans les shaders, et seulement si un calcul précis reste trop lent, réécrire ce seul morceau en Rust (demander avant de l'installer).

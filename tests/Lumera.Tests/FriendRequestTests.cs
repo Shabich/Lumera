@@ -8,6 +8,7 @@ using FakeOnline = Lumera.Tests.OnlineTests.FakeOnline;
 namespace Lumera.Tests;
 
 /// <summary>Les demandes d'ami, les invitations et la limite de joueurs, avec le faux service en ligne.</summary>
+[Collection("chronometre")]
 public sealed class FriendRequestTests : IDisposable
 {
     private readonly Cloud _cloud = new();
