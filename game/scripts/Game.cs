@@ -946,6 +946,7 @@ public sealed partial class Game : Node3D
         UpdateShips(frozen, delta);
         UpdateMoving(delta);
         UpdateBlazes(delta);
+        UpdateHearths(delta);
         var lying = UpdateBed(delta, frozen);
         // Pendant une scène, le joueur reste à sa place : il ne tombe pas, ne se noie pas, rien ne le touche.
         if (InScene) StopMining();
