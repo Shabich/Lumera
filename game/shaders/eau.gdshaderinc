@@ -187,10 +187,10 @@ void fragment() {
 	ALBEDO = couleur;
 	ALPHA = opacite;
 	// La même brume dorée vers le soleil que sur la terre.
-	float halo = pow(max(dot(-vers_oeil, soleil), 0.0), 6.0) * (1.0 - nuit) * effets;
-	ALBEDO += vec3(0.22, 0.12, 0.0) * halo * voile;
+	float halo = pow(max(dot(-vers_oeil, soleil), 0.0), 4.0) * (1.0 - nuit) * effets;
+	ALBEDO += vec3(0.36, 0.22, 0.01) * halo * voile;
 	if (dessus > 0.5 && effets > 0.5) {
-		vec3 teinte = mix(vec3(1.0, 0.88, 0.62), vec3(0.45, 0.62, 1.0), nuit);
+		vec3 teinte = mix(vec3(1.0, 0.78, 0.38), vec3(0.45, 0.62, 1.0), nuit);
 		ALBEDO += teinte * eclat * 2.2;
 		ALBEDO *= 1.0 + houle;
 		ALPHA = max(ALPHA, min(eclat, 1.0));

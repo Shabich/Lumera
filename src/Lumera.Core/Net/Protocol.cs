@@ -59,6 +59,8 @@ public enum Msg : byte
     Carts,       // hôte → invité : les chariots posés par les joueurs
     CartAct,     // invité → hôte : poser, reprendre, monter, descendre ou pousser un chariot
     Legends,     // dans les deux sens : ce qu'on sait des légendaires (vaincue, capturée, où elle dort)
+    Hit,         // invité → hôte : je frappe ce joueur ; hôte → invité : untel t'a frappé (arme, d'où)
+    Swing,       // dans les deux sens : numéro de celui qui donne un coup
 }
 
 public static class Protocol

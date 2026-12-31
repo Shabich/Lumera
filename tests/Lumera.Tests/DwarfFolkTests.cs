@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
+[Collection("chronometre")]
 public sealed class CartTests
 {
     private static (Dictionary<BlockPos, Block> Map, Func<BlockPos, Block?> At) Track(IEnumerable<(BlockPos, Block)> rails)

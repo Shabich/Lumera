@@ -11,6 +11,7 @@ namespace Lumera.Tests;
 /// Chronomètre ce que le jeu à plusieurs coûte au fil principal (les temps s'affichent, sans seuil).
 /// Long, donc seulement à la demande : LUMERA_PERF=1 dotnet test --filter NetPerfTests --logger "console;verbosity=detailed"
 /// </summary>
+[Collection("chronometre")]
 public sealed class NetPerfTests(ITestOutputHelper output)
 {
     private void Say(string label, double ms) => output.WriteLine($"{label}: {ms:F3} ms");

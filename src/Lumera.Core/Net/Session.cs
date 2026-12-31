@@ -18,8 +18,11 @@ public sealed class Veilleur
     public BlockPos? Bed;
 }
 
-/// <summary>Ce qu'un joueur monte, et où est son compagnon resté à pied. Chacun gère le sien.</summary>
-public readonly record struct Mounting(Species? Ride, Species? Companion, float X, float Y, float Z, float Yaw, Anim Anim, byte Look = 0)
+/// <summary>
+/// Ce qu'un joueur monte, et où est son compagnon resté à pied. Chacun gère le sien.
+/// Bond : le cran de son lien (1 à 5), pour que les amis voient les motifs ; 0 : aucun.
+/// </summary>
+public readonly record struct Mounting(Species? Ride, Species? Companion, float X, float Y, float Z, float Yaw, Anim Anim, byte Look = 0, byte Bond = 0)
 {
     public void Write(BinaryWriter w)
     {
@@ -31,6 +34,7 @@ public readonly record struct Mounting(Species? Ride, Species? Companion, float 
         w.Write(Yaw);
         w.Write((byte)Anim);
         w.Write(Look);
+        w.Write(Bond);
     }
 
     public static Mounting Read(BinaryReader r)
@@ -39,8 +43,8 @@ public readonly record struct Mounting(Species? Ride, Species? Companion, float 
             : CompanionData.IsMount((Species)b) ? (Species)b
             : throw new InvalidDataException("Monture invalide.");
         var m = new Mounting(Kind(r.ReadByte()), Kind(r.ReadByte()),
-            r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), (Anim)r.ReadByte(), r.ReadByte());
-        if (!float.IsFinite(m.X + m.Y + m.Z + m.Yaw) || !Enum.IsDefined(m.Anim))
+            r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), (Anim)r.ReadByte(), r.ReadByte(), r.ReadByte());
+        if (!float.IsFinite(m.X + m.Y + m.Z + m.Yaw) || !Enum.IsDefined(m.Anim) || m.Bond > 5)
             throw new InvalidDataException("Compagnon invalide.");
         return m;
     }
@@ -80,6 +84,17 @@ public abstract class Session : IDisposable
     protected void OnWaypoint(string from, Waypoint point) => WaypointShared?.Invoke(from, point);
     /// <summary>Le joueur local envoie un de ses repères aux amis.</summary>
     public abstract void ShareWaypoint(Waypoint point);
+
+    /// <summary>Le joueur local a touché ce joueur avec cet objet (voir <see cref="Pvp"/>).</summary>
+    public abstract void Strike(int targetId, int held);
+    /// <summary>Le joueur local donne un coup : les autres le voient.</summary>
+    public abstract void Swing();
+    /// <summary>Un joueur nous a touchés : son numéro, son arme, et d'où (x, z).</summary>
+    public event Action<int, int, double, double>? Struck;
+    protected void OnStruck(int by, int held, double x, double z) => Struck?.Invoke(by, held, x, z);
+    /// <summary>Un autre joueur donne un coup.</summary>
+    public event Action<int>? Swung;
+    protected void OnSwung(int id) => Swung?.Invoke(id);
 
     /// <summary>Le joueur local écrit un message.</summary>
     public abstract void Say(string text);

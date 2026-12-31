@@ -88,7 +88,14 @@ var catalogue = new Lazy<JsonElement>(() =>
             .ToArray();
     }
 
-    var blocks = Blocks.List.Where(b => b.Id != Block.Air && b.Family is null && !Fluids.IsFlow(b.Id) &&
+    // La plante-mâchoire est un modèle articulé, pas un bloc plat : on la montre comme en jeu.
+    var chomper = Blocks.Get(Block.PlanteMachoire);
+    var plant = new
+    {
+        id = $"bloc:{chomper.Id}", kind = BlockShelf(chomper), name = chomper.Name, role = chomper.Role, version = GameInfo.Version,
+        shape = "Creature", url = "/api/plante", top = "", side = "", bottom = "", older = Array.Empty<object>(),
+    };
+    var blocks = Blocks.List.Where(b => b.Id != Block.Air && b.Id != Block.PlanteMachoire && b.Family is null && !Fluids.IsFlow(b.Id) &&
         // Un seul exemplaire par objet : pas les orientations, les réglages ni les couleurs de pont.
         b.Id == b.Item && b.Id is not (Block.EscalierEst or Block.EscalierSud or Block.EscalierOuest) &&
         (!Resonance.Is(b.Id) || b.Id == Block.PontDeLumiere || Resonance.Read(b.Id).Kind != Echo.Pont)).Select(b => new
@@ -178,7 +185,7 @@ var catalogue = new Lazy<JsonElement>(() =>
         role = sound == Sound.Carillon ? "Joué quand deux mondes se mêlent." : Sounds.Loops(sound) ? "Ambiance, en boucle." : "Son du jeu.",
         version = GameInfo.Version, shape = "Sound", top = "", side = $"/sound/{sound}.wav", bottom = "", older = Array.Empty<object>(),
     });
-    return JsonSerializer.SerializeToElement(creatures.Concat<object>(blocks).Concat(building).Concat(objects).Concat(textures).Concat(sounds).ToArray(), compact);
+    return JsonSerializer.SerializeToElement(creatures.Concat<object>([plant]).Concat(blocks).Concat(building).Concat(objects).Concat(textures).Concat(sounds).ToArray(), compact);
 });
 
 // Les monuments se comptent en arrière-plan : la galerie s'ouvre sans attendre.
@@ -272,6 +279,46 @@ app.MapGet("/api/creature/{name}", (HttpContext context, string name, int? v, in
     }, compact);
     });
 });
+
+// La plante a ses propres morceaux (tiges, têtes, mâchoires) : envoyés une fois, puis leur pose à chaque image.
+app.MapGet("/api/plante", (HttpContext context) => Cached(context, "plante", "application/json", () =>
+{
+    const int Frames = 80;
+    var moods = new (string Name, Func<int, PlantMood> At)[]
+    {
+        ("Repos", i => new PlantMood(i / 20f, 0, 0, -1)),
+        ("Aux aguets", i => new PlantMood(i / 20f, 1, MathF.Sin(i * MathF.Tau / Frames) * 0.9f, -1)),
+        ("Claque", i => new PlantMood(i / 20f, 1, 0, i / 20f % SnapPlant.SnapEvery)),
+    };
+    var parts = SnapPlant.Parts;
+    // La première pièce d'une tige est portée par un axe qui lui donne son orientation.
+    var roots = parts.Select((part, i) => (part, i)).Where(x => x.part.Parent < 0 && x.part.Role != PlantRole.Base).ToList();
+    var parents = parts.Select((part, i) => (part, i)).Where(x => x.part.Parent >= 0).ToDictionary(x => $"p{x.i}", x => $"p{x.part.Parent}");
+    foreach (var (_, i) in roots) parents[$"p{i}"] = $"t{i}";
+    var zero = new float[3];
+    var pivots = parts.Select((part, i) => (Key: $"p{i}", At: new[] { part.Pivot.X, part.Pivot.Y, part.Pivot.Z })).ToDictionary(x => x.Key, x => x.At);
+    foreach (var (_, i) in roots) pivots[$"t{i}"] = zero;
+    return JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        parents,
+        pivots,
+        meshes = parts.Select((part, i) => (Key: $"p{i}", part.Tris)).Where(x => x.Tris.Count > 0).ToDictionary(x => x.Key, x => x.Tris.Select(t => new object[]
+        {
+            new[] { t.A.X, t.A.Y, t.A.Z, t.B.X, t.B.Y, t.B.Z, t.C.X, t.C.Y, t.C.Z }.Select(v => MathF.Round(v, 3)).ToArray(),
+            t.Color, t.Glow ? 1 : 0,
+        }).ToArray()),
+        anims = moods.ToDictionary(m => m.Name, m => Enumerable.Range(0, Frames).Select(f =>
+        {
+            var limbs = parts.Select((part, i) =>
+            {
+                var turn = part.Role == PlantRole.Base ? default : SnapPlant.Pose(part, m.At(f));
+                return (Key: $"p{i}", Turn: new[] { turn.X, turn.Y, turn.Z });
+            }).ToDictionary(x => x.Key, x => x.Turn);
+            foreach (var (part, i) in roots) limbs[$"t{i}"] = [0, part.Turn, 0];
+            return new { lift = 0, hidden = Array.Empty<string>(), limbs };
+        }).ToArray()),
+    }, compact);
+}));
 
 app.MapGet("/texture/{name}.png", (HttpContext context, string name) =>
     Enum.TryParse<Tile>(name, out var tile) && Textures.All.Contains(tile)

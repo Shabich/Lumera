@@ -109,8 +109,8 @@ public sealed partial class Game : Node3D
         AddChild(_outline);
         AddChild(_hud);
         StartWaypoints();
-        _environment.GlowIntensity = 0.55f;
-        _environment.GlowBloom = 0.02f;
+        _environment.GlowIntensity = 0.75f;
+        _environment.GlowBloom = 0.03f;
         _environment.GlowHdrThreshold = 0.92f;
         _environment.Sky = new Sky { SkyMaterial = _skyMaterial, RadianceSize = Sky.RadianceSizeEnum.Size32 };
         AddChild(new WorldEnvironment { Environment = _environment });
@@ -490,6 +490,7 @@ public sealed partial class Game : Node3D
             LeaveEverything();
             (_body.X, _body.Y, _body.Z, _body.VelocityY) = (spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
             _vitals.Revive();
+            _respite = Pvp.Revival;
             Session?.ReportFaint();
             _knock.Stop();
             _hud.Announce(lost ? "Tu t'es évanoui. Ton sac est resté là où tu es tombé : quinze minutes pour le reprendre."
@@ -593,6 +594,8 @@ public sealed partial class Game : Node3D
         session.ChestChanged += p => { if (p == _chest) _hud.Refresh(); };
         session.Notice += text => _hud.Announce(text);
         session.Chatted += _hud.Chat.Add;
+        session.Struck += TakeBlow;
+        session.Swung += id => { if (_avatars.TryGetValue(id, out var fighter)) fighter.Swing(); };
         session.WaypointShared += ReceiveWaypoint;
     }
 
@@ -1213,6 +1216,7 @@ public sealed partial class Game : Node3D
     {
         if (_actionCooldown <= 0 && Petrify()) return;
         if (HitCart()) return;
+        if (HitFriend()) return;
         // On ne frappe pas un Martelin (et on ne creuse pas au travers).
         if (TargetCreature(Arms.ReachOf(Held)) is { Species: Species.Martelin })
         {
@@ -1230,6 +1234,7 @@ public sealed partial class Game : Node3D
             _actionCooldown = Arms.CooldownOf(Held);
             ShowStrike(prey);
             ArmStrike(Held);
+            Session?.Swing();
             Hit(prey);
             return;
         }
@@ -1805,7 +1810,7 @@ public sealed partial class Game : Node3D
         BondGlow.Light(_companion?.Strength ?? 0, day, _sinceBond);
 
         var far = _view.Radius * 16f;
-        var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
+        var light = new Color("3d4680").Lerp(new Color("fff6e6"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
         var (begin, end) = (far * (0.6f - 0.35f * _rain - 0.15f * _haze), far * 0.95f);
         if (_forge > 0)
         {

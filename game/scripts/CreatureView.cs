@@ -253,8 +253,17 @@ public sealed partial class CreatureView : Node3D
         if (_limbs.TryGetValue(Limb.Jaw, out var jaw)) jaw.Rotation = new Vector3(-angle, 0, 0);
     }
 
+    /// <summary>Secondes restantes du coup qu'on voit partir.</summary>
+    private double _swing;
+
+    /// <summary>Le bras droit se lève et frappe.</summary>
+    public void Swing() => _swing = SwingSeconds;
+
+    private const double SwingSeconds = 0.3;
+
     public void Animate(Anim anim, double delta, bool young = false)
     {
+        _swing -= delta;
         if (_struck < 1)
         {
             _struck = Math.Min(1, _struck + delta / 0.28);
@@ -315,6 +324,8 @@ public sealed partial class CreatureView : Node3D
             if (limb == Limb.Head && Swimming) wanted.X += 0.8f;
             if (Seated && limb is Limb.LegFL or Limb.LegFR) wanted = new Vector3(1.45f, 0, limb == Limb.LegFL ? -0.38f : 0.38f);
             node.Rotation = node.Rotation.Lerp(wanted, blend);
+            // Un coup : le bras part de haut et retombe devant, sans lissage pour qu'on le voie venir.
+            if (limb == Limb.ArmR && _swing > 0) node.Rotation = new Vector3(0.4f + 2.2f * (float)(_swing / SwingSeconds), 0, 0);
             // Pendant le rangement, les ailes se relèvent et se replient le long du dos.
             if (folds && _spread is > 0.15f and < 1 && limb is Limb.WingL or Limb.WingR or Limb.WingTipL or Limb.WingTipR)
             {

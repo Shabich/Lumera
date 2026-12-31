@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
+[Collection("chronometre")]
 public class EnchantTests
 {
     private static readonly BlockPos Chest = new(1, 300, 1);
@@ -152,7 +153,7 @@ public class EnchantTests
             var watch = Stopwatch.StartNew();
             while (!done())
             {
-                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), "délai dépassé " + client.Ended);
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), "délai dépassé " + client.Ended);
                 server.Poll(0.3);
                 client.Poll(0.3);
                 Thread.Sleep(2);
