@@ -53,7 +53,9 @@ public sealed class RosterTests
     {
         Assert.True(Wildlife.Health(species) > 0);
         var (half, bottom, top) = Wildlife.Hitbox(species);
-        Assert.True(half > 0 && top > bottom);
+        // Le golem-montagne est paisible et intouchable : on marche dessus, on ne le frappe pas.
+        if (species == Species.GolemMontagne) Assert.Equal((0f, 0f, 0f), (half, bottom, top));
+        else Assert.True(half > 0 && top > bottom);
         Assert.NotEmpty(Wildlife.Table(species));
         Assert.All(Wildlife.Table(species), l => Assert.True(Items.IsKnown(l.Item) && l.Chance > 0 && l.Max >= l.Min, $"{species} {l.Item}"));
     }

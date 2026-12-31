@@ -11,7 +11,7 @@ public static partial class Creatures
             Moss = 0x5CB878, Leaf = 0x3E9A6E, Bloom = 0xF2A6E8, Bark = 0x7A5A48, Stone = 0xD8D4E4;
         var m = new Model();
         // Ce qu'on ne traverse pas : les mêmes formes que le dessin, sans le jardin.
-        var solids = new List<WhaleDeck.Solid>();
+        var solids = new List<GiantDeck.Solid>();
         void Firm(Limb limb, float half, float y0, float y1, float z0, float z1) => solids.Add(new(limb,
             new(0, (y0 + y1) / 2, (z0 + z1) / 2), Quaternion.Identity, new(half, (y1 - y0) / 2, (z1 - z0) / 2)));
         // On dessine au quart, puis on agrandit : huit pixels de texture par bloc.
@@ -35,7 +35,7 @@ public static partial class Creatures
         void Block(Limb limb, float x0, float x1, float y0, float y1, float z0, float z1, Func<Pixel, Paint> paint) =>
             m.Box(limb, V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), V(x1 - x0, y1 - y0, z1 - z0), paint);
         // Un tronçon arrondi : un cœur, des flancs plus larges et moins hauts.
-        void Round(Limb limb, WhaleDeck.Slice s, int salt)
+        void Round(Limb limb, GiantDeck.Slice s, int salt)
         {
             var h = s.Top - s.Bottom;
             Block(limb, -s.Half + 1.5f, s.Half - 1.5f, s.Bottom, s.Top, s.Z0, s.Z1, Skin(salt, true));
@@ -46,7 +46,7 @@ public static partial class Creatures
         }
 
         m.Pivots[Limb.Body] = V(0, 5, 0);
-        for (var i = 0; i < WhaleDeck.Body.Length; i++) Round(Limb.Body, WhaleDeck.Body[i], 91 + i * 4);
+        for (var i = 0; i < GiantDeck.Body.Length; i++) Round(Limb.Body, GiantDeck.Body[i], 91 + i * 4);
         // Le museau, la mâchoire claire et la ligne de la bouche.
         Block(Limb.Body, -3.5f, 3.5f, 2.6f, 6, -25.6f, -24, Skin(83, false));
         Block(Limb.Body, -5.2f, 5.2f, 0.9f, 2.6f, -24.6f, -17, px => px.Face is Face.Top ? Ink : px.Y % 5 < 2 ? Pelt.Tone(Belly, 0.8f) : Belly);
@@ -121,9 +121,9 @@ public static partial class Creatures
 
         // La queue, qui ondule doucement, et la grande nageoire à plat.
         m.Pivots[Limb.Tail] = V(0, 5.5f, 11);
-        Round(Limb.Tail, new WhaleDeck.Slice(10.2f, 17.5f, 4.5f, 3, 8.4f), 131);
+        Round(Limb.Tail, new GiantDeck.Slice(10.2f, 17.5f, 4.5f, 3, 8.4f), 131);
         m.Pivots[Limb.Tail2] = V(0, 5.5f, 17);
-        Round(Limb.Tail2, new WhaleDeck.Slice(16.6f, 23, 2.8f, 4, 7.2f), 135);
+        Round(Limb.Tail2, new GiantDeck.Slice(16.6f, 23, 2.8f, 4, 7.2f), 135);
         foreach (var side in (float[])[-1, 1])
             // Les deux lobes sont à peine décalés en hauteur : deux faces confondues scintilleraient.
             Paddle(Limb.Tail2, V(side * 0.6f, 5.6f + side * 0.02f, 21.8f), V(side * 12.5f, 5.9f + side * 0.02f, 27.5f), 151,

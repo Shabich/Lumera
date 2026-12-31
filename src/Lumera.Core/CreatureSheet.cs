@@ -7,7 +7,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
 {
     /// <summary>Les gardiens de boss : modélisés, mais leur combat n'est pas encore dans le monde.</summary>
     public static readonly IReadOnlyList<Species> Legendaries =
-        [Species.GolemMontagne];
+        [];
 
     /// <summary>Le Veilleur, c'est le joueur (et ses amis) : il n'apparaît pas seul.</summary>
     public static bool IsWild(Species s) => s != Species.Veilleur && !Legendaries.Contains(s);
@@ -65,6 +65,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
             Species.LeviathanNuages => "au-dessus de l'autel des nuées (voir la carte)",
             Species.Leviathan => "son antre : le cercle englouti, au fond de la mer (voir la carte)",
             Species.Veilleur => "c'est toi, et tes amis",
+            Species.GolemMontagne => "grands prés dégagés (très rare) ; on le voit de loin",
             Species.CerfLanterne or Species.Pelotin => "prés",
             Species.FeeDragon => "prés, jungle et pics (rare) ; la flûte à dragon l'appelle",
             Species.Drake => "prés, jungle et pics (rare)",
@@ -106,6 +107,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
     {
         if (Legendaries.Contains(s)) return "gardien, son combat viendra";
         if (Wildlife.Bosses.TryGetValue(s, out var guardian)) return guardian.Behaviour;
+        if (s == Species.GolemMontagne) return "paisible, marche très lentement ; on grimpe sur son dos par la traîne de roches";
         var monster = Wildlife.Monsters.GetValueOrDefault(s);
         var back = Wildlife.Ripostes.GetValueOrDefault(s);
         var text = monster is not null ? "attaque " + Attack(monster)

@@ -186,6 +186,8 @@ public sealed partial class Wildlife
     /// <summary>La place que prend une créature quand on la vise : un demi-côté, et de Bottom à Top au-dessus de ses pieds.</summary>
     public static (float Half, float Bottom, float Top) Hitbox(Species s) => Hitboxes.GetOrAdd(s, key =>
     {
+        // On ne vise pas une montagne : ni coups ni flèches, et l'on pose ses blocs depuis son dos.
+        if (key == Species.GolemMontagne) return (0, 0, 0);
         var body = Creatures.Get(key).Triangles.Where(t => t.Limb == Limb.Body)
             .SelectMany(t => (System.Numerics.Vector3[])[t.A, t.B, t.C]).ToList();
         if (body.Count == 0) return (0.45f, 0, 1.8f);

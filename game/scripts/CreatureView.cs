@@ -99,7 +99,13 @@ public sealed partial class CreatureView : Node3D
         foreach (var (limb, node) in _limbs)
         foreach (var glow in (bool[])[false, true])
             if (Mesh(species, _variant, _worn, limb, glow, thread < 0 ? null : threads[thread]) is { } mesh)
-                node.AddChild(new MeshInstance3D { Mesh = mesh });
+            {
+                var part = new MeshInstance3D { Mesh = mesh };
+                // Un géant se voit de loin, et son ombre coûterait trop cher.
+                if (species == Species.GolemMontagne)
+                    (part.MaterialOverride, part.CastShadow) = (glow ? FarShining : Far, GeometryInstance3D.ShadowCastingSetting.Off);
+                node.AddChild(part);
+            }
         if (name is not null)
             AddChild(_label = new Label3D
             {
@@ -264,12 +270,33 @@ public sealed partial class CreatureView : Node3D
     public static void Light(Color light, Vector4 talisman = default)
     {
         HeldPaint.AlbedoColor = light;
+        Far.SetShaderParameter("lumiere", light);
         Plain.SetShaderParameter("lumiere", light);
         Plain.SetShaderParameter("talisman", talisman);
     }
 
     private static readonly ShaderMaterial Plain = new() { Shader = GD.Load<Shader>("res://shaders/creature.gdshader") };
     private static readonly StandardMaterial3D Shining = Paint();
+
+    private static readonly ShaderMaterial Far = Giant(false), FarShining = Giant(true);
+
+    private static ShaderMaterial Giant(bool glow)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://shaders/geant.gdshader") };
+        material.SetShaderParameter("luit", glow);
+        return material;
+    }
+
+    /// <summary>La couleur de la brume, et à partir de quelle distance elle bleuit les géants.</summary>
+    public static void Haze(Color color, float begin, float end)
+    {
+        foreach (var material in (ReadOnlySpan<ShaderMaterial>)[Far, FarShining])
+        {
+            material.SetShaderParameter("brume", color);
+            material.SetShaderParameter("debut", begin);
+            material.SetShaderParameter("fin", end);
+        }
+    }
 
     private static StandardMaterial3D Paint() => new()
     {

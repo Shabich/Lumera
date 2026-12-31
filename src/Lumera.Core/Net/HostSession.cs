@@ -1185,7 +1185,7 @@ public sealed class HostSession : Session
         foreach (var guest in _guests)
         {
             if (guest.Player is not { } player) continue;
-            var far = blow.Species is Species.Baleine or Species.Dragon ? 190 : 72;
+            var far = Wildlife.SeenFrom(blow.Species);
             if (blow.By != player.Id && (Math.Abs(blow.X - player.X) >= far || Math.Abs(blow.Z - player.Z) >= far)) continue;
             guest.Link.Send(Protocol.Build(Msg.Struck, w =>
             {
@@ -1266,7 +1266,7 @@ public sealed class HostSession : Session
             if (guest.Player is not { } player) continue;
             // Les géants du ciel se voient de loin ; s'il y en a trop, les plus proches d'abord.
             var near = creatures
-                .Where(c => (c.Species is Species.Baleine or Species.Dragon ? 190 : Wildlife.IsBoss(c.Species) ? 100 : 72) is var far &&
+                .Where(c => Wildlife.SeenFrom(c.Species) is var far &&
                     Math.Abs(c.X - player.X) < far && Math.Abs(c.Z - player.Z) < far)
                 .OrderBy(c => Math.Abs(c.X - player.X) + Math.Abs(c.Z - player.Z)).Take(128).ToList();
             guest.Link.Send(Protocol.Build(Msg.Creatures, w =>

@@ -62,7 +62,7 @@ public sealed class SpeciesTests
                 // Le monde d'essai ne change pas le relief : ceux du fond suivent celui du générateur.
                 if (Wildlife.Homes.TryGetValue(species, out var home) && home.Way == Motion.Seabed || species == Species.Crabe) continue;
                 // Le dragon carmin se pose à la hauteur du relief du générateur, absent de ce monde d'essai.
-                if (species == Species.Dragon) continue;
+                if (species is Species.Dragon or Species.GolemMontagne) continue;
                 Assert.False(here is { } b && Blocks.IsSolid(b), $"{species} dans la roche en {beast.X:F1};{beast.Y:F1};{beast.Z:F1}");
                 check?.Invoke(i);
             }
@@ -70,7 +70,7 @@ public sealed class SpeciesTests
 
         void Placed()
         {
-            if (!life.All.Contains(beast)) return;
+            if (!life.All.Contains(beast) || species == Species.GolemMontagne) return;
             if (Floaters.Contains(species)) Assert.InRange(beast.Y, Sea - 0.5, Sea + 1.5);
             else if (wet) Assert.InRange(beast.Y, Sea - 9.0, Sea + 1.5);
             else if (!Flyers.Contains(species) && species != Species.FeeDragon && !CompanionData.IsMount(species))

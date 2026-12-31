@@ -654,6 +654,21 @@ public static partial class Creatures
             m.Box(limb, V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), V(x1 - x0, y1 - y0, z1 - z0), paint);
         void Bar(Limb limb, Vector3 from, Vector3 to, float width, float height, Func<Pixel, Paint> paint) =>
             m.Beam(limb, from * K, to * K, width * K, height * K, paint);
+        // Ce qu'on ne traverse pas : la carapace, la montagne, la tête, la queue et les pattes (en blocs).
+        var solids = new List<GiantDeck.Solid>();
+        void Hard(Limb limb, float x0, float x1, float y0, float y1, float z0, float z1, Func<Pixel, Paint> paint)
+        {
+            Block(limb, x0, x1, y0, y1, z0, z1, paint);
+            solids.Add(new(limb, new((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Quaternion.Identity, new((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2)));
+        }
+        void HardBar(Limb limb, Vector3 from, Vector3 to, float width, float height, Func<Pixel, Paint> paint)
+        {
+            Bar(limb, from, to, width, height, paint);
+            // Le même tour que « Beam ».
+            var d = Vector3.Normalize(to - from);
+            solids.Add(new(limb, (from + to) / 2, Quaternion.CreateFromYawPitchRoll(MathF.Atan2(d.X, d.Z), -MathF.Asin(d.Y), 0),
+                new(width / 2, height / 2, (to - from).Length() / 2)));
+        }
 
         // La peau ridée, en gros grains.
         Func<Pixel, Paint> Hide(int salt) => px =>
@@ -685,16 +700,16 @@ public static partial class Creatures
 
         // ---------- La carapace ----------
         m.Pivots[Limb.Body] = V(0, 4, 0);
-        Block(Limb.Body, -4.2f, 4.2f, 2.7f, 3.6f, -5.2f, 5.2f, px => px.Face == Face.Bottom ? px.X % 10 == 0 || px.Y % 14 == 0 ? SkinDark : Belly : px.Y % 4 == 0 ? SkinDark : Belly);
+        Hard(Limb.Body, -4.2f, 4.2f, 2.7f, 3.6f, -5.2f, 5.2f, px => px.Face == Face.Bottom ? px.X % 10 == 0 || px.Y % 14 == 0 ? SkinDark : Belly : px.Y % 4 == 0 ? SkinDark : Belly);
         // Le bord festonné : une ceinture et des plaques tout autour.
         Func<Pixel, Paint> rimPaint = px => px.Y == 0 ? new Paint(Seam, true) : px.X % 8 == 0 ? ShellDark : px.Face == Face.Top ? ShellLight : Shell;
-        Block(Limb.Body, -5.4f, 5.4f, 3.45f, 4.4f, -5.9f, 5.9f, rimPaint);
+        Hard(Limb.Body, -5.4f, 5.4f, 3.45f, 4.4f, -5.9f, 5.9f, rimPaint);
         foreach (var side in (float[])[-1, 1])
         {
             for (var i = 0; i < 6; i++)
             {
                 var z = -5.1f + i * 2.04f;
-                Block(Limb.Body, side * 5.6f - 0.4f, side * 5.6f + 0.4f, 3.2f, 4.25f, z - 0.85f, z + 0.85f, Plates(231, 7));
+                Hard(Limb.Body, side * 5.6f - 0.4f, side * 5.6f + 0.4f, 3.2f, 4.25f, z - 0.85f, z + 0.85f, Plates(231, 7));
                 // Des lianes et des lanternes qui pendent du bord.
                 if (i % 2 == 0)
                 {
@@ -704,18 +719,18 @@ public static partial class Creatures
                 }
             }
             for (var i = 0; i < 4; i++)
-                Block(Limb.Body, side * 1.3f + i % 2 * side * 2.1f - 0.9f, side * 1.3f + i % 2 * side * 2.1f + 0.9f, 3.25f, 4.2f,
+                Hard(Limb.Body, side * 1.3f + i % 2 * side * 2.1f - 0.9f, side * 1.3f + i % 2 * side * 2.1f + 0.9f, 3.25f, 4.2f,
                     i < 2 ? -6.35f : 5.55f, i < 2 ? -5.55f : 6.35f, Plates(233, 7));
         }
-        Block(Limb.Body, -5.0f, 5.0f, 4.3f, 5.5f, -5.4f, 5.4f, Plates(235, 14));
-        Block(Limb.Body, -4.2f, 4.2f, 5.4f, 6.5f, -4.6f, 4.6f, Plates(237, 13));
-        Block(Limb.Body, -3.35f, 3.35f, 6.4f, 7.2f, -3.8f, 3.8f, Plates(239, 11));
+        Hard(Limb.Body, -5.0f, 5.0f, 4.3f, 5.5f, -5.4f, 5.4f, Plates(235, 14));
+        Hard(Limb.Body, -4.2f, 4.2f, 5.4f, 6.5f, -4.6f, 4.6f, Plates(237, 13));
+        Hard(Limb.Body, -3.35f, 3.35f, 6.4f, 7.2f, -3.8f, 3.8f, Plates(239, 11));
 
         // ---------- La montagne ----------
-        Block(Limb.Body, -2.9f, 2.7f, 7.1f, 8.4f, -2.8f, 3.2f, Stone(241));
-        Block(Limb.Body, -2.5f, 1.5f, 8.3f, 9.8f, -2.2f, 2.3f, Stone(243));
-        Block(Limb.Body, -2.1f, 0.6f, 9.7f, 11.1f, -1.3f, 1.8f, Stone(245));
-        Bar(Limb.Body, new(-1.0f, 10.9f, 0.3f), new(-1.35f, 12.4f, 0.7f), 1.5f, 1.5f, Stone(247));
+        Hard(Limb.Body, -2.9f, 2.7f, 7.1f, 8.4f, -2.8f, 3.2f, Stone(241));
+        Hard(Limb.Body, -2.5f, 1.5f, 8.3f, 9.8f, -2.2f, 2.3f, Stone(243));
+        Hard(Limb.Body, -2.1f, 0.6f, 9.7f, 11.1f, -1.3f, 1.8f, Stone(245));
+        HardBar(Limb.Body, new(-1.0f, 10.9f, 0.3f), new(-1.35f, 12.4f, 0.7f), 1.5f, 1.5f, Stone(247));
         Bar(Limb.Body, new(-1.3f, 12.2f, 0.65f), new(-1.5f, 13.1f, 0.9f), 0.8f, 0.8f, Stone(249));
         // Des aiguilles de roche penchées.
         Bar(Limb.Body, new(0.6f, 8.2f, 2.2f), new(1.5f, 10.7f, 2.9f), 1.1f, 1.1f, Stone(251));
@@ -723,7 +738,7 @@ public static partial class Creatures
         // Des rochers tombés sur les écailles.
         foreach (var (x, y, z, size) in ((float, float, float, float)[])
                  [(3.6f, 6.6f, 2.6f, 1f), (-3.8f, 6.55f, -2.6f, 0.9f), (-4.4f, 5.6f, 3.6f, 1.1f), (4.3f, 5.55f, -4.3f, 0.8f), (2.4f, 7.3f, -3.2f, 0.7f), (-1.2f, 6.6f, -4.1f, 0.8f)])
-            Bar(Limb.Body, new(x - 0.3f, y, z), new(x + 0.35f, y + 0.25f, z + 0.3f), size, size * 0.8f, Stone(255));
+            HardBar(Limb.Body, new(x - 0.3f, y, z), new(x + 0.35f, y + 0.25f, z + 0.3f), size, size * 0.8f, Stone(255));
         // Les cristaux du sommet.
         foreach (var (from, to, size, color) in ((Vector3, Vector3, float, int)[])
                  [(new(-1.5f, 12.8f, 0.9f), new(-1.6f, 14.5f, 1.0f), 0.45f, Seam), (new(-1.3f, 12.6f, 0.8f), new(-0.5f, 13.7f, 0.5f), 0.32f, Violet),
@@ -813,8 +828,8 @@ public static partial class Creatures
 
         // ---------- La tête, vieille et douce ----------
         m.Pivots[Limb.Head] = V(0, 3.9f, -5.3f);
-        Bar(Limb.Head, new(0, 3.8f, -5.2f), new(0, 4.6f, -7.7f), 2.1f, 1.8f, Hide(291));
-        Block(Limb.Head, -1.7f, 1.7f, 3.6f, 6.3f, -10.15f, -7.2f, px =>
+        HardBar(Limb.Head, new(0, 3.8f, -5.2f), new(0, 4.6f, -7.7f), 2.1f, 1.8f, Hide(291));
+        Hard(Limb.Head, -1.7f, 1.7f, 3.6f, 6.3f, -10.15f, -7.2f, px =>
         {
             if (px.Face is Face.Left or Face.Right)
             {
@@ -848,9 +863,11 @@ public static partial class Creatures
 
         // ---------- La queue ----------
         m.Pivots[Limb.Tail] = V(0, 3.4f, 5.6f);
-        Bar(Limb.Tail, new(0, 3.4f, 5.4f), new(0, 2.7f, 7.6f), 1.3f, 1.0f, Hide(299));
-        Bar(Limb.Tail, new(0, 2.75f, 7.4f), new(0, 2.6f, 8.8f), 0.7f, 0.55f, Hide(301));
-        m.Flap(Limb.Tail, V(0, 2.65f, 8.5f), V(0, 3.4f, 10.2f), Vector3.UnitY, 1.2f * K, (t, s, edge) => edge < 0.03f ? new Paint(Seam, true) : Leaf);
+        Bar(Limb.Tail, new(0, 3.3f, 5.4f), new(0, 0.9f, 10.2f), 1.1f, 0.9f, Hide(299));
+        // De grosses vertèbres de pierre font un escalier, du sol au bord de la carapace.
+        foreach (var (top, z) in ((float, float)[])[(3.6f, 6.6f), (2.7f, 7.7f), (1.8f, 8.8f), (0.95f, 9.9f)])
+            Hard(Limb.Tail, -1.1f, 1.1f, top - 0.95f, top, z - 0.55f, z + 0.65f, Stone(301));
+        m.Flap(Limb.Tail, V(0, 0.9f, 10.3f), V(0, 1.6f, 12f), Vector3.UnitY, 1.2f * K, (t, s, edge) => edge < 0.03f ? new Paint(Seam, true) : Leaf);
 
         // ---------- Les pattes, comme des piliers ----------
         var frontLeg = (Top: new Vector2(-3.9f, 3.5f), Knee: new Vector2(-3.2f, 2.1f), Ankle: new Vector2(-4.0f, 0.75f));
@@ -864,13 +881,13 @@ public static partial class Creatures
             m.Pivots[limb] = V(side * 4.2f, top.Y, top.X);
             m.Pivots[lower] = V(side * 5.2f, knee.Y, knee.X);
             m.Pivots[paw] = V(side * 5.25f, ankle.Y, ankle.X);
-            Bar(limb, P(4.0f, top + new Vector2(0, 0.2f)), P(5.2f, knee), 2.1f, 2.2f, Hide(303));
-            Bar(lower, P(5.2f, knee + new Vector2(0, 0.3f)), P(5.25f, ankle), 1.75f, 1.85f, Hide(305));
-            Block(paw, side * 5.25f - 1.1f, side * 5.25f + 1.1f, 0.02f, 1.1f, ankle.X - 1.25f, ankle.X + 1.05f, Hide(307));
+            HardBar(limb, P(4.0f, top + new Vector2(0, 0.2f)), P(5.2f, knee), 2.1f, 2.2f, Hide(303));
+            HardBar(lower, P(5.2f, knee + new Vector2(0, 0.3f)), P(5.25f, ankle), 1.75f, 1.85f, Hide(305));
+            Hard(paw, side * 5.25f - 1.1f, side * 5.25f + 1.1f, 0.02f, 1.1f, ankle.X - 1.25f, ankle.X + 1.05f, Hide(307));
             for (var toe = -1; toe <= 1; toe++)
                 Block(paw, side * 5.25f + toe * 0.68f - 0.24f, side * 5.25f + toe * 0.68f + 0.24f, 0, 0.55f, ankle.X - 1.75f, ankle.X - 1.2f, NightFlat(Claw));
             // Une plaque de pierre et de mousse sur le genou.
-            Block(lower, side * 6.15f - 0.25f, side * 6.15f + 0.25f, 1.4f, 2.7f, knee.X - 0.7f, knee.X + 0.6f, Stone(309));
+            Hard(lower, side * 6.15f - 0.25f, side * 6.15f + 0.25f, 1.4f, 2.7f, knee.X - 0.7f, knee.X + 0.6f, Stone(309));
         }
         m.Scale(1 / K);
 
@@ -885,6 +902,7 @@ public static partial class Creatures
             "Une colline qui marche. Elle dort des jours entiers ; grimpe sur son dos pour cueillir cristaux et fleurs rares.", Speed, 0.8f, m.Pivots)
         {
             Triangles = m.Tris,
+            Solids = solids,
             Bob = (anim, f) => Sway(anim, f),
             Moves = (limb, anim, f) =>
             {
@@ -893,7 +911,7 @@ public static partial class Creatures
                     return sleeping ? new LimbPose(-0.22f + MathF.Sin(f * MathF.PI / 2) * 0.01f, 0)
                         : anim == Anim.Curieux ? new LimbPose(0.16f, MathF.Sin(f * MathF.PI / 2) * 0.3f)
                         : new LimbPose(MathF.Sin(f * MathF.PI / 2) * 0.05f, MathF.Sin(f * MathF.PI / 4) * 0.1f);
-                if (limb == Limb.Tail) return new LimbPose(sleeping ? 0.3f : 0, MathF.Sin(f * MathF.PI / 2) * 0.12f);
+                if (limb == Limb.Tail) return new LimbPose(sleeping ? 0.3f : 0, MathF.Sin(f * MathF.PI / 2) * 0.04f);
                 var (index, part) = limb switch
                 {
                     >= Limb.LegFL and <= Limb.LegBR => (limb - Limb.LegFL, 0),
