@@ -18,7 +18,7 @@ void vertex() {
 	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
-float matiere(vec3 local, vec3 p) {
+float matiere(vec3 local, vec3 p, bool detail) {
 	// Un ellipsoïde au ventre plat, rongé par le bruit.
 	vec3 q = local * 2.0;
 	q.y *= q.y < 0.0 ? 1.5 : 1.0;
@@ -26,7 +26,8 @@ float matiere(vec3 local, vec3 p) {
 	if (forme < -0.45) return 0.0;
 	vec3 glisse = vec3(TIME * 0.45, 0.0, TIME * 0.2) * mouvement + vec3(graine * 37.0);
 	float gros = texture(grain, (p + glisse) / 46.0).r;
-	float fin = texture(grain, (p + glisse * 1.7) / 15.0).r;
+	// Pour l'ombrage, les grandes masses suffisent.
+	float fin = detail ? texture(grain, (p + glisse * 1.7) / 15.0).r : 0.5;
 	// Le bruit ne doit jamais toucher les parois de la boîte, sinon le nuage est coupé net.
 	float bord = 1.0 - smoothstep(0.68, 0.98, length(local * 2.0));
 	return clamp((forme + (gros - 0.52) * 1.9 + (fin - 0.5) * 0.9) * 2.6, 0.0, 1.0) * bord;
@@ -53,18 +54,18 @@ void fragment() {
 	t1 = min(t1, length(vue.xyz / vue.w));
 	if (t1 <= t0) discard;
 
-	float pas = (t1 - t0) / 24.0;
+	float pas = (t1 - t0) / 16.0;
 	// Un départ légèrement décalé d'un point à l'autre évite les tranches visibles.
 	float t = t0 + pas * fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453);
 	vec3 somme = vec3(0.0);
 	float voile = 0.0;
-	for (int i = 0; i < 24 && voile < 0.97; i++) {
+	for (int i = 0; i < 16 && voile < 0.97; i++) {
 		vec3 local = o + d * t;
 		vec3 p = oeil + regard * t;
-		float m = matiere(local, p);
+		float m = matiere(local, p, true);
 		if (m > 0.0) {
 			// Plus il y a de matière au-dessus, plus c'est ombré.
-			float dessus = matiere(local + vec3(0.0, 0.16, 0.0), p + vec3(0.0, 4.0, 0.0));
+			float dessus = matiere(local + vec3(0.0, 0.16, 0.0), p + vec3(0.0, 4.0, 0.0), false);
 			float jour = clamp(0.55 + local.y * 0.9 + (m - dessus) * 0.8, 0.0, 1.0);
 			float ajout = (1.0 - exp(-m * pas * 0.11 * densite)) * (1.0 - voile);
 			somme += mix(bas, haut, jour) * ajout;

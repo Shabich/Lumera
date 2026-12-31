@@ -19,7 +19,9 @@ float bruit(vec2 p) {
 
 float nuage(vec2 p) {
 	float v = 0.0, a = 0.5;
-	for (int i = 0; i < 5; i++) { v += a * bruit(p); p *= 2.13; a *= 0.5; }
+	for (int i = 0; i < 4; i++) { v += a * bruit(p); p *= 2.13; a *= 0.5; }
+	// La cinquième couche, invisible, remplacée par sa moyenne.
+	v += a * 0.5;
 	return v;
 }
 
@@ -40,6 +42,10 @@ vec4 astre(vec3 dir, vec3 centre, float rayon, vec3 teinte, vec3 bande, float ra
 }
 
 void sky() {
+	// La petite image du ciel que le moteur garde pour les reflets ne sert à rien ici : pas de calcul.
+	if (AT_CUBEMAP_PASS) {
+		COLOR = couleur;
+	} else {
 	vec3 dir = EYEDIR;
 	float h = max(dir.y, 0.0);
 	vec3 zenith = couleur * mix(vec3(0.55, 0.72, 0.98), vec3(0.42, 0.40, 0.72), nuit);
@@ -98,14 +104,16 @@ void sky() {
 	// Les nuages, en perspective vers l'horizon.
 	if (dir.y > 0.0) {
 		vec2 p = dir.xz / (dir.y + 0.12) * 1.5 + vec2(TIME * 0.008, TIME * 0.003);
-		float masse = nuage(p + nuage(p * 1.7));
+		float torsion = nuage(p * 1.7);
+		float masse = nuage(p + torsion);
 		float couverture = mix(0.54, 0.25, pluie);
 		float densite = smoothstep(couverture, couverture + 0.24, masse) * smoothstep(0.0, 0.16, dir.y);
-		float dessus = nuage(p * 1.0 + vec2(0.0, 0.22) + nuage(p * 1.7));
+		float dessus = nuage(p + vec2(0.0, 0.22) + torsion);
 		vec3 blanc = mix(mix(vec3(0.72, 0.80, 0.93), vec3(1.0, 0.98, 0.97), smoothstep(-0.05, 0.08, masse - dessus)),
 			couleur * 1.55 + vec3(0.02, 0.03, 0.07), nuit);
 		blanc = mix(blanc, couleur * 0.9, pluie * 0.7);
 		c = mix(c, blanc, densite * mix(0.9, 0.55, nuit));
 	}
 	COLOR = mix(c, couleur, uni);
+	}
 }
