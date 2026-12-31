@@ -105,7 +105,7 @@ public sealed partial class Game
         if (Session is ClientSession client) client.Interact(_trialCreature, Wildlife.TameGesture);
         else _wildlife.Tame(_trialCreature);
         _merge.Play(new Vector3((float)_body.X, (float)_body.Y + 1, (float)_body.Z));
-        _hud.Announce($"Le lien est créé ! {name} est ton compagnon. X : descendre · G : siffler · V : vue.");
+        CelebrateBond(name, () => _hud.Announce($"Le lien est créé ! {name} est ton compagnon. X : descendre · G : siffler · V : vue."));
     }
 
     /// <summary>Monté sur le basilic : le rôdeur le plus proche devient pierre.</summary>
