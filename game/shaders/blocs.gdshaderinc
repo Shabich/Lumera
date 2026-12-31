@@ -89,7 +89,7 @@ void fragment() {
 	// Le soleil : chaud sur les faces qu'il touche, bleuté à l'ombre. Seulement à ciel ouvert et de jour.
 	float dehors = ciel * ciel * (1.0 - nuit) * effets;
 	float touche = max(dot(normale_monde, soleil), 0.0);
-	vec3 teinte = mix(vec3(0.86, 0.91, 1.05), vec3(1.17, 1.07, 0.91), touche);
+	vec3 teinte = mix(vec3(0.89, 0.93, 1.07), vec3(1.36, 1.19, 0.87), touche);
 	couleur *= mix(vec3(1.0), teinte, dehors);
 #ifdef OMBRES
 	// Ce que l'ombre enlève : seulement aux faces que le soleil (ou la lune) touche. La lumière des lampes reste.
@@ -124,8 +124,10 @@ void fragment() {
 	// Sous terre, le lointain se perd dans le noir et non dans la couleur du ciel.
 	// Vers le soleil, la brume se dore ; au petit matin et le soir, elle traîne au ras de l'eau (niveau 192).
 	float jour = (1.0 - nuit) * effets;
-	float halo = pow(max(dot(normalize(position_monde - CAMERA_POSITION_WORLD), soleil), 0.0), 6.0) * jour;
-	vec3 air = brume + vec3(0.22, 0.12, 0.0) * halo;
+	float halo = pow(max(dot(normalize(position_monde - CAMERA_POSITION_WORLD), soleil), 0.0), 4.0) * jour;
+	vec3 air = brume + vec3(0.36, 0.22, 0.01) * halo;
+	// L'air chargé de soleil : un voile doré sur ce qui est devant l'astre, même près.
+	couleur += vec3(0.16, 0.10, 0.02) * halo * ciel * smoothstep(8.0, 90.0, length(VERTEX));
 	float rasant = (1.0 - smoothstep(0.15, 0.55, soleil.y)) * jour;
 	float nappe = rasant * smoothstep(207.0, 193.0, position_monde.y) * smoothstep(12.0, 70.0, length(VERTEX));
 	// Le bruit de la nappe n'est calculé que là où il y en a une : au lever et au coucher, au ras de l'eau.

@@ -74,10 +74,12 @@ void sky() {
 	// Le soleil : un disque doré, sa couronne et une large chaleur autour ; plus orangé et plus large le soir.
 	float vers_soleil = max(dot(dir, soleil), 0.0);
 	float clarte = (1.0 - nuit) * (1.0 - pluie);
-	vec3 or_soleil = mix(vec3(1.0, 0.86, 0.56), vec3(1.0, 0.52, 0.24), soir);
-	c += or_soleil * (pow(vers_soleil, 14.0) * (0.07 + 0.14 * soir) + pow(vers_soleil, 180.0) * 0.38) * clarte;
-	float disque_soleil = smoothstep(0.99925, 0.99952, vers_soleil);
-	c = mix(c, vec3(1.0, 0.96, 0.82) * 1.6 + or_soleil * 0.4, disque_soleil * clarte * smoothstep(-0.02, 0.03, dir.y));
+	vec3 or_soleil = mix(vec3(1.0, 0.70, 0.22), vec3(1.0, 0.50, 0.20), soir);
+	// Une grande chaleur dorée, puis de plus en plus vive en approchant du disque.
+	c = mix(c, c * vec3(1.14, 1.02, 0.80), pow(vers_soleil, 3.0) * clarte);
+	c += or_soleil * (pow(vers_soleil, 4.0) * 0.08 + pow(vers_soleil, 14.0) * (0.18 + 0.16 * soir) + pow(vers_soleil, 180.0) * 0.70) * clarte;
+	float disque_soleil = smoothstep(0.99885, 0.99925, vers_soleil);
+	c = mix(c, vec3(1.0, 0.86, 0.46) * 1.45 + or_soleil * 0.35, disque_soleil * clarte * smoothstep(-0.02, 0.03, dir.y));
 
 	// La grande lune en croissant, et sa petite compagne. Discrètes le jour, claires la nuit.
 	float presence = mix(0.4, 1.0, nuit) * (1.0 - pluie);
@@ -113,6 +115,14 @@ void sky() {
 			couleur * 1.55 + vec3(0.02, 0.03, 0.07), nuit);
 		blanc = mix(blanc, couleur * 0.9, pluie * 0.7);
 		c = mix(c, blanc, densite * mix(0.9, 0.55, nuit));
+	}
+	// Les rayons, par-dessus les nuages : ils tournent très lentement autour du disque.
+	if (vers_soleil > 0.6 && clarte > 0.01) {
+		vec3 cote = normalize(cross(soleil, vec3(0, 1, 0)));
+		float a = atan(dot(dir, cross(cote, soleil)), dot(dir, cote));
+		// Des multiples entiers : aucune couture quand on fait le tour.
+		float rayons = sin(a * 9.0 + TIME * 0.12) * sin(a * 5.0 - TIME * 0.07) * 0.5 + 0.5 * sin(a * 17.0 + TIME * 0.05) * 0.5 + 0.3;
+		c += or_soleil * pow(max(rayons, 0.0), 2.0) * pow(vers_soleil, 16.0) * 0.30 * clarte;
 	}
 	COLOR = mix(c, couleur, uni);
 	}
