@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
+[Collection("chronometre")]
 public class EnchantTests
 {
     private static readonly BlockPos Chest = new(1, 300, 1);

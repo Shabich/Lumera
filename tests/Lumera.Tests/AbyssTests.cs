@@ -184,8 +184,10 @@ public sealed class AbyssTests(ITestOutputHelper output)
             var deep = life.All.Where(c => Wildlife.Homes.TryGetValue(c.Species, out var h) && h.Land == Land.Abyss).ToList();
             output.WriteLine($"graine {seed} : {string.Join(", ", deep.Select(c => c.Species))}");
             Assert.True(deep.Select(c => c.Species).Distinct().Count() >= 3);
-            Assert.All(deep, c => Assert.False(Blocks.IsSolid(world.GetBlock(
-                new BlockPos((int)Math.Floor(c.X), (int)Math.Floor(c.Y + 0.5), (int)Math.Floor(c.Z)))), $"{c.Species} dans la roche"));
+            // Une bête qui franchit une marche a un instant les pieds dedans : enfouie, ce serait les pieds et le corps.
+            bool Rock(Creature c, double up) => Blocks.IsSolid(world.GetBlock(
+                new BlockPos((int)Math.Floor(c.X), (int)Math.Floor(c.Y + up), (int)Math.Floor(c.Z))));
+            Assert.All(deep, c => Assert.False(Rock(c, 0.5) && Rock(c, 1.5), $"{c.Species} dans la roche"));
         }
         finally { Directory.Delete(folder, true); }
     }

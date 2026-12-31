@@ -62,14 +62,22 @@ public sealed partial class Wildlife
 
     public static bool IsBoss(Species s) => Bosses.ContainsKey(s);
 
+    /// <summary>
+    /// De catégorie « boss » : les gardiens d'antre, et le dragon carmin. Lui garde sa vie à lui (il vole,
+    /// se pose, accepte un ragoût), mais il a la barre de vie, l'éventail de tirs et la prime d'un boss.
+    /// </summary>
+    public static bool IsBossRank(Species s) => IsBoss(s) || s == Species.Dragon;
+
     /// <summary>La phase du combat : 1 au début, 2 sous les deux tiers de sa vie, 3 sous le tiers.</summary>
     public static int BossPhase(float vigor) => vigor > 2f / 3 ? 1 : vigor > 1f / 3 ? 2 : 3;
 
     /// <summary>Combien de boules il lance à chaque salve (en éventail à la dernière phase).</summary>
-    public static int Fan(Creature c) => IsBoss(c.Species) && BossPhase(c.Vigor) == 3 ? 3 : 1;
+    public static int Fan(Creature c) => IsBossRank(c.Species) && BossPhase(c.Vigor) == 3 ? 3 : 1;
 
     /// <summary>Vrai si ce boss est en combat (éveillé, ou déjà blessé) : sa barre de vie s'affiche.</summary>
-    public static bool Fighting(Creature c) => IsBoss(c.Species) && c.Legend == LegendState.Intact && (c.Anim is not Anim.Sommeil || c.Vigor < 1);
+    public static bool Fighting(Creature c) => IsBoss(c.Species) && c.Legend == LegendState.Intact && (c.Anim is not Anim.Sommeil || c.Vigor < 1)
+        // Le dragon carmin : seulement quand on l'a défié.
+        || c.Species == Species.Dragon && (c.Vigor < 1 || c.Anim == Anim.Riposte);
 
     private readonly Dictionary<Species, long> _slain = [];
 

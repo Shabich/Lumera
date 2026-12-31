@@ -486,3 +486,11 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
   marchander à la souris. La monte et la capture des légendaires n'ont jamais été essayées à deux vrais joueurs.
 - À faire avant la prochaine version publiée : monter le numéro de version (nouveaux messages réseau, nouveaux blocs).
 - Version 0.46.0 : les géants et les Martelins (main après les demandes 29 et 35 ; 2180 tests, 260 essais en jeu).
+
+## 31/12 : se taper entre joueurs (branche `jour31/pvp`)
+
+- Au corps à corps, les joueurs peuvent se blesser. Celui qui frappe décide qu'il a touché, la victime enlève sa vie
+  (armure, pavois, répit). Voir `PVP.md`.
+- Essayé avec deux fenêtres du jeu sur ce Mac (les deux se blessent) ; pas joué à la main, ni entre deux ordinateurs.
+- Les flèches et les sorts ne touchent pas encore les joueurs.
+- Nouveaux messages réseau : à publier sous un nouveau numéro de version.

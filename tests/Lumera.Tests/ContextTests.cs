@@ -10,6 +10,7 @@ namespace Lumera.Tests;
 /// Le réseau ne doit pas dépendre du fil qui l'a ouvert. Sinon la lecture attend que ce fil soit libre :
 /// en jeu, l'image suivante ; dans les essais, un des rares fils de xUnit, tous occupés quand la machine est chargée.
 /// </summary>
+[Collection("chronometre")]
 public sealed class ContextTests
 {
     /// <summary>Un fil occupé pour toujours : ce qu'on lui confie n'est jamais fait.</summary>

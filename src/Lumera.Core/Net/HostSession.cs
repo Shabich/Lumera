@@ -618,6 +618,15 @@ public sealed class HostSession : Session
             case Msg.Bye:
                 Drop(guest, gone: true);
                 break;
+            case Msg.Hit:
+                int struck = r.ReadInt32(), blade = r.ReadInt32();
+                Judge(guest.Player!, struck, blade);
+                break;
+            case Msg.Swing:
+                r.ReadInt32(); // le numéro annoncé par l'invité est ignoré
+                Broadcast(SwingMessage(guest.Player!.Id), except: guest);
+                OnSwung(guest.Player.Id);
+                break;
             case Msg.Stance:
                 r.ReadInt32(); // le numéro annoncé par l'invité est ignoré
                 var stance = r.ReadByte();
@@ -1260,6 +1269,27 @@ public sealed class HostSession : Session
 
     public override void SetStance(byte stance) => Broadcast(StanceMessage(0, stance));
 
+    public override void Swing() => Broadcast(SwingMessage(0));
+    public override void Strike(int targetId, int held) => Judge(_self, targetId, held);
+
+    private static byte[] SwingMessage(int id) => Protocol.Build(Msg.Swing, w => w.Write(id));
+
+    private readonly Dictionary<int, double> _blows = [];
+
+    /// <summary>Un joueur dit en avoir touché un autre : on le croit, sauf rythme ou distance impossibles.</summary>
+    private void Judge(Veilleur from, int targetId, int held)
+    {
+        if (targetId == from.Id) return;
+        var now = _clock.Elapsed.TotalSeconds;
+        if (_blows.TryGetValue(from.Id, out var last) && now - last < Arms.CooldownOf(held) * 0.7) return;
+        var guest = _guests.FirstOrDefault(g => g.Player?.Id == targetId);
+        var target = targetId == _self.Id ? _self : guest?.Player;
+        if (target is null || !Pvp.Plausible(held, target.X - from.X, target.Y - from.Y, target.Z - from.Z)) return;
+        _blows[from.Id] = now;
+        if (guest is null) OnStruck(from.Id, held, from.X, from.Z);
+        else guest.Link.Send(Protocol.Build(Msg.Hit, w => { w.Write(from.Id); w.Write(held); w.Write(from.X); w.Write(from.Z); }));
+    }
+
     /// <summary>Ce qu'un tir a rapporté à un invité : objets, butin et message.</summary>
     public void Reward(int playerId, Interaction result)
     {
@@ -1338,7 +1368,7 @@ public sealed class HostSession : Session
                     w.Write(c.Yaw);
                     w.Write((byte)c.Anim);
                     w.Write(c.Young);
-                    if (Wildlife.IsBoss(c.Species)) w.Write((byte)Math.Round(c.Vigor * 255));
+                    if (Wildlife.IsBossRank(c.Species)) w.Write((byte)Math.Round(c.Vigor * 255));
                     if (Creatures.IsLegend(c.Species))
                     {
                         w.Write((byte)Math.Round(c.Wake * 255));
