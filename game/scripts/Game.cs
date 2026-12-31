@@ -1689,6 +1689,7 @@ public sealed partial class Game : Node3D
         var angle = (Time - 0.25) * Math.Tau;
         var sunward = new Vector3((float)Math.Cos(angle), (float)Math.Abs(Math.Sin(angle)) + 0.12f, 0.42f).Normalized();
         _materials.Set("soleil", sunward);
+        _skyMaterial.SetShaderParameter("soleil", sunward);
         UpdateShadows(angle);
         // Un léger halo autour de ce qui luit.
         _environment.GlowEnabled = _materials.Fine;
@@ -1702,6 +1703,7 @@ public sealed partial class Game : Node3D
         // En qualité basse, seuls les nuages peints du ciel restent.
         _clouds.Update(GetProcessDeltaTime(), _camera.GlobalPosition, day, _rain, sky,
             buried > 0.5f || HeadInWater || !_materials.Fine, !Paused);
+        UpdateSun(sunward, day, dusk, buried);
     }
 
     private readonly WhaleDeck _deck = new();

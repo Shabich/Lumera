@@ -466,3 +466,5 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Objets par terre (tombent, se ramassent en passant) et jet d'un objet. Jamais vus à l'écran.
 - Version 0.44.0 : objets au sol (15 min), jet d'objets, progression et mises à jour légères, icône, ancienne version non gardée. Dépôt : README, guide, issues, règles.
 - Nuit du 30/12 : lit à deux blocs, affaires au sol à la mort, tortue montable, points de vie, expérience (pas encore publiés) ; cavaliers assis sur le dos ; vidéo de la page à dos de monture.
+- 31/12 : depuis la 0.45.0 (pas encore publiés) : on vise depuis la selle sur la tortue ; frange d'herbe à mi-bloc ; essais en jeu 255/255.
+- 31/12, nuit : eau refaite (fond visible et déformé, lumière qui danse au fond, écume sur les rives, reflets du paysage), vrai soleil dans le ciel, rayons de soleil, air qui tremble dans les canyons à midi. Qualité basse : eau simple, sans ces effets. Vu en photo ; le mouvement et la chaleur des canyons sont à juger en jouant.

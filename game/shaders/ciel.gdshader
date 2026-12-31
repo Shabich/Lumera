@@ -7,6 +7,7 @@ uniform float soir = 0.0;               // 1 au lever et au coucher
 uniform float couchant = -1.0;          // de quel côté est le soleil (est : 1, ouest : -1)
 uniform float pluie = 0.0;
 uniform float uni = 0.0;               // sous l'eau ou sous terre : plus rien qu'une couleur
+uniform vec3 soleil = vec3(0.4, 0.85, 0.35);
 
 float hasard(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -63,6 +64,14 @@ void sky() {
 		float eclat = step(0.975 - voie * 0.03, g) * point * (0.65 + 0.35 * sin(TIME * 2.0 + g * 80.0));
 		c += mix(vec3(0.7, 0.85, 1.0), vec3(1.0, 0.8, 0.95), hasard(case_etoile + 7.0)) * eclat * nuit * smoothstep(0.02, 0.2, h);
 	}
+
+	// Le soleil : un disque doré, sa couronne et une large chaleur autour ; plus orangé et plus large le soir.
+	float vers_soleil = max(dot(dir, soleil), 0.0);
+	float clarte = (1.0 - nuit) * (1.0 - pluie);
+	vec3 or_soleil = mix(vec3(1.0, 0.86, 0.56), vec3(1.0, 0.52, 0.24), soir);
+	c += or_soleil * (pow(vers_soleil, 14.0) * (0.07 + 0.14 * soir) + pow(vers_soleil, 180.0) * 0.38) * clarte;
+	float disque_soleil = smoothstep(0.99925, 0.99952, vers_soleil);
+	c = mix(c, vec3(1.0, 0.96, 0.82) * 1.6 + or_soleil * 0.4, disque_soleil * clarte * smoothstep(-0.02, 0.03, dir.y));
 
 	// La grande lune en croissant, et sa petite compagne. Discrètes le jour, claires la nuit.
 	float presence = mix(0.4, 1.0, nuit) * (1.0 - pluie);

@@ -7,7 +7,7 @@ namespace Lumera.Game;
 public sealed class BlockMaterials
 {
     public readonly ShaderMaterial Solid = new() { Shader = GD.Load<Shader>("res://shaders/blocs.gdshader") };
-    public readonly ShaderMaterial Water = new() { Shader = GD.Load<Shader>("res://shaders/eau.gdshader") };
+    public readonly ShaderMaterial Water = new() { Shader = GD.Load<Shader>("res://shaders/eau_reflets.gdshader") };
     private readonly ImageTexture[] _icons;
     /// <summary>Faux en qualité basse : les effets coûteux sont coupés.</summary>
     public bool Fine = true;
@@ -72,6 +72,10 @@ public sealed class BlockMaterials
     /// <summary>Choisit la version du shader : avec ou sans ombres portées (les réglages restent).</summary>
     public void UseShadows(bool shadows) =>
         Solid.Shader = shadows ? GD.Load<Shader>("res://shaders/blocs_ombres.gdshader") : Flat;
+
+    /// <summary>En qualité basse, l'eau ne lit ni l'image ni les profondeurs (les réglages restent).</summary>
+    public void UseReflections(bool reflections) =>
+        Water.Shader = GD.Load<Shader>(reflections ? "res://shaders/eau_reflets.gdshader" : "res://shaders/eau.gdshader");
 
     /// <summary>Recharge les textures du monde : 32, 16 ou 1 (couleurs unies).</summary>
     public void Load(int textureSize)
