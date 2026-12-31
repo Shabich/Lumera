@@ -16,8 +16,8 @@ public static class HiddenPlan
     public static readonly Room CrossStreet = new(-92, 136, 118, 146, 10);
     public static readonly Room Commons = new(-44, 98, -9, 134, 14);
     public static readonly Room Tavern = new(9, 98, 44, 134, 11);
-    public static readonly Room Stores = new(-96, 103, -48, 134, 10);
-    public static readonly Room Dorms = new(47, 103, 97, 134, 9);
+    public static readonly Room Stores = new(-96, 110, -48, 134, 10);
+    public static readonly Room Dorms = new(47, 110, 105, 134, 9);
     public static readonly Room Farm = new(-44, 150, 44, 194, 14);
     public static readonly Room Shops = new(50, 147, 114, 162, 9);
     /// <summary>Trois couloirs : vers la grande salle, la forge et les quartiers, là où la roche pouvait fermer le passage.</summary>
@@ -36,7 +36,7 @@ public static class HiddenPlan
 
     /// <summary>Les lits des dortoirs : le pied ; la tête est au sud, on se couche depuis z + 2.</summary>
     public static readonly (int X, int Z)[] Beds =
-        [.. new[] { 105, 110, 115, 120, 125, 130 }.SelectMany(z => new[] { 48, 51, 54, 57, 60, 63, 66, 69, 75, 78, 81, 84, 87, 90, 93 }.Select(x => (x, z)))];
+        [.. new[] { 112, 116, 120, 124, 128 }.SelectMany(z => new[] { 48, 51, 54, 57, 60, 63, 66, 69, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102 }.Select(x => (x, z)))];
 
     /// <summary>Les quatre boutiques de la rue des marchands.</summary>
     public static readonly (int X, DwarfGoods Goods)[] ShopFronts =

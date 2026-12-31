@@ -100,6 +100,22 @@ public sealed class HiddenCityTests(HiddenPlace place, ITestOutputHelper output)
         Assert.True(bad.Count == 0, string.Join("\n", bad.Take(60)));
     }
 
+    /// <summary>Chaque boyau se suit à pied, d'une galerie de la cité jusqu'à sa sortie, sans monter de plus d'un bloc.</summary>
+    [Fact]
+    public void LesBoyauxSontOuvertsDUnBoutALAutre()
+    {
+        foreach (var path in City.Burrows)
+        {
+            for (var i = 0; i < path.Count; i++)
+            {
+                for (var h = 0; h < 2; h++)
+                    Assert.True(place.At(path[i].Offset(0, h, 0)) is { } b && !Blocks.IsSolid(b), $"boyau bouché en {path[i]} + {h} : {place.At(path[i].Offset(0, h, 0))}");
+                if (i > 0) Assert.True(Math.Abs(path[i].Y - path[i - 1].Y) <= 1 && Math.Abs(path[i].X - path[i - 1].X) <= 2 && Math.Abs(path[i].Z - path[i - 1].Z) <= 2, $"saut de {path[i - 1]} à {path[i]}");
+            }
+            output.WriteLine($"boyau : {path[0]} → {path[^1]}, {path.Count} cases, caverne à la sortie : {place.Generator.CavernAt(path[^1].X, path[^1].Z) is not null}");
+        }
+    }
+
     [Fact]
     public void ChacunAUnNomUnMetierUnLitEtUnCheminJusquAuTravail()
     {
@@ -231,7 +247,7 @@ public sealed class HiddenCityTests(HiddenPlace place, ITestOutputHelper output)
             for (var step = 0; step < 600; step++)
             {
                 world.SailTime = 500 + step * 0.1;
-                watch.Start();
+                if (step >= 100) watch.Start();
                 life.Update(world, players, false, 0.1);
                 watch.Stop();
                 foreach (var c in life.All.Where(c => c.Species == Species.Martelin))
@@ -241,7 +257,7 @@ public sealed class HiddenCityTests(HiddenPlace place, ITestOutputHelper output)
                 }
             }
             var dwarves = life.All.Where(c => c.Species == Species.Martelin).ToList();
-            output.WriteLine($"{dwarves.Count} montrés, {walked.Count} ont marché ; {watch.Elapsed.TotalMilliseconds / 600:F3} ms par image pour toute la vie du monde");
+            output.WriteLine($"{dwarves.Count} montrés, {walked.Count} ont marché ; {watch.Elapsed.TotalMilliseconds / 500:F3} ms par image (après la mise en route) pour toute la vie du monde");
             Assert.InRange(dwarves.Count, 8, Wildlife.MaxDwarvesNear);
             Assert.True(walked.Count >= 4);
             foreach (var d in dwarves)

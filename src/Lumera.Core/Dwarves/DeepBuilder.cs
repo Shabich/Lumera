@@ -13,6 +13,8 @@ internal sealed partial class DwarfBuilder
 
     private void Quarters()
     {
+        // Les murs d'abord : les passages sont percés au travers.
+        RoomWalls();
         foreach (var (x0, z0, x1, z1) in HiddenPlan.Doors)
             foreach (var (x, z) in Columns(x0, z0, x1, z1))
             {
@@ -38,6 +40,26 @@ internal sealed partial class DwarfBuilder
         // Le tas de minerai de la forge, à côté de la rue de l'ouest.
         Set(HiddenPlan.ForgeStore.X, F + 1, HiddenPlan.ForgeStore.Z + 2, Block.TasMinerai);
         Set(HiddenPlan.ForgeStore.X + 1, F + 1, HiddenPlan.ForgeStore.Z + 2, Block.TasMinerai);
+    }
+
+    /// <summary>Les murs des salles : un soubassement, un bandeau de cuivre et des piliers à cristaux.</summary>
+    private void RoomWalls()
+    {
+        foreach (var r in (Room[])[HiddenPlan.Commons, HiddenPlan.Tavern, HiddenPlan.Stores, HiddenPlan.Dorms, HiddenPlan.Farm])
+        {
+            if (!Touches(r.X0 - 1, r.Z0 - 1, r.X1 + 1, r.Z1 + 1)) continue;
+            foreach (var (x, z) in Columns(r.X0 - 1, r.Z0 - 1, r.X1 + 1, r.Z1 + 1))
+            {
+                // Le mur est la première colonne hors de la voûte ; les passages restent ouverts.
+                var side = x == r.X0 - 1 || x == r.X1 + 1;
+                if (!side && z != r.Z0 - 1 && z != r.Z1 + 1 || Vault(x, z) > 0) continue;
+                var pillar = (side ? z - r.Z0 : x - r.X0) % 7 == 3;
+                var wall = r == HiddenPlan.Tavern ? Block.Planches : r == HiddenPlan.Farm ? Block.Ardoise : Block.PierreForgee;
+                for (var y = F + 1; y <= F + r.High - 1; y++)
+                    Set(x, y, z, pillar ? (y == F + 5 ? Block.CristalLampe : Block.BriqueSuie)
+                        : y == F + 1 ? Block.BriqueSuie : y == F + 5 ? Block.CuivreMartele : wall);
+            }
+        }
     }
 
     private void StreetsAndLamps()
@@ -102,7 +124,7 @@ internal sealed partial class DwarfBuilder
         var r = HiddenPlan.Stores;
         if (!Touches(r.X0 - 1, r.Z0 - 1, r.X1 + 1, r.Z1 + 1)) return;
         var wood = Kind(8);
-        foreach (var z in (int[])[108, 116, 124, 131])
+        foreach (var z in (int[])[112, 120, 128, 133])
             for (var x = -94; x <= -50; x++)
             {
                 if (Math.Abs(x + 72) <= 2 || x % 9 == 0) continue;
@@ -115,7 +137,7 @@ internal sealed partial class DwarfBuilder
                 }
             }
         foreach (var x in (int[])[-86, -62])
-            foreach (var z in (int[])[114, 126]) Lamp(x, F + 1, z, 4);
+            foreach (var z in (int[])[117, 126]) Lamp(x, F + 1, z, 4);
     }
 
     private void Dormitory()
@@ -131,7 +153,7 @@ internal sealed partial class DwarfBuilder
             wood.Put(x + 1, F + 1, z + 1, "Caisse");
         }
         foreach (var x in (int[])[71, 73])
-            foreach (var z in (int[])[107, 117, 127]) Lamp(x, F + 1, z, 3);
+            foreach (var z in (int[])[113, 121, 129]) Lamp(x, F + 1, z, 3);
     }
 
     private void MushroomFarm()
@@ -192,7 +214,7 @@ internal sealed partial class DwarfBuilder
 
     /// <summary>
     /// Les boyaux : étroits, tortueux, sans rien de bâti à leur sortie. On n'y trouve que des restes :
-    /// quelques rails abandonnés, un étai, une lanterne oubliée.
+    /// quelques rails abandonnés, une lanterne oubliée.
     /// </summary>
     private void Burrows()
     {
@@ -218,7 +240,6 @@ internal sealed partial class DwarfBuilder
                 if (p.I % 41 is >= 20 and <= 26 && p.I != 23 && path[Math.Max(0, p.I - 1)].Y == p.Y)
                     Set(p.X, p.Y, p.Z, along ? Block.RailEO : Block.Rail);
                 else if (p.I % 57 == 30) Set(p.X + (along ? 0 : 1), p.Y, p.Z + (along ? 1 : 0), Block.LanterneMine);
-                else if (p.I % 45 == 12) Set(p.X + (along ? 0 : 1), p.Y, p.Z + (along ? 1 : 0), Block.EtaiMine);
             }
         }
     }

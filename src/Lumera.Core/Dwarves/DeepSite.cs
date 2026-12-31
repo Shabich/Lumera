@@ -39,7 +39,7 @@ public sealed partial class TerrainGenerator
     /// <summary>D'où partent les boyaux (à la hauteur des pieds au-dessus du sol), et vers où.</summary>
     private static readonly (int X, int Z, int Up, int Dx, int Dz)[] BurrowStarts =
     [
-        (-104, -84, -5, -1, 0), (104, -90, 1, 1, 0), (14, -101, 1, 0, -1), (40, 180, 1, 1, 0),
+        (-104, -97, -5, -1, 0), (104, -90, 1, 1, 0), (14, -101, 1, 0, -1), (40, 180, 1, 1, 0),
     ];
 
     private IReadOnlyList<IReadOnlyList<BlockPos>> DigBurrows(int cx, int cz)

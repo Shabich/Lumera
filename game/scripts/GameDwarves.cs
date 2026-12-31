@@ -43,7 +43,7 @@ public sealed partial class Game
         {
             if (used >= 4 || CitizenOfView(c) is not var (society, citizen)) continue;
             Discover(society.City, far, (float)Math.Abs(c.Y - _body.Y));
-            if (far > TalkReach) continue;
+            if (far > TalkReach || far < 1.6f) continue;
             var time = _world.SailTime;
             var state = society.At(citizen, time);
             var angry = c.Anim == Anim.Riposte;
@@ -58,7 +58,7 @@ public sealed partial class Game
             {
                 var label = new Label3D
                 {
-                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 36, PixelSize = 0.0045f, OutlineSize = 10,
+                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 40, PixelSize = 0.0032f, OutlineSize = 12,
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Shaded = false,
                 };
                 AddChild(label);

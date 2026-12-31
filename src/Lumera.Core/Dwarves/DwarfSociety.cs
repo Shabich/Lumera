@@ -130,7 +130,7 @@ public sealed class DwarfSociety
                 case DwarfRole.Champignonnier:
                     post = (-24 + team * 16 + nth * 8, DwarfStreets.Walk, HiddenPlan.FarmLanes[(team + nth) % 3]);
                     face = (post.Item1, DwarfStreets.Walk, post.Item3 + 2);
-                    drop = (-72, DwarfStreets.Walk, 112);
+                    drop = (-72, DwarfStreets.Walk, 115);
                     break;
                 case DwarfRole.Tavernier:
                     post = (40, DwarfStreets.Walk, 108 + team * 8);

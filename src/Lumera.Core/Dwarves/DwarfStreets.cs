@@ -108,9 +108,9 @@ public sealed class DwarfStreets
         Lane((32, 131), (40, 131), (40, 104));
         // La rue du sud, les entrepôts, les dortoirs.
         Lane((-72, 140), (111, 140));
-        Lane((-72, 140), (-72, 112));
-        foreach (var z in (int[])[112, 120, 128]) Lane((-92, z), (-52, z));
-        Lane((72, 140), (72, 108));
+        Lane((-72, 140), (-72, 115));
+        foreach (var z in (int[])[115, 123, 131]) Lane((-92, z), (-52, z));
+        Lane((72, 140), (72, 115));
         foreach (var (x, z) in HiddenPlan.Beds) Lane((72, z + 3), (x, z + 3), (x, z + 2));
         // La champignonnière.
         foreach (var z in HiddenPlan.FarmLanes) Lane((-40, z), (40, z));

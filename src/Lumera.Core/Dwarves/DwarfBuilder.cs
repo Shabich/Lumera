@@ -244,8 +244,9 @@ internal sealed partial class DwarfBuilder
         Homes();
         if (_city.Deep)
         {
-            Burrows();
             Quarters();
+            // Après les murs des salles : un boyau doit les traverser.
+            Burrows();
         }
         else
         {
