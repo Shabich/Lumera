@@ -11,12 +11,12 @@ public sealed class SpeciesTests
     private static readonly Species[] Swimmers =
         [Species.Orque, Species.Carpe, Species.Etincelle, Species.Hippocampe, Species.Aiguillette, Species.Requin, Species.Crabe,
          Species.RaieManteau, Species.PieuvrePeintre, Species.MureneRuban, Species.TortueMarine, Species.DauphinComete,
-         Species.PoissonAbysses, Species.HomardForteresse, Species.Axolotl];
+         Species.PoissonAbysses, Species.HomardForteresse, Species.Axolotl, Species.Leviathan];
     private static readonly Species[] Floaters = [Species.CygneLune, Species.LoutrePerle, Species.HeronRoseau];
     private static readonly Species[] Flyers =
         [Species.Dragon, Species.Baleine, Species.Meduse, Species.Plumet, Species.PapillonVitrail, Species.ToucanLanterne,
          Species.SerpentPlumes, Species.VautourVoile, Species.AigleTonnerre, Species.Libellule, Species.RaieNuages,
-         Species.ColibriPrisme, Species.LionAile, Species.Ballonneau, Species.Phenix, Species.ChauveSouris, Species.FeuFollet];
+         Species.ColibriPrisme, Species.LionAile, Species.Ballonneau, Species.Phenix, Species.ChauveSouris, Species.FeuFollet, Species.HarpieOrage, Species.LeviathanNuages];
 
     private const int Ground = 300, Sea = WorldConst.SeaLevel;
 

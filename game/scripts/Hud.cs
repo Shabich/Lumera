@@ -86,6 +86,7 @@ public sealed partial class Hud : CanvasLayer
         root.AddChild(_guide);
         _notice.AddThemeColorOverride("font_color", Theming.Turquoise);
         root.AddChild(_notice);
+        BuildBossBar(root);
 
         _progress.AnchorLeft = _progress.AnchorRight = _progress.AnchorTop = _progress.AnchorBottom = 0.5f;
         (_progress.OffsetLeft, _progress.OffsetRight, _progress.OffsetTop, _progress.OffsetBottom) = (-40, 40, 18, 26);
@@ -340,6 +341,37 @@ public sealed partial class Hud : CanvasLayer
     {
         _stamina.Visible = left < 1;
         _stamina.Value = left;
+    }
+
+    private readonly VBoxContainer _boss = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+    private readonly Label _bossName = new() { HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly ProgressBar _bossLife = new()
+    {
+        CustomMinimumSize = new Vector2(420, 14), MaxValue = 1, Step = 0, ShowPercentage = false, MouseFilter = Control.MouseFilterEnum.Ignore,
+    };
+
+    private void BuildBossBar(Control root)
+    {
+        _boss.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
+        _boss.GrowHorizontal = Control.GrowDirection.Both;
+        _boss.OffsetTop = 20;
+        _bossName.AddThemeFontSizeOverride("font_size", 18);
+        _bossName.AddThemeColorOverride("font_outline_color", new Color("05060f"));
+        _bossName.AddThemeConstantOverride("outline_size", 7);
+        _bossLife.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color("1a1230") });
+        _bossLife.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = new Color("ef5d73") });
+        _boss.AddChild(_bossName);
+        _boss.AddChild(_bossLife);
+        root.AddChild(_boss);
+    }
+
+    /// <summary>Le nom, la vie et la phase du boss ; null pour retirer la barre.</summary>
+    public void SetBoss(string? name, float vigor, int phase)
+    {
+        _boss.Visible = name is not null;
+        if (name is null) return;
+        _bossName.Text = $"{name} — phase {phase} sur 3";
+        _bossLife.Value = vigor;
     }
 
     public void SetVitals(Vitals vitals)

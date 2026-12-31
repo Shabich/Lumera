@@ -752,10 +752,19 @@ public sealed partial class Game : Node3D
             _animals.Remove(id);
         }
         foreach (var (view, anim) in _zoo) view.Animate(anim, delta);
+        ShowBossBar(all);
         UpdateCorpses(Paused && Session is null && !_filming ? 0 : delta);
     }
 
     public int AnimalCount => _animals.Count;
+
+    /// <summary>La barre de vie du boss qu'on combat, s'il y en a un à portée.</summary>
+    private void ShowBossBar(IEnumerable<Creature> all)
+    {
+        var boss = all.FirstOrDefault(c => Wildlife.Fighting(c) && Flat(c, _body.X, _body.Z) < 40 * 40 && Math.Abs(c.Y - _body.Y) < 50);
+        if (boss is null) _hud.SetBoss(null, 0, 0);
+        else _hud.SetBoss(Creatures.Get(boss.Species).Name, boss.Vigor, Wildlife.BossPhase(boss.Vigor));
+    }
 
     /// <summary>Le geste d'un invité, vérifié par l'hôte.</summary>
     private Interaction InteractFor(Veilleur player, int creatureId, int held)

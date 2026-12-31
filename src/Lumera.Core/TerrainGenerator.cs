@@ -15,7 +15,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
 
     /// <summary>
     /// La version du relief : 1 pour les mondes d'avant, 2 avec buttes et vallons, 3 avec les filons en couches,
-    /// 4 avec les abysses, 5 avec le décor des falaises, des eaux et des îles.
+    /// 4 avec les abysses, 5 avec le décor des falaises, des eaux et des îles, 6 avec les finitions, 7 avec les antres des boss.
     /// Gardée par chaque monde.
     /// </summary>
     public int Relief { get; } = relief;
@@ -28,6 +28,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         if (Options.Structures) height = RareLand(x, z, height);
         if (HasDecor && Options.Structures) height = HavenLand(x, z, height);
         // Seuls les plans qui remodèlent le paysage comptent ici.
+        if (HasLairs) height = LairLand(x, z, height);
         foreach (var plan in Plans)
             if (plan.ShapesLand && ShrineIn(ShrineIndex(x), ShrineIndex(z), plan.God) is { } s && plan.Zone.Covers(x - s.X, z - s.Z))
                 return plan.Land(this, s, x - s.X, z - s.Z, height);
@@ -183,6 +184,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         PlaceShips(chunk, ox, oz);
         PlaceAltar(chunk);
         if (Options.Structures) PlaceShrines(chunk, ox, oz, ground);
+        if (HasLairs) PlaceLairs(chunk, ox, oz);
         PlaceWrecks(chunk, ox, oz);
         PlaceAirWorks(chunk, ox, oz);
         DropFloating(chunk);

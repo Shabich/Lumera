@@ -1266,7 +1266,7 @@ public sealed class HostSession : Session
             if (guest.Player is not { } player) continue;
             // Les géants du ciel se voient de loin ; s'il y en a trop, les plus proches d'abord.
             var near = creatures
-                .Where(c => (c.Species is Species.Baleine or Species.Dragon ? 190 : 72) is var far &&
+                .Where(c => (c.Species is Species.Baleine or Species.Dragon ? 190 : Wildlife.IsBoss(c.Species) ? 100 : 72) is var far &&
                     Math.Abs(c.X - player.X) < far && Math.Abs(c.Z - player.Z) < far)
                 .OrderBy(c => Math.Abs(c.X - player.X) + Math.Abs(c.Z - player.Z)).Take(128).ToList();
             guest.Link.Send(Protocol.Build(Msg.Creatures, w =>
@@ -1282,6 +1282,7 @@ public sealed class HostSession : Session
                     w.Write(c.Yaw);
                     w.Write((byte)c.Anim);
                     w.Write(c.Young);
+                    if (Wildlife.IsBoss(c.Species)) w.Write((byte)Math.Round(c.Vigor * 255));
                 }
             }));
         }

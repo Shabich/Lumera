@@ -15,7 +15,7 @@ public sealed partial class TerrainGenerator
 
         static int Cell(int a, int size) => (int)Math.Floor(a / (double)size);
         if (HasDecor && NearHaven(x, z, 0)) return true;
-        if (NearDeep(x, z, 14)) return true;
+        if (NearDeep(x, z, 14) || NearLair(x, z, 4)) return true;
 
         var (ax, az) = (Cell(x, AltarCell), Cell(z, AltarCell));
         var roll = Noise.Hash(Seed + 20, ax, 0, az);

@@ -66,7 +66,8 @@ public static class Hits
         : airborne ? Fall.Drop
         // Couché sur le flanc, un corps aussi large balaierait tout autour de lui.
         : s is Species.Dragon or Species.Tortue or Species.TortueMontagne or Species.RaieNuages or Species.HomardForteresse
-            or Species.Leviathan or Species.GolemMontagne ? Fall.Slump
+            or Species.Leviathan or Species.GolemMontagne
+            or Species.GuivreCavernes or Species.HydreRoseaux or Species.LeviathanNuages ? Fall.Slump
         : Fall.Side;
 
     /// <summary>

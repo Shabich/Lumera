@@ -56,12 +56,13 @@ public sealed class Places : IDisposable
     }
 }
 
-/// <summary>Toute créature modélisée, hors boss : on la croise, on l'entend, elle bouge et elle a sa fiche.</summary>
+/// <summary>Toute créature modélisée : on la croise (les boss : LairTests), on l'entend, elle bouge et elle a sa fiche.</summary>
 public sealed class CompletenessTests(Places places) : IClassFixture<Places>
 {
     public static IEnumerable<object[]> All => Enum.GetValues<Species>().Select(s => new object[] { s });
     public static IEnumerable<object[]> Wild => Enum.GetValues<Species>().Where(CreatureSheet.IsWild).Select(s => new object[] { s });
-    public static IEnumerable<object[]> WildOldAndNew => Wild.SelectMany(s => new[] { new[] { s[0], false }, [s[0], true] });
+    // Les boss attendent dans leur antre : voir LairTests.
+    public static IEnumerable<object[]> WildOldAndNew => Wild.Where(s => !Wildlife.IsBoss((Species)s[0])).SelectMany(s => new[] { new[] { s[0], false }, [s[0], true] });
 
     /// <summary>Là où un joueur irait la chercher.</summary>
     private static string[] Haunts(Species s)
@@ -165,7 +166,7 @@ public sealed class CompletenessTests(Places places) : IClassFixture<Places>
         Assert.True(sheet.Health > 0 && sheet.Walk >= 0 && sheet.Run >= sheet.Walk);
         Assert.All((string[])[sheet.Where, sheet.When, sheet.Behaviour, sheet.Loot], text => Assert.False(string.IsNullOrWhiteSpace(text)));
         var fights = !CreatureSheet.Legendaries.Contains(species) &&
-                     (Wildlife.Monsters.ContainsKey(species) || Wildlife.Ripostes.ContainsKey(species));
+                     (Wildlife.Monsters.ContainsKey(species) || Wildlife.Ripostes.ContainsKey(species) || Wildlife.IsBoss(species));
         Assert.Equal(fights, sheet.Damage > 0);
         Assert.Equal(7, sheet.Lines().Count);
     }

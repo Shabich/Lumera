@@ -7,7 +7,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
 {
     /// <summary>Les gardiens de boss : modélisés, mais leur combat n'est pas encore dans le monde.</summary>
     public static readonly IReadOnlyList<Species> Legendaries =
-        [Species.Leviathan, Species.GolemMontagne, Species.GuivreCavernes, Species.HarpieOrage, Species.LeviathanNuages, Species.HydreRoseaux];
+        [Species.GolemMontagne];
 
     /// <summary>Le Veilleur, c'est le joueur (et ses amis) : il n'apparaît pas seul.</summary>
     public static bool IsWild(Species s) => s != Species.Veilleur && !Legendaries.Contains(s);
@@ -17,7 +17,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
     public static CreatureSheet Of(Species s)
     {
         var model = Creatures.Get(s);
-        var menace = Wildlife.Monsters.GetValueOrDefault(s) ?? Wildlife.Ripostes.GetValueOrDefault(s);
+        var menace = Wildlife.Monsters.GetValueOrDefault(s) ?? Wildlife.Ripostes.GetValueOrDefault(s) ?? Wildlife.Bosses.GetValueOrDefault(s)?.Strike;
         var loot = string.Join(", ", Wildlife.Table(s).Select(l =>
             $"{Items.Get(l.Item).Name} ×{(l.Min == l.Max ? $"{l.Max}" : $"{l.Min}-{l.Max}")} ({(l.Chance >= 1 ? "toujours" : $"{Math.Round(l.Chance * 100)} %")})"));
         return new(Wildlife.Health(s), Legendaries.Contains(s) ? 0 : menace?.Damage ?? 0, model.Walk, model.Run,
@@ -59,6 +59,11 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
         }
         return s switch
         {
+            Species.HydreRoseaux => "son antre : le marais de l'hydre, dans un lac (voir la carte)",
+            Species.GuivreCavernes => "son antre : la fosse de la guivre (voir la carte)",
+            Species.HarpieOrage => "son antre : l'aire d'orage (voir la carte)",
+            Species.LeviathanNuages => "au-dessus de l'autel des nuées (voir la carte)",
+            Species.Leviathan => "son antre : le cercle englouti, au fond de la mer (voir la carte)",
             Species.Veilleur => "c'est toi, et tes amis",
             Species.CerfLanterne or Species.Pelotin => "prés",
             Species.FeeDragon => "prés, jungle et pics (rare) ; la flûte à dragon l'appelle",
@@ -100,6 +105,7 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
     private static string Manner(Species s)
     {
         if (Legendaries.Contains(s)) return "gardien, son combat viendra";
+        if (Wildlife.Bosses.TryGetValue(s, out var guardian)) return guardian.Behaviour;
         var monster = Wildlife.Monsters.GetValueOrDefault(s);
         var back = Wildlife.Ripostes.GetValueOrDefault(s);
         var text = monster is not null ? "attaque " + Attack(monster)

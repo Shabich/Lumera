@@ -355,7 +355,8 @@ public sealed class ClientSession : Session
                     if (!Enum.IsDefined((Species)species) || species == (int)Species.Veilleur || anim > (int)Anim.Riposte ||
                         !float.IsFinite(cx + cy + cz + cyaw))
                         throw new InvalidDataException("Créature invalide.");
-                    wild.Add(new Creature { Id = cid, Species = (Species)species, X = cx, Y = cy, Z = cz, Yaw = cyaw, Anim = (Anim)anim, Young = young });
+                    var vigor = Wildlife.IsBoss((Species)species) ? r.ReadByte() / 255f : 1;
+                    wild.Add(new Creature { Id = cid, Species = (Species)species, X = cx, Y = cy, Z = cz, Yaw = cyaw, Anim = (Anim)anim, Young = young, Vigor = vigor });
                 }
                 Wild = wild;
                 break;

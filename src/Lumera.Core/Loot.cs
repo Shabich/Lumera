@@ -26,7 +26,7 @@ public sealed partial class Wildlife
 
     // Les gens ne laissent que ce qu'ils avaient dans les poches.
     private static Prey Folk(int health, params Loot[] more) => new(health, [Of(Items.Galette, 0.6, 1, 2), Of(Items.Graines, 0.4, 1, 3), .. more]);
-    private static Prey Boss(params Loot[] more) => new(300, [Gem(Block.Cristal, 1, 4, 8), Gem(Block.Lunargent, 0.6, 2, 4), .. more]);
+    private static Prey Boss(int health, params Loot[] more) => new(health, [Gem(Block.Cristal, 1, 4, 8), Gem(Block.Lunargent, 0.6, 2, 4), .. more]);
 
     public static readonly IReadOnlyDictionary<Species, Prey> Preys = new Dictionary<Species, Prey>
     {
@@ -86,7 +86,6 @@ public sealed partial class Wildlife
         [Species.PieuvrePeintre] = new(16, Meat(1, 2), Gem(Block.Coquillage, 0.3)),
         [Species.TortueMarine] = Reptile(30, 2, 4, Gem(Block.Coquillage, 0.5)),
         [Species.DauphinComete] = Fishy(22, Meat(1, 3), Hide(0.5)),
-        [Species.Leviathan] = Reptile(250, 8, 10, Fang(0.9, 4), Gem(Block.Lunargent, 0.7, 1, 4)),
 
         // Les abysses.
         [Species.MeduseCathedrale] = new(40, Of(Items.Nectar, 0.8, 1, 3), Of(Abysses.Perle, 0.3)),
@@ -124,12 +123,13 @@ public sealed partial class Wildlife
         [Species.Orune] = Folk(30, Of(Items.Ble, 0.6, 1, 4)),
         [Species.Airan] = Folk(20, Feather(1, 2)),
 
-        // Les grands gardiens (pas encore dans le monde).
-        [Species.GolemMontagne] = Boss(Gem(Block.Pierre, 1, 4, 10)),
-        [Species.GuivreCavernes] = Boss(Scale(4, 8), Fang(1, 3)),
-        [Species.HarpieOrage] = Boss(Feather(5, 10)),
-        [Species.LeviathanNuages] = Boss(Hide(1, 3, 6), Meat(6, 12)),
-        [Species.HydreRoseaux] = Boss(Scale(4, 8), Meat(4, 8)),
+        // Les boss : chacun laisse à coup sûr une pièce d'équipement.
+        [Species.GolemMontagne] = Boss(300, Gem(Block.Pierre, 1, 4, 10)),
+        [Species.GuivreCavernes] = Boss(80, Of(Items.BottesCarmine, 1), Scale(4, 8), Fang(1, 3)),
+        [Species.HarpieOrage] = Boss(70, Of(Items.CapeCristal, 1), Feather(5, 10)),
+        [Species.LeviathanNuages] = Boss(100, Of(Items.CapeCarmine, 1), Hide(1, 3, 6), Meat(6, 12)),
+        [Species.HydreRoseaux] = Boss(80, Of(Items.TalismanAmbre, 1), Scale(4, 8), Meat(4, 8)),
+        [Species.Leviathan] = Boss(90, Of(Items.TalismanLunargent, 1), Meat(6, 10), Scale(4, 8), Fang(1, 4)),
     };
 
     /// <summary>Ce que les monstres laissent en plus de leur objet habituel.</summary>

@@ -535,12 +535,14 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             _players[p.Id] = (p.X, p.Z, speed);
         }
 
-        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > (c.Species is Species.Dragon or Species.Baleine ? 190 * 190 : 72 * 72)) ||
+        _creatures.RemoveAll(c => players.All(p => Distance2(c, p) > (c.Species is Species.Dragon or Species.Baleine ? 190 * 190 : IsBoss(c.Species) ? 100 * 100 : 72 * 72)) ||
                                   world.Peek(Cell(c.X, c.Y, c.Z)) is null);
         Settle(world, players);
         foreach (var c in _creatures)
+            // Les boss mènent leur combat : un coup ne les fait pas reculer.
+            if (IsBoss(c.Species) && c.FarmId is null) Guard(world, c, players, dt);
             // Sonnée par un coup, elle recule et ne fait rien d'autre (à bord, le navire la porte toujours).
-            if (c.Reeling > 0 && c.Aboard is null) Reel(world, c, dt);
+            else if (c.Reeling > 0 && c.Aboard is null) Reel(world, c, dt);
             else if (c.Dozing > 0 && c.Aboard is null) { c.Dozing -= dt; c.Anim = Anim.Repos; }
             else if (c.Aboard is { } ship)
             {
@@ -581,6 +583,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             SettleVillage(world, p);
             SettleShips(world, p);
             if (options.Creatures == Amount.Aucun) continue;
+            SummonBosses(world, p);
             if (options.Dragons) SummonDragon(world, p);
             if (options.SeaLife)
             {
@@ -596,7 +599,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
                 if (options.Shadows && _creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < options.Crowd(2))
                     SpawnShadow(world, p);
             }
-            else if (_creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet && !Homes.ContainsKey(c.Species) &&
+            else if (_creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet && !IsBoss(c.Species) && !Homes.ContainsKey(c.Species) &&
                 Distance2(c, p) < 56 * 56) < options.Crowd(PerPlayer))
                 Spawn(world, p);
         }
@@ -636,6 +639,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     private Interaction Respond(Creature c, int held, Presence? by)
     {
         if (held <= Strike(0)) return Fight(c, Strike(0) - held, by);
+        if (IsBoss(c.Species)) return new(false, 0, 0, $"{Creatures.Get(c.Species).Name} ne veut rien de toi.");
         // Avant les pays : les montures du bestiaire s'apprivoisent aussi, même depuis une partie rejointe.
         if (held == TameGesture)
         {
