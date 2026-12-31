@@ -860,7 +860,7 @@ public sealed partial class Game : Node3D
     /// <summary>Test : un modèle de profil et de trois quarts face.</summary>
     public void ShowModel(Species species, Anim anim)
     {
-        var big = species == Species.Dragon ? 2.6f : 1;
+        var big = species == Species.Dragon ? 2.6f : Wildlife.IsBoss(species) ? 3f : 1;
         for (var i = 0; i < 2; i++)
         {
             var view = new CreatureView(species)
@@ -870,6 +870,36 @@ public sealed partial class Game : Node3D
             };
             _zoo.Add((view, anim));
             AddChild(view);
+        }
+    }
+
+    public void ShowPlate(int page, Anim anim)
+    {
+        // Seize espèces par planche, chacune ramenée à la taille de sa case (--planche=N).
+        var models = Creatures.Models.Skip(page * 16).Take(16).ToList();
+        for (var i = 0; i < models.Count; i++)
+        {
+            var points = models[i].Triangles.SelectMany(t => new[] { t.A, t.B, t.C }).ToList();
+            var low = points.Aggregate(System.Numerics.Vector3.Min);
+            var size = points.Aggregate(System.Numerics.Vector3.Max) - low;
+            var scale = Math.Min(2.3f / Math.Max(size.X, size.Z), 1.7f / size.Y);
+            // La taille se règle sur un parent : la créature règle elle-même la sienne.
+            var stand = new Node3D
+            {
+                Position = new Vector3((float)_body.X - 4.2f + i % 4 * 2.8f, (float)_body.Y + 4.2f - i / 4 * 1.95f, (float)_body.Z - 7),
+                Rotation = new Vector3(0, Mathf.Pi * 0.72f, 0),
+                Scale = Vector3.One * scale,
+            };
+            var view = new CreatureView(models[i].Species);
+            stand.AddChild(view);
+            _zoo.Add((view, anim));
+            AddChild(stand);
+            var name = new Label3D
+            {
+                Text = models[i].Name, FontSize = 26, PixelSize = 0.006f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true,
+                Position = stand.Position + new Vector3(0, -0.12f, 0.3f),
+            };
+            AddChild(name);
         }
     }
 
