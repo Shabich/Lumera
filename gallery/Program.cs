@@ -163,7 +163,7 @@ var catalogue = new Lazy<JsonElement>(() =>
     {
         id = v == 0 ? $"creature:{m.Species}" : $"creature:{m.Species}:{v}",
         // Deux rubriques : ceux qui attaquent en survie (les boss compris), et les autres.
-        kind = Wildlife.IsMonster(m.Species) || Wildlife.IsBoss(m.Species) || Creatures.IsLegend(m.Species) ? "Monstres" : "Créatures pacifiques",
+        kind = Wildlife.IsMonster(m.Species) || Wildlife.IsBossRank(m.Species) || Creatures.IsLegend(m.Species) ? "Monstres" : "Créatures pacifiques",
         name = Creatures.Variants(m.Species) == 1 ? m.Name
             : m.Species == Species.FeeDragon ? $"{m.Name} : {FairyPalette.All[v].Name}" : $"{m.Name} {v + 1}",
         role = m.Species == Species.FeeDragon ? $"{m.Role} {FairyPalette.All[v].Role}" : Creatures.Get(m.Species, v).Role, version = GameInfo.Version,

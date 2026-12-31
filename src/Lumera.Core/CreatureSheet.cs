@@ -113,6 +113,9 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
         if (Legendaries.Contains(s)) return "gardien, son combat viendra";
         if (Wildlife.Bosses.TryGetValue(s, out var guardian)) return guardian.Behaviour;
         if (s == Species.GolemMontagne) return "paisible, marche très lentement ; on grimpe sur son dos par la traîne de roches";
+        if (s == Species.Dragon)
+            return "boss : paisible tant qu'on le laisse ; défié, il souffle le feu de loin (trois boules sous le tiers de sa vie) ; " +
+                $"posé, offre {Items.Get(Items.Ecaille).Name} contre {Items.Get(Items.Ragout).Name}";
         var monster = Wildlife.Monsters.GetValueOrDefault(s);
         var back = Wildlife.Ripostes.GetValueOrDefault(s);
         var text = monster is not null ? "attaque " + Attack(monster)

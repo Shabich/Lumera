@@ -211,7 +211,7 @@ public sealed partial class AutoCapture : Node
                 if (_options.Plate >= 0)
                     _game.ShowPlate(_options.Plate, Enum.Parse<Lumera.Core.Anim>(_options.Zoo ?? "Repos"));
                 else if (_options.Model is { } model)
-                    _game.ShowModel(Enum.Parse<Lumera.Core.Species>(model), Enum.Parse<Lumera.Core.Anim>(_options.Zoo ?? "Repos"));
+                    _game.ShowModel(Enum.Parse<Lumera.Core.Species>(model), Enum.Parse<Lumera.Core.Anim>(_options.Zoo ?? "Repos"), _options.Angle, _options.Away > 5 ? _options.Away : 0);
                 else if (_options.Zoo is { } anim) _game.ShowZoo(Enum.Parse<Lumera.Core.Anim>(anim));
                 _game.TestBond = _options.Bond;
                 if (_options.Ride is { } ride) _game.TestCompanion(Enum.Parse<Lumera.Core.Species>(ride), true);

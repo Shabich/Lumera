@@ -156,11 +156,8 @@ public sealed partial class Wildlife
         var name = Creatures.Get(c.Species).Name;
         if (!CanBeStruck(c)) return new(false, 0, 0, $"{name} accompagne quelqu'un.");
         var armored = Monsters.TryGetValue(c.Species, out var menace) ? menace.Armored : Ripostes.TryGetValue(c.Species, out var back) && back.Armored;
-        // On compte en demi-coups : un outil vaut le double d'une main, une épée bien davantage.
-        var tool = held is >= Items.PiocheBois and <= Items.HachePierre;
-        var blade = Items.IsKnown(held) && Items.Get(held) is { Tool: ToolKind.Sword } sword ? sword.Tier : 0;
         var arm = Arms.Of(held);
-        var halves = arm?.Melee ?? (blade > 0 ? 4 + 2 * blade : tool ? 4 : armored ? 1 : 2);
+        var halves = Arms.Halves(held, armored);
         if (arm?.Kind == ArmKind.Dagger && by is { } from && Arms.Behind(c, from.X, from.Z)) halves *= 3;
         // Les autres touchés sont choisis avant que le recul ne déplace la cible.
         var others = arm is { Kind: ArmKind.Maul or ArmKind.Scythe } ? Around(c, arm, by) : [];
@@ -202,7 +199,7 @@ public sealed partial class Wildlife
         var dies = c.Wounds >= Health(c.Species) * 2;
         // Une légendaire vaincue ne disparaît pas, et rien ne la fait reculer.
         var legend = Creatures.IsLegend(c.Species);
-        Struck(c, by, dies && !legend, legend ? 0 : knock);
+        Struck(c, by, dies && !legend, legend || c.Species == Species.Dragon ? 0 : knock);
         // Les chasseurs de nuit, paisibles de jour, se défendent quand on les frappe.
         if (!dies && Monsters.TryGetValue(c.Species, out var menace) && menace.NightOnly) c.Anger = Grudge;
         if (!dies) return monster ? new(false, 0, 0, $"{name} encaisse le coup.") : Provoke(c);

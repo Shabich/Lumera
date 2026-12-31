@@ -123,3 +123,46 @@ public sealed class DragonTests
         Assert.Equal(271, dragon!.Y);
     }
 }
+
+public sealed class GrandDragonTests
+{
+    // La taille de ce qu'on voit, ailes déployées (au repos, la fée-dragon enroule sa queue).
+    private static System.Numerics.Vector3 Size(Species s)
+    {
+        var points = Creatures.Get(s).Triangles.Where(t => Creatures.Visible(s, t.Limb, Anim.Vol))
+            .SelectMany(t => new[] { t.A, t.B, t.C }).ToList();
+        return points.Aggregate(System.Numerics.Vector3.Max) - points.Aggregate(System.Numerics.Vector3.Min);
+    }
+
+    [Fact]
+    public void IlFaitEnvironQuatreFoisLaFeeDragon()
+    {
+        // Envergure et hauteur, dans le dessin.
+        Assert.InRange(Size(Species.Dragon).X / Size(Species.FeeDragon).X, 3.5f, 5);
+        Assert.InRange(Size(Species.Dragon).Y / Size(Species.FeeDragon).Y, 3.5f, 5.5f);
+    }
+
+    [Fact]
+    public void SesAilesOntUnBrasUnAvantBrasUnPoignetEtDesDoigts()
+    {
+        var model = Creatures.Get(Species.Dragon);
+        foreach (var limb in new[] { Limb.WingL, Limb.WingTipL, Limb.HandL, Limb.FingerAL, Limb.FingerBL, Limb.Jaw })
+            Assert.Contains(model.Triangles, t => t.Limb == limb);
+        Assert.Equal(Limb.WingTipL, Creatures.Parent(Limb.HandL));
+        // Repliée au sol, l'aile n'est pas celle qu'il déploie en vol.
+        Assert.NotEqual(Creatures.Pose(Species.Dragon, Limb.WingTipR, Anim.Repos, 0), Creatures.Pose(Species.Dragon, Limb.WingTipR, Anim.Vol, 0));
+    }
+
+    [Fact]
+    public void CEstUnBossQuiResteApprivoisableAuRagout()
+    {
+        Assert.True(Wildlife.IsBossRank(Species.Dragon));
+        Assert.False(Wildlife.IsBoss(Species.Dragon));
+        Assert.Equal(50, Lumera.Core.PlayerProfile.KillXp(Species.Dragon, false));
+        var dragon = new Wildlife(new Random(1)).Add(Species.Dragon, 0, 300, 0);
+        Assert.False(Wildlife.Fighting(dragon));
+        dragon.Vigor = 0.2f;
+        Assert.True(Wildlife.Fighting(dragon));
+        Assert.Equal(3, Wildlife.Fan(dragon));
+    }
+}

@@ -7,6 +7,7 @@ using Xunit;
 namespace Lumera.Tests;
 
 /// <summary>Un tir et une posture d'invité, vus de l'hôte et des deux côtés.</summary>
+[Collection("chronometre")]
 public sealed class ArmsNetTests
 {
     [Fact]

@@ -7,7 +7,7 @@ public sealed partial class Wildlife
     public static readonly IReadOnlyDictionary<Species, Menace> Ripostes = new Dictionary<Species, Menace>
     {
         // Les dragons et les grandes bêtes magiques.
-        [Species.Dragon] = Back(14, 4) with { Tactic = Tactic.Shoot, Venom = 3, Shot = 0xFF7830 },          // souffle de feu
+        [Species.Dragon] = Back(36, 4) with { Tactic = Tactic.Shoot, Venom = 3, Shot = 0xFF7830 },          // souffle de feu
         [Species.FeeDragon] = Back(9, 1.5) with { Tactic = Tactic.Shoot, Slow = 0.6, Shot = 0xD0F6FF },     // poussière qui éblouit, à sa couleur (voir ShotColor)
         [Species.Drake] = Back(1.8, 3) with { Tactic = Tactic.Leap },
         [Species.Basilic] = Back(8, 1) with { Tactic = Tactic.Shoot, Slow = 0, Shot = 0xFFD840 },           // regard qui fige
@@ -112,6 +112,8 @@ public sealed partial class Wildlife
         var towards = (float)Math.Atan2(-(prey.X - c.X), -(prey.Z - c.Z));
         var flat = Math.Sqrt((prey.X - c.X) * (prey.X - c.X) + (prey.Z - c.Z) * (prey.Z - c.Z));
         var close = flat <= menace.Reach - 0.2 && Math.Abs(prey.Y - c.Y) < (menace.Tactic == Tactic.Shoot ? 6 : 1.8);
+        // Le grand dragon reste en vol stationnaire un peu au-dessus de sa proie.
+        var above = c.Species == Species.Dragon ? 3 : 0.2;
         var pace = menace.Pace;
         var backwards = false;
         c.Yaw = towards;
@@ -163,7 +165,7 @@ public sealed partial class Wildlife
         var pulling = menace.Push < 0 && close;
         c.Anim = pulling ? Anim.Curieux : way == Motion.Fly ? Anim.Vol : pace > 1.5 ? Anim.Fuite : Anim.Marche;
         var step = Math.Min(flat, Creatures.Get(c.Species).Run * pace * dt) * (backwards ? -1 : 1);
-        Advance(world, c, way, -Math.Sin(towards) * step, -Math.Cos(towards) * step, Math.Clamp(prey.Y + 0.2 - c.Y, -3 * dt, 3 * dt));
+        Advance(world, c, way, -Math.Sin(towards) * step, -Math.Cos(towards) * step, Math.Clamp(prey.Y + above - c.Y, -3 * dt, 3 * dt));
     }
 
     /// <summary>Il contourne sa proie (en s'en approchant s'il est loin), et repart de l'autre côté s'il bute.</summary>
