@@ -491,5 +491,5 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Au corps à corps, les joueurs peuvent se blesser. Celui qui frappe décide qu'il a touché, la victime enlève sa vie
   (armure, pavois, répit). Voir `PVP.md`.
 - Essayé avec deux fenêtres du jeu sur ce Mac (les deux se blessent) ; pas joué à la main, ni entre deux ordinateurs.
-- Les flèches et les sorts ne touchent pas encore les joueurs.
+- Les tirs blessent aussi les joueurs (l'hôte fait voler les projectiles, la victime gère sa vie).
 - Nouveaux messages réseau : à publier sous un nouveau numéro de version.

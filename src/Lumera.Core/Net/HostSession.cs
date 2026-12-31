@@ -1286,8 +1286,22 @@ public sealed class HostSession : Session
         var target = targetId == _self.Id ? _self : guest?.Player;
         if (target is null || !Pvp.Plausible(held, target.X - from.X, target.Y - from.Y, target.Z - from.Z)) return;
         _blows[from.Id] = now;
-        if (guest is null) OnStruck(from.Id, held, from.X, from.Z);
-        else guest.Link.Send(Protocol.Build(Msg.Hit, w => { w.Write(from.Id); w.Write(held); w.Write(from.X); w.Write(from.Z); }));
+        Wound(new(targetId, from.Id, held, 0, from.X, from.Z));
+    }
+
+    /// <summary>Prévient la victime, chez elle : au contact, ou par un tir que l'hôte a vu toucher.</summary>
+    public void Wound(PlayerHit hit)
+    {
+        if (hit.Target == _self.Id) OnStruck(hit.By, hit.Weapon, hit.Halves, hit.FromX, hit.FromZ);
+        else
+            _guests.FirstOrDefault(g => g.Player?.Id == hit.Target)?.Link.Send(Protocol.Build(Msg.Hit, w =>
+            {
+                w.Write(hit.By);
+                w.Write(hit.Weapon);
+                w.Write(hit.Halves);
+                w.Write(hit.FromX);
+                w.Write(hit.FromZ);
+            }));
     }
 
     /// <summary>Ce qu'un tir a rapporté à un invité : objets, butin et message.</summary>

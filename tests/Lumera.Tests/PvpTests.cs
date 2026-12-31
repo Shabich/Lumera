@@ -18,6 +18,30 @@ public class PvpTests
         Assert.All(Arms.All, a => Assert.True(Pvp.Damage(a.Item, false, false) * 2 < Vitals.Max));
     }
 
+    [Theory]
+    [InlineData(Arms.Arc)]
+    [InlineData(Arms.PotBraise)]
+    [InlineData(Arms.Volant)]
+    public void UnTirToucheLAutreMaisPasSonTireur(int weapon)
+    {
+        var world = new World(5);
+        for (var cz = -1; cz <= 1; cz++)
+        for (var cx = -1; cx <= 1; cx++) world.GetOrCreate(new ChunkPos(cx, cz));
+        var life = new Wildlife(new Random(1));
+        var shooter = new Presence(0, 0.5, 250, 0.5, 0);
+        var other = new Presence(1, 0.5, 250, -3.5, 0);
+        Assert.True(life.Fire(shooter, weapon, new System.Numerics.Vector3(0, 0, -1), 1));
+        var hits = new List<PlayerHit>();
+        for (var i = 0; i < 100; i++)
+        {
+            life.StepShots(world, [shooter, other], 0.05);
+            hits.AddRange(life.TakeFriendHits());
+        }
+        var hit = Assert.Single(hits);
+        Assert.Equal((1, 0, weapon), (hit.Target, hit.By, hit.Weapon));
+        Assert.True(hit.Halves > 0 && Pvp.ShotDamage(hit.Halves, false) < Vitals.Max);
+    }
+
     [Fact]
     public void LeDosEstDerriere()
     {
@@ -49,8 +73,8 @@ public class PvpTests
         var taken = new List<(int By, int Held)>();
         var given = new List<(int By, int Held)>();
         var seen = new List<int>();
-        host.Struck += (by, held, _, _) => taken.Add((by, held));
-        guest.Struck += (by, held, _, _) => given.Add((by, held));
+        host.Struck += (by, held, _, _, _) => taken.Add((by, held));
+        guest.Struck += (by, held, _, _, _) => given.Add((by, held));
         guest.Swung += seen.Add;
         host.LocalMove(0, 200, 0, 0);
         guest.LocalMove(2, 200, 0, 0);

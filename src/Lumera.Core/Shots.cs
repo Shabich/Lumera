@@ -158,7 +158,20 @@ public sealed partial class Wildlife
             }
             (s.X, s.Y, s.Z) = (x, y, z);
             if (s.Damage <= 0) continue;
-            if (arm.Kind == ArmKind.Disc) { Cut(s, arm, players); continue; }
+            if (arm.Kind == ArmKind.Disc)
+            {
+                // Le volant passe à travers et continue.
+                if (Caught(s, players) is { } passed) Pierce(s, passed);
+                Cut(s, arm, players);
+                continue;
+            }
+            if (Caught(s, players) is { } friend)
+            {
+                if (arm.Kind == ArmKind.Pot) { Burst(s, arm, players, null); return false; }
+                Pierce(s, friend);
+                if (arm.Kind == ArmKind.Harpoon) { s.Returning = true; return true; }
+                return false;
+            }
             if (Touching(s) is not { } hit) continue;
             if (arm.Kind == ArmKind.Pot) { Burst(s, arm, players, hit); return false; }
             Wound(s, hit, s.Damage, arm.Kind == ArmKind.Blowpipe);
@@ -201,8 +214,43 @@ public sealed partial class Wildlife
         if (s.Touched.Count < 4 && Touching(s) is { } hit) Wound(s, hit, s.Damage, false);
     }
 
+    private readonly List<PlayerHit> _friendHits = [];
+
+    /// <summary>Les joueurs touchés par des tirs depuis le dernier appel : à chacun d'enlever sa vie.</summary>
+    public IReadOnlyList<PlayerHit> TakeFriendHits()
+    {
+        var taken = _friendHits.ToList();
+        _friendHits.Clear();
+        return taken;
+    }
+
+    /// <summary>Un autre joueur que le tireur sur la route du projectile, pas encore touché par lui.</summary>
+    private static Presence? Caught(Shot s, IReadOnlyList<Presence> players)
+    {
+        foreach (var p in players)
+            if (p.Id != s.Owner && !s.Touched.Contains(Mark(p)) && Math.Abs(s.X - p.X) < 0.45 && Math.Abs(s.Z - p.Z) < 0.45 &&
+                s.Y > p.Y - 0.15 && s.Y < p.Y + 1.95)
+                return p;
+        return null;
+    }
+
+    /// <summary>Les joueurs se notent avec des numéros négatifs, à part de ceux des créatures.</summary>
+    private static int Mark(Presence p) => -1 - p.Id;
+
+    private void Pierce(Shot s, Presence p)
+    {
+        s.Touched.Add(Mark(p));
+        // « D'où » : en arrière dans le sens du tir, pour le pavois et le recul.
+        var speed = Math.Max(1e-3, Math.Sqrt(s.VX * s.VX + s.VZ * s.VZ));
+        _friendHits.Add(new(p.Id, s.Owner, s.Weapon, s.Damage, p.X - s.VX / speed * 2, p.Z - s.VZ / speed * 2));
+    }
+
     private void Burst(Shot s, Arm arm, IReadOnlyList<Presence> players, Creature? direct)
     {
+        foreach (var p in players)
+            if (p.Id != s.Owner &&
+                (p.X - s.X) * (p.X - s.X) + (p.Y + 0.9 - s.Y) * (p.Y + 0.9 - s.Y) + (p.Z - s.Z) * (p.Z - s.Z) < Arms.PotRadius * Arms.PotRadius)
+                Pierce(s, p);
         var caught = _creatures.Where(c => CanBeStruck(c) && (c == direct || IsMonster(c.Species)) &&
             (c.X - s.X) * (c.X - s.X) + (c.Y + 0.8 - s.Y) * (c.Y + 0.8 - s.Y) + (c.Z - s.Z) * (c.Z - s.Z) < Arms.PotRadius * Arms.PotRadius ||
             c == direct).ToList();

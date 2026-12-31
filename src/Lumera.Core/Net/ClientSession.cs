@@ -401,9 +401,9 @@ public sealed class ClientSession : Session
                 Shots = flying;
                 break;
             case Msg.Hit:
-                int hitter = r.ReadInt32(), blade = r.ReadInt32();
+                int hitter = r.ReadInt32(), blade = r.ReadInt32(), halves = r.ReadInt32();
                 double fromX = r.ReadDouble(), fromZ = r.ReadDouble();
-                if (double.IsFinite(fromX + fromZ)) OnStruck(hitter, blade, fromX, fromZ);
+                if (double.IsFinite(fromX + fromZ) && halves is >= 0 and <= 100) OnStruck(hitter, blade, halves, fromX, fromZ);
                 break;
             case Msg.Swing:
                 OnSwung(r.ReadInt32());
