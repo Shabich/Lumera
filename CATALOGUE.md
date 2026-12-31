@@ -257,7 +257,7 @@ Dix Veilleurs (5 hommes, 5 femmes, au choix dans les Options), cinq Kitsa, trois
 ## Créature légendaire
 | Créature | Comportement | Récompense |
 |---|---|---|
-| Dragon carmin | tourne au-dessus des Pics de Brume, se pose sur un sommet | ragoût → écaille carmine → talisman de braise |
+| Dragon carmin | boss géant : tourne au-dessus des Pics de Brume, se pose sur un sommet | ragoût → écaille carmine → talisman de braise |
 
 ## Lacs Miroirs
 | Élément | Détail |

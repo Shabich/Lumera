@@ -362,7 +362,7 @@ public sealed class ClientSession : Session
                     if (!Enum.IsDefined((Species)species) || species == (int)Species.Veilleur || anim > (int)Anim.Travail ||
                         !float.IsFinite(cx + cy + cz + cyaw))
                         throw new InvalidDataException("Créature invalide.");
-                    var vigor = Wildlife.IsBoss((Species)species) ? r.ReadByte() / 255f : 1;
+                    var vigor = Wildlife.IsBossRank((Species)species) ? r.ReadByte() / 255f : 1;
                     var (wake, legend) = (0f, LegendState.Intact);
                     if (Creatures.IsLegend((Species)species))
                     {
@@ -399,6 +399,14 @@ public sealed class ClientSession : Session
                     flying.Add(new Shot { Id = sid, Weapon = launched, Owner = owner, X = sx, Y = sy, Z = sz, VX = vx, VY = vy, VZ = vz, Stuck = stuck });
                 }
                 Shots = flying;
+                break;
+            case Msg.Hit:
+                int hitter = r.ReadInt32(), blade = r.ReadInt32();
+                double fromX = r.ReadDouble(), fromZ = r.ReadDouble();
+                if (double.IsFinite(fromX + fromZ)) OnStruck(hitter, blade, fromX, fromZ);
+                break;
+            case Msg.Swing:
+                OnSwung(r.ReadInt32());
                 break;
             case Msg.Stance:
                 var who = r.ReadInt32();
@@ -533,6 +541,10 @@ public sealed class ClientSession : Session
 
     public override void ShareWaypoint(Waypoint point) =>
         _link.Send(Protocol.Build(Msg.Waypoint, w => WaypointBook.Write(w, point)));
+
+    public override void Strike(int targetId, int held) =>
+        _link.Send(Protocol.Build(Msg.Hit, w => { w.Write(targetId); w.Write(held); }));
+    public override void Swing() => _link.Send(Protocol.Build(Msg.Swing, w => w.Write(_id)));
 
     public override void ReportFaint() => _link.Send(Protocol.Build(Msg.Fainted));
 

@@ -194,7 +194,7 @@ public sealed class PlayerProfile
     /// <summary>Ce que vaut la défaite d'une créature. Les petits et les habitants paisibles ne valent rien.</summary>
     public static int KillXp(Species s, bool young)
     {
-        if (Wildlife.IsBoss(s)) return 50;
+        if (Wildlife.IsBossRank(s)) return 50;
         if (young || s is Species.Veilleur or Species.Kitsa or Species.Neli or Species.Orune or Species.Airan or Species.Martelin) return 0;
         return Wildlife.Monsters.ContainsKey(s)
             ? Math.Min(50, 4 + Wildlife.Health(s) / 2)
@@ -208,7 +208,7 @@ public sealed class PlayerProfile
         if (xp == 0) return;
         Gain(xp);
         if (_species.Add((int)species)) Reach("species", _species.Count);
-        if (Wildlife.IsBoss(species)) Add("boss", 1);
+        if (Wildlife.IsBossRank(species)) Add("boss", 1);
         if (!Wildlife.Monsters.ContainsKey(species)) return;
         Add("monster", 1);
         if (Wildlife.Health(species) >= 20) Add("giant", 1);

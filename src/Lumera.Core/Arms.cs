@@ -72,6 +72,16 @@ public static class Arms
     /// <summary>Le harpon et le volant reviennent d'eux-mêmes : un seul en vol à la fois.</summary>
     public static bool Returns(ArmKind kind) => kind is ArmKind.Harpoon or ArmKind.Disc;
 
+    /// <summary>
+    /// La force d'un coup au contact, en demi-coups : un outil vaut le double d'une main, une épée bien davantage.
+    /// </summary>
+    public static int Halves(int held, bool armored = false)
+    {
+        if (Of(held) is { } arm) return arm.Melee;
+        if (Lumera.Core.Items.IsKnown(held) && Lumera.Core.Items.Get(held) is { Tool: ToolKind.Sword, Tier: > 0 } sword) return 4 + 2 * sword.Tier;
+        return held is >= Lumera.Core.Items.PiocheBois and <= Lumera.Core.Items.HachePierre ? 4 : armored ? 1 : 2;
+    }
+
     /// <summary>Les dégâts d'un tir selon la puissance (0 à 1).</summary>
     public static int ShotDamage(Arm arm, double charge) =>
         (int)Math.Round(arm.ShotMin + (arm.ShotMax - arm.ShotMin) * Math.Clamp(charge, 0, 1));

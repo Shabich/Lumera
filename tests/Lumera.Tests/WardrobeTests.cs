@@ -6,6 +6,7 @@ using Xunit;
 namespace Lumera.Tests;
 
 /// <summary>Les parures portées : leur numéro, leur forme et leur passage entre amis.</summary>
+[Collection("chronometre")]
 public sealed class WardrobeTests
 {
     [Fact]

@@ -201,8 +201,10 @@ public sealed partial class Wildlife
         var bottom = Math.Clamp(body.Min(p => p.Y) - 0.6f, -1, 0);
         // La tortue-montagne est si grande qu'on la vise jusqu'au bord de sa carapace.
         var colossus = Colossi.Tramples(key) || Creatures.IsLegend(key);
-        var top = Math.Clamp(all.Max(t => Math.Max(t.A.Y, Math.Max(t.B.Y, t.C.Y))), 0.8f, colossus ? 7.5f : 5);
-        return (Math.Clamp(half, 0.45f, colossus ? WidestColossus : 3), bottom, top);
+        // Le grand dragon : on le vise des pattes jusqu'au haut du dos, et au cou.
+        var great = key == Species.Dragon;
+        var top = Math.Clamp(all.Max(t => Math.Max(t.A.Y, Math.Max(t.B.Y, t.C.Y))), 0.8f, great ? 17 : colossus ? 7.5f : 5);
+        return (Math.Clamp(half, 0.45f, great ? 5.5f : colossus ? WidestColossus : 3), great ? 0 : bottom, top);
     });
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<Species, (float Half, float Bottom, float Top)> Hitboxes = new();
