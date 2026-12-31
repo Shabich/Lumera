@@ -11,6 +11,11 @@ public sealed partial class TerrainGenerator
 
     private bool HasDecor => Relief >= DecorRelief;
 
+    /// <summary>Version 6 : le grand cercle chantant et les fleurs géantes lisibles vues du ciel.</summary>
+    public const int FinishRelief = 6;
+
+    private bool HasFinish => Relief >= FinishRelief;
+
     private enum Land { Prairie, Jungle, Canyon, Brume }
 
     /// <summary>Les hauteurs du chunk et de deux colonnes tout autour.</summary>

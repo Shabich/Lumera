@@ -201,6 +201,21 @@ public class MeshTests
     }
 
     [Fact]
+    public void UneMarcheDUnPreNeMontrePasDeTerre()
+    {
+        int DirtSides(int drop)
+        {
+            var s = new SectionSnapshot();
+            s[8, 8, 8] = Block.Herbe;
+            s[9, 8 - drop, 8] = Block.Herbe;
+            return Mesher.Build(s).Solid.Layers.Count(l => l == (int)Blocks.Get(Block.Herbe).Side);
+        }
+
+        // Une marche d'un bloc : le côté tourné vers elle passe à l'herbe (quatre sommets de moins en terre).
+        Assert.Equal(DirtSides(2) - 4, DirtSides(1));
+    }
+
+    [Fact]
     public void LesTexturesSontCompletes()
     {
         foreach (var tile in Enum.GetValues<Tile>())

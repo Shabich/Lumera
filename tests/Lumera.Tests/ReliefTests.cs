@@ -45,7 +45,7 @@ public class ReliefTests
         var root = Path.Combine(Path.GetTempPath(), "lumera-relief-" + Guid.NewGuid().ToString("N"));
         try
         {
-            Assert.Equal(TerrainGenerator.DecorRelief, new World(1, WorldStorage.OpenOrCreate(Path.Combine(root, "neuf"), 1)).Generator.Relief);
+            Assert.Equal(TerrainGenerator.FinishRelief, new World(1, WorldStorage.OpenOrCreate(Path.Combine(root, "neuf"), 1)).Generator.Relief);
             var old = Path.Combine(root, "ancien");
             Directory.CreateDirectory(old);
             File.WriteAllText(Path.Combine(old, "world.json"), """{"Format":2,"Seed":1,"GameVersion":"0.30.0","Id":"0123456789abcdef0123456789abcdef","Name":""}""");
