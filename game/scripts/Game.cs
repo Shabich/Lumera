@@ -856,7 +856,7 @@ public sealed partial class Game : Node3D
     /// <summary>Test : un modèle de profil et de trois quarts face.</summary>
     public void ShowModel(Species species, Anim anim)
     {
-        var big = species == Species.Dragon ? 2.6f : 1;
+        var big = species == Species.Dragon ? 2.6f : species == Species.TortueMontagne ? 5.5f : 1;
         for (var i = 0; i < 2; i++)
         {
             var view = new CreatureView(species)
@@ -1713,7 +1713,7 @@ public sealed partial class Game : Node3D
         _materials.Set("brume_debut", begin);
         _materials.Set("brume_fin", end);
         // Les géants se découpent bien au-delà du monde affiché.
-        CreatureView.Haze(sky, far * 0.6f, Math.Max(420, far * 3));
+        CreatureView.Haze(sky, far * 0.6f, Math.Max(320, far * 2.2f));
         // En qualité basse, seuls les nuages peints du ciel restent.
         _clouds.Update(GetProcessDeltaTime(), _camera.GlobalPosition, day, _rain, sky,
             buried > 0.5f || HeadInWater || !_materials.Fine, !Paused);

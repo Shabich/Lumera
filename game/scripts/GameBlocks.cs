@@ -249,6 +249,14 @@ public sealed partial class Game
         (_body.Y, _body.Flying) = (golem.Y + height - PlayerBody.EyeHeight, true);
         _yaw = (float)Math.Atan2(_body.X - golem.X, _body.Z - golem.Z);
         _pitch = (float)Math.Atan2(golem.Y + 27 - (golem.Y + height), distance);
+        // --haut négatif : debout sur sa terrasse, le regard vers l'escalier. S'il ne nous portait pas, on tomberait.
+        if (height < 0)
+        {
+            double c = Math.Cos(golem.Yaw), s = Math.Sin(golem.Yaw);
+            (_body.X, _body.Y, _body.Z, _body.Flying) = (golem.X - 12 * s, golem.Y + 47, golem.Z - 12 * c, false);
+            (_yaw, _pitch) = (golem.Yaw + Mathf.Pi, -0.35f);
+            Paused = false;
+        }
         // Devant son poing droit, puis au milieu de l'escalier.
         foreach (var (x, y, z) in new[] { (15.0, 0.0, -44.0), (0.0, (double)GiantScaleStep, 40.0) })
         {
