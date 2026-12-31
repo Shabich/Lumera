@@ -86,7 +86,8 @@ public sealed partial class Game : Node3D
         _clouds = new Clouds(world.Generator);
         _hands = new Hands(materials);
         _wildlife = new Wildlife(new Random(),
-            new Livestock(world.Storage is { } s ? System.IO.Path.Combine(s.Folder, "animals.json") : null));
+            new Livestock(world.Storage is { } s ? System.IO.Path.Combine(s.Folder, "animals.json") : null),
+            graves: new Graves(world.Storage is { } w ? System.IO.Path.Combine(w.Folder, "graves.json") : null));
     }
 
     public override void _Ready()

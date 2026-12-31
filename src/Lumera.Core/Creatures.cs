@@ -493,8 +493,9 @@ public readonly record struct Presence(int Id, double X, double Y, double Z, int
 /// Les animaux sauvages autour des joueurs. Ils apparaissent et disparaissent avec la distance ;
 /// ils ne sont pas enregistrés. En partie à plusieurs, seul l'hôte les fait vivre.
 /// </summary>
-public sealed partial class Wildlife(Random random, Livestock? livestock = null, Func<long>? clock = null)
+public sealed partial class Wildlife(Random random, Livestock? livestock = null, Func<long>? clock = null, Graves? graves = null)
 {
+    private readonly Graves _graves = graves ?? new Graves();
     public const int PerPlayer = 7;
     /// <summary>Geste du basilic monté.</summary>
     public const int PetrifyGesture = -2;
@@ -600,6 +601,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             // Sous la montagne des Martelins, pas de bêtes sauvages : la cité est habitée.
             var inCity = world.Generator.DwarfCityAt(p.X, p.Y, p.Z) is not null;
             if (options.Creatures == Amount.Aucun) continue;
+            var born = _nextId;
             SummonBosses(world, p);
             SummonLegends(world, p);
             SummonGolem(world, p);
@@ -622,6 +624,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (!inCity && _creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet && !IsBoss(c.Species) && !Homes.ContainsKey(c.Species) &&
                 Distance2(c, p) < 56 * 56) < options.Crowd(PerPlayer))
                 Spawn(world, p);
+            // Là où on a chassé il y a peu, la même bête ne repousse pas.
+            _creatures.RemoveAll(c => c.Id >= born && IsWildGame(c) && _graves.Resting(c.Species, c.AnchorX, c.AnchorZ, _clock()));
         }
     }
 

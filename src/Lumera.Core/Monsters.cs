@@ -146,9 +146,11 @@ public sealed partial class Wildlife
 
     /// <summary>Un habitant vaincu ne revient qu'après un long moment (rien n'est enregistré).</summary>
     public const long ReturnMs = 30 * 60_000;
-    private readonly Dictionary<(Ship? Ship, Nest Nest), long> _mourned = [];
+    private static string BossName(Species s) => $"boss {s}";
+    private static string NestName(Ship? ship, Nest nest) => $"nid {ship?.X},{ship?.Z} {nest.X},{nest.Y},{nest.Z}";
+    private static string ShipName(Ship ship) => $"navire {ship.X},{ship.Z}";
 
-    private bool Mourned(Ship? ship, Nest nest) => _mourned.TryGetValue((ship, nest), out var since) && _clock() - since < ReturnMs;
+    private bool Mourned(Ship? ship, Nest nest) => _graves.Since(NestName(ship, nest)) is { } since && _clock() - since < ReturnMs;
 
     private Interaction Fight(Creature c, int blow, Presence? by)
     {
@@ -206,17 +208,24 @@ public sealed partial class Wildlife
         return Slay(c, name, looting);
     }
 
+    /// <summary>Née au hasard dans la nature : ni élevée, ni habitante, ni gardienne, ni ombre de la nuit.</summary>
+    private static bool IsWildGame(Creature c) =>
+        c.FarmId is null && c.Home is null && c.Post is null && c.Aboard is null && !IsBoss(c.Species) && !IsShadow(c.Species) &&
+        !IsPirate(c.Species) && !Creatures.IsLegend(c.Species) && c.Species is not (Species.GolemMontagne or Species.Martelin);
+
     private Interaction Slay(Creature c, string name, int looting)
     {
         if (Creatures.IsLegend(c.Species)) return Fall(c, looting);
         _creatures.Remove(c);
-        if (IsBoss(c.Species)) _slain[c.Species] = _clock();
+        if (IsBoss(c.Species)) _graves.Bury(BossName(c.Species), _clock());
         // Une bête d'élevage ne revient pas.
         if (c.FarmId is { } id) Farm.Bury(id, _clock());
-        if (c.Home is { } nest && !IsPirate(c.Species)) _mourned[(c.Aboard, nest)] = _clock();
+        if (c.Home is { } nest && !IsPirate(c.Species)) _graves.Bury(NestName(c.Aboard, nest), _clock());
+        // Une bête sauvage laisse sa place vide un moment (les ombres, elles, reviennent chaque nuit).
+        if (IsWildGame(c)) _graves.Hunt(c.Species, c.AnchorX, c.AnchorZ, _clock());
         // Le dernier écumeur tombé, le navire reste libre.
         if (c.Aboard is { } ship && IsPirate(c.Species) && !_creatures.Any(o => IsPirate(o.Species) && o.Aboard == ship))
-            _fallen.Add(ship);
+            _graves.Bury(ShipName(ship), _clock());
         var loot = Roll(c.Species, random, looting);
         var named = loot.Length == 0 ? "Rien à ramasser."
             : "Butin : " + string.Join(", ", loot.Select(l => $"{l.Count} × {Items.Get(l.Item).Name}")) + ".";

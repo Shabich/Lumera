@@ -493,3 +493,9 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Essayé avec deux fenêtres du jeu sur ce Mac (les deux se blessent) ; pas joué à la main, ni entre deux ordinateurs.
 - Les tirs blessent aussi les joueurs (l'hôte fait voler les projectiles, la victime gère sa vie).
 - Nouveaux messages réseau : à publier sous un nouveau numéro de version.
+
+## 31/12 — ceux qui sont tombés le restent un moment (issue 38)
+
+- `graves.json`, dans le dossier du monde : boss et habitants (30 min), bêtes sauvages (20 min, même espèce à moins de 64 blocs), navires repris à leurs écumeurs (pour de bon). Avant, relancer le jeu faisait tout revenir.
+- Les ombres de la nuit reviennent comme avant.
+- Reste hors de ce lot : les bêtes vivantes ne sont pas enregistrées (elles renaissent au hasard).
