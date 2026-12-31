@@ -122,7 +122,10 @@ public sealed partial class TerrainGenerator
         {
             case HavenKind.Cenote: Cenote(chunk, ox, oz, p); break;
             case HavenKind.GrandeArche: SkyArch(chunk, ox, oz, p); break;
-            default: SingingRing(chunk, ox, oz, p); break;
+            default:
+                if (HasFinish) GreatRing(chunk, ox, oz, p);
+                else SingingRing(chunk, ox, oz, p);
+                break;
         }
     }
 

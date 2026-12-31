@@ -180,6 +180,9 @@ public static partial class Mesher
                 // L'eau ne fait pas de paroi autour de ce qui vit dedans.
                 if (block == Block.Eau && Blocks.IsWater(neighbor)) continue;
                 var tile = (int)(f == 0 ? info.Top : f == 1 ? info.Bottom : info.SideTile(f));
+                // Une marche d'un seul bloc dans un pré : le côté est tout en herbe, sinon les pentes douces sont
+                // rayées de terre. Les talus plus hauts et les trous gardent leur terre.
+                if (f >= 2 && IsSod(block) && IsSod(s[x + (int)face.Normal.X, y - 1, z + (int)face.Normal.Z])) tile = (int)info.Top;
                 Quad(info.Shape == Shape.Liquid ? liquid : solid, s, at, x, y, z, face, tile,
                     occlude: info.Shape != Shape.Liquid);
             }
@@ -187,6 +190,8 @@ public static partial class Mesher
         }
         return (solid, liquid);
     }
+
+    private static bool IsSod(Block block) => block is Block.Herbe or Block.Mousse or Block.HerbeBrume;
 
     public static bool IsFoliage(Block block) => block is Block.Feuillage or Block.FeuillageClair or Block.FeuillageDore
         or Block.FeuillageRose or Block.FeuillageVoute or Block.AiguillesPin;

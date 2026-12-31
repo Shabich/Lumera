@@ -4,10 +4,10 @@ using Xunit.Abstractions;
 
 namespace Lumera.Tests;
 
-/// <summary>Le décor des mondes récents (relief 5) : falaises, eaux, îles et lieux rares.</summary>
+/// <summary>Le décor des mondes récents (relief 6) : falaises, eaux, îles et lieux rares.</summary>
 public sealed class DecorTests(ITestOutputHelper output)
 {
-    private static TerrainGenerator New(long seed = 1) => new(seed, TerrainGenerator.DecorRelief, new WorldOptions());
+    private static TerrainGenerator New(long seed = 1) => new(seed, TerrainGenerator.FinishRelief, new WorldOptions());
 
     [Fact]
     public void LeMemeMondeSeRegenereAlIdentiqueEnParallele()
@@ -46,6 +46,8 @@ public sealed class DecorTests(ITestOutputHelper output)
             for (var s = 0; s < WorldConst.SectionCount; s++) echoes += chunk.Section(s).Echoes().Count();
         }
         Assert.InRange(echoes, 18, 30);
+        // Le grand cercle : toujours neuf bourgeons, et de la couleur que les mondes d'avant n'avaient pas.
+        output.WriteLine($"echos {echoes}");
     }
 
     [Fact]
@@ -77,5 +79,26 @@ public sealed class DecorTests(ITestOutputHelper output)
         var (before, after) = (Count(new TerrainGenerator(1, 4, new WorldOptions())), Count(New()));
         output.WriteLine($"{before} -> {after}");
         Assert.True(after.Item1 >= before.Item1 * 0.8 && after.Item2 >= before.Item2 * 0.8, $"{before} -> {after}");
+    }
+
+    [Fact]
+    public void LeGrandCercleEtLesFleursNeChangentPasLesMondesDAvant()
+    {
+        var old = new TerrainGenerator(1, TerrainGenerator.DecorRelief, new WorldOptions());
+        var recent = New();
+        var ring = (from x in Enumerable.Range(-6, 12) from z in Enumerable.Range(-6, 12)
+                    let h = recent.HavenIn(x, z) where h is { Kind: HavenKind.CercleChantant } select h.Value).First();
+        var centre = new ChunkPos(ring.X >> 4, ring.Z >> 4);
+        int Height(TerrainGenerator g)
+        {
+            var chunk = g.Generate(centre);
+            var top = 0;
+            for (var y = ring.Ground + 1; y < ring.Ground + 20; y++)
+                if (chunk.Get(ring.X & 15, y, ring.Z & 15) != Block.Air) top = y - ring.Ground;
+            return top;
+        }
+        // Avant : une pierre de deux blocs et sa lueur au centre ; maintenant : une aiguille de dix.
+        Assert.True(Height(recent) >= 10);
+        Assert.True(Height(old) < 10);
     }
 }
