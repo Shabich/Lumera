@@ -13,6 +13,7 @@ uniform float couche_algue = 1000.0;
 uniform float mouvement = 1.0;
 uniform vec3 soleil = vec3(0.4, 0.85, 0.35);
 uniform float effets = 1.0;
+uniform float sous_eau = 0.0;   // 1 quand la tête est sous la surface
 #include "res://shaders/talisman.gdshaderinc"
 #ifdef OMBRES
 uniform float force_ombre = 1.0;   // faiblit quand le soleil est bas ou sous la pluie
@@ -101,6 +102,18 @@ void fragment() {
 	float passage = smoothstep(0.52, 0.72, bruit(p) * 0.65 + bruit(p * 2.3) * 0.35);
 	float nuage = 1.0 - 0.22 * passage * dehors * max(normale_monde.y, 0.25);
 	couleur *= nuage;
+	// Sous l'eau, les vagues dessinent des filets de lumière qui glissent sur les fonds.
+	if (sous_eau > 0.5) {
+		vec2 q = position_monde.xz + position_monde.y * 0.35;
+		float t = TIME * mouvement;
+		float a = sin(q.x * 2.1 + t * 1.3 + sin(q.y * 2.7 - t * 0.9) * 1.4);
+		float b = sin(q.y * 2.3 - t * 1.1 + sin(q.x * 3.1 + t * 0.7) * 1.4);
+		float c2 = sin((q.x + q.y) * 1.6 + t * 0.8 + sin((q.x - q.y) * 2.2) * 1.2);
+		float filet = pow(1.0 - min(abs(a + b + c2) * 0.55, 1.0), 4.0);
+		// Plus faibles en profondeur (la surface est au niveau 192), nuls la nuit et sur les dessous.
+		float fort = exp(-max(192.0 - position_monde.y, 0.0) * 0.025) * (1.0 - nuit) * effets * max(normale_monde.y, 0.2);
+		couleur += c.rgb * vec3(0.55, 0.9, 1.0) * filet * fort * 0.8;
+	}
 	// Ce qui luit se voit la nuit, et toujours dans les grottes.
 	couleur += texture(lueur, vec3(uv, couche)).rgb * max(nuit, 1.0 - ciel);
 	float voile = smoothstep(brume_debut, brume_fin, length(VERTEX));
