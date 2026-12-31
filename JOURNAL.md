@@ -485,6 +485,9 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Vu en photo et couvert par les tests. Pas joué à la main : monter au clavier sur les géants, rouler en chariot,
   marchander à la souris. La monte et la capture des légendaires n'ont jamais été essayées à deux vrais joueurs.
 - À faire avant la prochaine version publiée : monter le numéro de version (nouveaux messages réseau, nouveaux blocs).
+- Grand dragon : parmi les têtes proposées, le joueur a choisi « l'ancienne aux yeux d'avant » (longs bois, barbillons,
+  crinière de flammes) ; c'est maintenant la seule. Vu en photo, pas encore combattu à la main.
+
 - Version 0.46.0 : les géants et les Martelins (main après les demandes 29 et 35 ; 2180 tests, 260 essais en jeu).
 
 ## 31/12 : se taper entre joueurs (branche `jour31/pvp`)
