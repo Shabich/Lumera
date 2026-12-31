@@ -133,6 +133,22 @@ public sealed class SpeciesTests
         Assert.NotNull(Wildlife.Shooting(beast));
         var muzzle = Wildlife.Muzzle(beast);
         var (half, _, top) = Wildlife.Hitbox(species);
+        // Le grand dragon a la tête loin devant sa boîte de visée : le tir sort de son mufle.
+        if (species == Species.Dragon)
+        {
+            var model = Creatures.Get(species);
+            var snout = new System.Numerics.Vector3(0, 22, -20);
+            for (Limb? l = Limb.Skull; l is { } limb; l = Creatures.Parent(limb))
+            {
+                var pose = Creatures.Pose(species, limb, Anim.Riposte, 0);
+                var turn = System.Numerics.Quaternion.CreateFromYawPitchRoll(pose.Yaw, pose.Pitch, pose.Roll);
+                snout = System.Numerics.Vector3.Transform(snout - model.Pivots[limb], turn) + model.Pivots[limb];
+            }
+            var from = new System.Numerics.Vector3((float)muzzle.X, (float)(muzzle.Y - beast.Y), (float)muzzle.Z);
+            var turned = System.Numerics.Vector3.Transform(snout, System.Numerics.Quaternion.CreateFromYawPitchRoll(beast.Yaw, 0, 0));
+            Assert.InRange(System.Numerics.Vector3.Distance(from, turned), 0, 3);
+            return;
+        }
         Assert.InRange(muzzle.Y - beast.Y, 0.3, top);
         Assert.InRange(Math.Sqrt(muzzle.X * muzzle.X + muzzle.Z * muzzle.Z), 0, half + 0.01);
     }

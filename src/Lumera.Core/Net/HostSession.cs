@@ -1338,7 +1338,7 @@ public sealed class HostSession : Session
                     w.Write(c.Yaw);
                     w.Write((byte)c.Anim);
                     w.Write(c.Young);
-                    if (Wildlife.IsBoss(c.Species)) w.Write((byte)Math.Round(c.Vigor * 255));
+                    if (Wildlife.IsBossRank(c.Species)) w.Write((byte)Math.Round(c.Vigor * 255));
                     if (Creatures.IsLegend(c.Species))
                     {
                         w.Write((byte)Math.Round(c.Wake * 255));

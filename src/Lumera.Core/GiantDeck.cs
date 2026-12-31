@@ -80,7 +80,7 @@ public sealed class GiantDeck
     private double TimeOf(Creature w) => Time?.Invoke(w) ?? 0;
 
     /// <summary>Ceux sur qui l'on peut marcher.</summary>
-    public static bool Walkable(Species s) => s is Species.Baleine or Species.TortueMontagne or Species.GolemMontagne || Creatures.IsLegend(s);
+    public static bool Walkable(Species s) => s is Species.Baleine or Species.TortueMontagne or Species.GolemMontagne or Species.Dragon || Creatures.IsLegend(s);
 
     /// <summary>La baleine vole toujours ; les autres suivent leur geste du moment.</summary>
     private static Anim AnimOf(Species s, Anim anim) => s == Species.Baleine ? Anim.Vol : anim;

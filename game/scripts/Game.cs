@@ -773,7 +773,7 @@ public sealed partial class Game : Node3D
     /// <summary>La barre de vie du boss qu'on combat, s'il y en a un à portée.</summary>
     private void ShowBossBar(IEnumerable<Creature> all)
     {
-        var boss = all.FirstOrDefault(c => Wildlife.Fighting(c) && Flat(c, _body.X, _body.Z) < 40 * 40 && Math.Abs(c.Y - _body.Y) < 50);
+        var boss = all.FirstOrDefault(c => Wildlife.Fighting(c) && Flat(c, _body.X, _body.Z) < (c.Species == Species.Dragon ? 80 * 80 : 40 * 40) && Math.Abs(c.Y - _body.Y) < 50);
         if (boss is null) _hud.SetBoss(null, 0, 0);
         else _hud.SetBoss(Creatures.Get(boss.Species).Name, boss.Vigor, Wildlife.BossPhase(boss.Vigor));
     }
@@ -784,7 +784,7 @@ public sealed partial class Game : Node3D
         if (creatureId == -1 && held == Items.Flute) return new(false, 0, 0, _wildlife.Call(player.X, player.Y, player.Z));
         var c = _wildlife.All.FirstOrDefault(c => c.Id == creatureId);
         // Un peu large : la baleine est grande, et l'invité la voit avec un léger retard.
-        var reach = held == Wildlife.TameGesture ? 80 : c is not null && Creatures.IsLegend(c.Species) ? 20 : 11;
+        var reach = held == Wildlife.TameGesture ? 80 : c is not null && Creatures.IsLegend(c.Species) ? 20 : c?.Species == Species.Dragon ? 18 : 11;
         if (c is null || Math.Abs(c.X - player.X) > reach || Math.Abs(c.Z - player.Z) > reach) return new(false, 0, 0, "Elle s'est éloignée.", Refund: true);
         return _wildlife.Interact(creatureId, held, new(player.Id, player.X, player.Y, player.Z, held, player.Yaw));
     }
@@ -876,9 +876,14 @@ public sealed partial class Game : Node3D
 
     /// <summary>Test : aligne chaque modèle devant le joueur, deux fois, dans la même animation.</summary>
     /// <summary>Test : un modèle de profil et de trois quarts face.</summary>
-    public void ShowModel(Species species, Anim anim)
+    public void ShowModel(Species species, Anim anim, float angle = 0, double away = 0)
     {
-        var big = Creatures.IsLegend(species) ? 7f : species == Species.Dragon ? 2.6f : species == Species.TortueMontagne ? 5.5f : Wildlife.IsBoss(species) ? 3f : 1;
+        if (species == Species.Dragon)
+        {
+            ShowGreat(anim, angle, (float)(away > 0 ? away : 60));
+            return;
+        }
+        var big = Creatures.IsLegend(species) ? 7f : species == Species.TortueMontagne ? 5.5f : Wildlife.IsBoss(species) ? 3f : 1;
         for (var i = 0; i < 2; i++)
         {
             var view = new CreatureView(species)
@@ -887,6 +892,25 @@ public sealed partial class Game : Node3D
                 Rotation = new Vector3(0, i == 0 ? Mathf.Pi / 2 : Mathf.Pi * 0.8f, 0),
             };
             _zoo.Add((view, anim));
+            AddChild(view);
+        }
+    }
+
+    /// <summary>
+    /// Test : le grand dragon à « away » blocs, tourné de « angle » degrés (0 : de face), avec à côté
+    /// une fée-dragon et un veilleur pour l'échelle.
+    /// </summary>
+    private void ShowGreat(Anim anim, float angle, float away)
+    {
+        var at = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z - away);
+        var turn = Mathf.Pi + Mathf.DegToRad(angle);
+        // En vol, plus haut : on voit les voiles par en dessous.
+        var height = anim == Anim.Vol ? away * 0.3f : 0;
+        foreach (var (species, side, near, motion) in (ReadOnlySpan<(Species, float, float, Anim)>)
+                 [(Species.Dragon, 0, 0, anim), (Species.FeeDragon, -17, 14, anim == Anim.Vol ? Anim.Vol : Anim.Repos), (Species.Veilleur, -10, 17, Anim.Repos)])
+        {
+            var view = new CreatureView(species) { Position = at + new Vector3(side, species == Species.Veilleur ? 0 : height, near), Rotation = new Vector3(0, turn, 0) };
+            _zoo.Add((view, motion));
             AddChild(view);
         }
     }
