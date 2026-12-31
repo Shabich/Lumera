@@ -876,8 +876,13 @@ public sealed partial class Game : Node3D
 
     /// <summary>Test : aligne chaque modèle devant le joueur, deux fois, dans la même animation.</summary>
     /// <summary>Test : un modèle de profil et de trois quarts face.</summary>
-    public void ShowModel(Species species, Anim anim, float angle = 0, double away = 0)
+    public void ShowModel(Species species, Anim anim, float angle = 0, double away = 0, bool portrait = false)
     {
+        if (species == Species.Dragon && portrait)
+        {
+            ShowDragonHead(anim, angle, (float)(away > 0 ? away : 16));
+            return;
+        }
         if (species == Species.Dragon)
         {
             ShowGreat(anim, angle, (float)(away > 0 ? away : 60));
@@ -913,6 +918,20 @@ public sealed partial class Game : Node3D
             _zoo.Add((view, motion));
             AddChild(view);
         }
+    }
+
+    /// <summary>Test : la tête du grand dragon à « away » blocs devant les yeux, tournée de « angle » degrés.</summary>
+    private void ShowDragonHead(Anim anim, float angle, float away)
+    {
+        var turn = Mathf.Pi + Mathf.DegToRad(angle);
+        // Le milieu de la tête dans le dessin du modèle (le museau vers -Z).
+        var head = new Vector3(0, 23.6f, -15.5f).Rotated(Vector3.Up, turn);
+        var eye = new Vector3((float)_body.X, (float)_body.Y + 1.6f, (float)_body.Z);
+        var view = new CreatureView(Species.Dragon) { Position = eye + new Vector3(0, 0, -away) - head, Rotation = new Vector3(0, turn, 0) };
+        AddChild(view);
+        // Immobile, à un instant où le cou est bien droit, la gueule entrouverte pour voir les dents.
+        view.Animate(anim, 0.334);
+        view.OpenJaw(0.32f);
     }
 
     public void ShowPlate(int page, Anim anim)

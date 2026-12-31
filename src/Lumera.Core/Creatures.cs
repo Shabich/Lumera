@@ -73,6 +73,8 @@ public static partial class Creatures
 
     public static CreatureModel Get(Species s, int variant)
     {
+        // Une autre tête du grand dragon à l'essai (voir DragonHead).
+        if (s == Species.Dragon && DragonHead != 0) return Heads.GetOrAdd(DragonHead, GreatDragon);
         // Un Veilleur composé par un joueur a son propre numéro, hors de la liste des modèles.
         var v = s == Species.Veilleur && Skin.From(variant) is not null ? variant : Math.Abs(variant % Variants(s));
         if (v == 0) return Get(s);

@@ -247,6 +247,12 @@ public sealed partial class CreatureView : Node3D
         };
     }
 
+    /// <summary>Test (portrait) : ouvre la mâchoire de cet angle.</summary>
+    public void OpenJaw(float angle)
+    {
+        if (_limbs.TryGetValue(Limb.Jaw, out var jaw)) jaw.Rotation = new Vector3(-angle, 0, 0);
+    }
+
     public void Animate(Anim anim, double delta, bool young = false)
     {
         if (_struck < 1)
