@@ -129,6 +129,42 @@ public sealed partial class CreatureView : Node3D
         Tint(Red);
     }
 
+    private (int Level, Species Mount) _bond;
+    private readonly List<MeshInstance3D> _marks = [];
+    private static readonly Dictionary<(Species, int, int, int, Species), List<(Limb, ArrayMesh)>> Marks = [];
+
+    /// <summary>
+    /// Les motifs du lien, au cran donné (0 : aucun). Pour un veilleur, mount est la bête à laquelle il est lié.
+    /// </summary>
+    public void SetBond(int level, Species mount)
+    {
+        if (_bond == (level, mount)) return;
+        _bond = (level, mount);
+        foreach (var old in _marks) old.QueueFree();
+        _marks.Clear();
+        if (level <= 0) return;
+        foreach (var (limb, mesh) in BondMeshes(level, mount))
+        {
+            if (!_limbs.TryGetValue(limb, out var node)) continue;
+            var part = new MeshInstance3D { Mesh = mesh, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            node.AddChild(part);
+            _marks.Add(part);
+        }
+    }
+
+    // Calculés une fois par bête et par cran.
+    private List<(Limb, ArrayMesh)> BondMeshes(int level, Species mount)
+    {
+        var key = (_model.Species, _variant, _worn, level, mount);
+        if (Marks.TryGetValue(key, out var known)) return known;
+        var quads = _model.Species == Species.Veilleur ? BondMarks.OnRider(_model, mount, level) : BondMarks.OnMount(_model, level);
+        return Marks[key] = quads.GroupBy(q => q.Limb).Select(g =>
+        {
+            var pivot = Vec(_model.Pivots[g.Key]);
+            return (g.Key, BondGlow.Mesh(g.Select(q => (Vec(q.A) - pivot, Vec(q.B) - pivot, Vec(q.C) - pivot, Vec(q.D) - pivot, q.Color)).ToList())!);
+        }).ToList();
+    }
+
     /// <summary>En pleine lumière, même la nuit : pour le portrait dans les menus.</summary>
     public void FullLight()
     {

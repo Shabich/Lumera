@@ -1672,6 +1672,7 @@ public sealed partial class Game : Node3D
         var glow = new Vector4((float)_body.X, (float)_body.Y + 1.2f, (float)_body.Z, _vitals.Gear.LightRadius);
         _materials.Set("talisman", glow);
         CreatureView.Light(new Color("5a64a0").Lerp(new Color("ffffff"), day), glow);
+        BondGlow.Light(_companion?.Strength ?? 0, day, _sinceBond);
 
         var far = _view.Radius * 16f;
         var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
