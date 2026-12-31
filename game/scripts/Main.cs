@@ -499,6 +499,7 @@ public sealed partial class Main : Node
         _materials.Fine = _settings.Quality != Quality.Bas;
         _materials.Set("mouvement", _materials.Fine ? 1f : 0f);
         _materials.Set("effets", _materials.Fine ? 1f : 0f);
+        _materials.UseReflections(_materials.Fine);
     }
 
     private void Apply(Settings settings)
