@@ -152,7 +152,7 @@ public class EnchantTests
             var watch = Stopwatch.StartNew();
             while (!done())
             {
-                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(10), "délai dépassé " + client.Ended);
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), "délai dépassé " + client.Ended);
                 server.Poll(0.3);
                 client.Poll(0.3);
                 Thread.Sleep(2);

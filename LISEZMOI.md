@@ -1,6 +1,6 @@
 # Lumera
 
-Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.45.0 : la tortue et les rêves.** On dort dans un lit, on chevauche la tortue-montagne, on gagne de l'expérience, et le sac peut tomber à la mort.
+Un jeu de blocs à partager entre amis, dans un monde de lumière. **Version 0.46.0 : les géants et les Martelins.** Une cité de nains sous la terre, des géants sur lesquels on marche, des boss et quatre montures légendaires.
 
 ## Lancer le jeu
 
