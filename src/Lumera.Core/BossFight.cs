@@ -31,10 +31,10 @@ public sealed partial class Wildlife
     public static readonly IReadOnlyDictionary<Species, Guardian> Bosses = new Dictionary<Species, Guardian>
     {
         [Species.HydreRoseaux] = new(Motion.Walk, 18, 34, 0, 0,
-            Hit(4.5, 4) with { Venom = 3 }, Spit(2.5, 0x80E040) with { Venom = 4 },
+            Hit(6, 4) with { Venom = 3 }, Spit(2.5, 0x80E040) with { Venom = 4 },
             "boss : mord, puis crache du venin ; blessée, elle mord plus vite et se referme lentement"),
         [Species.GuivreCavernes] = new(Motion.Walk, 14, 34, 0, 0,
-            Hit(4.5, 4) with { Push = 8 }, Spit(2.5, 0xB080FF) with { Slow = 0.5 },
+            Hit(6, 4) with { Push = 8 }, Spit(2.5, 0xB080FF) with { Slow = 0.5 },
             "boss : entend ta pioche de loin ; fonce la gueule ouverte, puis crache des éclats"),
         [Species.HarpieOrage] = new(Motion.Fly, 22, 44, 9, 11,
             Hit(4.5, 3.5) with { Push = 10 }, Spit(2.5, 0x9AE8FF),
@@ -194,7 +194,8 @@ public sealed partial class Wildlife
                 // La cible est fixée au rugissement : un pas de côté suffit à l'éviter.
                 c.Anim = Anim.Fuite;
                 var left = Flat(c.X, c.Z, c.AimX, c.AimZ);
-                if (left > 1.5 || Math.Abs(c.Y - c.AimY) > 1.5)
+                // Il s'arrête à portée de gueule, sans se poser sur sa cible.
+                if (left > boss.Strike.Reach * 0.6 || Math.Abs(c.Y - c.AimY) > 1.5)
                 {
                     if (left > 0.1) c.Yaw = (float)Math.Atan2(-(c.AimX - c.X), -(c.AimZ - c.Z));
                     Go(c.AimX, c.AimY, c.AimZ, (boss.Way == Motion.Walk ? model.Run * 1.2 : model.Run * 1.5) * haste);
