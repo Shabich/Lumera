@@ -12,7 +12,7 @@ public sealed partial class Creature
 public sealed partial class Wildlife
 {
     /// <summary>Plus loin, on ne les voit plus sous la montagne : inutile de les faire vivre.</summary>
-    public const double DwarfReach = 40;
+    public const double DwarfReach = 64;
 
     /// <summary>Jamais plus de Martelins que cela autour d'un joueur, pour ménager les images par seconde.</summary>
     public const int MaxDwarvesNear = 22;
