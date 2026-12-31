@@ -593,7 +593,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             if (options.Beasts) SummonBeasts(world, p, night);
             if (IsDeep(world, p))
             {
-                if (options.Shadows && _creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < options.Crowd(2))
+                // Dans les cités des Martelins, les forges tiennent les ombres à distance.
+                if (options.Shadows && world.Generator.DwarfCityAt(p.X, p.Y, p.Z) is null && _creatures.Count(c => c.Species is Species.Rodeur or Species.Colosse && Distance2(c, p) < 40 * 40) < options.Crowd(2))
                     SpawnShadow(world, p);
             }
             else if (_creatures.Count(c => c.FarmId is null && c.Home is null && !IsSea(c.Species) && c.Species != Species.Plumet && !Homes.ContainsKey(c.Species) &&

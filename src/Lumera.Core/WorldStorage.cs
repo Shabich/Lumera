@@ -30,7 +30,7 @@ public sealed class WorldStorage
         Meta = meta;
     }
 
-    public static WorldStorage OpenOrCreate(string root, long newSeed, string? newId = null, string newName = "", int newRelief = TerrainGenerator.FinishRelief,
+    public static WorldStorage OpenOrCreate(string root, long newSeed, string? newId = null, string newName = "", int newRelief = TerrainGenerator.DwarfRelief,
         WorldOptions? options = null)
     {
         Directory.CreateDirectory(Path.Combine(root, "chunks"));

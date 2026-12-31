@@ -180,6 +180,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         PlaceFlora(chunk, ox, oz);
         PlaceDetails(chunk, ox, oz);
         if (Options.Structures) PlaceVillage(chunk, ox, oz);
+        PlaceDwarfCity(chunk, ox, oz);
         PlaceShips(chunk, ox, oz);
         PlaceAltar(chunk);
         if (Options.Structures) PlaceShrines(chunk, ox, oz, ground);

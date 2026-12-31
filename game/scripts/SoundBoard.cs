@@ -38,7 +38,7 @@ public sealed partial class SoundBoard : Node3D
             foreach (var species in Enum.GetValues<Species>())
             for (var v = 0; v < Sounds.CallVariants; v++) _ = CryOf(species, v);
         });
-        foreach (var sound in new[] { Sound.AmbianceJour, Sound.AmbianceNuit, Sound.AmbianceGrotte, Sound.AmbianceJungle, Sound.AmbianceCanyon, Sound.AmbiancePluie, Sound.AmbiancePics, Sound.AmbianceLacs })
+        foreach (var sound in new[] { Sound.AmbianceJour, Sound.AmbianceNuit, Sound.AmbianceGrotte, Sound.AmbianceJungle, Sound.AmbianceCanyon, Sound.AmbiancePluie, Sound.AmbiancePics, Sound.AmbianceLacs, Sound.AmbianceForge })
         {
             var player = new AudioStreamPlayer { VolumeDb = -80 };
             AddChild(player);

@@ -161,6 +161,7 @@ public static class Items
     {
         >= (Block)Kit.FirstId => Kit.Mining(Blocks.Get(block)),
         _ when Abysses.Is(block) => Abysses.Mining(block),
+        _ when Dwarves.Is(block) => Dwarves.Mining(block),
         _ when Essentials.Is(block) => Essentials.Mining(block),
         _ when Beds.IsPart(block) => (1.5, ToolKind.Axe, 0),
         Block.Pierre or Block.PierrePlume or Block.RocheCeleste or Block.Recif or Block.PierreSculptee or Block.PierreMoussue or Block.Glyphe or Block.Calcaire or Block.Basalte or Block.CristalAzur => (2.5, ToolKind.Pickaxe, 1),
@@ -223,6 +224,8 @@ public static class Items
             // Un pont de lumière ne laisse rien ; un appareil rend le même objet, quel que soit son réglage.
             _ when Resonance.Is(block) => Resonance.Read(block).Kind == Echo.Pont ? [] : [((int)Blocks.Get(block).Item, 1)],
             _ when Blocks.IsChest(block) => [((int)Block.Coffre, 1)],
+            // Un rail courbe ou en pente rend un rail ; une poutre tournée, la poutre.
+            _ when Dwarves.Is(block) => [((int)Blocks.Get(block).Item, 1)],
             _ when Blocks.IsFurnace(block) => [((int)Block.Four, 1)],
             Block.LanternePendante => [(Nectar, 1)],
             Block.LanterneEteinte => [((int)Block.Lanterne, 1)],
