@@ -945,6 +945,7 @@ public sealed partial class Game : Node3D
         UpdateShips(frozen, delta);
         UpdateMoving(delta);
         UpdateBlazes(delta);
+        UpdateHearths(delta);
         var lying = UpdateBed(delta, frozen);
         if (!lying && !Paused && !_hud.PanelOpen && !Writing) Control(delta);
         else

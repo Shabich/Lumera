@@ -54,10 +54,9 @@ public sealed partial class Game
             already.Closing = false;
             return;
         }
-        // Un tonneau n'a pas de couvercle qui bascule.
         if (_world.Peek(p) == Block.Tonneau)
         {
-            _sounds.Play(Sound.Poser);
+            OpenBarrel(p);
             return;
         }
         var root = new Node3D { Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f) };
@@ -79,6 +78,25 @@ public sealed partial class Game
         root.AddChild(lid);
         Hide(p);
         _moving[p] = new MovingBlock { At = p, Root = root, Lid = lid, Was = chest };
+        _sounds.Play(Sound.Poser);
+    }
+
+    /// <summary>Le couvercle du tonneau bascule à l'opposé de celui qui ouvre.</summary>
+    private void OpenBarrel(BlockPos p)
+    {
+        // Le fût est pareil à chaque quart de tour : on le tourne pour que la charnière soit au fond.
+        var root = new Node3D
+        {
+            Position = new Vector3(p.X + 0.5f, p.Y, p.Z + 0.5f),
+            Rotation = new Vector3(0, Mathf.Round(_yaw / (Mathf.Pi / 2)) * Mathf.Pi / 2, 0),
+        };
+        AddChild(root);
+        root.AddChild(Piece(Mesher.BarrelBody(), p));
+        var lid = new Node3D { Position = new Vector3(0, Mesher.BarrelHinge, -0.5f + 1 / 16f) };
+        lid.AddChild(Piece(Mesher.BarrelLid(), p));
+        root.AddChild(lid);
+        Hide(p);
+        _moving[p] = new MovingBlock { At = p, Root = root, Lid = lid, Was = Block.Tonneau };
         _sounds.Play(Sound.Poser);
     }
 
@@ -316,6 +334,9 @@ public sealed partial class Game
             Set(places[i], 0, 2, swing.Open);
             SwingPanels(at.Offset(places[i], 0, 2), swing);
         }
+        Set(-2, 0, 0, Block.Tonneau);
+        Set(0, 0, 0, Block.FeuDeCampAllume);
+        SwingChest(at.Offset(-2, 0, 0));
         SwingChest(at.Offset(-1, 0, 0));
         _chest = at.Offset(-1, 0, 0);
         SwingDoor(at.Offset(1, 0, 0));
