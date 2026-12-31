@@ -472,3 +472,16 @@ Correction : pierre de rappel et évanouissement pendant une balade ou un grappi
 - Essai du visage de Lumera en volume : à part (option --visage=1), à juger avant de l'intégrer.
 - Optimisation, mesurée en plein écran (3440x1440, distance 12, ombres) : village 94, jungle 107, lac 82, océan 91, course 110 images par seconde (pire 1 % : 70 au début de la nuit, 77 à 92 maintenant). Agrandissement simple au lieu de FSR (un peu plus doux), reflets et nuages allégés, maillages préparés à côté.
 - Pas fait : les motifs vus par les amis en ligne ; publication d'une nouvelle version (le relief 6 et le réseau demandent de monter la version).
+
+## 31/12 : géants, créatures et Nains (branche `jour31/ensemble`, avec des assistants Sonnet)
+
+- On marche sur la tortue-montagne et sur le golem-montagne, comme sur la baleine. Le golem est refait : environ 110 blocs,
+  un escalier monte jusqu'à son sommet. Il vit dans les grands prés, tourne lentement, et la carte le montre quand il est à portée.
+- Les cinq boss (hydre, guivre, harpie, léviathan des nuages, léviathan) ont leur antre, leur combat en trois phases,
+  leur barre de vie et leur récompense (nouveaux mondes).
+- Les quatre légendaires (fée-dragon, drake, basilic, orque) : antre, sommeil, réveil, combat, capture, monture à plusieurs.
+- Biome des Nains : la cité des Forgefonds sous terre (porte, avenue, grand-place, forge, maisons, mines), les Martelins
+  qui minent et forgent, chariots sur rails (on peut monter dedans et poser ses propres voies), marchandage et renommée.
+- Vu en photo et couvert par les tests. Pas joué à la main : monter au clavier sur les géants, rouler en chariot,
+  marchander à la souris. La monte et la capture des légendaires n'ont jamais été essayées à deux vrais joueurs.
+- À faire avant la prochaine version publiée : monter le numéro de version (nouveaux messages réseau, nouveaux blocs).

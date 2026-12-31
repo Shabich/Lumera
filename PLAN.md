@@ -138,3 +138,10 @@ Toujours au plan : carte-boussole (repères nommés), et toute idée utile (init
 - [x] Créatures plus résistantes, avec des points de vie cohérents selon l'espèce.
 - [x] Barre d'expérience : minerais minés, monstres tués, succès. Gardée dans le profil du joueur, quel que soit le monde.
 - [x] Porte et bâton d'éclats : c'étaient les essais qui se trompaient ; le jeu est bon.
+
+## Demandes du 31/12 (géants, créatures, Nains)
+
+- [x] Marcher sur la tortue géante et sur le golem-montagne (golem colossal).
+- [x] Toutes les créatures prévues présentes dans le jeu : cinq boss et quatre légendaires.
+- [x] Biome des Nains sous terre : blocs, ambiance, mine, chariots, rails, marchandage, monuments.
+- [ ] À essayer en jouant, et à deux pour la monte des légendaires.
