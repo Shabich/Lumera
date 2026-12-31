@@ -224,7 +224,7 @@ public sealed partial class BarterPanel : Control
         _wantedName.Text = $"{ware.Count} × {Items.Get(ware.Item).Name}\ncontre";
         _given.Texture = _materials.IconOf(_pay);
         _amount.Text = _count.ToString();
-        _asked.Text = $"Il en demande {Asked()} × {Items.Get(_pay).Name}. Tu en as {_bag.Count(_pay)}.";
+        _asked.Text = $"Prix demandé : {Asked()} × {Items.Get(_pay).Name}. Tu en as {_bag.Count(_pay)}.";
         var sulking = _barter.Sulking(_city, _goods, time);
         _propose.Disabled = sulking;
         _agree.Visible = _counter > 0;
