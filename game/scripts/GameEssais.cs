@@ -33,6 +33,7 @@ public sealed partial class Game
             ("four", TrialFurnace), ("etabli", TrialWorkbench), ("autel", TrialAltar), ("culture", TrialFarm),
             ("filet", TrialNet), ("grappin", TrialGrapple), ("flute", TrialFlute), ("interface", TrialInterface),
             ("tenus", TrialHeld), ("reperes", TrialWaypoints), ("objets", TrialDrops), ("tortue", TrialTurtle),
+            ("cinematique", TrialCinematic),
         };
         try
         {
@@ -1086,6 +1087,32 @@ public sealed partial class Game
                 Check($"{name} : sans munition, rien ne part", _wildlife.Shots.Count <= flying, $"{flying}→{_wildlife.Shots.Count}");
             }
         }
+    }
+
+    private async Task TrialCinematic()
+    {
+        (_seen, _newArrival, _scenesAllowed) = (new SeenCinematics(), true, true);
+        await Pause(0.3);
+        Check("l'arrivée lance la scène et cache l'affichage", InScene && !_hud.Visible);
+        // En l'air : sans la scène, on tomberait et on se ferait mal.
+        _body.Y += 30;
+        var (height, health) = (_body.Y, _vitals.Health);
+        await Pause(1.5);
+        Check("pendant la scène, on ne tombe pas et on ne risque rien", _body.Y == height && _vitals.Health >= health);
+        _body.Y -= 30;
+        await Tap(Key.Escape);
+        await Pause(1.2);
+        Check("Échap passe la scène sans ouvrir le menu", !InScene && _hud.Visible && !Paused,
+            $"scène={InScene} départ={_sceneStarted} temps={_scene?.Time} sortie={_scene?.Leaving} prêt={WorldReady} hud={_hud.Visible} pause={Paused}");
+        _newArrival = true;
+        await Pause(0.3);
+        Check("elle ne se rejoue pas", !InScene);
+        CelebrateBond("Essai", () => { });
+        await Pause(0.3);
+        await Tap(Key.Space);
+        await Pause(1.2);
+        Check("Espace passe aussi la scène", !InScene && _hud.Visible);
+        _scenesAllowed = false;
     }
 
     private async Task TrialTurtle()
