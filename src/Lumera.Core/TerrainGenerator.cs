@@ -29,6 +29,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         if (HasDecor && Options.Structures) height = HavenLand(x, z, height);
         // Seuls les plans qui remodèlent le paysage comptent ici.
         if (HasLairs) height = LairLand(x, z, height);
+        if (HasLairs) height = LegendLand(x, z, height);
         foreach (var plan in Plans)
             if (plan.ShapesLand && ShrineIn(ShrineIndex(x), ShrineIndex(z), plan.God) is { } s && plan.Zone.Covers(x - s.X, z - s.Z))
                 return plan.Land(this, s, x - s.X, z - s.Z, height);
@@ -186,6 +187,7 @@ public sealed partial class TerrainGenerator(long seed, int relief = 1, WorldOpt
         PlaceAltar(chunk);
         if (Options.Structures) PlaceShrines(chunk, ox, oz, ground);
         if (HasLairs) PlaceLairs(chunk, ox, oz);
+        if (HasLairs) PlaceLegendLairs(chunk, ox, oz);
         PlaceWrecks(chunk, ox, oz);
         PlaceAirWorks(chunk, ox, oz);
         DropFloating(chunk);

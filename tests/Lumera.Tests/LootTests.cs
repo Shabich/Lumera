@@ -31,7 +31,8 @@ public sealed class LootTests
     public void ChaqueEspecePeutMourir()
     {
         var wildlife = new Wildlife(new Random(1));
-        foreach (var species in Enum.GetValues<Species>().Where(s => s != Species.Martelin))
+        // Les légendaires ne meurent pas : vaincues, elles se rendorment (voir LegendTests).
+                foreach (var species in Enum.GetValues<Species>().Where(s => s != Species.Martelin && !Creatures.IsLegend(s)))
         {
             var c = wildlife.Add(species, 0, 200, 0);
             var result = Kill(wildlife, c);

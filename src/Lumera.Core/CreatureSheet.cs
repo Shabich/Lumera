@@ -59,6 +59,10 @@ public sealed record CreatureSheet(int Health, double Damage, float Walk, float 
         }
         return s switch
         {
+            Species.FeeDragonAncestrale => "son antre : le jardin de cristal, très loin (voir la carte)",
+            Species.DrakeAncestral => "son antre : le cirque de basalte, très loin (voir la carte)",
+            Species.BasilicAncestral => "son antre : la cour des statues, très loin (voir la carte)",
+            Species.OrqueAncestrale => "son antre : l'anneau des marées, en pleine mer (voir la carte)",
             Species.HydreRoseaux => "son antre : le marais de l'hydre, dans un lac (voir la carte)",
             Species.GuivreCavernes => "son antre : la fosse de la guivre (voir la carte)",
             Species.HarpieOrage => "son antre : l'aire d'orage (voir la carte)",

@@ -18,7 +18,9 @@ public enum Species { CerfLanterne, Pelotin, Veilleur, FeeDragon, Drake, Balanci
     MeduseCathedrale, NautileSpirale, DragonVarech, Benitier, Nudibranche, BernardCitadelle, OursinAstre, CalmarEncre, AnguilleFoudre, Scaphandrier, VerCheminee,
     BaudroieLanterne, ChapeletGouffres, RaieConstellation, Lampyre,
     // Le petit peuple des forges (Dwarves/Martelins.cs).
-    Martelin }
+    Martelin,
+    // Les légendaires (Bestiary/Legends.cs).
+    FeeDragonAncestrale, DrakeAncestral, BasilicAncestral, OrqueAncestrale }
 
 public enum Limb { Body, Head, ArmL, ArmR, LegFL, LegFR, LegBL, LegBR, Tail, WingL, WingR, Neck2, Neck3, Skull, Tail2, Tail3, Tail4, Tail5, Tail6, Tail7, Tail8, Tail9, KneeFL, KneeFR, KneeBL, KneeBR, PawFL, PawFR, PawBL, PawBR, WingTipL, WingTipR }
 
@@ -57,7 +59,7 @@ public readonly record struct LimbPose(float Pitch, float Yaw, float Roll = 0);
 public static partial class Creatures
 {
     public static readonly IReadOnlyList<CreatureModel> Models = [Deer(), Pelotin(), Watcher(), FairyDragon(), Drake(), Swinger(), Digger(), Prowler(), Kitsune(), Orca(), Basilisk(), Goat(), GreatDragon(), Koi(), Fisher(), Jellyfish(), Turtle(), MossGolem(), SkyWhale(), Colossus(), Sparkfish(), Seahorse(), Puffbird(), Giant(), SkyFolk(), Needlefish(), Shark(), Crab(),
-        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts(), .. BossBeasts(), .. NightmareBeasts(), .. PirateBeasts(), .. AbyssBeasts(), .. DwarfBeasts()];
+        .. MeadowBeasts(), .. RainforestBeasts(), .. AmberBeasts(), .. SummitsBeasts(), .. MirrorsBeasts(), .. DeepsBeasts(), .. HeightsBeasts(), .. NightBeasts(), .. BossBeasts(), .. NightmareBeasts(), .. PirateBeasts(), .. AbyssBeasts(), .. DwarfBeasts(), .. LegendBeasts()];
 
     public static CreatureModel Get(Species s) => Models[(int)s];
 
@@ -485,7 +487,7 @@ public readonly record struct Interaction(bool Consumed, int Item, int Count, st
 }
 
 /// <summary>Ce qu'une créature sait d'un joueur.</summary>
-public readonly record struct Presence(int Id, double X, double Y, double Z, int Held);
+public readonly record struct Presence(int Id, double X, double Y, double Z, int Held, float Yaw = 0);
 
 /// <summary>
 /// Les animaux sauvages autour des joueurs. Ils apparaissent et disparaissent avec la distance ;
@@ -522,7 +524,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     }
 
     /// <summary>Au-delà, une bête s'efface.</summary>
-    private static double Far(Species s) => s is Species.GolemMontagne ? GolemSight : s is Species.Dragon or Species.Baleine ? 190 : IsBoss(s) ? 100 : 72;
+    private static double Far(Species s) => s is Species.GolemMontagne ? GolemSight : Creatures.IsLegend(s) ? LegendSight : s is Species.Dragon or Species.Baleine ? 190 : IsBoss(s) ? 100 : 72;
 
     private static double Distance2(Creature c, Presence p) => (c.X - p.X) * (c.X - p.X) + (c.Z - p.Z) * (c.Z - p.Z);
 
@@ -549,6 +551,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         foreach (var c in _creatures)
             // Sonnée par un coup, elle recule et ne fait rien d'autre (à bord, le navire la porte toujours).
             if (c.Species == Species.GolemMontagne) Stroll(world, c, dt);
+            // Les légendaires dorment dans leur antre, combattent, ou portent les veilleurs.
+            else if (Creatures.IsLegend(c.Species)) Legendary(world, c, players, dt);
             // Les boss mènent leur combat : un coup ne les fait pas reculer.
             else if (IsBoss(c.Species) && c.FarmId is null) Guard(world, c, players, dt);
             else if (c.Reeling > 0 && c.Aboard is null) Reel(world, c, dt);
@@ -597,6 +601,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             var inCity = world.Generator.DwarfCityAt(p.X, p.Y, p.Z) is not null;
             if (options.Creatures == Amount.Aucun) continue;
             SummonBosses(world, p);
+            SummonLegends(world, p);
             SummonGolem(world, p);
             if (options.Dragons) SummonDragon(world, p);
             if (options.SeaLife)
@@ -655,6 +660,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
     {
         if (c.Species == Species.Martelin)
             return new(false, 0, 0, held <= Strike(0) ? "On ne lève pas la main sur un Martelin." : "« Bonne mine à toi ! »");
+        if (Creatures.IsLegend(c.Species)) return Approach(c, held, by);
         if (held <= Strike(0)) return Fight(c, Strike(0) - held, by);
         if (IsBoss(c.Species)) return new(false, 0, 0, $"{Creatures.Get(c.Species).Name} ne veut rien de toi.");
         // Avant les pays : les montures du bestiaire s'apprivoisent aussi, même depuis une partie rejointe.
@@ -1223,6 +1229,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         if (c.Aboard is not null || c.Carry > 0 || c.Called > 0) return;
         // La fée-dragon vole quand on l'appelle ou quand elle se défend ; au repos, elle marche.
         var walks = c.Species == Species.FeeDragon ? c.Anger <= 0 && c.Anim != Anim.Vol : WayOf(c.Species) == Motion.Walk;
+        // Des légendaires, seules celles à pattes tombent ; montées, elles suivent leur cavalier.
+        if (Creatures.IsLegend(c.Species)) walks = c.Species is Species.DrakeAncestral or Species.BasilicAncestral && c.Legend != LegendState.Captured;
         if (!walks) return;
         var next = c.Y - Gravity * dt;
         var girth = Girth(c.Species);

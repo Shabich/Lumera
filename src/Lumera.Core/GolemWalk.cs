@@ -61,6 +61,8 @@ public sealed partial class TerrainGenerator
         if (rough > 14) return false;
         if (!Options.Structures) return true;
         if (NearRare(x, z, GolemLand + 16) || Math.Abs(x - WorldTree.X) < 260 && Math.Abs(z - WorldTree.Z) < 260) return false;
+        // Sa ronde ne traverse pas l'antre d'une légendaire.
+        if (LegendLairs.Any(l => Math.Abs(l.X - x) < LegendEdge + GolemLand && Math.Abs(l.Z - z) < LegendEdge + GolemLand)) return false;
         const int clear = GolemLand + 48;
         if (ShrinesNear(x, z).Any(s => Math.Abs(s.X - x) < clear + 40 && Math.Abs(s.Z - z) < clear + 40)) return false;
         int vx = (int)Math.Floor(x / (double)VillageCell), vz = (int)Math.Floor(z / (double)VillageCell);
@@ -80,7 +82,7 @@ public sealed partial class Wildlife
     /// <summary>La distance d'où l'on voit une bête : les géants se voient de loin.</summary>
     public static int SeenFrom(Species s) => s switch
     {
-        Species.GolemMontagne => GolemSight + 30, Species.Baleine or Species.Dragon => 190, Species.TortueMontagne => 110, _ => IsBoss(s) ? 100 : 72,
+        Species.GolemMontagne => GolemSight + 30, _ when Creatures.IsLegend(s) => LegendSight + 20, Species.Baleine or Species.Dragon => 190, Species.TortueMontagne => 110, _ => IsBoss(s) ? 100 : 72,
     };
 
     /// <summary>Un golem par pays de golem, à sa place d'après l'heure : la même d'une partie à l'autre.</summary>

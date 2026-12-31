@@ -14,7 +14,7 @@ public sealed class LairTests : IDisposable
         if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
     }
 
-    public static IEnumerable<object[]> Bosses => Wildlife.Bosses.Keys.Select(s => new object[] { s });
+    public static IEnumerable<object[]> Bosses => Wildlife.Bosses.Keys.Where(s => !Creatures.IsLegend(s)).Select(s => new object[] { s });
 
     private World Open(int relief, WorldOptions? options = null) =>
         new(Seed, WorldStorage.OpenOrCreate(Path.Combine(_folder, Guid.NewGuid().ToString("N")), Seed, newRelief: relief, options: options));
@@ -43,7 +43,7 @@ public sealed class LairTests : IDisposable
     public void ChaqueMondeAUnAntreParBoss(long seed)
     {
         var lairs = new TerrainGenerator(seed, TerrainGenerator.LairRelief).Lairs;
-        Assert.Equal(Wildlife.Bosses.Keys.Order(), lairs.Select(l => l.Boss).Order());
+        Assert.Equal(Wildlife.Bosses.Keys.Where(s => !Creatures.IsLegend(s)).Order(), lairs.Select(l => l.Boss).Order());
         Assert.Equal(lairs, new TerrainGenerator(seed, TerrainGenerator.LairRelief).Lairs);
     }
 

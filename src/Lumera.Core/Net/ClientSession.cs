@@ -315,6 +315,9 @@ public sealed class ClientSession : Session
             case Msg.Farm:
                 Farm?.Merge(r.ReadFarm());
                 break;
+            case Msg.Legends:
+                Legends?.Merge(r.ReadLegends());
+                break;
             case Msg.Say:
                 var said = r.ReadString();
                 if (said.Length <= 200) OnNotice(said);
@@ -360,7 +363,13 @@ public sealed class ClientSession : Session
                         !float.IsFinite(cx + cy + cz + cyaw))
                         throw new InvalidDataException("Créature invalide.");
                     var vigor = Wildlife.IsBoss((Species)species) ? r.ReadByte() / 255f : 1;
-                    wild.Add(new Creature { Id = cid, Species = (Species)species, X = cx, Y = cy, Z = cz, Yaw = cyaw, Anim = (Anim)anim, Young = young, Vigor = vigor });
+                    var (wake, legend) = (0f, LegendState.Intact);
+                    if (Creatures.IsLegend((Species)species))
+                    {
+                        wake = r.ReadByte() / 255f;
+                        legend = (LegendState)Math.Min(r.ReadByte(), (byte)LegendState.Captured);
+                    }
+                    wild.Add(new Creature { Id = cid, Species = (Species)species, X = cx, Y = cy, Z = cz, Yaw = cyaw, Anim = (Anim)anim, Young = young, Vigor = vigor, Wake = wake, Legend = legend });
                 }
                 Wild = wild;
                 break;
@@ -534,6 +543,7 @@ public sealed class ClientSession : Session
     public void SendFarm()
     {
         if (Farm is { } farm) _link.Send(Protocol.Build(Msg.Farm, w => w.WriteFarm(farm.All)));
+        if (Legends is { } legends) _link.Send(Protocol.Build(Msg.Legends, w => w.WriteLegends(legends.All)));
     }
 
     public void WriteSign(BlockPos p, string text) =>

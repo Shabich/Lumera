@@ -91,6 +91,11 @@ public static partial class Sounds
         Sound.VoixGuivreCavernes => Mix(2.2, 10000, (m, r) => { m.Noise(r, 0, 1.0, 4500, 3); m.Tone(0.5, 1.6, 130, 60, 1, 1.3); for (var e = 0; e < 3; e++) m.Tone(1.1 + e * 0.3, 0.2, 900, 500, 0.35 / (1 + e), 8); }),
         Sound.VoixHarpieOrage => Mix(2.0, 9000, (m, r) => { m.Flute(0, 880, 0.4, 0.8); m.Tone(0.3, 0.8, 1300, 2100, 1, 2); m.Noise(r, 1.1, 0.8, 200, 2.5); m.Noise(r, 1.1, 0.08, 6000, 40); }),
         Sound.VoixLeviathanNuages => Mix(3.8, 10000, (m, r) => { m.Flute(0, 110, 1.8, 1); m.Flute(1.4, 147, 1.6, 0.9); m.Tone(2.4, 1.3, 165, 82, 0.8, 1); m.Noise(r, 0, 3.4, 600, 0.8); m.Bell(1.6, 880, 2, 0.2); }),
+        // Les légendaires : longs, graves, à plusieurs voix.
+        Sound.VoixFeeDragonAncestrale => Mix(3.6, 9000, (m, r) => { m.Flute(0, 293.66, 1.4, 1); m.Flute(0.5, 440, 1.6, 0.8); m.Flute(1.4, 587.33, 2, 0.9); m.Tone(0, 2.6, 73, 110, 0.6, 0.8); for (var i = 0; i < 12; i++) m.Bell(1.2 + i * 0.15, 1760 + r.Next(1200), 0.5, 0.18); }),
+        Sound.VoixDrakeAncestral => Mix(3.0, 11000, (m, r) => { m.Tone(0, 1.0, 70, 150, 1, 0.9); m.Tone(0.8, 2.0, 160, 45, 1, 1); m.Noise(r, 0.2, 2.4, 900, 1.2); for (var i = 0; i < 8; i++) m.Noise(r, 0.9 + i * 0.16, 0.05, 2600, 50); }),
+        Sound.VoixBasilicAncestral => Mix(3.4, 10000, (m, r) => { m.Tone(0, 1.6, 44, 58, 1, 0.8); m.Tone(1.4, 1.9, 60, 36, 1, 0.9); m.Noise(r, 0, 3.0, 260, 1); m.Bell(0.4, 523.25, 2.4, 0.35); m.Bell(1.5, 392, 1.8, 0.3); }),
+        Sound.VoixOrqueAncestrale => Mix(3.8, 7500, (m, r) => { m.Tone(0, 1.3, 220, 660, 0.9, 0.8); m.Tone(1.1, 1.2, 740, 330, 0.8, 1); m.Tone(2.2, 1.5, 180, 520, 0.9, 0.8); m.Tone(0, 3.6, 55, 49, 0.5, 0.5); m.Noise(r, 0, 3.4, 400, 0.8); }),
         Sound.VoixHydreRoseaux => Mix(2.2, 9500, (m, r) => { for (var h = 0; h < 3; h++) { m.Tone(h * 0.45, 0.8, 140 + h * 55, 80 + h * 30, 1, 2.5); m.Noise(r, h * 0.45, 0.5, 3000, 8); } }),
         // Un long soupir creux qui descend.
         Sound.VoixSongecreux => Mix(2.4, 6000, (m, r) => { m.Noise(r, 0, 2.2, 420, 1.6); m.Flute(0.1, 155.56, 1.2, 0.8); m.Flute(1.1, 116.54, 1.2, 0.7); }),

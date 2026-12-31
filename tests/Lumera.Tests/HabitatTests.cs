@@ -16,7 +16,9 @@ public sealed class HabitatTests
             // Les Écumeurs viennent de leurs navires.
             Species.Ecumeur, Species.CapitaineEcumeur,
             // Les Martelins habitent les Forgefonds, leur cité sous la terre.
-            Species.Martelin], missing);
+            Species.Martelin,
+            // Les légendaires attendent dans leur antre.
+            Species.FeeDragonAncestrale, Species.DrakeAncestral, Species.BasilicAncestral, Species.OrqueAncestrale], missing);
     }
 
     [Fact]

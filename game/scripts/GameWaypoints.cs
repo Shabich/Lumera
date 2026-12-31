@@ -51,6 +51,8 @@ public sealed partial class Game
         foreach (var shrine in ShrineMarks()) yield return shrine;
         foreach (var lair in _world.Generator.Lairs)
             yield return new($"antre:{lair.Boss}", $"Antre : {lair.Name}", lair.X + 0.5, lair.Z + 0.5, new Color("ff5d8f"));
+        foreach (var mark in LegendMarks()) yield return mark;
+        foreach (var mark in GiantMarks()) yield return mark;
         if (Session is null) yield break;
         foreach (var (id, other) in Session.Others)
             yield return new(WaypointBook.Friend + id, other.Name, other.X, other.Z, new Color("38e8d0"));

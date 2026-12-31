@@ -36,6 +36,8 @@ public enum Sound
     VoixMartelin,
     // La pioche sur la roche, le marteau sur l'enclume, les roues du chariot.
     Pioche, Enclume, Chariot,
+    // Les quatre légendaires.
+    VoixFeeDragonAncestrale, VoixDrakeAncestral, VoixBasilicAncestral, VoixOrqueAncestrale,
 }
 
 /// <summary>Sons originaux, fabriqués par le code : mêmes échantillons sur tous les ordinateurs.</summary>
