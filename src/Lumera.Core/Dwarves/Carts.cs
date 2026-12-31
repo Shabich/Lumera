@@ -231,7 +231,7 @@ public static class CityCarts
         var whole = (int)run;
         var i = (station + whole) % cells.Count;
         var (rail, way) = RailAt(cells, i);
-        return (new Cart { Id = Id(track, k), Cell = cells[i], Way = way, T = run - whole, Speed = moving ? Speed : 0, Loaded = true }, rail);
+        return (new Cart { Id = Id(track, k), Cell = cells[i], Way = way, T = run - whole, Speed = moving ? Speed : 0, Loaded = !city.Deep || (moving ? whole > cells.Count / 2 : tau < 3) }, rail);
     }
 
     /// <summary>La case où ils s'arrêtent : de plain-pied, au milieu du premier côté droit.</summary>

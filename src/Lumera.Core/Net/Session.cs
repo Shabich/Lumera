@@ -86,8 +86,9 @@ public abstract class Session : IDisposable
     /// <summary>Le joueur local donne un coup : les autres le voient.</summary>
     public abstract void Swing();
     /// <summary>Un joueur nous a touchés : son numéro, son arme, et d'où (x, z).</summary>
-    public event Action<int, int, double, double>? Struck;
-    protected void OnStruck(int by, int held, double x, double z) => Struck?.Invoke(by, held, x, z);
+    /// <remarks>Le troisième nombre : les demi-coups d'un tir ; 0 : un coup au contact.</remarks>
+    public event Action<int, int, int, double, double>? Struck;
+    protected void OnStruck(int by, int held, int shot, double x, double z) => Struck?.Invoke(by, held, shot, x, z);
     /// <summary>Un autre joueur donne un coup.</summary>
     public event Action<int>? Swung;
     protected void OnSwung(int id) => Swung?.Invoke(id);

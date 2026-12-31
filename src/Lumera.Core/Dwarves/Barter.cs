@@ -89,12 +89,22 @@ public sealed class Barter
     private double Worth(Stall s, Ware ware, double time) =>
         Values[ware.Item] * ware.Count * Course(ware.Item, time) * (1 + s.Demand.GetValueOrDefault(ware.Item));
 
+    /// <summary>Les achats récents : ils vident la réserve jusqu'aux livraisons suivantes.</summary>
+    private readonly List<(int City, DwarfGoods Goods, double Time)> _taken = [];
+
+    /// <summary>Ce qui reste en boutique, quand la cité tient un compte (<paramref name="delivered"/> : ce qui a été livré).</summary>
+    public int Left(int city, DwarfGoods goods, int delivered, double time) =>
+        Math.Max(0, delivered - _taken.Count(t => t.City == city && t.Goods == goods && time - t.Time is >= 0 and < DwarfSociety.StockWindow));
+
+    /// <summary>Boutique presque vide : le prix monte.</summary>
+    public static double Scarcity(int? left) => left is { } n && n < 5 ? 1 + (5 - n) * 0.06 : 1;
+
     /// <summary>Le prix demandé : ce qu'il faut de cet objet-là pour l'article.</summary>
-    public int Asked(int city, DwarfGoods goods, Ware ware, int pay, int renown, double time)
+    public int Asked(int city, DwarfGoods goods, Ware ware, int pay, int renown, double time, int? left = null)
     {
         var s = Of(city, goods, time);
         var margin = 1.35 - 0.05 * Rank(renown) + (s.Mood < 35 ? 0.15 : s.Mood > 80 ? -0.05 : 0);
-        return Math.Max(1, (int)Math.Ceiling(Worth(s, ware, time) * margin / (Values[pay] * Course(pay, time)) - 1e-9));
+        return Math.Max(1, (int)Math.Ceiling(Worth(s, ware, time) * margin * Scarcity(left) / (Values[pay] * Course(pay, time)) - 1e-9));
     }
 
     /// <summary>En dessous, il ne vendra jamais : il y perdrait.</summary>
@@ -102,13 +112,14 @@ public sealed class Barter
         Math.Max(1, (int)Math.Ceiling(Worth(s, ware, time) * 1.03 / (Values[pay] * Course(pay, time)) - 1e-9));
 
     /// <summary>On propose tant de <paramref name="pay"/> pour cet article.</summary>
-    public Answer Offer(int city, DwarfGoods goods, Ware ware, int pay, int count, int renown, double time)
+    public Answer Offer(int city, DwarfGoods goods, Ware ware, int pay, int count, int renown, double time, int? left = null)
     {
         var s = Of(city, goods, time);
         if (time < s.SulkUntil) return new(Verdict.Boude, 0, "« Reviens quand tu sauras compter. »");
         if (renown < ware.Renown || !Wares(goods).Contains(ware) || !Payments(goods, ware.Item).Contains(pay) || count < 0)
             return new(Verdict.Refus, 0, "« Ça, pas pour toi. Pas encore. »");
-        var asked = Asked(city, goods, ware, pay, renown, time);
+        if (left is 0) return new(Verdict.Refus, 0, "« Plus rien en réserve. Attends que les porteurs passent. »");
+        var asked = Asked(city, goods, ware, pay, renown, time, left);
         var give = 0.05 + s.Mood / 1000 + 0.04 * Rank(renown);
         var least = Math.Min(asked, Math.Max(Floor(s, ware, pay, time), (int)Math.Ceiling(asked * (1 - give) - 1e-9)));
         if (count >= least)
@@ -132,6 +143,8 @@ public sealed class Barter
     public void Sold(int city, DwarfGoods goods, Ware ware, double time)
     {
         var s = Of(city, goods, time);
+        _taken.Add((city, goods, time));
+        _taken.RemoveAll(t => time - t.Time >= DwarfSociety.StockWindow);
         s.Mood = Math.Min(100, s.Mood + 6);
         s.Demand[ware.Item] = Math.Min(0.5, s.Demand.GetValueOrDefault(ware.Item) + 0.07);
     }

@@ -79,7 +79,6 @@ public sealed partial class Wildlife
         // Le dragon carmin : seulement quand on l'a défié.
         || c.Species == Species.Dragon && (c.Vigor < 1 || c.Anim == Anim.Riposte);
 
-    private readonly Dictionary<Species, long> _slain = [];
 
     /// <summary>Le boss dont l'antre est proche s'y trouve, sauf s'il a été vaincu il y a peu.</summary>
     private void SummonBosses(World world, Presence near)
@@ -90,7 +89,7 @@ public sealed partial class Wildlife
             // La mer peut être très profonde : on compte alors depuis la surface.
             var level = lair.Boss == Species.Leviathan ? WorldConst.SeaLevel : lair.Ground;
             if (dx * dx + dz * dz > 60 * 60 || Math.Abs(near.Y - level) > 60) continue;
-            if (_slain.TryGetValue(lair.Boss, out var since) && _clock() - since < ReturnMs) continue;
+            if (_graves.Since(BossName(lair.Boss)) is { } since && _clock() - since < ReturnMs) continue;
             if (_creatures.Any(c => c.Species == lair.Boss && c.FarmId is null)) continue;
             double x = lair.X + 0.5, z = lair.Z + 0.5;
             if (world.Peek(Cell(x, lair.Ground, z)) is null) continue;

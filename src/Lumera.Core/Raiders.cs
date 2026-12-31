@@ -13,7 +13,6 @@ public sealed partial class Wildlife
 {
     public static bool IsPirate(Species s) => s is Species.Ecumeur or Species.CapitaineEcumeur;
 
-    private readonly HashSet<Ship> _fallen = [];
 
     /// <summary>Les navires proches : marchands kitsas, pêcheurs nélis, ou écumeurs.</summary>
     private void SettleShips(World world, Presence near)
@@ -30,7 +29,7 @@ public sealed partial class Wildlife
                     if (!_creatures.Any(c => c.Aboard == ship && c.Home == nest) && !Mourned(ship, nest))
                         Embark(ship.Kind == ShipKind.Peche ? Species.Neli : Species.Kitsa, ship, nest, pose);
             }
-            else if (world.Generator.Options.Mode != GameMode.Creatif && !_fallen.Contains(ship) &&
+            else if (world.Generator.Options.Mode != GameMode.Creatif && _graves.Since(ShipName(ship)) is null &&
                      !_creatures.Any(c => c.Aboard == ship && IsPirate(c.Species)))
                 for (var i = 0; i < ship.Posts.Count; i++)
                     Embark(i == 0 ? Species.CapitaineEcumeur : Species.Ecumeur, ship, ship.Posts[i], pose);

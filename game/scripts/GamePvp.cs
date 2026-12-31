@@ -53,13 +53,13 @@ public sealed partial class Game
     }
 
     /// <summary>Un joueur nous a touchés : c'est ici, chez nous, que la vie s'enlève.</summary>
-    private void TakeBlow(int by, int held, double x, double z)
+    private void TakeBlow(int by, int held, int shot, double x, double z)
     {
         if (Creative || Frozen || _respite > 0) return;
         _respite = Pvp.Respite;
         GetUp();
         var blocked = Guarding(x, z);
-        _vitals.Hurt(Pvp.Damage(held, Pvp.Behind(_yaw, _body.X, _body.Z, x, z), blocked));
+        _vitals.Hurt(shot > 0 ? Pvp.ShotDamage(shot, blocked) : Pvp.Damage(held, Pvp.Behind(_yaw, _body.X, _body.Z, x, z), blocked));
         if (blocked)
         {
             Parry();

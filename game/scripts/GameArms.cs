@@ -158,6 +158,7 @@ public sealed partial class Game
         _respite -= delta;
         if (Session is not ClientSession)
         {
+            foreach (var blow in _wildlife.TakeFriendHits()) (Session as HostSession)?.Wound(blow);
             var gains = _wildlife.TakeGains();
             foreach (var gain in gains)
                 if (gain.Owner == 0) Gather(gain.Result);

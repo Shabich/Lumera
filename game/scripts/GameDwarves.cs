@@ -11,6 +11,97 @@ public sealed partial class Game
     private float _forge;
     private readonly Barter _barter = new();
 
+    /// <summary>Le Martelin d'une cité cachée : ce qu'il porte, et son lit quand il dort.</summary>
+    private DwarfState? LiveDwarf(CreatureView view, Creature c, Vector3 target)
+    {
+        if (CitizenOfView(c) is not var (society, citizen)) return null;
+        var state = society.At(citizen, _world.SailTime);
+        view.Hold(state.Carrying, _materials);
+        if (state.Bed is { } bed && !state.Walking && c.Anim == Anim.Repos)
+        {
+            Recline(view, bed);
+            // Plus petit et plus large qu'un veilleur : posé sur le matelas, pas dedans.
+            view.Position += Vector3.Up * 0.2f;
+        }
+        else if (view.Lying) (view.Lying, view.Position) = (false, target);
+        return state;
+    }
+
+    private (DwarfSociety, int)? CitizenOfView(Creature c) =>
+        Wildlife.CitizenOf(c.Id) is var citizen and >= 0 && citizen < DwarfSociety.Count &&
+        _world.Generator.DwarfCityAt(c.X, c.Y, c.Z) is { Deep: true } city ? (DwarfSociety.Of(city), citizen) : null;
+
+    // ----- Les bulles et la découverte -----
+
+    private const float TalkReach = 10;
+    private readonly List<Label3D> _bubbles = [];
+    private double _sinceHint;
+
+    /// <summary>Les bulles des quatre plus proches ; la première rencontre révèle la cité ; au loin, des indices.</summary>
+    private void UpdateDwarfTalk(IEnumerable<Creature> all)
+    {
+        var here = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z);
+        var used = 0;
+        var dwarves = all.Where(c => c.Species == Species.Martelin && Wildlife.CitizenOf(c.Id) >= 0 && _animals.ContainsKey(c.Id))
+            .Select(c => (c, far: here.DistanceTo(_animals[c.Id].Position))).Where(d => d.far < 14).OrderBy(d => d.far).ToList();
+        foreach (var (c, far) in dwarves)
+        {
+            if (used >= 4 || CitizenOfView(c) is not var (society, citizen)) continue;
+            Discover(society.City, far, (float)Math.Abs(c.Y - _body.Y));
+            if (far > TalkReach || far < 1.6f) continue;
+            var time = _world.SailTime;
+            var state = society.At(citizen, time);
+            var angry = c.Anim == Anim.Riposte;
+            var line = DwarfTalk.Line(society, citizen, state, time, angry, far < 4 && !state.Walking);
+            // Deux marcheurs qui se croisent se saluent.
+            if (!angry && state.Walking)
+                foreach (var (o, _) in dwarves)
+                    if (o.Id > c.Id && Math.Abs(o.X - c.X) + Math.Abs(o.Z - c.Z) < 2.2 && o.Anim == Anim.Marche)
+                        line = DwarfTalk.Greeting(society, Wildlife.CitizenOf(o.Id), time);
+            if (line is null) continue;
+            if (used >= _bubbles.Count)
+            {
+                var label = new Label3D
+                {
+                    Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FontSize = 40, PixelSize = 0.0032f, OutlineSize = 12,
+                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Shaded = false,
+                };
+                AddChild(label);
+                _bubbles.Add(label);
+            }
+            var bubble = _bubbles[used++];
+            bubble.Text = line;
+            bubble.Modulate = angry ? new Color("ff8a70") : new Color("fff0d0");
+            // Les voisins ne parlent pas à la même hauteur : les bulles ne se couvrent pas.
+            bubble.Position = _animals[c.Id].Position + Vector3.Up * (1.65f + citizen % 3 * 0.17f);
+            bubble.Visible = true;
+        }
+        for (var i = used; i < _bubbles.Count; i++) _bubbles[i].Visible = false;
+        HintDwarves();
+    }
+
+    private void Discover(DwarfCity city, float far, float above)
+    {
+        if (far > 13 || above > 4 || !_bag.Cities.Add(city.Key)) return;
+        _hud.Announce($"Tu as découvert les {DwarfCity.Name}, la cité cachée des Martelins !");
+        _sounds.Play(Sound.VoixMartelin);
+        _sinceSave = Math.Max(_sinceSave, 29);
+    }
+
+    /// <summary>Déjà profond et pas loin : un coup de pioche ou de marteau, étouffé, du bon côté.</summary>
+    private void HintDwarves()
+    {
+        _sinceHint += GetProcessDeltaTime();
+        if (_sinceHint < 7 || Paused) return;
+        _sinceHint = 0;
+        if (_world.Generator.DwarfCityAt(_body.X, HiddenPlan.Floor, _body.Z) is not { Deep: true } city ||
+            _body.Y > city.Floor + 80 || city.Inside(_body.X, _body.Y, _body.Z) && _animals.Count > 0 && _body.Y < city.Floor + 20) return;
+        var toward = new Vector3((float)(city.X - _body.X), (float)(city.Floor + 4 - _body.Y), (float)(city.Z - _body.Z));
+        if (toward.LengthSquared() < 1) return;
+        var at = new Vector3((float)_body.X, (float)_body.Y, (float)_body.Z) + toward.Normalized() * 18;
+        _sounds.PlayAt(GD.Randf() < 0.6f ? Sound.Pioche : Sound.Enclume, at);
+    }
+
     /// <summary>La pioche ou le marteau qui porte : le bruit et les éclats, au rythme du geste.</summary>
     private void DwarfWork(CreatureView view, Creature c, double before)
     {
@@ -32,6 +123,19 @@ public sealed partial class Game
     {
         var look = Creatures.LookOf(Species.Martelin, dwarf.Id);
         _sounds.PlayAt(Sound.VoixMartelin, new Vector3((float)dwarf.X, (float)dwarf.Y + 1, (float)dwarf.Z));
+        if (CitizenOfView(dwarf) is var (society, citizen))
+        {
+            var who = society.Citizens[citizen];
+            if (who.Role == DwarfRole.Marchand && society.At(citizen, _world.SailTime) is { Deed: DwarfDeed.Vend })
+            {
+                OpenBarter(Martelins.GoodsOf(look), $"{who.Name}, {DwarfSociety.Trade(who)}", dwarf.X, dwarf.Z);
+                return;
+            }
+            var state = society.At(citizen, _world.SailTime);
+            var said = DwarfTalk.Line(society, citizen, state, _world.SailTime, dwarf.Anim == Anim.Riposte, true) ?? "Bonne mine à toi !";
+            _hud.Announce($"{who.Name}, {DwarfSociety.Trade(who)} — « {said} »");
+            return;
+        }
         if (Martelins.JobOf(look) == DwarfJob.Marchand)
         {
             OpenBarter(Martelins.GoodsOf(look), Martelins.Title(look), dwarf.X, dwarf.Z);
@@ -49,7 +153,10 @@ public sealed partial class Game
     private void OpenBarter(DwarfGoods goods, string title, double x, double z)
     {
         var city = _world.Generator.NearestDwarfCity(x, z);
-        _hud.OpenBarter(_barter, city is null ? 0 : city.X * 31 + city.Z, goods, $"{title} · {DwarfCity.Name}", () => _world.SailTime);
+        // Dans la cité cachée, la boutique ne vend que ce que les porteurs ont livré.
+        Func<int?>? left = city is not { Deep: true } ? null
+            : () => _barter.Left(city.Key, goods, DwarfSociety.Of(city).Stock(goods, _world.SailTime), _world.SailTime);
+        _hud.OpenBarter(_barter, city?.Key ?? 0, goods, $"{title} · {DwarfCity.Name}", () => _world.SailTime, left);
         _hud.Bartered = _ =>
         {
             _sounds.Play(Sound.Ramasse);
@@ -68,6 +175,9 @@ public sealed partial class Game
         var g = (DwarfGoods)Math.Clamp(goods, 1, 4);
         OpenBarter(g, Martelins.Title(Martelins.Merchants + goods - 1), _body.X, _body.Z);
     }
+
+    /// <summary>Essai : l'heure des Martelins (et des chariots).</summary>
+    public void SetDwarfClock(double seconds) => _world.SailTime = seconds;
 
     /// <summary>Essai : les treize apparences en deux rangs, face au joueur, dans la pose demandée.</summary>
     public void ShowDwarves(Anim anim)

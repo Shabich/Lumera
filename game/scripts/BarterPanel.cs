@@ -125,9 +125,9 @@ public sealed partial class BarterPanel : Control
         return button;
     }
 
-    public void Open(Barter barter, int city, DwarfGoods goods, string title, Func<double> now)
+    public void Open(Barter barter, int city, DwarfGoods goods, string title, Func<double> now, Func<int?>? left = null)
     {
-        (_barter, _city, _goods, _now) = (barter, city, goods, now);
+        (_barter, _city, _goods, _now, _left) = (barter, city, goods, now, left);
         _title.Text = title;
         Pick(Barter.Wares(goods)[0]);
         Speak("« Approche ! Regarde, touche pas, et fais-moi un prix honnête. »", PixelUi.Ink);
@@ -144,7 +144,9 @@ public sealed partial class BarterPanel : Control
         _count = Asked();
     }
 
-    private int Asked() => _barter.Asked(_city, _goods, _ware!, _pay, _bag.Renown, _now());
+    private Func<int?>? _left;
+
+    private int Asked() => _barter.Asked(_city, _goods, _ware!, _pay, _bag.Renown, _now(), _left?.Invoke());
 
     private void Speak(string words, Color color)
     {
@@ -160,7 +162,7 @@ public sealed partial class BarterPanel : Control
             Speak($"Tu n'as que {_bag.Count(_pay)} × {Items.Get(_pay).Name}.", Red);
             return;
         }
-        var answer = _barter.Offer(_city, _goods, ware, _pay, count, _bag.Renown, _now());
+        var answer = _barter.Offer(_city, _goods, ware, _pay, count, _bag.Renown, _now(), _left?.Invoke());
         _counter = 0;
         switch (answer.Verdict)
         {
@@ -194,7 +196,8 @@ public sealed partial class BarterPanel : Control
         var time = _now();
         var rank = Barter.Rank(_bag.Renown);
         var next = rank + 1 < Barter.Ranks.Length ? $" (encore {Barter.Ranks[rank + 1].From - _bag.Renown} affaires avant « {Barter.Ranks[rank + 1].Name} »)" : "";
-        _standing.Text = $"Humeur : {Barter.MoodName(_barter.Mood(_city, _goods, time))}   ·   Ta renommée : {Barter.Ranks[rank].Name}{next}";
+        _standing.Text = (_left?.Invoke() is { } left ? $"En réserve : {left}   ·   " : "") +
+            $"Humeur : {Barter.MoodName(_barter.Mood(_city, _goods, time))}   ·   Ta renommée : {Barter.Ranks[rank].Name}{next}";
 
         Clear(_wares);
         foreach (var w in Barter.Wares(_goods))

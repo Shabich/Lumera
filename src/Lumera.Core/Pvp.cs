@@ -1,5 +1,8 @@
 namespace Lumera.Core;
 
+/// <summary>Un tir qui a touché un joueur : qui, par qui, avec quoi, combien de demi-coups, et d'où.</summary>
+public readonly record struct PlayerHit(int Target, int By, int Weapon, int Halves, double FromX, double FromZ);
+
 /// <summary>
 /// Se taper entre joueurs. La machine de celui qui frappe décide qu'il a touché (ce qu'il voit compte),
 /// l'hôte transmet, et la machine de la victime enlève la vie : armure, pavois et répit sont les siens.
@@ -20,6 +23,9 @@ public static class Pvp
         if (behind && Arms.Of(held)?.Kind == ArmKind.Dagger) halves *= 3;
         return halves * HalfDamage * (shielded ? 1 - Arms.ShieldBlock : 1);
     }
+
+    /// <summary>La vie qu'enlève un tir, avant l'armure.</summary>
+    public static double ShotDamage(int halves, bool shielded) => halves * HalfDamage * (shielded ? 1 - Arms.ShieldBlock : 1);
 
     /// <summary>Le coup vient-il du dos de celui qui regarde avec ce cap ?</summary>
     public static bool Behind(float yaw, double x, double z, double fromX, double fromZ)

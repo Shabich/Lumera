@@ -168,12 +168,15 @@ navire-pirate-soir|-257,202,256|0.7|-0.16|0.73|10|--navire=24 --genre=Pirate
 navire-pirate-pont|-257,202,256|0.7|-0.3|0.33|10|--navire=17 --genre=Pirate
 barque-de-peche|-73,200,133|0.7|-0.2|0.36|10|--navire=14 --genre=Peche
 barque-de-peche-soir|-73,200,133|0.7|-0.16|0.73|10|--navire=14 --genre=Peche
-nains-porte|1085,220,882|0|0|0.36|12|
-nains-avenue|1085,74,813|0|0|0.36|10|
-nains-place|1085,78,762|0|-0.12|0.36|10|--alive=1
-nains-salle|1085,76,668|0|0|0.36|10|--alive=1
-nains-forge|1037,74,728|1.5708|0|0.36|10|--alive=1
-nains-mine|1026,65,666.5|1.5708|0|0.36|8|--alive=1
+nains-place|414.5,54,283.5|0|0|0.36|8|--alive=1 --horloge=215
+nains-commune|397.5,54,370.5|1.0|-0.2|0.36|8|--alive=1 --horloge=750
+nains-taverne|424.5,54,370.5|-1.5708|-0.2|0.36|8|--alive=1 --horloge=850
+nains-dortoir|470.5,55,373.5|0|-0.55|0.36|8|--alive=1 --horloge=1140
+nains-forge|366.5,55,255.5|1.5708|-0.1|0.36|8|--alive=1 --horloge=215
+nains-mine|469.5,53,153.5|-1.5708|-0.05|0.36|8|--alive=1 --horloge=215
+nains-boutiques|485.5,55,392|3.1416|-0.05|0.36|8|--alive=1 --horloge=200
+nains-champignons|414.5,55,403.5|3.1416|-0.15|0.36|8|--alive=1 --horloge=200
+nains-entrepot|339.5,55,385.5|0|-0.25|0.36|8|--alive=1 --horloge=200
 golem-montagne|0,200,0|0|0|0.36|10|--golem=35 --loin=95 --haut=40 --ciel=1
 legende-fee-dragon|0,200,0|0|0|0.36|10|--legende=0 --angle=80 --loin=24 --haut=15 --eveil=1
 legende-drake|0,200,0|0|0|0.36|10|--legende=1 --angle=35 --loin=34 --haut=14 --eveil=1

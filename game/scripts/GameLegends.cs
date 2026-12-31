@@ -91,8 +91,11 @@ public sealed partial class Game
             var generator = _world.Generator;
             _nearestCity = Task.Run(() => generator.NearestDwarfCity(x, z));
         }
-        if (_city is { } city)
+        // La cité cachée n'est sur aucune carte avant qu'on l'ait trouvée.
+        if (_city is { Deep: false } city)
             yield return new("cite", $"Porte de {DwarfCity.Name}", city.Gate.X + 0.5, city.Gate.Z + 0.5, new Color("e8964a"));
+        else if (_city is { } found && _bag.Cities.Contains(found.Key))
+            yield return new("cite", DwarfCity.Name, found.X + 0.5, found.Z + 0.5, new Color("e8964a"));
         IEnumerable<Creature> seen = Session is ClientSession client ? client.Wild : _wildlife.All;
         foreach (var golem in seen.Where(c => c.Species == Species.GolemMontagne))
             yield return new($"golem:{golem.Id}", "Golem-montagne", golem.X, golem.Z, new Color("9ad06a"));

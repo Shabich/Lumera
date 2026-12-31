@@ -10,7 +10,8 @@ Pas de duel ni d'accord à donner : les joueurs peuvent se taper, c'est tout.
    et 3 secondes après être revenue à elle. À la mort, le réglage du monde décide si les affaires tombent.
 
 Fait : le corps à corps (`Pvp.cs`, `GamePvp.cs`), et on voit les autres donner leurs coups.
-À faire : les flèches, les sorts et les autres projectiles, sur le même principe.
+Les flèches, le pot de braise, le volant et les autres tirs blessent aussi : c'est l'hôte qui fait voler les
+projectiles, il dit à la victime qu'elle est touchée, et elle enlève sa vie elle-même.
 
 Le reste de ce document est l'étude de départ. Elle proposait un duel jugé par l'hôte : cette voie n'est pas retenue.
 

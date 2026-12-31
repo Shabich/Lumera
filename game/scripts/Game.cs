@@ -86,7 +86,8 @@ public sealed partial class Game : Node3D
         _clouds = new Clouds(world.Generator);
         _hands = new Hands(materials);
         _wildlife = new Wildlife(new Random(),
-            new Livestock(world.Storage is { } s ? System.IO.Path.Combine(s.Folder, "animals.json") : null));
+            new Livestock(world.Storage is { } s ? System.IO.Path.Combine(s.Folder, "animals.json") : null),
+            graves: new Graves(world.Storage is { } w ? System.IO.Path.Combine(w.Folder, "graves.json") : null));
     }
 
     public override void _Ready()
@@ -560,6 +561,7 @@ public sealed partial class Game : Node3D
         {
             host.Interact = InteractFor;
             host.Drops = _dropped;
+            host.Broke = (p, block) => _wildlife.Upset(_world, p, block);
             host.Fire = (v, weapon, aim, charge, enchant) => _wildlife.Fire(new Presence(v.Id, v.X, v.Y, v.Z, v.Held), weapon, aim, charge, enchant);
         }
         (session as ClientSession)?.SendFarm();
@@ -759,7 +761,9 @@ public sealed partial class Game : Node3D
             if (Creatures.IsLegend(c.Species)) ShowLegend(c, view);
             var before = view.Time;
             view.Animate(c.Anim, delta, c.Young);
-            if (c.Species == Species.Martelin) DwarfWork(view, c, before);
+            if (c.Species != Species.Martelin) continue;
+            var citizen = LiveDwarf(view, c, target);
+            if (citizen is null || citizen.Value.Deed is DwarfDeed.Mine or DwarfDeed.Forge) DwarfWork(view, c, before);
         }
         foreach (var id in _animals.Keys.Where(id => !seen.Contains(id)).ToArray())
         {
@@ -767,6 +771,7 @@ public sealed partial class Game : Node3D
             _animals.Remove(id);
         }
         foreach (var (view, anim) in _zoo) view.Animate(anim, delta);
+        UpdateDwarfTalk(all);
         ShowBossBar(all);
         UpdateCorpses(Paused && Session is null && !_filming ? 0 : delta);
     }
@@ -1295,6 +1300,8 @@ public sealed partial class Game : Node3D
         var times = Harvests(pos, block, held);
         if (!Shed(pos, block, plant, held, times)) return;
         if (block == Block.Echafaudage) Collapse(pos);
+        // Casser la cité sous le nez des Martelins : ils le prennent mal (chez un ami, c'est l'hôte qui le voit).
+        if (Session is not ClientSession) _wildlife.Upset(_world, pos, block);
         _sounds.PlayAt(Sound.Casser, new Vector3(pos.X + 0.5f, pos.Y + 0.5f, pos.Z + 0.5f));
         Shatter(pos, block);
         // Une herbe ou une fleur ne fatigue pas l'outil.
@@ -1777,7 +1784,7 @@ public sealed partial class Game : Node3D
         _blue = Mathf.MoveToward(_blue, onLake ? 1 : 0, (float)GetProcessDeltaTime() / 3);
         sky = sky.Lerp(new Color("101a52").Lerp(new Color("5f8fe8"), day), _blue * 0.6f);
         // Dans les Forgefonds, l'air est chaud et chargé de poussière.
-        var inCity = _world.Generator.DwarfCityAt(_body.X, _body.Y, _body.Z) is { } city && _body.Y < city.Floor + 60;
+        var inCity = _world.Generator.DwarfCityAt(_body.X, _body.Y, _body.Z) is { } city && city.Inside(_body.X, _body.Y, _body.Z) && _body.Y < city.Floor + 60;
         _forge = Mathf.MoveToward(_forge, inCity ? 1 : 0, (float)GetProcessDeltaTime() / 2);
         UpdateDwarfAir(inCity);
         // Sous terre, ce qu'on ne voit pas n'est pas le ciel : le fond devient noir.

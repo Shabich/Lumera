@@ -6,7 +6,7 @@ namespace Lumera.Core;
 /// </summary>
 internal sealed partial class DwarfBuilder
 {
-    private const int F = DwarfPlan.Floor;
+    private readonly int F;
     private readonly long _seed;
     private readonly TerrainGenerator _world;
     private readonly Chunk _chunk;
@@ -20,6 +20,7 @@ internal sealed partial class DwarfBuilder
     public DwarfBuilder(TerrainGenerator world, Chunk chunk, int ox, int oz, DwarfCity city)
     {
         (_world, _chunk, _city, _ox, _oz, _seed) = (world, chunk, city, ox - city.X, oz - city.Z, world.Seed);
+        F = city.Floor;
         (_x0, _z0, _x1, _z1) = (_ox, _oz, _ox + 15, _oz + 15);
         for (var j = 0; j < 24; j++)
         for (var i = 0; i < 24; i++)
@@ -81,6 +82,7 @@ internal sealed partial class DwarfBuilder
         if (x is >= 46 and <= 96 && Math.Abs(z) <= 30) vault = Math.Max(vault, 27 - z * z / 110.0 + rough * 2);
         // La salle du gouffre.
         if (x is >= -93 and <= -43 && z is >= 58 and <= 90) vault = Math.Max(vault, 17 + rough * 6);
+        if (_city.Deep) vault = Math.Max(vault, DeepVault(x, z, rough));
         return (int)vault;
     }
 
@@ -129,7 +131,7 @@ internal sealed partial class DwarfBuilder
     {
         foreach (var (_, corners) in DwarfPlan.Lines)
         {
-            var cells = DwarfPlan.Trace(corners);
+            var cells = DwarfPlan.Trace(corners, F);
             for (var i = 0; i < cells.Count; i++)
                 yield return (cells[i].X, cells[i].Y, cells[i].Z, i, cells[(i + 1) % cells.Count].X != cells[i].X);
         }
@@ -219,7 +221,7 @@ internal sealed partial class DwarfBuilder
     private void Tracks()
     {
         foreach (var (_, corners) in DwarfPlan.Lines)
-            foreach (var (x, y, z, block) in DwarfPlan.Laid(corners))
+            foreach (var (x, y, z, block) in DwarfPlan.Laid(corners, F))
             {
                 if (!Inside(x, z)) continue;
                 if (!Blocks.IsOpaque(Get(x, y - 1, z))) Set(x, y - 1, z, Block.Planches);
@@ -240,8 +242,17 @@ internal sealed partial class DwarfBuilder
         Hall();
         Forge();
         Homes();
-        Stairs();
-        Gate();
+        if (_city.Deep)
+        {
+            Quarters();
+            // Après les murs des salles : un boyau doit les traverser.
+            Burrows();
+        }
+        else
+        {
+            Stairs();
+            Gate();
+        }
         Tracks();
     }
 }

@@ -1012,6 +1012,9 @@ public sealed class HostSession : Session
         }
     }
 
+    /// <summary>Un invité vient de casser ce bloc (les Martelins s'en mêlent).</summary>
+    public Action<BlockPos, Block>? Broke;
+
     private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
 
     private void Edit(Guest guest, BlockPos p, Block wanted, int tool, bool lucky)
@@ -1036,7 +1039,9 @@ public sealed class HostSession : Session
         // Un lit part en entier : l'autre moitié disparaît avec celle qu'on casse, sans rien donner.
         var half = near && wanted == Block.Air && p.Y >= 0 && p.Y < WorldConst.Height
             ? Beds.Partner(x => _world.GetBlock(x), p, _world.GetBlock(p)) : null;
+        var broken = near && wanted == Block.Air && p.Y >= 0 && p.Y < WorldConst.Height ? _world.GetBlock(p) : Block.Air;
         var changed = near && _world.Place(p, wanted);
+        if (changed && broken != Block.Air) Broke?.Invoke(p, broken);
         if (changed && spill && before is not (Block.Eau or Block.Lave))
         {
             Drops!.Spill(p, before, plant, framed, Items.IsKnown(tool) ? tool : 0, lucky ? 2 : 1);
@@ -1286,8 +1291,22 @@ public sealed class HostSession : Session
         var target = targetId == _self.Id ? _self : guest?.Player;
         if (target is null || !Pvp.Plausible(held, target.X - from.X, target.Y - from.Y, target.Z - from.Z)) return;
         _blows[from.Id] = now;
-        if (guest is null) OnStruck(from.Id, held, from.X, from.Z);
-        else guest.Link.Send(Protocol.Build(Msg.Hit, w => { w.Write(from.Id); w.Write(held); w.Write(from.X); w.Write(from.Z); }));
+        Wound(new(targetId, from.Id, held, 0, from.X, from.Z));
+    }
+
+    /// <summary>Prévient la victime, chez elle : au contact, ou par un tir que l'hôte a vu toucher.</summary>
+    public void Wound(PlayerHit hit)
+    {
+        if (hit.Target == _self.Id) OnStruck(hit.By, hit.Weapon, hit.Halves, hit.FromX, hit.FromZ);
+        else
+            _guests.FirstOrDefault(g => g.Player?.Id == hit.Target)?.Link.Send(Protocol.Build(Msg.Hit, w =>
+            {
+                w.Write(hit.By);
+                w.Write(hit.Weapon);
+                w.Write(hit.Halves);
+                w.Write(hit.FromX);
+                w.Write(hit.FromZ);
+            }));
     }
 
     /// <summary>Ce qu'un tir a rapporté à un invité : objets, butin et message.</summary>

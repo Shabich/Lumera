@@ -72,7 +72,7 @@ internal static class DwarfPlan
     public const int StoreyHeight = 7;
 
     /// <summary>Les cases d'une voie fermée, coins compris, dans l'ordre.</summary>
-    public static List<(int X, int Y, int Z)> Trace((int X, int Z, int Up)[] corners)
+    public static List<(int X, int Y, int Z)> Trace((int X, int Z, int Up)[] corners, int floor = Floor)
     {
         var cells = new List<(int, int, int)>();
         for (var i = 0; i < corners.Length; i++)
@@ -84,7 +84,7 @@ internal static class DwarfPlan
             // La pente est au milieu du côté : les coins restent à plat.
             var from = (length - Math.Abs(rise)) / 2;
             for (var k = 0; k < length; k++)
-                cells.Add((a.X + dx * k, Floor + a.Up + Math.Sign(rise) * Math.Clamp(k - from, 0, Math.Abs(rise)), a.Z + dz * k));
+                cells.Add((a.X + dx * k, floor + a.Up + Math.Sign(rise) * Math.Clamp(k - from, 0, Math.Abs(rise)), a.Z + dz * k));
         }
         return cells;
     }
@@ -92,9 +92,9 @@ internal static class DwarfPlan
     private static int Way(int dx, int dz) => dz < 0 ? 0 : dx > 0 ? 1 : dz > 0 ? 2 : 3;
 
     /// <summary>Les rails d'une voie, chacun avec sa forme.</summary>
-    public static IEnumerable<(int X, int Y, int Z, Block Block)> Laid((int X, int Z, int Up)[] corners)
+    public static IEnumerable<(int X, int Y, int Z, Block Block)> Laid((int X, int Z, int Up)[] corners, int floor = Floor)
     {
-        var cells = Trace(corners);
+        var cells = Trace(corners, floor);
         for (var i = 0; i < cells.Count; i++)
         {
             var (x, y, z) = cells[i];
@@ -110,7 +110,7 @@ internal static class DwarfPlan
     public static (IReadOnlyList<DwarfTrack>, IReadOnlyList<DwarfSpot>) Places(int cx, int floor, int cz)
     {
         BlockPos At(int x, int y, int z) => new(cx + x, y, cz + z);
-        var tracks = Lines.Select(l => new DwarfTrack(l.Name, Trace(l.Corners).Select(c => At(c.X, c.Y, c.Z)).ToList())).ToList();
+        var tracks = Lines.Select(l => new DwarfTrack(l.Name, Trace(l.Corners, floor).Select(c => At(c.X, c.Y, c.Z)).ToList())).ToList();
         var spots = new List<DwarfSpot>();
         foreach (var f in Faces)
             spots.Add(new(DwarfSpotKind.Mine, At(f.X + f.Dx * (FaceReach - 1), floor + f.Up, f.Z + f.Dz * (FaceReach - 1)),
