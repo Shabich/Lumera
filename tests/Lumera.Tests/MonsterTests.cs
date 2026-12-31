@@ -51,7 +51,8 @@ public sealed class MonsterTests
         for (var cz = -2; cz <= 2; cz++)
         for (var cx = -2; cx <= 2; cx++) world.GetOrCreate(new ChunkPos(near.X + cx, near.Z + cz));
         var player = new Presence(0, spawn.X + 0.5, spawn.Y + 1, spawn.Z + 0.5, 0);
-        bool Haunted() => wildlife.All.Any(c => Wildlife.IsMonster(c.Species));
+        // Seulement les ombres de la nuit : une bête qui attaque (homard-forteresse…) reste le jour.
+        bool Haunted() => wildlife.All.Any(c => Wildlife.IsShadow(c.Species));
         for (var i = 0; i < 600 && !Haunted(); i++) wildlife.Update(world, [player], true, 0.5);
         Assert.True(Haunted());
         for (var i = 0; i < 40; i++) wildlife.Update(world, [player], false, 0.5);
