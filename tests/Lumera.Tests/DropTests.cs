@@ -7,6 +7,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
+[Collection("chronometre")]
 public sealed class DropTests
 {
     private const int Pierre = (int)Block.Pierre;

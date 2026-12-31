@@ -6,6 +6,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
+[Collection("chronometre")]
 public sealed class EssentialNetTests
 {
     [Fact]

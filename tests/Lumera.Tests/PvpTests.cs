@@ -5,6 +5,7 @@ using Xunit;
 
 namespace Lumera.Tests;
 
+[Collection("chronometre")]
 public class PvpTests
 {
     [Fact]
