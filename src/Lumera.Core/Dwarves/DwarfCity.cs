@@ -38,6 +38,10 @@ public sealed record DwarfCity(int X, int Floor, int Z, int Ground, IReadOnlyLis
     public BlockPos Gate => new(X, Ground + 1, Z + DwarfPlan.GateZ + 26);
     /// <summary>Le pied de l'escalier, à l'entrée de l'avenue des Ancêtres.</summary>
     public BlockPos Arrival => new(X, Floor + 1, Z + 86);
+    /// <summary>Dans la cité elle-même (et non dans la roche ou les grottes autour) : pas de bêtes, air des forges.</summary>
+    public bool Inside(double x, double y, double z) => Deep
+        ? Math.Abs(x - X) <= 125 && z - Z >= -115 && z - Z <= 196 && y >= Floor - 34 && y <= Floor + 40
+        : Contains(x, y, z);
     public IEnumerable<DwarfSpot> Of(DwarfSpotKind kind) => Spots.Where(s => s.Kind == kind);
 
     /// <summary>Vrai sous terre, dans l'emprise de la cité.</summary>

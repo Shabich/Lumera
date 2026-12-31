@@ -31,9 +31,9 @@ public sealed partial class Hud
     /// <summary>Une affaire vient d'être conclue.</summary>
     public Action<Ware>? Bartered;
 
-    public void OpenBarter(Barter barter, int city, DwarfGoods goods, string title, Func<double> now)
+    public void OpenBarter(Barter barter, int city, DwarfGoods goods, string title, Func<double> now, Func<int?>? left = null)
     {
-        _trade.Open(barter, city, goods, title, now);
+        _trade.Open(barter, city, goods, title, now, left);
         _bottom.Visible = false;
     }
 

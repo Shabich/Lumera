@@ -212,6 +212,79 @@ public sealed class HiddenCityTests(HiddenPlace place, ITestOutputHelper output)
         Assert.True(stock < 12, $"{stock:F2} ms");
     }
 
+    [Fact]
+    public void PresDUnJoueurLesHabitantsSontMontresEnNombreLimiteEtSeFachent()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "lumera-nains-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var world = new World(1, WorldStorage.OpenOrCreate(folder, 1));
+            var city = world.Generator.NearestDwarfCity(0, 0)!;
+            Assert.True(city.Deep);
+            for (var cz = -4; cz <= 4; cz++)
+            for (var cx = -5; cx <= 5; cx++) world.GetOrCreate(new ChunkPos((city.X >> 4) + cx, (city.Z >> 4) + cz));
+            var life = new Wildlife(new Random(5));
+            List<Presence> players = [new(0, city.X + 3.5, city.Floor + 1, city.Z + 20.5, 0)];
+            var watch = new System.Diagnostics.Stopwatch();
+            var moved = new Dictionary<int, (double X, double Z)>();
+            var walked = new HashSet<int>();
+            for (var step = 0; step < 600; step++)
+            {
+                world.SailTime = 500 + step * 0.1;
+                watch.Start();
+                life.Update(world, players, false, 0.1);
+                watch.Stop();
+                foreach (var c in life.All.Where(c => c.Species == Species.Martelin))
+                {
+                    if (moved.TryGetValue(c.Id, out var was) && Math.Abs(c.X - was.X) + Math.Abs(c.Z - was.Z) > 0.05) walked.Add(c.Id);
+                    moved[c.Id] = (c.X, c.Z);
+                }
+            }
+            var dwarves = life.All.Where(c => c.Species == Species.Martelin).ToList();
+            output.WriteLine($"{dwarves.Count} montrés, {walked.Count} ont marché ; {watch.Elapsed.TotalMilliseconds / 600:F3} ms par image pour toute la vie du monde");
+            Assert.InRange(dwarves.Count, 8, Wildlife.MaxDwarvesNear);
+            Assert.True(walked.Count >= 4);
+            foreach (var d in dwarves)
+            {
+                var citizen = Wildlife.CitizenOf(d.Id);
+                Assert.InRange(citizen, 0, DwarfSociety.Count - 1);
+                Assert.Equal(DwarfSociety.Of(city).Citizens[citizen].Look, Creatures.LookOf(Species.Martelin, d.Id));
+            }
+            var near = dwarves[0];
+            var at = new BlockPos((int)Math.Floor(near.X) + 1, (int)near.Y, (int)Math.Floor(near.Z));
+            Assert.False(life.Upset(world, at, Block.Pierre));
+            Assert.True(life.Upset(world, at, Block.PierreForgee));
+            life.Update(world, players, false, 0.1);
+            Assert.Equal(Anim.Riposte, near.Anim);
+        }
+        finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+    }
+
+    [Fact]
+    public void LaBoutiqueNeVendQueCeQuiAEteLivre()
+    {
+        var barter = new Barter();
+        var ware = Barter.Wares(DwarfGoods.Minerais)[0];
+        Assert.Equal(Verdict.Refus, barter.Offer(1, DwarfGoods.Minerais, ware, Items.Cuir, 99, 0, 100, 0).Verdict);
+        Assert.Equal(2, barter.Left(1, DwarfGoods.Minerais, 2, 100));
+        barter.Sold(1, DwarfGoods.Minerais, ware, 100);
+        Assert.Equal(1, barter.Left(1, DwarfGoods.Minerais, 2, 101));
+        Assert.Equal(2, barter.Left(1, DwarfGoods.Minerais, 2, 100 + DwarfSociety.StockWindow));
+        Assert.True(barter.Asked(2, DwarfGoods.Minerais, ware, Items.Cuir, 0, 0, 1) >= barter.Asked(2, DwarfGoods.Minerais, ware, Items.Cuir, 0, 0, 9));
+    }
+
+    [Fact]
+    public void LesBullesSontCourtesEtEnFrancais()
+    {
+        var said = new HashSet<string>();
+        for (var time = 0.0; time < DwarfSociety.Day; time += 2.3)
+            for (var i = 0; i < DwarfSociety.Count; i += 3)
+                if (DwarfTalk.Line(Society, i, Society.At(i, time), time, false, false) is { } line) said.Add(line);
+        output.WriteLine($"{said.Count} phrases différentes entendues en une journée");
+        Assert.True(said.Count > 30);
+        Assert.All(said, l => Assert.InRange(l.Length, 1, 48));
+    }
+
     /// <summary>La chance d'un mineur : des galeries tirées au hasard au fond, hors de tout repère.</summary>
     [Fact]
     public void UnMineurAUneVraieChanceDeTomberDessus()

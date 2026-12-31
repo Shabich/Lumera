@@ -1012,6 +1012,9 @@ public sealed class HostSession : Session
         }
     }
 
+    /// <summary>Un invité vient de casser ce bloc (les Martelins s'en mêlent).</summary>
+    public Action<BlockPos, Block>? Broke;
+
     private bool Creative => _world.Generator.Options.Mode == GameMode.Creatif;
 
     private void Edit(Guest guest, BlockPos p, Block wanted, int tool, bool lucky)
@@ -1036,7 +1039,9 @@ public sealed class HostSession : Session
         // Un lit part en entier : l'autre moitié disparaît avec celle qu'on casse, sans rien donner.
         var half = near && wanted == Block.Air && p.Y >= 0 && p.Y < WorldConst.Height
             ? Beds.Partner(x => _world.GetBlock(x), p, _world.GetBlock(p)) : null;
+        var broken = near && wanted == Block.Air && p.Y >= 0 && p.Y < WorldConst.Height ? _world.GetBlock(p) : Block.Air;
         var changed = near && _world.Place(p, wanted);
+        if (changed && broken != Block.Air) Broke?.Invoke(p, broken);
         if (changed && spill && before is not (Block.Eau or Block.Lave))
         {
             Drops!.Spill(p, before, plant, framed, Items.IsKnown(tool) ? tool : 0, lucky ? 2 : 1);

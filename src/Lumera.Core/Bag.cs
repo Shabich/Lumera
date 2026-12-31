@@ -29,6 +29,8 @@ public sealed class Bag
     public HashSet<People> Helped { get; } = [];
     /// <summary>La renommée chez les Martelins : un point par affaire conclue.</summary>
     public int Renown { get; set; }
+    /// <summary>Les cités cachées des Martelins qu'on a découvertes (leur clé).</summary>
+    public HashSet<int> Cities { get; } = [];
 
     public int Count(int item) => Slots.Where(s => s?.Item == item).Sum(s => s!.Count);
 
@@ -291,7 +293,7 @@ public sealed class Bag
             Lent.TryGetValue(l.Key, out var lent) ? [.. lent.Select(State)] : null))],
         [.. Discovered],
         [.. Waiting.Select(State)],
-        [.. Helped.Select(p => (int)p)], Renown);
+        [.. Helped.Select(p => (int)p)], Renown, [.. Cities]);
 
     private static SlotState State(Stack s) => new(0, s.Item, 1, s.Wear, s.Enchant);
 
@@ -325,6 +327,7 @@ public sealed class Bag
             }
         Discovered.UnionWith(state.Discovered);
         Renown = Math.Clamp(state.Renown, 0, 999);
+        Cities.UnionWith((state.Cities ?? []).Take(1000));
         Helped.UnionWith((state.Helped ?? []).Select(p => (People)p).Where(Enum.IsDefined));
         Reclaim();
     }
@@ -336,4 +339,4 @@ public sealed record LedgerState(int X, int Z, Dictionary<int, int> Items, List<
 
 public sealed record BagState(
     List<SlotState> Slots, Dictionary<int, int> Debt, Dictionary<int, int> Overflow,
-    List<LedgerState> Ledger, List<int> Discovered, List<SlotState>? Waiting = null, List<int>? Helped = null, int Renown = 0);
+    List<LedgerState> Ledger, List<int> Discovered, List<SlotState>? Waiting = null, List<int>? Helped = null, int Renown = 0, List<int>? Cities = null);

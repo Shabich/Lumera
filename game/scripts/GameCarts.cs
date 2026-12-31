@@ -51,7 +51,13 @@ public sealed partial class Game
             var distance = here.DistanceTo(target);
             if (distance > CartSight) continue;
             seen.Add(cart.Id);
-            if (!_cartViews.TryGetValue(cart.Id, out var entry))
+            // Chargé ou vidé : on refait le chariot.
+            if (_cartViews.TryGetValue(cart.Id, out var entry) && entry.View.Loaded != cart.Loaded)
+            {
+                entry.View.QueueFree();
+                _cartViews.Remove(cart.Id);
+            }
+            if (!_cartViews.TryGetValue(cart.Id, out entry))
             {
                 var view = new CartView(cart.Loaded);
                 view.Position = target;
@@ -258,8 +264,11 @@ public sealed partial class CartView : Node3D
     private static readonly Dictionary<(bool, Limb, bool), ArrayMesh?> Meshes = [];
     private readonly List<Node3D> _wheels = [];
 
+    public readonly bool Loaded;
+
     public CartView(bool loaded)
     {
+        Loaded = loaded;
         foreach (var limb in (Limb[])[Limb.Body, Limb.LegFL, Limb.LegFR, Limb.LegBL, Limb.LegBR])
         {
             var pivot = limb == Limb.Body ? Vector3.Zero : ToGodot(CartModel.Wheels.First(w => w.Limb == limb).At);

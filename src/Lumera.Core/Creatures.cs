@@ -556,6 +556,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (Creatures.IsLegend(c.Species)) Legendary(world, c, players, dt);
             // Les boss mènent leur combat : un coup ne les fait pas reculer.
             else if (IsBoss(c.Species) && c.FarmId is null) Guard(world, c, players, dt);
+            else if (CitizenOf(c.Id) is var citizen and >= 0) LiveCitizen(world, c, citizen, players, dt);
             else if (c.Reeling > 0 && c.Aboard is null) Reel(world, c, dt);
             else if (c.Dozing > 0 && c.Aboard is null) { c.Dozing -= dt; c.Anim = Anim.Repos; }
             else if (c.Aboard is { } ship)
@@ -580,7 +581,8 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             else if (c.Post is { } post) Toil(world, c, post, players, dt);
             else if (c.Home is { } nest) Dwell(world, c, nest, players, night, dt);
             else Live(world, c, players, night, dt);
-        foreach (var c in _creatures) Settle(world, c, dt);
+        foreach (var c in _creatures)
+            if (CitizenOf(c.Id) < 0) Settle(world, c, dt);
         StepShots(world, players, dt);
         foreach (var gone in _eaten) _creatures.Remove(gone);
         _eaten.Clear();
@@ -589,7 +591,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
         if (_sinceSpawn < 2) return;
         _sinceSpawn = 0;
         foreach (var c in _creatures)
-            if (OnFoot(c)) Unstick(world, c);
+            if (OnFoot(c) && CitizenOf(c.Id) < 0) Unstick(world, c);
         var options = world.Generator.Options;
         Haunt(world, players, night);
         foreach (var p in players)
@@ -599,7 +601,7 @@ public sealed partial class Wildlife(Random random, Livestock? livestock = null,
             SettleShips(world, p);
             SettleCity(world, p);
             // Sous la montagne des Martelins, pas de bêtes sauvages : la cité est habitée.
-            var inCity = world.Generator.DwarfCityAt(p.X, p.Y, p.Z) is not null;
+            var inCity = world.Generator.DwarfCityAt(p.X, p.Y, p.Z) is { } town && town.Inside(p.X, p.Y, p.Z);
             if (options.Creatures == Amount.Aucun) continue;
             var born = _nextId;
             SummonBosses(world, p);
