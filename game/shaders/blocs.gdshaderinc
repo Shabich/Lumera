@@ -98,8 +98,12 @@ void fragment() {
 	vec3 perdu = max(couleur - c.rgb * eclairage_ombre * ombre * mix(vec3(1.0), mix(teinte, vec3(0.54, 0.60, 0.76), part), dehors), vec3(0.0));
 #endif
 	// L'ombre des nuages glisse sur le paysage.
-	vec2 p = position_monde.xz / 55.0 + vec2(TIME * 0.035, TIME * 0.014) * mouvement;
-	float passage = smoothstep(0.52, 0.72, bruit(p) * 0.65 + bruit(p * 2.3) * 0.35);
+	float passage = 0.0;
+	// La nuit et sous terre, aucune ombre de nuage à calculer.
+	if (dehors > 0.01) {
+		vec2 p = position_monde.xz / 55.0 + vec2(TIME * 0.035, TIME * 0.014) * mouvement;
+		passage = smoothstep(0.52, 0.72, bruit(p) * 0.65 + bruit(p * 2.3) * 0.35);
+	}
 	float nuage = 1.0 - 0.22 * passage * dehors * max(normale_monde.y, 0.25);
 	couleur *= nuage;
 	// Sous l'eau, les vagues dessinent des filets de lumière qui glissent sur les fonds.
@@ -123,8 +127,9 @@ void fragment() {
 	float halo = pow(max(dot(normalize(position_monde - CAMERA_POSITION_WORLD), soleil), 0.0), 6.0) * jour;
 	vec3 air = brume + vec3(0.22, 0.12, 0.0) * halo;
 	float rasant = (1.0 - smoothstep(0.15, 0.55, soleil.y)) * jour;
-	float nappe = rasant * smoothstep(207.0, 193.0, position_monde.y) * smoothstep(12.0, 70.0, length(VERTEX))
-		* (0.3 + 0.7 * bruit(position_monde.xz / 22.0 + vec2(TIME * 0.02 * mouvement, 0.0)));
+	float nappe = rasant * smoothstep(207.0, 193.0, position_monde.y) * smoothstep(12.0, 70.0, length(VERTEX));
+	// Le bruit de la nappe n'est calculé que là où il y en a une : au lever et au coucher, au ras de l'eau.
+	if (nappe > 0.005) nappe *= 0.3 + 0.7 * bruit(position_monde.xz / 22.0 + vec2(TIME * 0.02 * mouvement, 0.0));
 	couleur = mix(couleur, mix(air, vec3(0.95, 0.93, 0.92), 0.4) * ciel, nappe * 0.7);
 	vec3 fini = mix(couleur, air * ciel, voile);
 #ifdef OMBRES

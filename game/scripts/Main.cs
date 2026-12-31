@@ -490,7 +490,8 @@ public sealed partial class Main : Node
         var window = GetWindow();
         var scale = _settings.RenderScale(window.Size.X, window.Size.Y);
         window.Scaling3DScale = scale;
-        window.Scaling3DMode = scale < 1 ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
+        // FSR coûte 1 à 2 ms par image : réservé aux forts agrandissements, où il se voit vraiment.
+        window.Scaling3DMode = scale < 0.75f ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
     }
 
     private void ApplyMotion()
