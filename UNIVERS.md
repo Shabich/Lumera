@@ -47,6 +47,7 @@ Les cristaux gardent la mémoire du réseau de Lumera. Taillés et accordés sur
 | **Orunes**, géants paisibles | hautes vallées | halles de pierre aux portes immenses | maçons, jardiniers | des matériaux en grande quantité |
 | **Nélis**, cueilleurs des lacs | lacs et deltas | maisons sur pilotis, barques | pêcheurs, herboristes | des plantes rares, des filets |
 | **Aïrans**, peuple du ciel | îles flottantes | tours à voiles, ports aériens | cartographes, éleveurs de montures | de la pierre-plume, des nouvelles du sol |
+| **Martelins**, petit peuple des forges (les nains) | les Forgefonds, sous la terre | cités taillées, fer riveté, cuivre | mineurs, forgerons, marchands | à venir avec les habitants |
 
 ## Biomes
 
@@ -63,6 +64,7 @@ Un biome n'est ajouté au jeu que complet. État : voir `CATALOGUE.md`.
 | Océan | indigo | fonds jusqu'à 100 blocs | forêts de varech lumineux | nacre |
 | Îles Flottantes (300–450) | blanc, lavande | îlots, racines pendantes | fleurs-voiles | pierre-plume |
 | Profondeurs | cyan, magenta | grottes de cristal, lacs de lave | champignons-phares | cristal de mémoire |
+| Forgefonds (cité des Martelins) | braise, cuivre, or | salles taillées sous la terre, mines et rails | porte colossale en surface, lanternes de mine | houille, cuivre, or |
 
 ## Style visuel
 
@@ -83,3 +85,13 @@ repris dans le thème de Lumera.
 
 Français, courts, imagés (« cerf-lanterne », « herbe-lueur »). Les peuples et les lieux ont des noms
 inventés aux sonorités douces. Aucun nom emprunté à un autre jeu ou film.
+
+## Les Forgefonds
+
+Les **Martelins** se sont réveillés dans un rêve de pierre et n'ont jamais cessé d'y creuser. Leur cité se trouve loin
+sous la terre ; en surface, seule une **porte colossale** la signale, avec son emblème (un pic et un marteau croisés).
+Un grand escalier tournant descend jusqu'à l'avenue des quatre **Anciens** (le Pic, la Lanterne, le Marteau, la Roue),
+la grand-place et sa **Grande Cloche** à quatre cadrans, la salle de l'**Enclume-autel** sous le visage du Premier
+Forgeron, la **Gueule de forge**, les maisons à coursives, le gouffre et son pont, les mines et leurs voies.
+
+Leurs runes sont d'or : la turquoise, le violet et le bleu restent réservés au vivant et à la magie.

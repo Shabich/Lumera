@@ -1509,6 +1509,8 @@ public sealed partial class Game : Node3D
             // Sous un plafond, ou dans la moitié haute d'un mur : la dalle monte, l'escalier se renverse.
             var upper = pos.Y < hit.Block.Y || pos.Y == hit.Block.Y && AimHeight(hit) > 0.5;
             block = Resonance.Oriented(Essentials.Oriented(Kit.Oriented(block, _yaw, upper), _yaw, upper), _yaw);
+            if (Dwarves.Is(block))
+                block = DwarvesPlacing.Oriented(block, _yaw, pos.Y < hit.Block.Y, _world.Peek, pos);
             var top = pos.Offset(0, 1, 0);
             var door = block == Block.PorteFermee;
             if (door && (_world.Peek(top) != Block.Air || _body.Overlaps(top))) return;
@@ -1521,6 +1523,10 @@ public sealed partial class Game : Node3D
             }
             if (!Edit(pos, block)) return;
             _placed.Add(pos);
+            // Les rails voisins se tournent vers le nouveau.
+            if (Rails.IsTrack(block))
+                foreach (var (beside, shape) in System.Linq.Enumerable.ToList(Rails.Reshaped(_world.Peek, pos)))
+                    Edit(beside, shape);
             if (door) Edit(top, block);
             if (tall) Edit(top, (Block)((int)block + 4));
             Use(pos);
@@ -1709,6 +1715,10 @@ public sealed partial class Game : Node3D
         var onLake = _world.Generator.IsLake((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z));
         _blue = Mathf.MoveToward(_blue, onLake ? 1 : 0, (float)GetProcessDeltaTime() / 3);
         sky = sky.Lerp(new Color("101a52").Lerp(new Color("5f8fe8"), day), _blue * 0.6f);
+        // Dans les Forgefonds, l'air est chaud et chargé de poussière.
+        var inCity = _world.Generator.DwarfCityAt(_body.X, _body.Y, _body.Z) is { } city && _body.Y < city.Floor + 60;
+        _forge = Mathf.MoveToward(_forge, inCity ? 1 : 0, (float)GetProcessDeltaTime() / 2);
+        UpdateDwarfAir(inCity);
         // Sous terre, ce qu'on ne voit pas n'est pas le ciel : le fond devient noir.
         var depth = _world.Generator.HeightAt((int)Math.Floor(_body.X), (int)Math.Floor(_body.Z)) - 8 - _body.Y;
         var buried = (float)Math.Clamp(depth / 12, 0, 1);
@@ -1722,6 +1732,12 @@ public sealed partial class Game : Node3D
         var far = _view.Radius * 16f;
         var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
         var (begin, end) = (far * (0.6f - 0.35f * _rain - 0.15f * _haze), far * 0.95f);
+        if (_forge > 0)
+        {
+            (above, flat) = (above.Lerp(new Color("2b140a"), _forge), Math.Max(flat, _forge));
+            sky = sky.Lerp(new Color("2b140a"), _forge);
+            (begin, end) = (Mathf.Lerp(begin, 26, _forge), Mathf.Lerp(end, Math.Max(120, far * 0.95f), _forge));
+        }
         if (HeadInWater)
         {
             // Sous l'eau, on ne voit ni loin ni le ciel.

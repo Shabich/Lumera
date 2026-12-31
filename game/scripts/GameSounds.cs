@@ -78,7 +78,7 @@ public sealed partial class Game
         int bx = (int)Math.Floor(_body.X), bz = (int)Math.Floor(_body.Z);
         var jungle = _world.Generator.IsJungle(bx, bz);
         var canyon = _world.Generator.IsCanyon(bx, bz);
-        _sounds.Update(delta, deep ? Sound.AmbianceGrotte : _rain > 0.4f ? Sound.AmbiancePluie : jungle ? Sound.AmbianceJungle : canyon ? Sound.AmbianceCanyon : _world.Generator.IsMist(bx, bz) ? Sound.AmbiancePics : _world.Generator.IsLake(bx, bz) ? Sound.AmbianceLacs : night ? Sound.AmbianceNuit : Sound.AmbianceJour);
+        _sounds.Update(delta, _forge > 0.5f ? Sound.AmbianceForge : deep ? Sound.AmbianceGrotte : _rain > 0.4f ? Sound.AmbiancePluie : jungle ? Sound.AmbianceJungle : canyon ? Sound.AmbianceCanyon : _world.Generator.IsMist(bx, bz) ? Sound.AmbiancePics : _world.Generator.IsLake(bx, bz) ? Sound.AmbianceLacs : night ? Sound.AmbianceNuit : Sound.AmbianceJour);
 
         // De temps en temps, un animal proche se fait entendre, poissons compris.
         var near = _animals
