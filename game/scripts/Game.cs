@@ -109,8 +109,8 @@ public sealed partial class Game : Node3D
         AddChild(_outline);
         AddChild(_hud);
         StartWaypoints();
-        _environment.GlowIntensity = 0.55f;
-        _environment.GlowBloom = 0.02f;
+        _environment.GlowIntensity = 0.75f;
+        _environment.GlowBloom = 0.03f;
         _environment.GlowHdrThreshold = 0.92f;
         _environment.Sky = new Sky { SkyMaterial = _skyMaterial, RadianceSize = Sky.RadianceSizeEnum.Size32 };
         AddChild(new WorldEnvironment { Environment = _environment });
@@ -1791,7 +1791,7 @@ public sealed partial class Game : Node3D
         BondGlow.Light(_companion?.Strength ?? 0, day, _sinceBond);
 
         var far = _view.Radius * 16f;
-        var light = new Color("3d4680").Lerp(new Color("ffffff"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
+        var light = new Color("3d4680").Lerp(new Color("fff6e6"), day).Lerp(new Color("ffbe82"), dusk * 0.75f).Darkened(_rain * 0.22f);
         var (begin, end) = (far * (0.6f - 0.35f * _rain - 0.15f * _haze), far * 0.95f);
         if (_forge > 0)
         {
