@@ -137,9 +137,9 @@ public sealed class GrandDragonTests
     [Fact]
     public void IlFaitEnvironQuatreFoisLaFeeDragon()
     {
-        // Envergure et hauteur, dans le dessin.
+        // Envergure et hauteur, dans le dessin (les longs bois de sa tête comptent dans la hauteur).
         Assert.InRange(Size(Species.Dragon).X / Size(Species.FeeDragon).X, 3.5f, 5);
-        Assert.InRange(Size(Species.Dragon).Y / Size(Species.FeeDragon).Y, 3.5f, 5.5f);
+        Assert.InRange(Size(Species.Dragon).Y / Size(Species.FeeDragon).Y, 3.5f, 6);
     }
 
     [Fact]

@@ -111,8 +111,6 @@ public sealed partial class AutoCapture : Node
             if (!map.ContainsKey("visite")) return null;
             capture = "";
         }
-        // --tete=1 à 4 : une autre tête pour le grand dragon.
-        if (map.TryGetValue("tete", out var head)) Lumera.Core.Creatures.DragonHead = int.Parse(head);
         Portrait = map.ContainsKey("portrait");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         double Number(string key, double fallback) => map.TryGetValue(key, out var v) ? double.Parse(v, inv) : fallback;

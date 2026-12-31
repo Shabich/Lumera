@@ -3,9 +3,10 @@ using System.Numerics;
 namespace Lumera.Core;
 
 /// <summary>
-/// Le dragon carmin, boss des Pics de Brume : quatre fois la fée-dragon. Une couronne de cornes d'ivoire,
-/// une mâchoire qui s'ouvre, un poitrail de braise et des ailes à bras, avant-bras, poignet et longs doigts.
-/// Dessiné directement en blocs (quatre pixels par bloc), la tête vers -Z, les pieds à zéro.
+/// Le dragon carmin, boss des Pics de Brume : quatre fois la fée-dragon. De longs bois, des barbillons, une crinière
+/// de flammes, une mâchoire qui s'ouvre, un poitrail de braise et des ailes à bras, avant-bras, poignet et longs doigts.
+/// Dessiné directement en blocs (quatre pixels par bloc), la tête vers -Z (voir DragonHead.cs),
+/// les pieds à zéro.
 /// </summary>
 public static partial class Creatures
 {
@@ -24,18 +25,7 @@ public static partial class Creatures
     private static Vector2 WingT3 => new(26, 15.5f);
     private static Vector2 WingP => new(13, 13);
 
-    /// <summary>
-    /// La tête du grand dragon à montrer : 0 l'actuelle ; 1 royale, 2 prédateur, 3 bélier, 4 ancienne,
-    /// 5 ancienne aux yeux de l'actuelle (voir
-    /// DragonHeads.cs). À régler avant d'afficher quoi que ce soit ; les autres partiront après le choix.
-    /// </summary>
-    public static int DragonHead { get; set; }
-
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, CreatureModel> Heads = new();
-
-    private static CreatureModel GreatDragon() => GreatDragon(0);
-
-    private static CreatureModel GreatDragon(int head)
+    private static CreatureModel GreatDragon()
     {
         var m = new Model { Dot = 0.25f };
         var solids = new List<GiantDeck.Solid>();
@@ -137,17 +127,9 @@ public static partial class Creatures
         // ---------- La tête et sa mâchoire ----------
         m.Pivots[Limb.Skull] = neck[3];
         m.Pivots[Limb.Jaw] = P(0, 21.9f, -13.4f);
-        // Le même volume solide pour toutes les têtes.
+        // Le crâne, contre lequel on se cogne.
         Hard(Limb.Skull, P(0, 23.6f, -12.4f), P(0, 23.5f, -16.8f), 4.2f, 3.4f, WyrmHide(60, false));
-        switch (head)
-        {
-            case 1: RoyalHead(m); break;
-            case 2: HunterHead(m); break;
-            case 3: RamHead(m); break;
-            case 4: ElderHead(m); break;
-            case 5: ElderHead(m, currentEyes: true); break;
-            default: CurrentHead(m); break;
-        }
+        WyrmHead(m);
 
         // ---------- La queue et sa lame ----------
         Vector3[] tail = WyrmTail;
@@ -197,85 +179,6 @@ public static partial class Creatures
             m.Beam(limb, points[i] - d * thick * 0.2f, points[i + 1] + d * thick * 0.15f, thick, thick,
                 i + 2 == points.Length ? WyrmBone() : px => px.X % 4 == 0 ? WyrmRing : px.Face == Face.Top ? WyrmRing : WyrmHorn);
         }
-    }
-
-    /// <summary>L'œil de la tête actuelle et son arcade, d'un côté.</summary>
-    private static void CurrentEye(Model m, float side)
-    {
-        static Vector3 P(float x, float y, float z) => new(x, y, z);
-        // L'œil : un globe qui luit, la pupille fendue, sous une arcade lourde.
-        m.Box(Limb.Skull, P(side * 2.14f, 24.05f, -15.35f), P(0.24f, 1.25f, 1.9f), px =>
-        {
-            if (px.Face is not (Face.Left or Face.Right)) return WyrmInk;
-            var u = (px.X + 0.5f) / px.Columns - 0.5f;
-            var v = (px.Y + 0.5f) / px.Rows - 0.5f;
-            if (px.X == 0 || px.X == px.Columns - 1 || px.Y == 0 || px.Y == px.Rows - 1) return WyrmInk;
-            if (MathF.Abs(u + 0.06f) < 0.08f) return 0x1A0206;
-            if (px.X == 1 && px.Y == px.Rows - 2) return new(0xFFFFFF, true);
-            return new(MathF.Abs(v) > 0.18f || MathF.Abs(u) > 0.28f ? WyrmFlame : WyrmSpark, true);
-        });
-        m.Beam(Limb.Skull, P(side * 2.05f, 25.15f, -16.7f), P(side * 2.35f, 25.45f, -13.6f), 0.9f, 0.75f, WyrmPlate(72));
-    }
-
-    private static void CurrentHead(Model m)
-    {
-        static Vector3 P(float x, float y, float z) => new(x, y, z);
-        m.Beam(Limb.Skull, P(0, 25.3f, -12.8f), P(0, 25.1f, -16), 2.6f, 0.7f, WyrmPlate(61));
-        // Le mufle, un peu busqué.
-        m.Beam(Limb.Skull, P(0, 23.25f, -16.4f), P(0, 23, -19.2f), 3, 2, WyrmHide(62, false));
-        m.Beam(Limb.Skull, P(0, 23.15f, -19), P(0, 22.95f, -21.4f), 2.5f, 1.75f, WyrmHide(63, false));
-        for (var i = 0; i < 4; i++)
-            m.Beam(Limb.Skull, P(0, 24.45f - i * 0.12f, -16.7f - i * 1.05f), P(0, 24.2f - i * 0.12f, -17.6f - i * 1.05f), 1.1f - i * 0.1f, 0.4f, WyrmPlate(64 + i));
-        // Le palais, rouge sombre.
-        m.Beam(Limb.Skull, P(0, 22.14f, -14.5f), P(0, 22.02f, -20.8f), 2, 0.22f, px => Pelt.Grain(px.X / 2, px.Y, 66, 4) == 0 ? WyrmSail : WyrmMouth);
-        Horns(m, Limb.Skull, 0.75f, P(0, 23.8f, -20.7f), P(0, 25.2f, -20.6f), P(0, 26.2f, -19.7f));
-        foreach (var side in (float[])[-1, 1])
-        {
-            // La narine fumante.
-            m.Box(Limb.Skull, P(side * 0.75f, 23.95f, -20.9f), P(0.7f, 0.45f, 0.9f), px =>
-                px.Face == Face.Near ? px.X is 1 && px.Y is 0 or 1 ? new Paint(WyrmFlame, true) : (Paint)WyrmInk : WyrmBack);
-            // Les crocs du haut.
-            for (var i = 0; i < 6; i++)
-            {
-                var z = -20.8f + i * 1.05f;
-                var fang = i == 0 ? 1.15f : i == 3 ? 0.95f : 0.6f;
-                m.Beam(Limb.Skull, P(side * (1.02f + i * 0.04f), 22.3f, z), P(side * (1.06f + i * 0.04f), 22.3f - fang, z - 0.12f), 0.26f, 0.3f,
-                    px => px.Along > 0.55f ? 0xFFF6E2 : WyrmShade);
-            }
-            // La joue et ses pointes.
-            m.Beam(Limb.Skull, P(side * 2.05f, 22.5f, -13), P(side * 1.75f, 22.55f, -16.6f), 0.7f, 1.2f, WyrmPlate(70));
-            for (var i = 0; i < 3; i++)
-                Horns(m, Limb.Skull, 0.55f - i * 0.08f, P(side * 2.1f, 22.6f - i * 0.45f, -13.2f - i * 0.6f),
-                    P(side * (3.1f - i * 0.25f), 22.2f - i * 0.65f, -11.8f - i * 0.5f), P(side * (3.4f - i * 0.3f), 22.3f - i * 0.8f, -10.4f - i * 0.4f));
-            CurrentEye(m, side);
-            // La couronne : deux grandes cornes, deux moyennes, et la petite de l'arcade.
-            Horns(m, Limb.Skull, 1.35f, P(side * 1.35f, 25, -13.8f), P(side * 2.5f, 26.9f, -11.6f), P(side * 3.3f, 28, -8.8f), P(side * 3.6f, 28.3f, -5.8f), P(side * 3.5f, 29.1f, -3.4f));
-            Horns(m, Limb.Skull, 0.9f, P(side * 2, 24.2f, -12.9f), P(side * 3.7f, 24.8f, -10.8f), P(side * 4.7f, 25.6f, -8.6f), P(side * 4.9f, 26.8f, -7));
-            Horns(m, Limb.Skull, 0.5f, P(side * 2.2f, 25.5f, -15.4f), P(side * 2.7f, 26.7f, -14.6f), P(side * 2.8f, 27.5f, -13.4f));
-            // La collerette.
-            m.Sheet(Limb.Skull, P(side * 1.9f, 23.2f, -12.6f), Vector3.Normalize(P(side * 0.55f, 0, 0.83f)), Vector3.UnitY,
-                [new(0, 1.4f), new(1.8f, 2.4f), new(1.6f, 1.3f), new(3.6f, 1.2f), new(2.4f, 0.2f), new(3.7f, -1), new(2, -0.9f), new(2.2f, -2.4f), new(0, -1.5f)],
-                (p, edge) => edge < 0.22f ? WyrmNight : MathF.Abs(MathF.IEEERemainder(MathF.Atan2(p.Y, p.X), 0.45f)) * p.Length() < 0.14f ? WyrmHorn
-                    : p.Length() < 1.3f ? WyrmBright : WyrmSail);
-        }
-
-        // ---------- La mâchoire du bas ----------
-        m.Beam(Limb.Jaw, P(0, 21.45f, -12.9f), P(0, 21.1f, -16.8f), 3, 1.1f, WyrmHide(80, false));
-        m.Beam(Limb.Jaw, P(0, 21.1f, -16.4f), P(0, 20.95f, -20.8f), 2.3f, 0.85f, WyrmHide(81, false));
-        m.Beam(Limb.Jaw, P(0, 21.65f, -14), P(0, 21.45f, -20), 1.3f, 0.18f, px => px.Y == px.Rows / 2 ? WyrmFlame : 0xC83848);
-        m.Beam(Limb.Jaw, P(0, 21.75f, -13.6f), P(0, 21.7f, -15), 2.2f, 0.3f, px => new Paint(Pelt.Grain(px.X, px.Y, 82, 3) == 0 ? WyrmSpark : WyrmFlame, true));
-        foreach (var side in (float[])[-1, 1])
-        {
-            for (var i = 0; i < 5; i++)
-            {
-                var z = -20.4f + i * 1.15f;
-                var fang = i == 0 ? 0.9f : 0.5f;
-                m.Beam(Limb.Jaw, P(side * (0.98f + i * 0.05f), 21.2f, z), P(side * (1 + i * 0.05f), 21.3f + fang, z), 0.24f, 0.26f,
-                    px => px.Along > 0.55f ? 0xFFF6E2 : WyrmShade);
-            }
-            Horns(m, Limb.Jaw, 0.4f, P(side * 1.2f, 21, -16), P(side * 1.7f, 20.2f, -14.8f), P(side * 1.8f, 19.9f, -13.6f));
-        }
-        Horns(m, Limb.Jaw, 0.45f, P(0, 20.7f, -20), P(0, 19.8f, -19.4f), P(0, 19.3f, -18.4f));
     }
 
     private static Vector3[] WyrmNeck => [new(0, 13.2f, -6.2f), new(0, 17.2f, -9.6f), new(0, 21, -11), new(0, 23.2f, -13.2f)];
