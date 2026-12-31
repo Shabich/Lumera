@@ -362,7 +362,7 @@ public sealed class ClientSession : Session
                     if (!Enum.IsDefined((Species)species) || species == (int)Species.Veilleur || anim > (int)Anim.Travail ||
                         !float.IsFinite(cx + cy + cz + cyaw))
                         throw new InvalidDataException("Créature invalide.");
-                    var vigor = Wildlife.IsBoss((Species)species) ? r.ReadByte() / 255f : 1;
+                    var vigor = Wildlife.IsBossRank((Species)species) ? r.ReadByte() / 255f : 1;
                     var (wake, legend) = (0f, LegendState.Intact);
                     if (Creatures.IsLegend((Species)species))
                     {
