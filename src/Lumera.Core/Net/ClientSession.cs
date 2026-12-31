@@ -400,6 +400,14 @@ public sealed class ClientSession : Session
                 }
                 Shots = flying;
                 break;
+            case Msg.Hit:
+                int hitter = r.ReadInt32(), blade = r.ReadInt32();
+                double fromX = r.ReadDouble(), fromZ = r.ReadDouble();
+                if (double.IsFinite(fromX + fromZ)) OnStruck(hitter, blade, fromX, fromZ);
+                break;
+            case Msg.Swing:
+                OnSwung(r.ReadInt32());
+                break;
             case Msg.Stance:
                 var who = r.ReadInt32();
                 var pose = r.ReadByte();
@@ -533,6 +541,10 @@ public sealed class ClientSession : Session
 
     public override void ShareWaypoint(Waypoint point) =>
         _link.Send(Protocol.Build(Msg.Waypoint, w => WaypointBook.Write(w, point)));
+
+    public override void Strike(int targetId, int held) =>
+        _link.Send(Protocol.Build(Msg.Hit, w => { w.Write(targetId); w.Write(held); }));
+    public override void Swing() => _link.Send(Protocol.Build(Msg.Swing, w => w.Write(_id)));
 
     public override void ReportFaint() => _link.Send(Protocol.Build(Msg.Fainted));
 

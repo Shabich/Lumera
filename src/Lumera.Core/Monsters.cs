@@ -156,11 +156,8 @@ public sealed partial class Wildlife
         var name = Creatures.Get(c.Species).Name;
         if (!CanBeStruck(c)) return new(false, 0, 0, $"{name} accompagne quelqu'un.");
         var armored = Monsters.TryGetValue(c.Species, out var menace) ? menace.Armored : Ripostes.TryGetValue(c.Species, out var back) && back.Armored;
-        // On compte en demi-coups : un outil vaut le double d'une main, une épée bien davantage.
-        var tool = held is >= Items.PiocheBois and <= Items.HachePierre;
-        var blade = Items.IsKnown(held) && Items.Get(held) is { Tool: ToolKind.Sword } sword ? sword.Tier : 0;
         var arm = Arms.Of(held);
-        var halves = arm?.Melee ?? (blade > 0 ? 4 + 2 * blade : tool ? 4 : armored ? 1 : 2);
+        var halves = Arms.Halves(held, armored);
         if (arm?.Kind == ArmKind.Dagger && by is { } from && Arms.Behind(c, from.X, from.Z)) halves *= 3;
         // Les autres touchés sont choisis avant que le recul ne déplace la cible.
         var others = arm is { Kind: ArmKind.Maul or ArmKind.Scythe } ? Around(c, arm, by) : [];
